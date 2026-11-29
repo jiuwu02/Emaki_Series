@@ -26,16 +26,26 @@ public final class RandomConfig {
     /**
      * 走廊规则。
      *
-     * <p>截面宽高不再由配置声明: 门锚点的宽高在采集期由框选实测得出, 走廊截面一律跟随
-     * 所用门锚点, 因此 1x1 与 2x1 等不同尺寸的门可以共存于同一份配置。
+     * <p>走廊几何完全由走廊模板自身的两扇门局部坐标差决定, 因此不再有 length-min /
+     * length-max / max-turns 这类长度参数: 房间间距是模板几何的推论, 不是自由参数。
+     * 截面宽高同样不由配置声明, 一律跟随所用门锚点的实测宽高。
      */
-    public record Corridor(String linkMode, String templateRef,
-            int lengthMin, int lengthMax, int maxTurns, int maxHeightDiff, String overlapPolicy,
-            String floorBlock, int tileGap) {
+    public record Corridor(String linkMode, String templateRef, int maxHeightDiff, String overlapPolicy,
+            String floorBlock, int tileGap, boolean multiDoor) {
 
         public static final String LINK_FORCE = "force";
         public static final String LINK_DEFAULT = "default";
         public static final String LINK_OFF = "off";
+
+        /**
+         * 单个结构最多允许多少个门被连接。
+         *
+         * <p>{@code multiDoor=true} 时按模板门数放开 (3 门房间可以三门全接);
+         * {@code false} 时一律只允许 2 个门被连接, 第三个门要接就判定该路线非法并回退。
+         */
+        public int maxDoorsPerStructure() {
+            return multiDoor ? Integer.MAX_VALUE : 2;
+        }
 
         /** 房间之间是否允许贴边直连。force 只走走廊, off 只走直连。 */
         public boolean directAllowed() {
@@ -67,8 +77,14 @@ public final class RandomConfig {
         }
     }
 
-    public record Spatial(String mode, int floorCount, int floorSpacing, int floorMaxSlope,
-            boolean templateConnections, boolean proceduralConnections, int loopChance,
+    /**
+     * 空间生成规则。
+     *
+     * <p>楼层概念已彻底移除: 楼层不再由配置声明, 而是由门锚点在结构内的 Y 轴位置经空间
+     * 计算推导出来。竖向连接由门的 vertical-delta 声明驱动, 不再有 floor-count /
+     * floor-spacing / floor-max-slope / mode 这些楼层参数。
+     */
+    public record Spatial(boolean templateConnections, boolean proceduralConnections, int loopChance,
             int verticalChance, int horizontalMargin, int verticalMargin, int maxSearchStates) {
     }
 
@@ -86,8 +102,24 @@ public final class RandomConfig {
     public record EditorPolicy(long maxTemplateBytes, boolean allowEntityCapture, String overwritePolicy) {
     }
 
-    public record Limits(int blocksPerTick, int computeBudgetMs, int buildBudgetTicks,
-            long maxTemplateBlocks, int maxLayoutBacktracks, int concurrentInstances) {
+    /**
+     * 生成期资源上限。
+     *
+     * <p>这些是全服性能预算, 已上提到插件级 config.yml 的 limits 段, 不再随副本下放。
+     * build-budget-ticks 与 max-layout-backtracks 在 Java 侧无任何引用, 属死配置, 已删除。
+     */
+    public record Limits(int blocksPerTick, int computeBudgetMs, long maxTemplateBlocks,
+            int concurrentInstances) {
+
+        public static Limits of(int blocksPerTick, int computeBudgetMs, long maxTemplateBlocks,
+                int concurrentInstances) {
+            return new Limits(blocksPerTick, computeBudgetMs, maxTemplateBlocks, concurrentInstances);
+        }
+
+        /** 全局默认值; 插件 config.yml 缺段时使用。 */
+        public static Limits defaults() {
+            return new Limits(8192, 500, 2_000_000L, 4);
+        }
     }
 
     public record Loaded(RandomConfig config, List<String> errors) {
@@ -101,6 +133,8 @@ public final class RandomConfig {
     public final Map<String, MandatoryRule> mandatory;
     public final Map<String, RoomType> roomTypes;
     public final Map<String, CorridorType> corridorTypes;
+    /** 逐模板的多门连接上限; 未登记的模板用 corridor.multi-door 全局开关。 */
+    public final Map<String, Integer> multiDoors;
     public final Corridor corridor;
     public final Orientation orientation;
     public final Topology topology;
@@ -109,19 +143,22 @@ public final class RandomConfig {
     public final SeedPolicy seed;
     public final WorldPolicy world;
     public final EditorPolicy editor;
-    public final Limits limits;
+    /** 生成期资源上限; 由插件级 config.yml 注入, 未注入时为默认值。 */
+    private volatile Limits limits;
     public final String canonical;
     public final String configHash;
 
     private RandomConfig(RoomCount roomCount, Map<String, MandatoryRule> mandatory,
             Map<String, RoomType> roomTypes, Map<String, CorridorType> corridorTypes,
+            Map<String, Integer> multiDoors,
             Corridor corridor, Orientation orientation,
             Topology topology, Spatial spatial, TreasureMap treasureMap, SeedPolicy seed, WorldPolicy world,
-            EditorPolicy editor, Limits limits, String canonical) {
+            EditorPolicy editor, String canonical) {
         this.roomCount = roomCount;
         this.mandatory = mandatory;
         this.roomTypes = roomTypes;
         this.corridorTypes = corridorTypes;
+        this.multiDoors = multiDoors;
         this.corridor = corridor;
         this.orientation = orientation;
         this.topology = topology;
@@ -130,7 +167,7 @@ public final class RandomConfig {
         this.seed = seed;
         this.world = world;
         this.editor = editor;
-        this.limits = limits;
+        this.limits = Limits.defaults();
         this.canonical = canonical;
         this.configHash = emaki.jiuwu.craft.dungeon.random.gen.Seeds.configHash(canonical);
     }
@@ -160,6 +197,7 @@ public final class RandomConfig {
         Map<String, MandatoryRule> mandatory = parseMandatory(section, errors);
         Map<String, RoomType> roomTypes = parseRoomTypes(section, errors);
         Map<String, CorridorType> corridorTypes = parseCorridorTypes(section, errors);
+        Map<String, Integer> multiDoors = parseMultiDoors(section, errors);
         Corridor corridor = parseCorridor(section, errors);
         Orientation orientation = parseOrientation(section, errors);
         Topology topology = parseTopology(section, errors);
@@ -168,7 +206,6 @@ public final class RandomConfig {
         SeedPolicy seed = parseSeed(section, errors);
         WorldPolicy world = parseWorld(section, errors);
         EditorPolicy editor = parseEditor(section, errors);
-        Limits limits = parseLimits(section, errors);
         if (roomCount != null && treasureMap != null && mandatory != null) {
             int mandatoryTotal = 0;
             for (MandatoryRule rule : mandatory.values()) {
@@ -184,8 +221,8 @@ public final class RandomConfig {
         if (!errors.isEmpty()) {
             return new Loaded(null, errors);
         }
-        return new Loaded(new RandomConfig(roomCount, mandatory, roomTypes, corridorTypes, corridor,
-                orientation, topology, spatial, treasureMap, seed, world, editor, limits,
+        return new Loaded(new RandomConfig(roomCount, mandatory, roomTypes, corridorTypes, multiDoors,
+                corridor, orientation, topology, spatial, treasureMap, seed, world, editor,
                 canonicalSection(section)), errors);
     }
 
@@ -309,41 +346,45 @@ public final class RandomConfig {
 
     private static Spatial parseSpatial(YamlSection section, List<String> errors) {
         YamlSection node = section.getSection("spatial");
-        String mode = node == null ? "floors" : node.getString("mode", "floors").toLowerCase(Locale.ROOT);
-        if (!"floors".equals(mode) && !"free".equals(mode)) {
-            errors.add("spatial.mode: 合法值 floors/free");
-        }
-        int floorCount = node == null ? 3 : node.getInt("floor-count", 3);
-        int floorSpacing = node == null ? 12 : node.getInt("floor-spacing", 12);
-        int floorMaxSlope = node == null ? 2 : node.getInt("floor-max-slope", 2);
         int loopChance = node == null ? 20 : node.getInt("loop-chance", 20);
         int verticalChance = node == null ? 30 : node.getInt("vertical-chance", 30);
         int horizontalMargin = node == null ? 1 : node.getInt("horizontal-margin", 1);
         int verticalMargin = node == null ? 1 : node.getInt("vertical-margin", 1);
         int maxSearchStates = node == null ? 50000 : node.getInt("max-search-states", 50000);
-        if (floorCount < 1 || floorCount > 16) {
-            errors.add("spatial.floor-count: 必须落在 1-16");
-        }
-        if (floorSpacing < 3 || floorSpacing > 128) {
-            errors.add("spatial.floor-spacing: 必须落在 3-128");
-        }
-        if (floorMaxSlope < 0 || floorMaxSlope > floorSpacing - 1) {
-            errors.add("spatial.floor-max-slope: 必须落在 0..floor-spacing-1");
-        }
         if (loopChance < 0 || loopChance > 100 || verticalChance < 0 || verticalChance > 100) {
             errors.add("spatial.loop-chance/vertical-chance: 必须落在 0-100");
         }
-        if (horizontalMargin < 0 || horizontalMargin > 32
-                || verticalMargin < 0 || verticalMargin > floorSpacing - 1) {
-            errors.add("spatial.horizontal-margin/vertical-margin: 超出合法范围");
+        if (horizontalMargin < 0 || horizontalMargin > 32 || verticalMargin < 0 || verticalMargin > 32) {
+            errors.add("spatial.horizontal-margin/vertical-margin: 必须落在 0-32");
         }
         if (maxSearchStates < 1 || maxSearchStates > 1000000) {
             errors.add("spatial.max-search-states: 必须落在 1-1000000");
         }
-        return new Spatial(mode, floorCount, floorSpacing, floorMaxSlope,
+        return new Spatial(
                 node == null || node.getBoolean("template-connections", true),
                 node == null || node.getBoolean("procedural-connections", true),
                 loopChance, verticalChance, horizontalMargin, verticalMargin, maxSearchStates);
+    }
+
+    /** 逐模板的多门连接上限: 结构 id -> 允许被连接的门数。 */
+    private static Map<String, Integer> parseMultiDoors(YamlSection section, List<String> errors) {
+        Map<String, Integer> result = new LinkedHashMap<>();
+        YamlSection node = section.getSection("multi-doors");
+        if (node == null) {
+            return result;
+        }
+        for (String typeId : node.getKeys(false)) {
+            YamlSection rule = node.getSection(typeId);
+            if (rule == null) {
+                continue;
+            }
+            int max = rule.getInt("max-connected-doors", 2);
+            if (max < 1) {
+                errors.add("multi-doors." + typeId + ".max-connected-doors: 必须 >= 1");
+            }
+            result.put(typeId, max);
+        }
+        return result;
     }
 
     private static Corridor parseCorridor(YamlSection section, List<String> errors) {
@@ -352,17 +393,9 @@ public final class RandomConfig {
         if (!"force".equals(linkMode) && !"default".equals(linkMode) && !"off".equals(linkMode)) {
             errors.add("corridor.link-mode: 非法值 " + linkMode);
         }
-        int lengthMin = node == null ? 2 : node.getInt("length-min", 2);
-        int lengthMax = node == null ? 8 : node.getInt("length-max", 8);
-        int maxTurns = node == null ? 1 : node.getInt("max-turns", 1);
         int maxHeightDiff = node == null ? 8 : node.getInt("max-height-diff", 8);
+        boolean multiDoor = node == null || node.getBoolean("multi-door", true);
         String overlapPolicy = node == null ? "reject" : node.getString("overlap-policy", "reject").toLowerCase(Locale.ROOT);
-        if (lengthMin < 2 || lengthMax < lengthMin) {
-            errors.add("corridor.length-min/length-max: 区间非法");
-        }
-        if (maxTurns != 0 && maxTurns != 1) {
-            errors.add("corridor.max-turns: 仅支持 0 或 1");
-        }
         if (maxHeightDiff < 0 || maxHeightDiff > 8) {
             errors.add("corridor.max-height-diff: 必须落在 0-8");
         }
@@ -379,8 +412,7 @@ public final class RandomConfig {
             errors.add("corridor.tile-gap: 必须落在 0-8");
         }
         return new Corridor(linkMode, node == null ? "" : node.getString("template-ref", ""),
-                lengthMin, lengthMax, maxTurns, maxHeightDiff, overlapPolicy,
-                floorBlock, tileGap);
+                maxHeightDiff, overlapPolicy, floorBlock, tileGap, multiDoor);
     }
 
     private static Orientation parseOrientation(YamlSection section, List<String> errors) {
@@ -466,33 +498,15 @@ public final class RandomConfig {
         return new EditorPolicy(maxBytes, allowEntity, overwrite);
     }
 
-    private static Limits parseLimits(YamlSection section, List<String> errors) {
-        YamlSection node = section.getSection("limits");
-        int blocksPerTick = node == null ? 8192 : node.getInt("blocks-per-tick", 8192);
-        int computeBudget = node == null ? 50 : node.getInt("compute-budget-ms", 50);
-        int buildTicks = node == null ? 300 : node.getInt("build-budget-ticks", 300);
-        long maxTemplateBlocks = node == null ? 2000000L : node.getDouble("max-template-blocks", 2000000.0D).longValue();
-        int maxBacktracks = node == null ? 1000 : node.getInt("max-layout-backtracks", 1000);
-        int concurrent = node == null ? 4 : node.getInt("concurrent-instances", 4);
-        if (blocksPerTick <= 0 || blocksPerTick > 8192) {
-            errors.add("limits.blocks-per-tick: 必须落在 1-8192");
+    public Limits limits() {
+        return limits;
+    }
+
+    /** 由插件级 config.yml 注入全服资源上限。 */
+    public void bindLimits(Limits value) {
+        if (value != null) {
+            this.limits = value;
         }
-        if (computeBudget <= 0) {
-            errors.add("limits.compute-budget-ms: 必须为正");
-        }
-        if (buildTicks <= 0) {
-            errors.add("limits.build-budget-ticks: 必须为正");
-        }
-        if (maxTemplateBlocks <= 0) {
-            errors.add("limits.max-template-blocks: 必须为正");
-        }
-        if (maxBacktracks <= 0) {
-            errors.add("limits.max-layout-backtracks: 必须为正");
-        }
-        if (concurrent <= 0 || concurrent > 20) {
-            errors.add("limits.concurrent-instances: 必须落在 1-20");
-        }
-        return new Limits(blocksPerTick, computeBudget, buildTicks, maxTemplateBlocks, maxBacktracks, concurrent);
     }
 
     public int roomCountFor(int players) {

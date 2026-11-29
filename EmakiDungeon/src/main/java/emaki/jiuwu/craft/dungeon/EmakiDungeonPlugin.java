@@ -715,6 +715,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
                 instance -> buildFlowRuntime(instance, stateService, actionBridge, tempItemManager),
                 stateService::register);
         randomService.bindConfigOf(configCache::get);
+        randomService.bindGlobalLimits(appConfigLoader.current().generationLimits());
         editorService.bindRandomService(() -> randomService);
         editorService.bindDungeonConfig(configCache::get);
         var randomCommands = new emaki.jiuwu.craft.dungeon.random.command.RandomCommands(

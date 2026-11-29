@@ -12,7 +12,6 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
-import emaki.jiuwu.craft.dungeon.random.build.CorridorAssembler;
 import emaki.jiuwu.craft.dungeon.random.config.RandomConfig;
 import emaki.jiuwu.craft.dungeon.random.gen.Assigner;
 import emaki.jiuwu.craft.dungeon.random.gen.Seeds;
@@ -39,14 +38,14 @@ public final class ConstraintLayoutEngine {
 
     public Result generate(long seed, int roomCount, Map<String, TemplateMeta> metas,
             List<Assigner.TemplateOption> options, List<Assigner.MandatoryRule> rules,
-            RandomConfig config, int baseY) {
-        Search search = new Search(seed, Math.max(1, roomCount), metas, options, rules, config, baseY);
+            RandomConfig config, RandomConfig.Limits limits, int baseY) {
+        Search search = new Search(seed, Math.max(1, roomCount), metas, options, rules, config, limits, baseY);
         return search.run();
     }
 
     private record Expansion(RoomPlacement parent, DoorAnchor parentAnchor,
             RoomPlacement child, DoorAnchor childAnchor, CorridorRun corridor,
-            String form, int heightDiff, int floor, boolean loop, double weight) {
+            String form, int heightDiff, boolean loop, double weight) {
     }
 
     private record Port(RoomPlacement room, DoorAnchor anchor, List<Expansion> expansions) {
@@ -55,7 +54,7 @@ public final class ConstraintLayoutEngine {
     private record Undo(RoomPlacement addedRoom, LinkRecord link, CorridorRun corridor,
             String firstPort, String secondPort, boolean addedFirstPort, boolean addedSecondPort,
             String typeId, int oldCount,
-            List<Long> roomCells, List<Long> corridorCells, Integer oldFloor) {
+            List<Long> roomCells, List<Long> corridorCells) {
     }
 
     private static final class Search {
@@ -65,6 +64,7 @@ public final class ConstraintLayoutEngine {
         private final List<Assigner.TemplateOption> options;
         private final List<Assigner.MandatoryRule> rules;
         private final RandomConfig config;
+        private final RandomConfig.Limits limits;
         private final int baseY;
         private final List<RoomPlacement> rooms = new ArrayList<>();
         private final Map<Integer, RoomPlacement> byId = new LinkedHashMap<>();
@@ -75,7 +75,6 @@ public final class ConstraintLayoutEngine {
         private final Set<String> usedPorts = new HashSet<>();
         private final Set<String> linkedPairs = new HashSet<>();
         private final Map<String, Integer> counts = new HashMap<>();
-        private final Map<Integer, Integer> floors = new LinkedHashMap<>();
         /** 走廊模板候选 (id 与权重), 每段走廊按权重抽一个; 为空时走纯程序化地板。 */
         private final List<Assigner.TemplateOption> corridorOptions = new ArrayList<>();
         private int searchStates;
@@ -86,15 +85,16 @@ public final class ConstraintLayoutEngine {
 
         private Search(long seed, int targetRooms, Map<String, TemplateMeta> metas,
                 List<Assigner.TemplateOption> options, List<Assigner.MandatoryRule> rules,
-                RandomConfig config, int baseY) {
+                RandomConfig config, RandomConfig.Limits limits, int baseY) {
             this.random = new Random(Seeds.mix(seed, 0x4C41594F5554L));
+            this.limits = limits;
             this.targetRooms = targetRooms;
             this.metas = metas;
             this.options = options;
             this.rules = rules;
             this.config = config;
             this.baseY = baseY;
-            this.deadline = System.nanoTime() + Math.max(1, config.limits.computeBudgetMs()) * 1_000_000L;
+            this.deadline = System.nanoTime() + Math.max(1, limits.computeBudgetMs()) * 1_000_000L;
             for (Assigner.TemplateOption option : options) {
                 counts.put(option.typeId(), 0);
             }
@@ -157,7 +157,6 @@ public final class ConstraintLayoutEngine {
             for (RoomPlacement root : roots) {
                 rooms.add(root);
                 byId.put(root.nodeId(), root);
-                floors.put(root.nodeId(), 1);
                 counts.merge(root.typeId(), 1, Integer::sum);
                 occupy(root);
                 if (search()) {
@@ -180,7 +179,6 @@ public final class ConstraintLayoutEngine {
             corridorCells.clear();
             usedPorts.clear();
             linkedPairs.clear();
-            floors.clear();
             counts.replaceAll((key, value) -> 0);
         }
 
@@ -256,7 +254,6 @@ public final class ConstraintLayoutEngine {
             List<Expansion> result = new ArrayList<>();
             int remaining = targetRooms - roomCount();
             Set<String> forcedTypes = forcedTypes(remaining);
-            int missingFloors = missingFloors();
             boolean onlyLoops = false;
             for (Expansion expansion : input) {
                 if (remaining == 0 && mandatoryValid() && expansion.loop()) {
@@ -273,11 +270,6 @@ public final class ConstraintLayoutEngine {
                 }
                 if (!expansion.loop() && !forcedTypes.isEmpty()
                         && !forcedTypes.contains(expansion.child().typeId())) {
-                    continue;
-                }
-                if (!expansion.loop() && "floors".equals(config.spatial.mode())
-                        && missingFloors > 0 && remaining <= missingFloors
-                        && expansion.floor() == floors.get(expansion.parent().nodeId())) {
                     continue;
                 }
                 result.add(expansion);
@@ -333,44 +325,6 @@ public final class ConstraintLayoutEngine {
             return targetRooms - roomCount();
         }
 
-        private int floorTarget() {
-            if (!"floors".equals(config.spatial.mode())) {
-                return 1;
-            }
-            return verticalCapable() ? config.spatial.floorCount() : 1;
-        }
-
-        private boolean verticalCapable() {
-            for (TemplateMeta meta : metas.values()) {
-                for (DoorAnchor anchor : meta.anchors()) {
-                    if (TemplateModel.isVertical(anchor.facing())) {
-                        return true;
-                    }
-                }
-            }
-            return false;
-        }
-
-        private int pendingFloors() {
-            if (!"floors".equals(config.spatial.mode())) {
-                return 0;
-            }
-            int count = 0;
-            for (int floor = 1; floor <= floorTarget(); floor++) {
-                if (!floors.containsValue(floor)) {
-                    count++;
-                }
-            }
-            return count;
-        }
-
-        private int missingFloors() {
-            if (!"floors".equals(config.spatial.mode())) {
-                return 0;
-            }
-            return pendingFloors();
-        }
-
         private List<RoomPlacement> roots() {
             List<RoomPlacement> result = new ArrayList<>();
             for (Assigner.TemplateOption option : options) {
@@ -408,7 +362,6 @@ public final class ConstraintLayoutEngine {
                 return List.of();
             }
             List<Expansion> result = new ArrayList<>();
-            int parentFloor = floors.getOrDefault(parent.nodeId(), 1);
             String facing = parent.anchorFacing(parentAnchor);
             int[] from = parent.anchorWorld(parentAnchor);
             for (Assigner.TemplateOption option : options) {
@@ -422,6 +375,12 @@ public final class ConstraintLayoutEngine {
                 if (targetRooms - roomCount() <= 0) {
                     continue;
                 }
+                // 多门连接上限: 父房间已用门数加上本次要接的这一扇达到上限时, 不再接出。
+                // usedPorts 只在 apply 时写入, 因此这里要把当前这扇门预判进去。
+                // 超限时不产生这条候选, 搜索自然回退到其它分支重算该路线。
+                if (usedDoorsOf(parent.nodeId()) + 1 > maxDoorsFor(parent.meta())) {
+                    continue;
+                }
                 for (Transforms.Variant variant : variants(childMeta)) {
                     for (DoorAnchor childAnchor : childMeta.anchors()) {
                         if (!DoorCompatibility.from(parentAnchor).accepts(DoorCompatibility.from(childAnchor))) {
@@ -431,17 +390,11 @@ public final class ConstraintLayoutEngine {
                                 || hasVerticalDeclaration(parentAnchor, childAnchor))) {
                             continue;
                         }
-                        if (!"free".equals(config.spatial.mode())
-                                && (TemplateModel.isVertical(facing) || hasVerticalDeclaration(parentAnchor, childAnchor))
-                                && !floorAllowed(parentFloor, declaredFloorDelta(parentAnchor, childAnchor,
-                                        TemplateModel.facingDy(facing)))) {
-                            continue;
-                        }
                         if (TemplateModel.isVertical(facing)) {
-                            addVertical(result, parent, parentAnchor, from, facing, parentFloor,
+                            addVertical(result, parent, parentAnchor, from, facing,
                                     childMeta, variant, childAnchor, option.weight());
                         } else if (!TemplateModel.isVertical(childAnchor.facing())) {
-                            addHorizontal(result, parent, parentAnchor, from, facing, parentFloor,
+                            addHorizontal(result, parent, parentAnchor, from, facing,
                                     childMeta, variant, childAnchor, option.weight());
                         }
                     }
@@ -454,32 +407,26 @@ public final class ConstraintLayoutEngine {
         }
 
         private void addVertical(List<Expansion> result, RoomPlacement parent, DoorAnchor parentAnchor,
-                int[] from, String facing, int parentFloor, TemplateMeta childMeta,
+                int[] from, String facing, TemplateMeta childMeta,
                 Transforms.Variant variant, DoorAnchor childAnchor, int weight) {
             if (!TemplateModel.oppositeFacing(facing).equals(Transforms.transformFacing(variant, childAnchor.facing()))) {
                 return;
             }
             int direction = TemplateModel.facingDy(facing);
-            int declaredFloor = declaredFloorDelta(parentAnchor, childAnchor, direction);
-            if (declaredFloor != 0 && Math.abs(declaredFloor) > 1 && declaredFloor > 0 != direction > 0) {
-                return;
-            }
             if (config.spatial.templateConnections()) {
                 int delta = direction;
                 int[] target = {from[0], from[1] + delta, from[2]};
                 RoomPlacement child = placeAt(rooms.size(), childMeta, variant, childAnchor, target);
                 if (child != null && validRoom(child, parent, true)) {
                     result.add(new Expansion(parent, parentAnchor, child, childAnchor, null,
-                            "template", delta, floorFor(parentFloor, declaredFloor, child.originY()), false,
-                            expansionWeight(weight, true)));
+                            "template", delta, false, expansionWeight(weight, true)));
                 }
             }
             if (config.spatial.proceduralConnections()) {
-                int rise = config.spatial.floorSpacing();
-                rise += Math.abs(valueOrZero(childAnchor.verticalDelta(), parentAnchor.verticalDelta()));
-                if (rise > 0 && rise <= Math.max(config.corridor.maxHeightDiff(), config.spatial.floorSpacing() * 2)) {
-                    String templateId = pickCorridorTemplate();
-                    int length = randomLength();
+                // 程序楼梯: 每层抬升一格, 层数由门锚点 vertical-delta 声明, 无声明时固定 1 层
+                int rise = 1 + Math.abs(valueOrZero(childAnchor.verticalDelta(), parentAnchor.verticalDelta()));
+                if (rise > 0 && rise <= config.corridor.maxHeightDiff()) {
+                    int length = Math.max(2, rise + 2);
                     int[][] directions = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
                     for (int[] horizontal : directions) {
                         List<CorridorCell> path = new ArrayList<>();
@@ -500,12 +447,12 @@ public final class ConstraintLayoutEngine {
                                 || !validPath(path, parent, child, parentAnchor.height())) {
                             continue;
                         }
-                        int floor = floorFor(parentFloor, 0, child.originY());
+                        // 程序楼梯不使用走廊模板: 楼梯几何由步数与抬升决定, 模板铺不出斜向段
                         result.add(new Expansion(parent, parentAnchor, child, childAnchor,
                                 new CorridorRun(-1, List.copyOf(path),
-                                        parentAnchor.width(), parentAnchor.height(), templateId),
+                                        parentAnchor.width(), parentAnchor.height(), null),
                                 "staircase",
-                                target[1] - from[1], floor, false,
+                                target[1] - from[1], false,
                                 expansionWeight(weight, true)));
                     }
                 }
@@ -513,7 +460,7 @@ public final class ConstraintLayoutEngine {
         }
 
         private void addHorizontal(List<Expansion> result, RoomPlacement parent, DoorAnchor parentAnchor,
-                int[] from, String facing, int parentFloor, TemplateMeta childMeta,
+                int[] from, String facing, TemplateMeta childMeta,
                 Transforms.Variant variant, DoorAnchor childAnchor, int weight) {
             if (!TemplateModel.oppositeFacing(facing).equals(Transforms.transformFacing(variant, childAnchor.facing()))) {
                 return;
@@ -523,66 +470,73 @@ public final class ConstraintLayoutEngine {
             RoomPlacement direct = placeAt(rooms.size(), childMeta, variant, childAnchor, directTarget);
             if (config.corridor.directAllowed()
                     && direct != null && parentAnchor.verticalDelta() == null && childAnchor.verticalDelta() == null
-                    && parentAnchor.floorDelta() == null && childAnchor.floorDelta() == null
                     && validRoom(direct, parent, true)) {
                 result.add(new Expansion(parent, parentAnchor, direct, childAnchor, null,
-                        "direct", 0, floorFor(parentFloor, 0, direct.originY()), false,
-                        expansionWeight(weight, false)));
+                        "direct", 0, false, expansionWeight(weight, false)));
             }
             if (!corridorAllowed(parentAnchor)) {
                 return;
             }
             int heightDiff = chooseHeight(parentAnchor, childAnchor);
-            if (parentAnchor.floorDelta() != null && parentAnchor.floorDelta() != 0
-                    || childAnchor.floorDelta() != null && childAnchor.floorDelta() != 0) {
-                return;
-            }
             if (Math.abs(heightDiff) > config.corridor.maxHeightDiff()) {
                 return;
             }
+            // 走廊几何完全由模板决定: 取模板两扇门的局部坐标差作为 delta, 房间间距是
+            // 模板几何的推论, 不再由 length-min/length-max 随机决定。
+            String templateId = pickCorridorTemplate();
+            TemplateMeta corridorMeta = templateId == null ? null : metas.get(templateId);
             int dx = TemplateModel.facingDx(facing);
             int dz = TemplateModel.facingDz(facing);
-            int sign = random.nextBoolean() ? 1 : -1;
-            int pdx = dx == 0 ? sign : 0;
-            int pdz = dz == 0 ? sign : 0;
-            String templateId = pickCorridorTemplate();
-            int tile = shortestCorridorTile();
-            int length = randomLength();
-            // 拐弯必须把一段切成两个同样能整块平铺的子段, 否则拐点两侧都会剩半块模板,
-            // 收尾门框被截断, 表现为走廊端口与房间门"左右差两格"。段长不够两个整块时
-            // 直接走直线, 不做拐弯。
-            boolean turn = config.corridor.maxTurns() > 0 && (tile <= 0 || length >= 2 * tile)
-                    && random.nextBoolean();
-            int prefix = turn ? roundUpToTile(length / 2, tile) : length;
-            int suffix = turn ? length - prefix : 0;
             int stairs = Math.abs(heightDiff);
-            int stepX = turn ? pdx : dx;
-            int stepZ = turn ? pdz : dz;
-            List<CorridorCell> path = new ArrayList<>();
-            int x = from[0] + dx;
-            int y = from[1] - 1;
-            int z = from[2] + dz;
-            path.add(new CorridorCell(x, y, z, true));
-            for (int i = 1; i < prefix; i++) {
-                x += dx;
-                z += dz;
-                path.add(new CorridorCell(x, y, z, true));
+            if (corridorMeta == null) {
+                // 无走廊模板: 回退纯程序化地板, 距离仍由门与门的净空决定
+                int length = Math.max(2, stairs + 2);
+                List<CorridorCell> path = new ArrayList<>();
+                int x = from[0];
+                int y = from[1] - 1;
+                int z = from[2];
+                for (int i = 0; i < length + stairs; i++) {
+                    x += dx;
+                    z += dz;
+                    if (i < stairs) {
+                        y += Integer.signum(heightDiff);
+                    }
+                    path.add(new CorridorCell(x, y, z, true));
+                }
+                int[] target = {x + dx, y + 1, z + dz};
+                RoomPlacement child = placeAt(rooms.size(), childMeta, variant, childAnchor, target);
+                if (child != null && validRoom(child, parent, false)
+                        && validPath(path, parent, child, parentAnchor.height())) {
+                    result.add(new Expansion(parent, parentAnchor, child, childAnchor,
+                            new CorridorRun(-1, List.copyOf(path), parentAnchor.width(),
+                                    parentAnchor.height(), null),
+                            "staircase", heightDiff, false,
+                            expansionWeight(weight, stairs != 0)));
+                }
+                return;
             }
-            int stepY = Integer.signum(heightDiff);
-            for (int i = 0; i < stairs; i++) {
-                x += stepX;
-                y += stepY;
-                z += stepZ;
-                path.add(new CorridorCell(x, y, z, true));
+            Transforms.Variant corridorVariant = corridorVariantFor(facing);
+            DoorAnchor entry = entryAnchorOf(corridorMeta, corridorVariant, facing);
+            DoorAnchor exit = oppositeDoorOf(corridorMeta, entry);
+            if (corridorVariant == null || entry == null || exit == null) {
+                return;
             }
-            for (int i = 0; i < suffix; i++) {
-                x += stepX;
-                z += stepZ;
-                path.add(new CorridorCell(x, y, z, true));
-            }
-            int[] target = {x + stepX, y + 1, z + stepZ};
-            String wanted = TemplateModel.oppositeFacing(TemplateModel.facingOf(stepX, stepZ));
-            if (!wanted.equals(Transforms.transformFacing(variant, childAnchor.facing()))) {
+            // 入口贴父门外侧一格; 出口位置由模板自身两扇门的局部坐标差决定
+            int[] entryWorld = {from[0] + dx, from[1] - 1, from[2] + dz};
+            int[] entryLocal = Transforms.transform(corridorMeta, corridorVariant,
+                    entry.x(), entry.y(), entry.z());
+            int[] exitLocal = Transforms.transform(corridorMeta, corridorVariant,
+                    exit.x(), exit.y(), exit.z());
+            int[] origin = {entryWorld[0] - entryLocal[0], entryWorld[1] + 1 - entryLocal[1],
+                    entryWorld[2] - entryLocal[2]};
+            int[] exitWorld = {origin[0] + exitLocal[0], origin[1] + exitLocal[1],
+                    origin[2] + exitLocal[2]};
+            String exitFacing = Transforms.transformFacing(corridorVariant, exit.facing());
+            // exitWorld 已是可行走面 (origin 含 +1 抬升), 子房间门直接落在同高, 不再 +1
+            int[] target = {exitWorld[0] + TemplateModel.facingDx(exitFacing),
+                    exitWorld[1], exitWorld[2] + TemplateModel.facingDz(exitFacing)};
+            List<CorridorCell> path = cellsBetween(entryWorld, exitWorld, corridorMeta, corridorVariant);
+            if (path == null || path.isEmpty()) {
                 return;
             }
             RoomPlacement child = placeAt(rooms.size(), childMeta, variant, childAnchor, target);
@@ -590,12 +544,68 @@ public final class ConstraintLayoutEngine {
                     || !validPath(path, parent, child, parentAnchor.height())) {
                 return;
             }
-            int floor = floorFor(parentFloor, declaredFloorDelta(parentAnchor, childAnchor, 0), child.originY());
             result.add(new Expansion(parent, parentAnchor, child, childAnchor,
-                    new CorridorRun(-1, List.copyOf(path),
-                            parentAnchor.width(), parentAnchor.height(), templateId),
+                    new CorridorRun(-1, List.copyOf(path), parentAnchor.width(),
+                            parentAnchor.height(), templateId),
                     stairs == 0 ? "corridor" : "staircase",
-                    heightDiff, floor, false, expansionWeight(weight, stairs != 0)));
+                    heightDiff, false, expansionWeight(weight, stairs != 0)));
+        }
+
+        /** 按行进方向给走廊模板选变体: 模板入口门旋到父门反方向。 */
+        private Transforms.Variant corridorVariantFor(String facing) {
+            String wanted = TemplateModel.oppositeFacing(facing);
+            for (Transforms.Variant variant : new Transforms.Variant[] {
+                    new Transforms.Variant(0, false), new Transforms.Variant(90, false),
+                    new Transforms.Variant(180, false), new Transforms.Variant(270, false)}) {
+                if (wanted.equals(Transforms.transformFacing(variant, TemplateModel.FACING_E))) {
+                    return variant;
+                }
+            }
+            return null;
+        }
+
+        /** 取模板上与指定门相对的另一扇门; 找不到时返回 null。 */
+        private DoorAnchor oppositeDoorOf(TemplateMeta meta, DoorAnchor entry) {
+            for (DoorAnchor anchor : meta.anchors()) {
+                if (anchor.id().equals(entry.id())) {
+                    continue;
+                }
+                if (TemplateModel.oppositeFacing(entry.facing()).equals(anchor.facing())) {
+                    return anchor;
+                }
+            }
+            return null;
+        }
+
+        /** 入口门: 变换后朝向等于行进反方向的门。 */
+        private DoorAnchor entryAnchorOf(TemplateMeta meta, Transforms.Variant variant, String facing) {
+            String tail = TemplateModel.oppositeFacing(facing);
+            for (DoorAnchor anchor : meta.anchors()) {
+                if (tail.equals(Transforms.transformFacing(variant, anchor.facing()))) {
+                    return anchor;
+                }
+            }
+            return null;
+        }
+
+        /** 走廊模板占据的格子序列; 按 entry→exit 的行进方向逐格生成。 */
+        private List<CorridorCell> cellsBetween(int[] entry, int[] exit, TemplateMeta meta,
+                Transforms.Variant variant) {
+            int stepX = Integer.signum(exit[0] - entry[0]);
+            int stepZ = Integer.signum(exit[2] - entry[2]);
+            if (stepX != 0 && stepZ != 0) {
+                return null;
+            }
+            int steps = Math.abs(exit[0] - entry[0]) + Math.abs(exit[2] - entry[2]);
+            List<CorridorCell> path = new ArrayList<>();
+            int x = entry[0];
+            int z = entry[2];
+            for (int i = 0; i <= steps; i++) {
+                path.add(new CorridorCell(x, entry[1], z, true));
+                x += stepX;
+                z += stepZ;
+            }
+            return path;
         }
 
         private void addLoops(List<Expansion> result, RoomPlacement parent, DoorAnchor parentAnchor,
@@ -620,8 +630,7 @@ public final class ConstraintLayoutEngine {
                                 && delta != 0 && Integer.signum(delta) == TemplateModel.facingDy(facing)
                                 && config.spatial.templateConnections()) {
                             result.add(new Expansion(parent, parentAnchor, other, otherAnchor, null,
-                                    "template", delta, floors.getOrDefault(other.nodeId(), 1), true,
-                                    config.spatial.loopChance()));
+                                    "template", delta, true, config.spatial.loopChance()));
                         }
                         continue;
                     }
@@ -630,15 +639,14 @@ public final class ConstraintLayoutEngine {
                             && from[2] + TemplateModel.facingDz(facing) == to[2]
                             && from[1] == to[1]) {
                         result.add(new Expansion(parent, parentAnchor, other, otherAnchor, null,
-                                "direct", 0, floors.getOrDefault(other.nodeId(), 1), true,
-                                config.spatial.loopChance()));
+                                "direct", 0, true, config.spatial.loopChance()));
                     }
                     if (corridorAllowed(parentAnchor)) {
                         CorridorRun path = fixedCorridor(from, facing, to, otherFacing, parent, other,
                                 parentAnchor);
                         if (path != null) {
                             result.add(new Expansion(parent, parentAnchor, other, otherAnchor, path,
-                                    "corridor", to[1] - from[1], floors.getOrDefault(other.nodeId(), 1), true,
+                                    "corridor", to[1] - from[1], true,
                                     config.spatial.loopChance()));
                         }
                     }
@@ -669,8 +677,8 @@ public final class ConstraintLayoutEngine {
             int z = start[2];
             path.add(new CorridorCell(x, y, z, true));
             if (perpendicular == 0) {
-                if (along < stairs + config.corridor.lengthMin()
-                        || along > stairs + config.corridor.lengthMax()) {
+                // 距离必须能被某个走廊模板的 delta 表示, 否则这段环路连不上
+                if (stairs > 0 && along < stairs) {
                     return null;
                 }
                 for (int i = 0; i < along - stairs; i++) {
@@ -685,16 +693,13 @@ public final class ConstraintLayoutEngine {
                     path.add(new CorridorCell(x, y, z, true));
                 }
             } else {
-                if (config.corridor.maxTurns() < 1 || along < 1 || Math.abs(perpendicular) < stairs + 1) {
+                // 直角环路需要两截各自能被走廊模板铺满, 否则拐点两侧都会剩半块
+                if (along < 1 || Math.abs(perpendicular) < stairs + 1) {
                     return null;
                 }
                 int pdx = dx == 0 ? Integer.signum(perpendicular) : 0;
                 int pdz = dz == 0 ? Integer.signum(perpendicular) : 0;
                 int second = Math.abs(perpendicular) - stairs;
-                if (along + second < config.corridor.lengthMin()
-                        || along + second > config.corridor.lengthMax()) {
-                    return null;
-                }
                 for (int i = 0; i < along; i++) {
                     x += dx;
                     z += dz;
@@ -726,11 +731,9 @@ public final class ConstraintLayoutEngine {
             boolean addedFirstPort = usedPorts.add(firstPort);
             boolean addedSecondPort = usedPorts.add(secondPort);
             int oldCount = counts.getOrDefault(expansion.child().typeId(), 0);
-            Integer oldFloor = floors.get(expansion.child().nodeId());
             if (!expansion.loop()) {
                 rooms.add(expansion.child());
                 byId.put(expansion.child().nodeId(), expansion.child());
-                floors.put(expansion.child().nodeId(), expansion.floor());
                 counts.put(expansion.child().typeId(), oldCount + 1);
             }
             LinkRecord link = new LinkRecord(links.size(), expansion.parent().nodeId(),
@@ -749,7 +752,7 @@ public final class ConstraintLayoutEngine {
                     : occupyPath(corridor, corridor.sectionHeight());
             return new Undo(expansion.loop() ? null : expansion.child(), link, corridor,
                     firstPort, secondPort, addedFirstPort, addedSecondPort,
-                    expansion.child().typeId(), oldCount, roomCells, pathCells, oldFloor);
+                    expansion.child().typeId(), oldCount, roomCells, pathCells);
         }
 
         private void undo(Undo change) {
@@ -772,11 +775,6 @@ public final class ConstraintLayoutEngine {
                 byId.remove(change.addedRoom().nodeId());
                 for (Long cell : change.roomCells()) {
                     occupied.remove(cell);
-                }
-                if (change.oldFloor() == null) {
-                    floors.remove(change.addedRoom().nodeId());
-                } else {
-                    floors.put(change.addedRoom().nodeId(), change.oldFloor());
                 }
                 counts.put(change.typeId(), change.oldCount());
             }
@@ -881,8 +879,8 @@ public final class ConstraintLayoutEngine {
         }
 
         private boolean validFinal() {
-            if (roomCount() != targetRooms || !mandatoryValid() || missingFloors() > 0) {
-                failure = "mandatory-or-floor-target";
+            if (roomCount() != targetRooms || !mandatoryValid()) {
+                failure = "mandatory-capacity";
                 return false;
             }
             for (RoomPlacement room : rooms) {
@@ -910,26 +908,7 @@ public final class ConstraintLayoutEngine {
                 }
             }
             return new Layout(List.copyOf(rooms), List.copyOf(corridors), List.copyOf(links),
-                    List.copyOf(open), searchStates, derivedFloors());
-        }
-
-        private Map<Integer, Integer> derivedFloors() {
-            java.util.TreeSet<Integer> heights = new java.util.TreeSet<>();
-            Map<Integer, Integer> roomHeights = new LinkedHashMap<>();
-            for (RoomPlacement room : rooms) {
-                roomHeights.put(room.nodeId(), room.originY());
-                heights.add(room.originY());
-            }
-            Map<Integer, Integer> levels = new LinkedHashMap<>();
-            int level = 1;
-            for (Integer height : heights) {
-                levels.put(height, level++);
-            }
-            Map<Integer, Integer> result = new LinkedHashMap<>();
-            for (Map.Entry<Integer, Integer> entry : roomHeights.entrySet()) {
-                result.put(entry.getKey(), levels.getOrDefault(entry.getValue(), 1));
-            }
-            return Map.copyOf(result);
+                    List.copyOf(open), searchStates);
         }
 
         private boolean mandatoryValid() {
@@ -1032,23 +1011,35 @@ public final class ConstraintLayoutEngine {
         }
 
         private int nodeCapacity() {
-            return targetRooms * (config.spatial.floorCount() + 1) + 2;
+            return targetRooms * 2 + 2;
         }
 
         private boolean nodesExceeded() {
             return rooms.size() >= nodeCapacity();
         }
 
-        private boolean floorAllowed(int current, int delta) {
-            int target = current + delta;
-            return target >= 1 && target <= floorTarget();
+        private boolean hasVerticalDeclaration(DoorAnchor first, DoorAnchor second) {
+            return first.verticalDelta() != null && first.verticalDelta() != 0
+                    || second.verticalDelta() != null && second.verticalDelta() != 0;
         }
 
-        private boolean hasVerticalDeclaration(DoorAnchor first, DoorAnchor second) {
-            return first.floorDelta() != null && first.floorDelta() != 0
-                    || second.floorDelta() != null && second.floorDelta() != 0
-                    || first.verticalDelta() != null && first.verticalDelta() != 0
-                    || second.verticalDelta() != null && second.verticalDelta() != 0;
+        /**
+         * 该结构允许的最大被连接门数: 逐模板配置优先, 否则用全局 multi-door。
+         */
+        private int maxDoorsFor(TemplateMeta meta) {
+            Integer perTemplate = config.multiDoors.get(meta.id());
+            return perTemplate != null ? perTemplate : config.corridor.maxDoorsPerStructure();
+        }
+
+        /** 该节点当前已被占用的门数。 */
+        private int usedDoorsOf(int nodeId) {
+            int count = 0;
+            for (String port : usedPorts) {
+                if (port.startsWith(nodeId + ":")) {
+                    count++;
+                }
+            }
+            return count;
         }
 
         private boolean isRoom(String id) {
@@ -1076,31 +1067,6 @@ public final class ConstraintLayoutEngine {
                     target[0] - local[0], target[1] - local[1], target[2] - local[2]);
         }
 
-        private int declaredFloorDelta(DoorAnchor parent, DoorAnchor child, int direction) {
-            if (parent.floorDelta() != null && child.floorDelta() != null
-                    && !parent.floorDelta().equals(child.floorDelta())) {
-                return 0;
-            }
-            Integer declared = parent.floorDelta() != null ? parent.floorDelta() : child.floorDelta();
-            return declared != null ? declared : direction;
-        }
-
-        private int floorFor(int parentFloor, int declared, int originY) {
-            if (declared != 0) {
-                return parentFloor + declared;
-            }
-            int sameLevel = sameLevelDelta();
-            if (sameLevel <= 0) {
-                return parentFloor;
-            }
-            return parentFloor + Math.floorDiv(originY - baseY, sameLevel);
-        }
-
-        private int sameLevelDelta() {
-            int margin = config.spatial.verticalMargin();
-            return Math.max(1, margin);
-        }
-
         /**
          * 水平走廊两端门的高差。
          *
@@ -1111,48 +1077,6 @@ public final class ConstraintLayoutEngine {
         private int chooseHeight(DoorAnchor parent, DoorAnchor child) {
             Integer explicit = parent.verticalDelta() != null ? parent.verticalDelta() : child.verticalDelta();
             return explicit != null ? explicit : 0;
-        }
-
-        /**
-         * 走廊段的格数, 尽量取走廊模板块长度的整数倍。
-         *
-         * <p>两个理由: 段长比模板短时一整块模板都放不下, 这一段会退化成纯程序化地板;
-         * 段长不是模板块长度的整数倍时, 最后一块只能铺到一半, 收尾门框会被截断, 外观上
-         * 就是走廊与房间之间"差两格"。
-         */
-        private int randomLength() {
-            int min = Math.max(1, config.corridor.lengthMin());
-            int max = Math.max(min, config.corridor.lengthMax());
-            int tile = shortestCorridorTile();
-            if (tile > 0 && max >= tile) {
-                int first = Math.max(1, (min + tile - 1) / tile);
-                int last = max / tile;
-                if (last >= first) {
-                    return (first + random.nextInt(last - first + 1)) * tile;
-                }
-            }
-            return min + random.nextInt(max - min + 1);
-        }
-
-        /** 把长度向上取整到模板块长度的整数倍; 无模板时原样返回。 */
-        private int roundUpToTile(int value, int tile) {
-            if (tile <= 0) {
-                return Math.max(1, value);
-            }
-            return Math.max(tile, (value + tile - 1) / tile * tile);
-        }
-
-        /** 可抽样走廊模板中最短的一块的长度; 无可抽样模板时返回 0。 */
-        private int shortestCorridorTile() {
-            int shortest = 0;
-            for (Assigner.TemplateOption option : corridorOptions) {
-                TemplateMeta meta = metas.get(option.typeId());
-                int length = meta == null ? 0 : CorridorAssembler.tileLength(meta);
-                if (length > 0 && (shortest == 0 || length < shortest)) {
-                    shortest = length;
-                }
-            }
-            return shortest;
         }
 
         /**

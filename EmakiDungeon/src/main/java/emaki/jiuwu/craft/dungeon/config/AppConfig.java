@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
+import emaki.jiuwu.craft.dungeon.random.config.RandomConfig;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 
@@ -34,8 +35,18 @@ public record AppConfig(
         int matchmakingTargetSize,
         int matchmakingRecruitTtlSeconds,
         int reconnectGraceSeconds,
-        String storageBackend
+        String storageBackend,
+        int buildBlocksPerTick,
+        int buildComputeBudgetMs,
+        long buildMaxTemplateBlocks,
+        int buildConcurrentInstances
 ) {
+
+    /** 供随机生成读取的全局资源上限视图; 属全服性能预算, 与单个副本无关。 */
+    public RandomConfig.Limits generationLimits() {
+        return RandomConfig.Limits.of(buildBlocksPerTick, buildComputeBudgetMs, buildMaxTemplateBlocks,
+                buildConcurrentInstances);
+    }
     static final String CURRENT_VERSION = "1.0.0";
 
     public static AppConfig defaults() {
@@ -66,7 +77,11 @@ public record AppConfig(
                 0,
                 300,
                 0,
-                "file"
+                "file",
+                8192,
+                500,
+                2_000_000L,
+                4
         );
     }
 
@@ -112,7 +127,11 @@ public record AppConfig(
                 section.getInt("matchmaking.target-size", defaults.matchmakingTargetSize()),
                 section.getInt("matchmaking.recruit-ttl-seconds", defaults.matchmakingRecruitTtlSeconds()),
                 section.getInt("recovery.reconnect-grace-seconds", defaults.reconnectGraceSeconds()),
-                section.getString("storage.backend", defaults.storageBackend())
+                section.getString("storage.backend", defaults.storageBackend()),
+                section.getInt("limits.blocks-per-tick", defaults.buildBlocksPerTick()),
+                section.getInt("limits.compute-budget-ms", defaults.buildComputeBudgetMs()),
+                section.getDouble("limits.max-template-blocks", (double) defaults.buildMaxTemplateBlocks()).longValue(),
+                section.getInt("limits.concurrent-instances", defaults.buildConcurrentInstances())
         );
     }
 

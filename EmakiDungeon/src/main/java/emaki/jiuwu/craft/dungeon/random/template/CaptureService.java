@@ -831,7 +831,7 @@ public final class CaptureService {
                 }
             }
         }
-        if (config != null && blockCount > config.limits.maxTemplateBlocks()) {
+        if (config != null && blockCount > config.limits().maxTemplateBlocks()) {
             return Result.fail("random.template.too_many_blocks", Map.of("id", normalizedId));
         }
         StructureNbt.StructureData data = new StructureNbt.StructureData(sizeX, sizeY, sizeZ, palette, blocks);
@@ -1062,7 +1062,7 @@ public final class CaptureService {
                     }
                 }
             }
-            if (config != null && blockCount > config.limits.maxTemplateBlocks()) {
+            if (config != null && blockCount > config.limits().maxTemplateBlocks()) {
                 continue;
             }
             StructureNbt.StructureData data = new StructureNbt.StructureData(sizeX, sizeY, sizeZ, palette, blocks);

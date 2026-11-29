@@ -108,10 +108,19 @@ public final class RandomDungeonService {
     private final Map<String, RandomConfig> configs = new ConcurrentHashMap<>();
     private volatile List<String> configErrors = List.of();
     private volatile Function<String, emaki.jiuwu.craft.dungeon.config.DungeonConfig> configOf;
+    /** 全局生成期资源上限, 来自插件级 config.yml 的 limits 段。 */
+    private volatile RandomConfig.Limits globalLimits = RandomConfig.Limits.defaults();
     private TaskToken sweepTask = TaskToken.UNAVAILABLE;
 
     public void bindConfigOf(Function<String, emaki.jiuwu.craft.dungeon.config.DungeonConfig> configOf) {
         this.configOf = configOf;
+    }
+
+    /** 注入插件级资源上限; 未注入时使用默认值。 */
+    public void bindGlobalLimits(RandomConfig.Limits limits) {
+        if (limits != null) {
+            this.globalLimits = limits;
+        }
     }
 
     public RandomDungeonService(JavaPlugin plugin, ExecutionDispatcher dispatcher, MessageService messages,
@@ -165,6 +174,7 @@ public final class RandomDungeonService {
             }
             RandomConfig.Loaded loaded = RandomConfig.parse(root);
             if (loaded.valid()) {
+                loaded.config().bindLimits(globalLimits);
                 configs.put(dungeonId, loaded.config());
             } else {
                 for (String error : loaded.errors()) {
@@ -193,6 +203,7 @@ public final class RandomDungeonService {
         }
         RandomConfig.Loaded loaded = RandomConfig.parse(root);
         if (loaded.valid()) {
+            loaded.config().bindLimits(globalLimits);
             configs.put(dungeonId, loaded.config());
         } else {
             configs.remove(dungeonId);
@@ -323,7 +334,7 @@ public final class RandomDungeonService {
                 active++;
             }
         }
-        int cap = Math.min(config.limits.concurrentInstances(), 20);
+        int cap = Math.min(config.limits().concurrentInstances(), 20);
         if (active >= cap) {
             return Result.fail("random.create_busy", Map.of("active", String.valueOf(active)));
         }
@@ -372,7 +383,7 @@ public final class RandomDungeonService {
         Seeds seeds = Seeds.derive(seed);
         List<Assigner.TemplateOption> options = templateOptions(metas, config);
         ConstraintLayoutEngine.Result result = new ConstraintLayoutEngine().generate(seeds.layout(),
-                roomCount, metas, options, mandatoryRules(config), config, 64);
+                roomCount, metas, options, mandatoryRules(config), config, config.limits(), 64);
         if (result.layout() == null) {
             return null;
         }
@@ -484,7 +495,7 @@ public final class RandomDungeonService {
             final int spawnY = entryY == Integer.MAX_VALUE ? 64 : entryY;
             final int spawnZ = entryZ;
             new BuildPipeline().start(plugin, dispatcher, world, shifted,
-                    config.limits.blocksPerTick(),
+                    config.limits().blocksPerTick(),
                     () -> deliverPreview(worldName, spawnX, spawnY, spawnZ),
                     warning -> {
                     });
@@ -615,7 +626,7 @@ public final class RandomDungeonService {
                     corridorTypeId, corridorTypeId == null ? null : metas.get(corridorTypeId),
                     config.corridor.tileGap());
             new BuildPipeline().start(plugin, dispatcher, world, plan,
-                    config.limits.blocksPerTick(),
+                    config.limits().blocksPerTick(),
                     () -> dispatcher.runGlobal(plugin, () -> finishBuild(instance, world, plan)),
                     warning -> instance.record("warn " + warning));
         });

@@ -51,7 +51,8 @@ public final class GenerationFingerprint {
             write(canonical, List.of(link.parentNodeId(), link.childNodeId(),
                     link.parentAnchorId(), link.childAnchorId(), link.form(), link.heightDiff()));
         }
-        write(canonical, new TreeMap<>(layout.logicalFloors()));
+        // 楼层不再参与布局指纹: 层由房间实际 Y 坐标派生, 已隐含在房间原点坐标里
+
         return digest(canonical.toString());
     }
 

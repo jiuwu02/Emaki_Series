@@ -4,7 +4,7 @@
 # 重载不会中断运行中实例, 仅对新创建的副本生效
 # 文件位置: plugins/EmakiDungeon/config.yml
 
-version: "1.0.63"
+version: "1.0.64"
 language: "zh_CN"
 
 # DEBUG 锚日志开关与审计保留天数 (按日切分)
@@ -77,6 +77,18 @@ monitor:
 # 玩家数据持久化后端: file=本地文件 | database=共享数据库 (需 EmakiCoreLib database.yml 启用)
 storage:
   backend: file
+
+# 随机地牢生成的全服性能上限
+# 这些是全服资源预算, 与单个副本无关, 因此放在插件级而不是 world/<副本ID>/config.yml。
+# blocks-per-tick: 每tick写入方块数上限, 与实例写队列预算一致
+# compute-budget-ms: 约束拼接搜索预算; 触及即本次生成失败, 不影响主线程 (搜索在异步线程内做)
+# max-template-blocks: 单个模板允许的最大方块数 (采集期拦截)
+# concurrent-instances: 随机副本实例并发上限, 与全局 20 取较小值
+limits:
+  blocks-per-tick: 8192
+  compute-budget-ms: 500
+  max-template-blocks: 2000000
+  concurrent-instances: 4
 
 # Folia 挂起世界全局上限, 达限按满载拒绝新挑战并告警, 重启回收
 folia:

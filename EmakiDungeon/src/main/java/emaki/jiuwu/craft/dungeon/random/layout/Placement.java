@@ -115,16 +115,31 @@ public final class Placement {
     }
 
     public record Layout(List<RoomPlacement> rooms, List<CorridorRun> corridors,
-            List<LinkRecord> links, List<UnconnectedAnchor> unconnected, int attempts,
-            Map<Integer, Integer> logicalFloors) {
+            List<LinkRecord> links, List<UnconnectedAnchor> unconnected, int attempts) {
 
-        public Layout(List<RoomPlacement> rooms, List<CorridorRun> corridors,
-                List<LinkRecord> links, List<UnconnectedAnchor> unconnected, int attempts) {
-            this(rooms, corridors, links, unconnected, attempts, Map.of());
-        }
-
+        /**
+         * 该房间所在层。
+         *
+         * <p>楼层概念已从生成逻辑彻底移除, 层只作为藏宝图展示用的高度序号: 由房间实际
+         * Y 坐标排序得出, 同一 Y 即同一层。不再参与任何生成判定。
+         */
         public int floorOf(int nodeId) {
-            return logicalFloors.getOrDefault(nodeId, 1);
+            java.util.TreeSet<Integer> heights = new java.util.TreeSet<>();
+            for (RoomPlacement room : rooms) {
+                heights.add(room.originY());
+            }
+            for (RoomPlacement room : rooms) {
+                if (room.nodeId() == nodeId) {
+                    int level = 1;
+                    for (Integer height : heights) {
+                        if (height.equals(room.originY())) {
+                            return level;
+                        }
+                        level++;
+                    }
+                }
+            }
+            return 1;
         }
     }
 
