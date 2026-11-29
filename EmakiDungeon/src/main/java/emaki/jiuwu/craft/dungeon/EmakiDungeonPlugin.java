@@ -630,15 +630,9 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
                 this, dispatcher, messageService,
                 EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).textDisplayService());
         editorService.bindMarkers(moduleMarkers);
-        // 玩家可能从编辑世界执行 random preview 进入预览, 退出预览时编辑会话仍挂着;
-        // 补一个回调让编辑器同步丢弃会话, 否则 Tab 补全仍认为玩家在编辑世界
+        // 预览与编辑器共用同一个玩家域状态机: 进出预览只切域, 不再各自记账
         if (randomService != null) {
-            randomService.bindPreviewLeftHook(playerId -> {
-                EditorSession session = editorService.sessionOf(playerId);
-                if (session != null) {
-                    editorService.discardSession(session);
-                }
-            });
+            randomService.bindDomains(editorService.domains());
         }
         TicketService ticketService = new TicketService(this, dispatcher, getDataFolder());
         ChallengeGuiService challengeGui = new ChallengeGuiService(this, guiService, languageLoader);

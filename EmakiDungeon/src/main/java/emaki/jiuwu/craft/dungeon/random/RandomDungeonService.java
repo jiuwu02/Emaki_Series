@@ -100,8 +100,10 @@ public final class RandomDungeonService {
     private final Map<String, RandomInstance> instances = new ConcurrentHashMap<>();
     /** 预览世界 -> 发起预览的玩家, 退出时据此销毁世界。 */
     private final Map<String, UUID> previewEntries = new ConcurrentHashMap<>();
-    /** 进入预览时玩家所在的世界, 退出预览时送回去 (从哪来回哪去)。 */
-    private final Map<String, World> previewOriginWorld = new ConcurrentHashMap<>();
+    /** 进入预览时玩家的精确位置, 退出预览时原样送回 (从哪来回哪去, 不是世界出生点)。 */
+    private final Map<String, Location> previewReturn = new ConcurrentHashMap<>();
+    /** 玩家域状态机; 预览是编辑域的一个子状态, 迁移必须经它登记。 */
+    private volatile emaki.jiuwu.craft.dungeon.editor.PlayerDomain domains;
     private final Map<String, TemplateStore> stores = new ConcurrentHashMap<>();
     private final Map<String, Map<String, TemplateMeta>> metasByDungeon = new ConcurrentHashMap<>();
     private final Map<String, Map<String, StructureNbt.StructureData>> templatesByDungeon = new ConcurrentHashMap<>();
@@ -113,8 +115,6 @@ public final class RandomDungeonService {
     private volatile RandomConfig.Limits globalLimits = RandomConfig.Limits.defaults();
     /** 预览份数上限, 来自插件级 config.yml 的 limits.preview-max-copies。 */
     private volatile int previewMaxCopies = 9;
-    /** 玩家离开预览世界后的回调; 编辑器用它清掉残留的编辑会话。 */
-    private volatile Consumer<UUID> previewLeftHook;
     private TaskToken sweepTask = TaskToken.UNAVAILABLE;
 
     public void bindConfigOf(Function<String, emaki.jiuwu.craft.dungeon.config.DungeonConfig> configOf) {
@@ -138,8 +138,6 @@ public final class RandomDungeonService {
         return previewMaxCopies;
     }
 
-    /** 注册预览离开回调; 玩家从编辑世界进预览再退出时, 编辑器必须同步丢弃会话,
-     *  否则 /edungeon 的 Tab 补全仍认为玩家还在编辑世界里。 */
     private volatile emaki.jiuwu.craft.corelib.debug.DebugLogger debugLogger;
     private volatile java.util.function.Supplier<Boolean> debugEnabled;
 
@@ -150,8 +148,9 @@ public final class RandomDungeonService {
         this.debugEnabled = enabled;
     }
 
-    public void bindPreviewLeftHook(Consumer<UUID> hook) {
-        this.previewLeftHook = hook;
+    /** 注入玩家域状态机; 预览的进入/离开必须经它登记, 未注入时预览退化为无域记录。 */
+    public void bindDomains(emaki.jiuwu.craft.dungeon.editor.PlayerDomain domains) {
+        this.domains = domains;
     }
 
     public RandomDungeonService(JavaPlugin plugin, ExecutionDispatcher dispatcher, MessageService messages,
@@ -621,7 +620,12 @@ public final class RandomDungeonService {
             }
             BuildPipeline.Plan shifted = new BuildPipeline.Plan(merged, List.of(), List.of(), merged.size());
             previewEntries.put(worldName, player.getUniqueId());
-            previewOriginWorld.put(worldName, player.getWorld());
+            previewReturn.put(worldName, player.getLocation().clone());
+            // 域迁移: 玩家若持有编辑会话, 从编辑域进入预览域 (会话原样保留, 预览期间不响应交互);
+            // 在主世界直接 preview 是合法用法, 此时没有编辑域可迁, 不登记
+            if (domains != null && domains.hasEditor(player.getUniqueId())) {
+                domains.toPreview(player.getUniqueId(), worldName);
+            }
             final int spawnX = entryX == Integer.MIN_VALUE ? 0 : entryX;
             final int spawnY = entryY == Integer.MAX_VALUE ? 64 : entryY;
             final int spawnZ = entryZ;
@@ -658,31 +662,48 @@ public final class RandomDungeonService {
     }
 
     public Result leavePreview(Player player) {
+        return leavePreview(player, null);
+    }
+
+    /**
+     * 离开预览世界, 回到进预览那一刻的精确位置。
+     *
+     * <p>传送与销毁在玩家实体线程上异步执行; {@code done} 在传送<b>完成后</b>调用 (仍在实体线程),
+     * 供调用方接着做后续动作 (例如 editor exit 的合并路径), 不依赖调度顺序猜测。
+     *
+     * @param done 完成回调, 可为 null; 参数为是否成功离开
+     */
+    public Result leavePreview(Player player, java.util.function.Consumer<Boolean> done) {
         String worldName = player.getWorld() == null ? null : player.getWorld().getName();
         if (worldName == null || previewEntries.remove(worldName) == null) {
             return Result.fail("random.not_in_instance", Map.of());
         }
         UUID playerId = player.getUniqueId();
-        // 从哪来回哪去: 玩家可能是带着编辑会话从编辑世界进预览的, 退出时应回到编辑世界,
-        // 而不是主世界 —— 否则 editor.exit 会因为"你不在编辑世界里"而拒绝执行
-        World originWorld = previewOriginWorld.remove(worldName);
-        Location back;
-        if (originWorld != null) {
-            back = originWorld.getSpawnLocation();
-        } else {
-            back = Bukkit.getWorlds().get(0).getSpawnLocation();
+        // 从哪来回哪去: 回到进预览那一刻的精确坐标 (通常是编辑世界里的原位), 不是世界出生点
+        Location back = previewReturn.remove(worldName);
+        if (back == null || back.getWorld() == null) {
+            World fallback = Bukkit.getWorlds().isEmpty() ? null : Bukkit.getWorlds().get(0);
+            back = fallback == null ? null : fallback.getSpawnLocation();
         }
+        // 预览结束回到编辑域: 编辑会话一直没动过, 这里只是把域切回去
+        final boolean wasEditing = domains != null && domains.previewingIn(playerId, worldName);
+        final Location target = back;
         // 先传送出世界再销毁, 否则玩家会卡在被卸载的世界里
         dispatcher.runEntity(plugin, player, () -> {
-            player.teleport(back);
+            if (target != null) {
+                player.teleport(target);
+            }
             disposer.dispose(worldName);
-            // 玩家可能是在编辑世界里执行 preview 进来的; 此时编辑会话仍挂着,
-            // 必须同步丢弃, 否则 Tab 补全与 editor 命令都认为他还在编辑世界
-            Consumer<UUID> hook = previewLeftHook;
-            if (hook != null) {
-                hook.accept(playerId);
+            if (wasEditing) {
+                domains.fromPreview(playerId);
+            }
+            if (done != null) {
+                done.accept(true);
             }
         }, () -> {
+            if (done != null) {
+                done.accept(false);
+            }
         });
         return Result.ok("random.preview_left", Map.of("world", worldName));
     }

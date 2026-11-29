@@ -403,7 +403,25 @@ final class EditorServiceDelegate {
             return;
         }
         if (session.queue().pending() > 0 || session.inFlight() > 0) {
+            ownerRef.reopenAfterExit.remove(player.getUniqueId());
             ownerRef.messages.send(player, "editor.save_busy", Map.of());
+            return;
+        }
+        // 用户裁决 A: 预览中按 editor exit = 先 random leave 回编辑世界, 再 exit 回主世界
+        if (ownerRef.previewing(player.getUniqueId())) {
+            var service = ownerRef.randomService();
+            if (service != null) {
+                var left = service.leavePreview(player, ok -> {
+                    if (!ok || !ownerRef.hasSession(player.getUniqueId())) {
+                        return;
+                    }
+                    ownerRef.save(player, true);
+                });
+                if (!left.ok()) {
+                    ownerRef.reopenAfterExit.remove(player.getUniqueId());
+                    ownerRef.messages.send(player, left.messageKey(), left.params());
+                }
+            }
             return;
         }
         ownerRef.save(player, true);

@@ -828,13 +828,10 @@ public final class DungeonCommandRouter {
         }
         if ("editor".equals(root) && sender.hasPermission("emakidungeon.editor")) {
             if (args.length == 2) {
-                // 补全以玩家实际所在世界为准, 不以会话是否存在为准: 玩家可能带着编辑会话
-                // 进了预览世界, 此时他不在这个编辑世界里, 第二个参数应补副本列表而不是子命令
+                // 补全只看玩家域: 持有编辑会话 (含预览中) 就补子命令。预览中 editor exit
+                // 走"先 random leave 再 exit"的合并路径, 因此子命令在预览世界里同样可用
                 if (editor != null && sender instanceof Player player
-                        && editor.hasSession(player.getUniqueId())
-                        && player.getWorld() != null
-                        && player.getWorld().getName()
-                                .equals(editor.editWorldNameOf(player.getUniqueId()))) {
+                        && editor.hasSession(player.getUniqueId())) {
                     return editorSubsFor(player);
                 }
                 return templates.discoverDungeons();
