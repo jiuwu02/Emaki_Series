@@ -402,10 +402,6 @@ public final class RandomConfig {
         if (!"reject".equals(overlapPolicy)) {
             errors.add("corridor.overlap-policy: 唯一合法值 reject");
         }
-        int slope = node == null ? 1 : node.getInt("slope", 1);
-        if (slope != 1) {
-            errors.add("corridor.slope: 固定 1:1, 仅接受 1");
-        }
         String floorBlock = node == null ? "stone" : node.getString("floor-block", "stone");
         int tileGap = node == null ? 0 : node.getInt("tile-gap", 0);
         if (tileGap < 0 || tileGap > 8) {

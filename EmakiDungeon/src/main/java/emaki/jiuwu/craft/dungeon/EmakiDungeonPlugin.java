@@ -818,6 +818,9 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         }
         registerDungeonPermissions(templates.discoverDungeons());
         if (randomService != null) {
+            // limits 是插件级性能预算, 重载时必须跟着 app config 刷新, 否则改了
+            // blocks-per-tick / compute-budget-ms 要重启服务器才生效
+            randomService.bindGlobalLimits(appConfigLoader.current().generationLimits());
             randomService.reloadConfig();
         }
     }

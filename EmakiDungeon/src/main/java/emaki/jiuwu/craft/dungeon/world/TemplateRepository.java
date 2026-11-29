@@ -84,24 +84,35 @@ public final class TemplateRepository {
         return flowFile;
     }
 
-    public void ensureDefaultConfigs() {
+    /**
+     * 为每个副本目录同步 config.yml: 不存在则从 {@code world/default_config.yml} 复制, 已存在则按
+     * {@code version} 比对并补齐缺失键。
+     *
+     * <p>与插件级 config.yml 走同一套版本化同步: 过去这里只在文件缺失时复制, 已存在的副本配置永远
+     * 拿不到新增键 (例如 multi-door / multi-doors), 必须手动删文件才能升级。
+     *
+     * @return 本次实际升级 (补齐了缺失键) 的副本 id
+     */
+    public List<String> ensureDefaultConfigs() {
         File[] children = templateRoot.listFiles(File::isDirectory);
+        List<String> updated = new ArrayList<>();
         if (children == null) {
-            return;
+            return updated;
         }
         for (File child : children) {
             File configFile = new File(child, "config.yml");
-            if (configFile.isFile()) {
-                continue;
-            }
             try {
-                YamlFiles.copyResourceIfMissing(
-                        plugin, "world/default_config.yml", configFile);
+                var synced = YamlFiles.syncVersionedResource(
+                        plugin, configFile, "world/default_config.yml", "version");
+                if (synced != null && synced.versionUpdated()) {
+                    updated.add(child.getName());
+                }
             } catch (IOException exception) {
                 messages.warning(LogTag.EDITOR, "console.default_config_copy_failed", Map.of(
                         "dungeon", String.valueOf(child.getName()),
                         "error", String.valueOf(exception.getMessage())));
             }
         }
+        return updated;
     }
 }

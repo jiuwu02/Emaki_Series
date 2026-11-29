@@ -614,6 +614,12 @@ public final class ConstraintLayoutEngine {
                 if (other.nodeId() == parent.nodeId() || linkedPairs.contains(pairKey(parent.nodeId(), other.nodeId()))) {
                     continue;
                 }
+                // 环路闭合同样受多门上限约束: 父节点与目标节点任一侧再接一扇就超限时, 这条
+                // 闭环候选不产生, 搜索回退重算其它路线。只拦单侧会让 multi-door=false 失效。
+                if (usedDoorsOf(parent.nodeId()) + 1 > maxDoorsFor(parent.meta())
+                        || usedDoorsOf(other.nodeId()) + 1 > maxDoorsFor(other.meta())) {
+                    continue;
+                }
                 for (DoorAnchor otherAnchor : other.meta().anchors()) {
                     if (usedPorts.contains(portKey(other.nodeId(), otherAnchor.id()))
                             || !DoorCompatibility.from(parentAnchor).accepts(DoorCompatibility.from(otherAnchor))) {

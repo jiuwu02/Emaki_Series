@@ -1,11 +1,11 @@
 # EmakiDungeon 副本默认配置模板
 #
-# 重载时复制到各副本世界文件夹生成 config.yml (已存在不覆盖), 承载副本元数据与副本级规则
-# 不提供 schema 版本兼容, 加载期按当前结构严格校验
+# 复制到各副本世界文件夹生成 config.yml; 已存在的副本配置按 version 比对,
+# 版本落后时自动补齐本文件新增的键 (用户已有的取值不会被覆盖)。
+# 加载期按当前结构严格校验, 校验失败只影响该副本, 其他副本照常。
 # 文件位置: plugins/EmakiDungeon/world/<副本ID>/config.yml
 
-version: "1.0.0"
-language: "zh_CN"
+version: "1.0.64"
 
 # 副本元数据
 display-name: "示例副本"
@@ -189,7 +189,7 @@ random:
   #      off     —— 只允许贴边直连, 走廊一律不生成
   #    同层的门与门恒为零高差: 走廊不会随机抬升, 同层房间的地板与门洞绝对齐平。
   #    高度差只来自模板自身的门锚点 Y 位置 (例如自行制作的双层走廊, 两层门 Y 不同),
-  #    此时由门的 vertical-delta / floor-delta 显式声明, 引擎不做随机化。
+  #    此时由门的 vertical-delta 显式声明, 引擎不做随机化。
   #    template-ref: 指向 structure-type=corridor 的模板时, 走廊段强制使用该模板并逐段平铺;
   #                  留空则由 corridor-types 按权重抽样 (见第 5b 节), 无候选时回退程序化地板
   #    tile-gap: 相邻模板段之间留空块数 0-8
