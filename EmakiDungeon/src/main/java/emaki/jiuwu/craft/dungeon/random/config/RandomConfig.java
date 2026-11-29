@@ -284,7 +284,13 @@ public final class RandomConfig {
         int min = node.getInt("min", 8);
         int max = node.getInt("max", 40);
         int growth = node.getInt("growth-per-player", 2);
-        if (base <= 0 || min <= 0 || max <= 0 || min > max || base < min || base > max) {
+        if (min <= 0 || max <= 0 || min > max) {
+            errors.add("room-count: base/min/max 区间非法");
+            return null;
+        }
+        // base == 0 是合法的: 表示不用确定性公式, 改为在 [min, max] 内取随机房量。
+        // 只有 base > 0 时才要求它落在区间内。
+        if (base < 0 || base > 0 && (base < min || base > max)) {
             errors.add("room-count: base/min/max 区间非法");
             return null;
         }
