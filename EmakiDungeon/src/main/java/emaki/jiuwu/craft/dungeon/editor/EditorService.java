@@ -132,6 +132,12 @@ public final class EditorService implements Listener {
 
     public void bindMarkers(EditorModuleMarkers markers) { new EditorServiceDelegate(this).bindMarkers(markers); }
 
+    /** editor save 时保留的模板备份份数; 0 表示不清理。 */
+    public void bindBackupKeep(int keep) { new EditorServiceDelegate(this).bindBackupKeep(keep); }
+
+    /** 供 delegate 读取的备份保留份数。 */
+    volatile int backupKeep = 5;
+
     public void refreshMarkers(EditorSession session) {
         if (session == null) {
             return;

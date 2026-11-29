@@ -265,8 +265,53 @@ final class EditorServiceDelegate {
         if (backed) {
             ownerRef.messages.info(LogTag.EDITOR, "console.editor_world_backup_created", Map.of(
                     "path", backupDir.getPath()));
+            pruneBackups(session.dungeonId());
         }
         return changed;
+    }
+
+    /**
+     * 只保留最近 backupKeep 份备份, 超出的按时间戳从旧到新删除。
+     *
+     * <p>备份目录名形如 {@code world-20261126-150422}, 字典序即时间序, 直接排序即可。
+     * 0 表示不清理 —— 备份会无限增长, 每次保存都要复制全部区块文件, 越存越慢。
+     */
+    private void pruneBackups(String dungeonId) {
+        int keep = ownerRef.backupKeep;
+        if (keep <= 0) {
+            return;
+        }
+        File dungeonDir = new File(ownerRef.backupRoot(), dungeonId);
+        File[] dirs = dungeonDir.listFiles(file -> file.isDirectory()
+                && file.getName().startsWith("world-"));
+        if (dirs == null || dirs.length <= keep) {
+            return;
+        }
+        java.util.Arrays.sort(dirs, java.util.Comparator.comparing(File::getName));
+        int removeCount = dirs.length - keep;
+        for (int i = 0; i < removeCount; i++) {
+            File old = dirs[i];
+            if (!deleteRecursively(old)) {
+                ownerRef.messages.warning(LogTag.EDITOR, "console.editor_backup_prune_failed", Map.of(
+                        "path", old.getPath()));
+            }
+        }
+        ownerRef.messages.info(LogTag.EDITOR, "console.editor_backup_pruned", Map.of(
+                "dungeon", dungeonId,
+                "removed", String.valueOf(removeCount),
+                "kept", String.valueOf(keep)));
+    }
+
+    private boolean deleteRecursively(File file) {
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                if (!deleteRecursively(child)) {
+                    return false;
+                }
+            }
+        }
+        return file.delete();
     }
 
     private boolean backupTemplateFile(File target, String relative, File backupDir) {
@@ -472,6 +517,10 @@ final class EditorServiceDelegate {
 
     File backupRoot() {
         return new File(ownerRef.dataFolder, "edit-backups");
+    }
+
+    void bindBackupKeep(int keep) {
+        ownerRef.backupKeep = Math.max(0, keep);
     }
 
 }

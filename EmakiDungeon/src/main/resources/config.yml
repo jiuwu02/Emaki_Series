@@ -4,7 +4,7 @@
 # 重载不会中断运行中实例, 仅对新创建的副本生效
 # 文件位置: plugins/EmakiDungeon/config.yml
 
-version: "1.0.64"
+version: "1.0.65"
 language: "zh_CN"
 
 # DEBUG 锚日志开关与审计保留天数 (按日切分)
@@ -85,12 +85,14 @@ storage:
 # max-template-blocks: 单个模板允许的最大方块数 (采集期拦截)
 # concurrent-instances: 随机副本实例并发上限, 与全局 20 取较小值
 # preview-max-copies: /edungeon random preview 单次可生成的最大份数; 每份独立布局, 方块量随份数线性增长
+# editor-backup-keep: editor save 时保留的模板备份份数; 超出后自动删除最旧的, 0 表示不清理 (不推荐, 备份会无限增长拖慢保存)
 limits:
   blocks-per-tick: 8192
   compute-budget-ms: 500
   max-template-blocks: 2000000
   concurrent-instances: 4
   preview-max-copies: 9
+  editor-backup-keep: 5
 
 # Folia 挂起世界全局上限, 达限按满载拒绝新挑战并告警, 重启回收
 folia:

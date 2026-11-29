@@ -729,6 +729,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         randomService.bindConfigOf(configCache::get);
         randomService.bindGlobalLimits(appConfigLoader.current().generationLimits());
         randomService.bindPreviewMaxCopies(appConfigLoader.current().buildPreviewMaxCopies());
+        editorService.bindBackupKeep(appConfigLoader.current().editorBackupKeep());
         editorService.bindRandomService(() -> randomService);
         editorService.bindDungeonConfig(configCache::get);
         var randomCommands = new emaki.jiuwu.craft.dungeon.random.command.RandomCommands(
@@ -834,6 +835,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
             // blocks-per-tick / compute-budget-ms 要重启服务器才生效
             randomService.bindGlobalLimits(appConfigLoader.current().generationLimits());
             randomService.bindPreviewMaxCopies(appConfigLoader.current().buildPreviewMaxCopies());
+            editorService.bindBackupKeep(appConfigLoader.current().editorBackupKeep());
             randomService.reloadConfig();
         }
     }

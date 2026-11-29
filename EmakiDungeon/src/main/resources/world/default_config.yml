@@ -5,7 +5,7 @@
 # 加载期按当前结构严格校验, 校验失败只影响该副本, 其他副本照常。
 # 文件位置: plugins/EmakiDungeon/world/<副本ID>/config.yml
 
-version: "1.0.64"
+version: "1.0.65"
 
 # 副本元数据
 display-name: "示例副本"
