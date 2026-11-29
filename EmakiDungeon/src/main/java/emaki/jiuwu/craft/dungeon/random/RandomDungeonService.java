@@ -266,6 +266,32 @@ public final class RandomDungeonService {
         }
     }
 
+    /**
+     * 只重载单个副本的模板缓存。
+     *
+     * <p>编辑器保存后调用: 模板内容 (方块、尺寸、门位置) 都可能被玩家改过, 而生成器
+     * 读的是 metasByDungeon / templatesByDungeon 这两份内存快照, 不刷新就会继续用旧模板,
+     * 表现为"改了方块但 preview 还是老样子"。
+     */
+    public void reloadTemplates(String dungeonId) {
+        TemplateStore store = storeOf(dungeonId);
+        Map<String, TemplateMeta> dungeonMetas = new ConcurrentHashMap<>();
+        Map<String, StructureNbt.StructureData> dungeonTemplates = new ConcurrentHashMap<>();
+        for (String id : store.ids()) {
+            TemplateMeta meta = store.loadMeta(id);
+            if (meta == null) {
+                continue;
+            }
+            dungeonMetas.put(id, meta);
+            StructureNbt.StructureData data = store.loadTemplate(id);
+            if (data != null) {
+                dungeonTemplates.put(id, data);
+            }
+        }
+        metasByDungeon.put(dungeonId, dungeonMetas);
+        templatesByDungeon.put(dungeonId, dungeonTemplates);
+    }
+
     public List<String> configErrors() {
         return configErrors;
     }

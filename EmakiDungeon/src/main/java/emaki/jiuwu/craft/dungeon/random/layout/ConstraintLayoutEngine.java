@@ -518,14 +518,42 @@ public final class ConstraintLayoutEngine {
                 }
                 return;
             }
-            Transforms.Variant corridorVariant = corridorVariantFor(facing);
-            DoorAnchor entry = entryAnchorOf(corridorMeta, corridorVariant, facing);
-            DoorAnchor exit = oppositeDoorOf(corridorMeta, entry);
-            if (corridorVariant == null || entry == null || exit == null) {
+            // 一切以门为准: 入口门是变换后朝向为"行进反方向"的那扇, 出口门是其余任意
+            // 一扇门。两扇门不必相对, 也不必共线 —— 直角弯模板的两扇门朝向互相垂直,
+            // 走到出口门位置后按出口门自己的朝向把子房间接出去, 走廊因此自然拐弯。
+            // 与 room_1 三扇互不相对的门各自往外接房间是同一套规则。
+            // 变体按该模板实际存在的门来选, 而不是先验地要求"模板必须能旋出某个固定朝向":
+            // 直角弯模板在某个朝向下可能没有任何门指向行进反方向, 这时换变体而不是丢弃模板。
+            Transforms.Variant corridorVariant = corridorVariantFor(corridorMeta, facing);
+            if (corridorVariant == null) {
                 return;
             }
-            // 入口贴父门外侧一格 (地板方块层); 出口位置由模板自身两扇门的局部坐标差决定
             int[] entryWorld = {from[0] + dx, from[1] - 1, from[2] + dz};
+            for (DoorAnchor entry : entryAnchorsOf(corridorMeta, corridorVariant, facing)) {
+                for (DoorAnchor exit : exitAnchorsOf(corridorMeta, corridorVariant, facing, entry)) {
+                    Expansion expansion = straightExpansion(parent, parentAnchor, childMeta, variant,
+                            childAnchor, facing, entryWorld, corridorMeta, corridorVariant, entry, exit,
+                            templateId, heightDiff, stairs,
+                            expansionWeight(weight, stairs != 0));
+                    if (expansion != null) {
+                        result.add(expansion);
+                    }
+                }
+            }
+        }
+
+        /**
+         * 按模板自身的两扇门几何拼出一段走廊, 并把子房间放到出口门外。
+         *
+         * <p>平移量由入口门唯一确定: origin = entryWorld - 变换后的入口门局部坐标。
+         * 出口门的世界坐标随平移自动带出, 子房间门落在其正前方一格。全程只看门,
+         * 不假设模板是直线、直角弯还是斜坡。
+         */
+        private Expansion straightExpansion(RoomPlacement parent, DoorAnchor parentAnchor,
+                TemplateMeta childMeta, Transforms.Variant childVariant, DoorAnchor childAnchor,
+                String facing, int[] entryWorld, TemplateMeta corridorMeta,
+                Transforms.Variant corridorVariant, DoorAnchor entry, DoorAnchor exit,
+                String templateId, int heightDiff, int stairs, double weight) {
             int[] entryLocal = Transforms.transform(corridorMeta, corridorVariant,
                     entry.x(), entry.y(), entry.z());
             int[] exitLocal = Transforms.transform(corridorMeta, corridorVariant,
@@ -538,58 +566,88 @@ public final class ConstraintLayoutEngine {
             // exitWorld 已是可行走面 (origin 含 +1 抬升), 子房间门直接落在同高, 不再 +1
             int[] target = {exitWorld[0] + TemplateModel.facingDx(exitFacing),
                     exitWorld[1], exitWorld[2] + TemplateModel.facingDz(exitFacing)};
-            List<CorridorCell> path = cellsBetween(entryWorld, exitWorld, corridorMeta, corridorVariant);
+            List<CorridorCell> path = cellsAlongDoor(entryWorld, exitWorld, exitFacing);
             if (path == null || path.isEmpty()) {
-                return;
+                return null;
             }
-            RoomPlacement child = placeAt(rooms.size(), childMeta, variant, childAnchor, target);
+            RoomPlacement child = placeAt(rooms.size(), childMeta, childVariant, childAnchor, target);
             CorridorRun run = new CorridorRun(-1, List.copyOf(path), parentAnchor.width(),
                     parentAnchor.height(), templateId, corridorVariant,
                     new CorridorRun.Entry(entry.x(), entry.y(), entry.z()));
             if (child == null || !validRoom(child, parent, false)
                     || !validPath(run, parent, child)) {
-                return;
+                return null;
             }
-            result.add(new Expansion(parent, parentAnchor, child, childAnchor, run,
-                    stairs == 0 ? "corridor" : "staircase",
-                    heightDiff, false, expansionWeight(weight, stairs != 0)));
+            return new Expansion(parent, parentAnchor, child, childAnchor, run,
+                    stairs == 0 ? "corridor" : "staircase", heightDiff, false, weight);
         }
 
-        /** 按行进方向给走廊模板选变体: 模板入口门旋到父门反方向。 */
+        /**
+         * 按行进方向给走廊模板选变体。
+         *
+         * <p>变体只决定"哪扇门旋到哪边", 不决定形状: 找到一个变体能让模板上存在朝向为
+         * 行进反方向的门即可。四个旋转逐一试, 全都试不到说明该模板在当前朝向下没有
+         * 可接入的门 (例如纯竖向模板), 不是模板不合格。
+         */
         private Transforms.Variant corridorVariantFor(String facing) {
-            String wanted = TemplateModel.oppositeFacing(facing);
+            return corridorVariantFor(null, facing);
+        }
+
+        /** 同上, 但同时要求该变体下模板确有可用的入口门。 */
+        private Transforms.Variant corridorVariantFor(TemplateMeta meta, String facing) {
+            String tail = TemplateModel.oppositeFacing(facing);
             for (Transforms.Variant variant : new Transforms.Variant[] {
                     new Transforms.Variant(0, false), new Transforms.Variant(90, false),
                     new Transforms.Variant(180, false), new Transforms.Variant(270, false)}) {
-                if (wanted.equals(Transforms.transformFacing(variant, TemplateModel.FACING_E))) {
-                    return variant;
+                if (meta == null) {
+                    if (tail.equals(Transforms.transformFacing(variant, TemplateModel.FACING_E))) {
+                        return variant;
+                    }
+                    continue;
+                }
+                for (DoorAnchor anchor : meta.anchors()) {
+                    if (tail.equals(Transforms.transformFacing(variant, anchor.facing()))) {
+                        return variant;
+                    }
                 }
             }
             return null;
         }
 
-        /** 取模板上与指定门相对的另一扇门; 找不到时返回 null。 */
-        private DoorAnchor oppositeDoorOf(TemplateMeta meta, DoorAnchor entry) {
+        /**
+         * 该变体下所有可当入口的门: 变换后朝向等于行进反方向。
+         *
+         * <p>可能有多个 (模板对称时), 每个都是独立候选, 引擎按权重选。
+         */
+        private List<DoorAnchor> entryAnchorsOf(TemplateMeta meta, Transforms.Variant variant, String facing) {
+            String tail = TemplateModel.oppositeFacing(facing);
+            List<DoorAnchor> result = new ArrayList<>();
+            for (DoorAnchor anchor : meta.anchors()) {
+                if (tail.equals(Transforms.transformFacing(variant, anchor.facing()))) {
+                    result.add(anchor);
+                }
+            }
+            return result;
+        }
+
+        /**
+         * 该变体下所有可当出口的门: 除入口本身以外的任意一扇门。
+         *
+         * <p>出口门不再要求"朝向指向行进正方向"。直角弯模板的两扇门朝向互相垂直,
+         * 入口门朝向行进反方向之后, 另一扇门指向的是侧向 —— 而这正是弯道: 走到出口门
+         * 的位置, 再按<b>出口门自己的朝向</b>把子房间接出去, 走廊因此自然拐弯。
+         * 与 room_1 三扇互不相对的门各自往外接房间是同一套规则。
+         */
+        private List<DoorAnchor> exitAnchorsOf(TemplateMeta meta, Transforms.Variant variant,
+                String facing, DoorAnchor entry) {
+            List<DoorAnchor> result = new ArrayList<>();
             for (DoorAnchor anchor : meta.anchors()) {
                 if (anchor.id().equals(entry.id())) {
                     continue;
                 }
-                if (TemplateModel.oppositeFacing(entry.facing()).equals(anchor.facing())) {
-                    return anchor;
-                }
+                result.add(anchor);
             }
-            return null;
-        }
-
-        /** 入口门: 变换后朝向等于行进反方向的门。 */
-        private DoorAnchor entryAnchorOf(TemplateMeta meta, Transforms.Variant variant, String facing) {
-            String tail = TemplateModel.oppositeFacing(facing);
-            for (DoorAnchor anchor : meta.anchors()) {
-                if (tail.equals(Transforms.transformFacing(variant, anchor.facing()))) {
-                    return anchor;
-                }
-            }
-            return null;
+            return result;
         }
 
         /** 走廊模板占据的格子序列; 按 entry→exit 的行进方向逐格生成。 */
@@ -601,28 +659,43 @@ public final class ConstraintLayoutEngine {
          * 把整条路径钉在入口高度上, 否则路径铺在低处而出口门在高处, 子房间接不上,
          * 该模板就永远验证失败、永远进不了成品。
          */
-        private List<CorridorCell> cellsBetween(int[] entry, int[] exit, TemplateMeta meta,
-                Transforms.Variant variant) {
-            int stepX = Integer.signum(exit[0] - entry[0]);
-            int stepZ = Integer.signum(exit[2] - entry[2]);
-            if (stepX != 0 && stepZ != 0) {
-                return null;
-            }
-            int steps = Math.abs(exit[0] - entry[0]) + Math.abs(exit[2] - entry[2]);
-            // entry 是地板方块层, exit 是可行走面层 (见 addHorizontal 的 origin 推导),
-            // 两者差 1 格; 先换算到同一基准再插值, 否则整条路径比出口低一格
-            int startY = entry[1];
-            int endY = exit[1] - 1;
-            int rise = endY - startY;
+        /**
+         * 走廊占位格: 从入口门沿出口门朝向推进到出口门。
+         *
+         * <p>占位格只用于引擎登记与冲突校验, 真正铺出的方块由模板真实掩码决定
+         * (见 {@link CorridorAssembler#occupiedCells}), 因此这里不必复刻模板形状:
+         * 只需沿门的延伸方向生成一条覆盖入口到出口的直线段。直角弯模板的入口与出口
+         * 不共线时, 用"先沿入口行进轴、再沿出口朝向"的两段折线覆盖, 保证占位不漏。
+         */
+        private List<CorridorCell> cellsAlongDoor(int[] entry, int[] exit, String exitFacing) {
+            int entryFloorY = entry[1];
+            int exitFloorY = exit[1] - 1;
+            int dx = exit[0] - entry[0];
+            int dz = exit[2] - entry[2];
+            int rise = exitFloorY - entryFloorY;
             List<CorridorCell> path = new ArrayList<>();
             int x = entry[0];
             int z = entry[2];
-            for (int i = 0; i <= steps; i++) {
-                // 按已走路程占比插值高度, 保证末格正好落在出口的地板层
-                int y = steps == 0 ? endY : startY + (int) Math.round((double) rise * i / steps);
-                path.add(new CorridorCell(x, y, z, true));
+            int total = Math.abs(dx) + Math.abs(dz);
+            // 沿 x 与 z 两轴依次推进, 每一格按已走路程占比插值高度
+            int stepX = Integer.signum(dx);
+            int stepZ = Integer.signum(dz);
+            int done = 0;
+            int y = entryFloorY;
+            path.add(new CorridorCell(x, y, z, true));
+            for (int i = 0; i < Math.abs(dx); i++) {
                 x += stepX;
+                done++;
+                y = total == 0 ? exitFloorY
+                        : entryFloorY + (int) Math.round((double) rise * done / total);
+                path.add(new CorridorCell(x, y, z, true));
+            }
+            for (int i = 0; i < Math.abs(dz); i++) {
                 z += stepZ;
+                done++;
+                y = total == 0 ? exitFloorY
+                        : entryFloorY + (int) Math.round((double) rise * done / total);
+                path.add(new CorridorCell(x, y, z, true));
             }
             return path;
         }
@@ -710,36 +783,62 @@ public final class ConstraintLayoutEngine {
             return null;
         }
 
-        /** 按模板自身两门几何拼一段走廊; 出口落不到 to 或越出高差上限时返回 null。 */
+        /**
+         * 按模板自身两门几何拼一段走廊; 出口落不到 to 或越出高差上限时返回 null。
+         *
+         * <p>入口与出口都按门朝向枚举, 不要求两门相对或共线。
+         */
         private CorridorRun straightRun(String templateId, TemplateMeta meta, Transforms.Variant variant,
                 String entryFacing, int[] entryWorld, int[] to, DoorAnchor parentAnchor) {
             if (meta == null) {
                 return null;
             }
-            DoorAnchor entry = entryAnchorOf(meta, variant, entryFacing);
-            DoorAnchor exit = entry == null ? null : oppositeDoorOf(meta, entry);
-            if (entry == null || exit == null) {
+            for (DoorAnchor entry : entryAnchorsOf(meta, variant, entryFacing)) {
+                for (DoorAnchor exit : exitAnchorsOf(meta, variant, entryFacing, entry)) {
+                    CorridorRun run = runForDoors(templateId, meta, variant, entry, exit,
+                            entryWorld, parentAnchor);
+                    if (run != null) {
+                        int[] exitDoorWorld = exitDoorWorldOf(meta, variant, entry, exit, entryWorld);
+                        if (exitDoorWorld == null) {
+                            continue;
+                        }
+                        if (exitDoorWorld[0] != to[0] || exitDoorWorld[1] != to[1]
+                                || exitDoorWorld[2] != to[2]) {
+                            continue;
+                        }
+                        return run;
+                    }
+                }
+            }
+            return null;
+        }
+
+        /** 按入口门与出口门拼一段走廊; 几何不合法时返回 null。 */
+        private CorridorRun runForDoors(String templateId, TemplateMeta meta, Transforms.Variant variant,
+                DoorAnchor entry, DoorAnchor exit, int[] entryWorld, DoorAnchor parentAnchor) {
+            int[] exitDoorWorld = exitDoorWorldOf(meta, variant, entry, exit, entryWorld);
+            if (exitDoorWorld == null) {
                 return null;
             }
-            int[] entryLocal = Transforms.transform(meta, variant, entry.x(), entry.y(), entry.z());
-            int[] exitLocal = Transforms.transform(meta, variant, exit.x(), exit.y(), exit.z());
-            int[] origin = {entryWorld[0] - entryLocal[0], entryWorld[1] + 1 - entryLocal[1],
-                    entryWorld[2] - entryLocal[2]};
-            int[] exitWorld = {origin[0] + exitLocal[0], origin[1] + exitLocal[1],
-                    origin[2] + exitLocal[2]};
             String exitFacing = Transforms.transformFacing(variant, exit.facing());
-            if (exitWorld[0] + TemplateModel.facingDx(exitFacing) != to[0]
-                    || exitWorld[1] != to[1]
-                    || exitWorld[2] + TemplateModel.facingDz(exitFacing) != to[2]) {
-                return null;
-            }
-            List<CorridorCell> path = cellsBetween(entryWorld, exitWorld, meta, variant);
+            List<CorridorCell> path = cellsAlongDoor(entryWorld, exitDoorWorld, exitFacing);
             if (path == null || path.isEmpty()) {
                 return null;
             }
             return new CorridorRun(-1, List.copyOf(path), parentAnchor.width(),
                     parentAnchor.height(), templateId, variant,
                     new CorridorRun.Entry(entry.x(), entry.y(), entry.z()));
+        }
+
+        /** 按入口门平移后, 出口门在世界中的坐标 (可行走面层)。 */
+        private int[] exitDoorWorldOf(TemplateMeta meta, Transforms.Variant variant,
+                DoorAnchor entry, DoorAnchor exit, int[] entryWorld) {
+            int[] entryLocal = Transforms.transform(meta, variant, entry.x(), entry.y(), entry.z());
+            int[] exitLocal = Transforms.transform(meta, variant, exit.x(), exit.y(), exit.z());
+            int[] origin = {entryWorld[0] - entryLocal[0], entryWorld[1] + 1 - entryLocal[1],
+                    entryWorld[2] - entryLocal[2]};
+            return new int[] {origin[0] + exitLocal[0], origin[1] + exitLocal[1],
+                    origin[2] + exitLocal[2]};
         }
 
         private Undo apply(Expansion expansion) {

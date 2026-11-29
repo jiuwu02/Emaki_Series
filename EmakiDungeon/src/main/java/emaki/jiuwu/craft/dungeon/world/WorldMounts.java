@@ -34,11 +34,23 @@ public final class WorldMounts {
         return mounted == null ? Bukkit.unloadWorld(world, save) : mounted.unload(world, save);
     }
 
+    /**
+     * 保存世界。
+     *
+     * <p>非 Folia 环境 (如 NeoForge) 下 {@code world.save()} 是同步的, 会把整个世界的
+     * 区块全部落盘, 大世界要跑好几秒。这里放到异步线程执行, 保存完再回调, 避免卡住主线程。
+     * Folia 下仍走 WorldMountSupport (它自己处理区域线程)。
+     */
     public static void save(World world, Runnable afterSave) {
         WorldMountSupport mounted = support();
         if (mounted == null) {
-            world.save();
-            afterSave.run();
+            java.util.concurrent.CompletableFuture.runAsync(() -> {
+                try {
+                    world.save();
+                } finally {
+                    afterSave.run();
+                }
+            });
             return;
         }
         mounted.save(world, afterSave);

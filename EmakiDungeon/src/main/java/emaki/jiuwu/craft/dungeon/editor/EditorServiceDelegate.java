@@ -153,6 +153,9 @@ final class EditorServiceDelegate {
                     "count", String.valueOf(count),
                     "dungeon", session.dungeonId()));
         }
+        // 模板写盘后必须刷新生成器的内存快照, 否则 preview/生成继续读旧模板,
+        // 表现为"改了方块但预览还是老样子"
+        service.reloadTemplates(session.dungeonId());
     }
 
     void discardChanges(Player player) {

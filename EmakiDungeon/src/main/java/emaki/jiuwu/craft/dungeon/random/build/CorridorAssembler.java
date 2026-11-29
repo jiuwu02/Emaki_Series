@@ -30,11 +30,18 @@ public final class CorridorAssembler {
     private CorridorAssembler() {
     }
 
-    /** 模板是否可用于走廊拼装: 走廊类型且恰好两扇门。 */
+    /**
+     * 模板是否可用于走廊拼装: 走廊类型且至少两扇门。
+     *
+     * <p>不再要求"恰好两扇": 走廊的入口与出口由门朝向在运行时选定 (见
+     * ConstraintLayoutEngine 的 entryAnchorsOf / exitAnchorsOf), 模板有几扇门、
+     * 两扇门是否相对、是否共线都不影响能否拼接 —— 与 room_1 有三扇互不相对的门
+     * 却照样能接是同一个道理。
+     */
     public static boolean isStraightCorridor(TemplateMeta meta) {
         return meta != null
                 && TemplateModel.TYPE_CORRIDOR.equals(meta.structureType())
-                && meta.anchors().size() == 2;
+                && meta.anchors().size() >= 2;
     }
 
     /**

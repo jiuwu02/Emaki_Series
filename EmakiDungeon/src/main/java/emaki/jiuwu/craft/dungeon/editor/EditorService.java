@@ -155,6 +155,12 @@ public final class EditorService implements Listener {
 
     public EditorSession sessionOf(UUID playerId) { return new EditorServiceDelegate(this).sessionOf(playerId); }
 
+    /** 该玩家编辑会话对应的编辑世界名; 无会话时返回 null。 */
+    public String editWorldNameOf(UUID playerId) {
+        EditorSession session = sessionOf(playerId);
+        return session == null ? null : session.editWorldName();
+    }
+
     public List<EditorSession> allSessions() { return new EditorServiceDelegate(this).allSessions(); }
 
     public void open(Player player, String dungeonId) {
