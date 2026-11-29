@@ -110,6 +110,10 @@ public final class RandomDungeonService {
     private volatile Function<String, emaki.jiuwu.craft.dungeon.config.DungeonConfig> configOf;
     /** 全局生成期资源上限, 来自插件级 config.yml 的 limits 段。 */
     private volatile RandomConfig.Limits globalLimits = RandomConfig.Limits.defaults();
+    /** 预览份数上限, 来自插件级 config.yml 的 limits.preview-max-copies。 */
+    private volatile int previewMaxCopies = 9;
+    /** 玩家离开预览世界后的回调; 编辑器用它清掉残留的编辑会话。 */
+    private volatile Consumer<UUID> previewLeftHook;
     private TaskToken sweepTask = TaskToken.UNAVAILABLE;
 
     public void bindConfigOf(Function<String, emaki.jiuwu.craft.dungeon.config.DungeonConfig> configOf) {
@@ -121,6 +125,22 @@ public final class RandomDungeonService {
         if (limits != null) {
             this.globalLimits = limits;
         }
+    }
+
+    /** 注入预览份数上限; 小于 1 时按 1 处理。 */
+    public void bindPreviewMaxCopies(int maxCopies) {
+        this.previewMaxCopies = Math.max(1, maxCopies);
+    }
+
+    /** 当前预览份数上限; 命令层用它截断玩家传入的份数。 */
+    public int previewMaxCopies() {
+        return previewMaxCopies;
+    }
+
+    /** 注册预览离开回调; 玩家从编辑世界进预览再退出时, 编辑器必须同步丢弃会话,
+     *  否则 /edungeon 的 Tab 补全仍认为玩家还在编辑世界里。 */
+    public void bindPreviewLeftHook(Consumer<UUID> hook) {
+        this.previewLeftHook = hook;
     }
 
     public RandomDungeonService(JavaPlugin plugin, ExecutionDispatcher dispatcher, MessageService messages,
@@ -358,7 +378,7 @@ public final class RandomDungeonService {
                 lastDiagnostic = "constraint-search";
                 continue;
             }
-            Bake.Result baked = Bake.bake(generated.layout(), metas, config.corridor.tileGap());
+            Bake.Result baked = Bake.bake(generated.layout(), metas);
             String id = worldNames.next("rnd");
             instance = new RandomInstance(id, dungeonId, seed + allocation,
                     Seeds.derive(seed + allocation), config.configHash, generated.topology().hash(), roomCount,
@@ -451,9 +471,8 @@ public final class RandomDungeonService {
             for (Layout layout : layouts) {
                 String layoutCorridor = corridorTypeOf(layout);
                 BuildPipeline.Plan plan = BuildPipeline.plan(layout, List.of(), metas, templates,
-                        config.corridor.floorBlock(), "stone_bricks",
-                        layoutCorridor, layoutCorridor == null ? null : metas.get(layoutCorridor),
-                        config.corridor.tileGap());
+                        "stone_bricks",
+                        layoutCorridor, layoutCorridor == null ? null : metas.get(layoutCorridor));
                 // 按该份副本的真实包围盒平移, 保证相邻两份不重叠
                 int minX = Integer.MAX_VALUE;
                 int maxX = Integer.MIN_VALUE;
@@ -531,11 +550,18 @@ public final class RandomDungeonService {
         if (worldName == null || previewEntries.remove(worldName) == null) {
             return Result.fail("random.not_in_instance", Map.of());
         }
+        UUID playerId = player.getUniqueId();
         Location back = Bukkit.getWorlds().get(0).getSpawnLocation();
         // 先传送出世界再销毁, 否则玩家会卡在被卸载的世界里
         dispatcher.runEntity(plugin, player, () -> {
             player.teleport(back);
             disposer.dispose(worldName);
+            // 玩家可能是在编辑世界里执行 preview 进来的; 此时编辑会话仍挂着,
+            // 必须同步丢弃, 否则 Tab 补全与 editor 命令都认为他还在编辑世界
+            Consumer<UUID> hook = previewLeftHook;
+            if (hook != null) {
+                hook.accept(playerId);
+            }
         }, () -> {
         });
         return Result.ok("random.preview_left", Map.of("world", worldName));
@@ -622,9 +648,8 @@ public final class RandomDungeonService {
             }
             String corridorTypeId = corridorTypeOf(instance.layout());
             BuildPipeline.Plan plan = BuildPipeline.plan(instance.layout(),
-                    List.of(), metas, templates, config.corridor.floorBlock(), "stone_bricks",
-                    corridorTypeId, corridorTypeId == null ? null : metas.get(corridorTypeId),
-                    config.corridor.tileGap());
+                    List.of(), metas, templates, "stone_bricks",
+                    corridorTypeId, corridorTypeId == null ? null : metas.get(corridorTypeId));
             new BuildPipeline().start(plugin, dispatcher, world, plan,
                     config.limits().blocksPerTick(),
                     () -> dispatcher.runGlobal(plugin, () -> finishBuild(instance, world, plan)),

@@ -39,7 +39,8 @@ public record AppConfig(
         int buildBlocksPerTick,
         int buildComputeBudgetMs,
         long buildMaxTemplateBlocks,
-        int buildConcurrentInstances
+        int buildConcurrentInstances,
+        int buildPreviewMaxCopies
 ) {
 
     /** 供随机生成读取的全局资源上限视图; 属全服性能预算, 与单个副本无关。 */
@@ -81,7 +82,8 @@ public record AppConfig(
                 8192,
                 500,
                 2_000_000L,
-                4
+                4,
+                9
         );
     }
 
@@ -131,7 +133,8 @@ public record AppConfig(
                 section.getInt("limits.blocks-per-tick", defaults.buildBlocksPerTick()),
                 section.getInt("limits.compute-budget-ms", defaults.buildComputeBudgetMs()),
                 section.getDouble("limits.max-template-blocks", (double) defaults.buildMaxTemplateBlocks()).longValue(),
-                section.getInt("limits.concurrent-instances", defaults.buildConcurrentInstances())
+                section.getInt("limits.concurrent-instances", defaults.buildConcurrentInstances()),
+                section.getInt("limits.preview-max-copies", defaults.buildPreviewMaxCopies())
         );
     }
 

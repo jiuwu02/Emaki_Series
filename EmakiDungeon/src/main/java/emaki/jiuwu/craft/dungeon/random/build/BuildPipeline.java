@@ -41,22 +41,21 @@ public final class BuildPipeline {
             List<java.util.Map.Entry<String, StructureNbt.StructureData>> orderedTemplates,
             java.util.Map<String, TemplateMeta> metas,
             java.util.Map<String, StructureNbt.StructureData> templates,
-            String floorBlock, String defaultSealBlock) {
-        return plan(layout, orderedTemplates, metas, templates, floorBlock, defaultSealBlock,
-                null, null, 0);
+            String defaultSealBlock) {
+        return plan(layout, orderedTemplates, metas, templates, defaultSealBlock,
+                null, null);
     }
 
     /**
-     * @param corridorTypeId 走廊模板 id, null 表示纯程序化地板
+     * @param corridorTypeId 走廊模板 id, null 表示该段无模板
      * @param corridorMeta   走廊模板元数据
-     * @param tileGap        相邻模板段之间的空块数
      */
     public static Plan plan(Layout layout,
             List<java.util.Map.Entry<String, StructureNbt.StructureData>> orderedTemplates,
             java.util.Map<String, TemplateMeta> metas,
             java.util.Map<String, StructureNbt.StructureData> templates,
-            String floorBlock, String defaultSealBlock,
-            String corridorTypeId, TemplateMeta corridorMeta, int tileGap) {
+            String defaultSealBlock,
+            String corridorTypeId, TemplateMeta corridorMeta) {
         List<PlannedBlock> rooms = new ArrayList<>();
         for (RoomPlacement room : layout.rooms()) {
             StructureNbt.StructureData data = templates.get(room.typeId());
@@ -73,7 +72,6 @@ public final class BuildPipeline {
                         room.originZ() + local[2], palette.get(entry.state())));
             }
         }
-        BlockData floor = blockData(floorBlock, Material.STONE.createBlockData());
         List<PlannedBlock> connections = new ArrayList<>();
         StructureNbt.StructureData corridorData = corridorTypeId == null ? null : templates.get(corridorTypeId);
         List<BlockData> corridorPalette = corridorData == null ? List.of() : paletteOf(corridorData);
@@ -88,25 +86,15 @@ public final class BuildPipeline {
             List<BlockData> runPalette = runData == null ? List.of() : paletteOf(runData);
             if (runData != null) {
                 for (PlannedBlock block : CorridorAssembler.assemble(run, runMeta, runData,
-                        runPalette, tileGap)) {
+                        runPalette)) {
                     templateBlocks.add(block);
                     tiled.add(TemplateModel.packCell(
                             block.x(), block.y(), block.z()) + "");
                 }
             }
-            // 先清空走廊净空, 再铺地板与模板, 否则模板墙体会被后续 AIR 覆盖挖穿
-            for (var cell : run.cells()) {
-                for (int y = 1; y <= run.sectionHeight(); y++) {
-                    connections.add(new PlannedBlock(cell.x(), cell.y() + y, cell.z(),
-                            Material.AIR.createBlockData()));
-                }
-            }
-            for (var cell : run.cells()) {
-                if (!tiled.contains(TemplateModel.packCell(
-                        cell.x(), cell.y(), cell.z()) + "")) {
-                    connections.add(new PlannedBlock(cell.x(), cell.y(), cell.z(), floor));
-                }
-            }
+            // 走廊只由结构模板自身构成: 引擎不补任何地板层, 模板没铺到的格子保持原样。
+            // 过去按 floor-block 在未被模板覆盖的格子上铺 STONE, 会让走廊多出一层来历不明的
+            // 石头底, 且与模板自身的地面重叠。
             connections.addAll(templateBlocks);
         }
         List<PlannedBlock> seals = new ArrayList<>();

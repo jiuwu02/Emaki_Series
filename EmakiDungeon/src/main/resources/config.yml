@@ -84,11 +84,13 @@ storage:
 # compute-budget-ms: 约束拼接搜索预算; 触及即本次生成失败, 不影响主线程 (搜索在异步线程内做)
 # max-template-blocks: 单个模板允许的最大方块数 (采集期拦截)
 # concurrent-instances: 随机副本实例并发上限, 与全局 20 取较小值
+# preview-max-copies: /edungeon random preview 单次可生成的最大份数; 每份独立布局, 方块量随份数线性增长
 limits:
   blocks-per-tick: 8192
   compute-budget-ms: 500
   max-template-blocks: 2000000
   concurrent-instances: 4
+  preview-max-copies: 9
 
 # Folia 挂起世界全局上限, 达限按满载拒绝新挑战并告警, 重启回收
 folia:

@@ -94,10 +94,28 @@ public final class Placement {
      *                      该模板的模块节点与方块使用同一份模板, 保证位置一致
      */
     public record CorridorRun(int edgeIndex, List<CorridorCell> cells, int sectionWidth, int sectionHeight,
-            String templateId) {
+            String templateId, Transforms.Variant variant, Entry entry) {
 
         public CorridorRun(int edgeIndex, List<CorridorCell> cells, int sectionWidth, int sectionHeight) {
-            this(edgeIndex, cells, sectionWidth, sectionHeight, null);
+            this(edgeIndex, cells, sectionWidth, sectionHeight, null, null, null);
+        }
+
+        public CorridorRun(int edgeIndex, List<CorridorCell> cells, int sectionWidth, int sectionHeight,
+                String templateId) {
+            this(edgeIndex, cells, sectionWidth, sectionHeight, templateId, null, null);
+        }
+
+        /**
+         * 走廊模板的本地入口门 (未变换的模板坐标) 与所用变体。
+         *
+         * <p>拼装时用它把整块模板平移到位: 原点 = 路径起点 - 变换后的入口门坐标。
+         * 出口门世界坐标随平移自动带出, 两门的高差不需要任何额外声明。
+         *
+         * @param x 本地 x
+         * @param y 本地 y
+         * @param z 本地 z
+         */
+        public record Entry(int x, int y, int z) {
         }
     }
 

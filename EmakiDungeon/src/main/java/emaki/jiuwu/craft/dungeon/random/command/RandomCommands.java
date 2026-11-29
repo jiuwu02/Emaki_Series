@@ -115,7 +115,10 @@ public final class RandomCommands {
                     messages.send(player, "random.preview_usage", Map.of());
                     return;
                 }
-                int count = args.length >= 4 ? Math.max(1, Math.min(9, parseInt(args[3], 1))) : 1;
+                // 份数上限由插件级 config.yml 的 limits.preview-max-copies 决定
+                int count = args.length >= 4
+                        ? Math.max(1, Math.min(service.previewMaxCopies(), parseInt(args[3], 1)))
+                        : 1;
                 Long seed = args.length >= 5 ? parseLong(args[4]) : null;
                 report(player, service.preview(player, args[2], count, seed, PREVIEW_SPACING));
             }

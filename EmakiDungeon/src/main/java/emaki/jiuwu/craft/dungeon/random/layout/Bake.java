@@ -21,13 +21,6 @@ public final class Bake {
     }
 
     public static Result bake(Layout layout, Map<String, TemplateMeta> metas) {
-        return bake(layout, metas, 0);
-    }
-
-    /**
-     * @param tileGap 走廊模板段之间的空块数; 必须与方块铺设使用同一个值, 否则节点会与实体错位
-     */
-    public static Result bake(Layout layout, Map<String, TemplateMeta> metas, int tileGap) {
         Map<String, Object> root = new LinkedHashMap<>();
         List<String> warnings = new ArrayList<>();
         Map<Integer, RoomPlacement> byNode = new LinkedHashMap<>();
@@ -91,7 +84,7 @@ public final class Bake {
                 sectionMap.put(id, body);
             }
         }
-        bakeCorridorNodes(layout, metas, sections, sectionCounter, warnings, tileGap);
+        bakeCorridorNodes(layout, metas, sections, sectionCounter, warnings);
         sections.forEach(root::put);
         return new Result(root, spawnPoint, warnings);
     }
@@ -99,23 +92,27 @@ public final class Bake {
     /**
      * 走廊模板的模块节点烘焙。
      *
-     * <p>走廊段按 {@link CorridorAssembler#tileOrigins} 铺模板, 节点必须用同一份原点与旋转
-     * 换算, 否则会与模板实体错位。走廊没有房间那样的 RoomPlacement, 因此这里直接按
-     * 原点 + 旋转量算世界坐标。
+     * <p>走廊模板是完整连接体, 只平移一次; 节点与方块必须用同一份平移量换算, 否则会与
+     * 模板实体错位。走廊没有房间那样的 RoomPlacement, 因此这里直接按原点 + 旋转量算世界坐标。
      */
     private static void bakeCorridorNodes(Layout layout, Map<String, TemplateMeta> metas,
             Map<String, Map<String, Object>> sections, Map<String, Integer> sectionCounter,
-            List<String> warnings, int tileGap) {
+            List<String> warnings) {
         for (CorridorRun run : layout.corridors()) {
             TemplateMeta meta = run.templateId() == null ? null : metas.get(run.templateId());
             if (meta == null || meta.nodes().isEmpty()) {
                 continue;
             }
-            for (int[] tile : CorridorAssembler.tileOrigins(run, meta, tileGap)) {
-                int originX = tile[1];
-                int originY = tile[2];
-                int originZ = tile[3];
-                int rotations = tile[4];
+            // 走廊模板是完整连接体, 只平移一次; 节点与方块共用同一份平移量
+            int[] tile = CorridorAssembler.placementOf(run, meta);
+            if (tile == null) {
+                continue;
+            }
+            {
+                int originX = tile[0];
+                int originY = tile[1];
+                int originZ = tile[2];
+                int rotations = tile[3];
                 for (ModuleNode node : meta.nodes()) {
                     String section = node.moduleType();
                     if (section == null || section.isBlank()) {

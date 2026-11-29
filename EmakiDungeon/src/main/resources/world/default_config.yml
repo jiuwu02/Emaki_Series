@@ -77,10 +77,9 @@ limits:
     weeks: []
   cooldown-seconds: 0
 
-# 副本实例的仿真距离与实体上限, 各实例世界独立生效
+# 副本实例的仿真距离, 各实例世界独立生效
 world:
   simulation-distance: 6
-  entity-limit: 0
 
 # 难度动态调整三项: 怪物属性倍率, 掉落数量倍率, 玩家剩余重生次数
 difficulty:
@@ -124,11 +123,6 @@ drop:
 commands:
   allow:
   #  - "/home"
-
-# 交互白名单: 容器与漏斗行为, 漏斗默认关闭
-interaction:
-  containers: true
-  hoppers: false
 
 # 倒计时档位秒数, 触发 CoreLib 发送消息 Action
 timer:
@@ -176,13 +170,13 @@ random:
     max: 40
     growth-per-player: 2
 
-  # 4. 标签必选规则(自定义标签, 无全局固定类别)
+  # 3. 标签必选规则(自定义标签, 无全局固定类别)
   #    min-count 至少 1; max-count 0 表示不限
   #    placement-rule: root | deepest | branch-percentile
   #    percentile: 分位带起点 50-70, 带宽 20 个百分点(仅 branch-percentile 生效)
   mandatory: {}
 
-  # 5. 连接走廊规则
+  # 4. 连接走廊规则
   #    link-mode 决定房间与房间之间用什么方式相连:
   #      force   —— 必须走走廊, 房间贴边直连一律判非法; 该方向连不出走廊就不产生这条连接
   #      default —— 走廊与贴边直连都参与候选, 由搜索按权重选择
@@ -191,26 +185,22 @@ random:
   #    高度差只来自模板自身的门锚点 Y 位置 (例如自行制作的双层走廊, 两层门 Y 不同),
   #    此时由门的 vertical-delta 显式声明, 引擎不做随机化。
   #    template-ref: 指向 structure-type=corridor 的模板时, 走廊段强制使用该模板并逐段平铺;
-  #                  留空则由 corridor-types 按权重抽样 (见第 5b 节), 无候选时回退程序化地板
-  #    tile-gap: 相邻模板段之间留空块数 0-8
-  #    走廊截面宽高不在这里声明: 门锚点的宽高在采集期由框选实测得出, 走廊截面直接跟随
-  #    所用门的宽高, 因此 1x1、2x1 等不同尺寸的门可以同时存在, 各自生成对应截面的走廊。
-  #    走廊长度不再由配置决定: 走廊几何完全由模板自身两扇门的局部坐标差推导, 房间间距
-  #    是模板几何的推论, 因此已删除 length-min / length-max / max-turns。
+  #                  留空则由 corridor-types 按权重抽样 (见第 4b 节), 无候选时回退程序化地板
+  #    走廊截面宽高与长度都不在这里声明: 截面跟随所用门锚点的实测宽高 (1x1、2x1 等可共存),
+  #    长度与房间间距完全由模板自身两扇门的局部坐标差推导。
+  #    走廊只由结构模板自身构成, 引擎不补任何地板层; 需要地面就在模板里自己做。
   #    multi-door: 是否允许一个结构有 3 个及以上的门被连接。false 时强制每个结构最多只有
   #    两个门被连接; 若生成算法算到第三个门要被连接, 判定该路线非法并回退重算。
-  #    逐模板覆盖见第 5c 节 multi-doors。
+  #    逐模板覆盖见第 4c 节 multi-doors。
   #    overlap-policy 唯一值 reject
   corridor:
     link-mode: default
     template-ref: ""
     max-height-diff: 8
     overlap-policy: reject
-    floor-block: stone
-    tile-gap: 0
     multi-door: true
 
-  # 5b. 走廊模板登记(生成期权重)
+  # 4b. 走廊模板登记(生成期权重)
   #     与 room-types 同构; 走廊按权重抽样, 支持多个走廊模板共存。
   #     未在此登记的走廊模板按其自带 weight 参与抽样; weight 为 0 时不参与随机。
   #     走廊模板的采集方式与房间相同 (structure-type: corridor), 模块节点同样参与生成。
@@ -223,7 +213,7 @@ random:
   #           weight: 1
   corridor-types: {}
 
-  # 5c. 逐模板多门连接上限
+  # 4c. 逐模板多门连接上限
   #     覆盖 corridor.multi-door 的全局开关: 登记在此的结构按自己的 max-connected-doors 判定,
   #     未登记的结构沿用全局开关 (true=按模板门数放开, false=最多 2 个)。
   #     超限时该连接候选不产生, 搜索回退重算该路线。
@@ -233,33 +223,18 @@ random:
   #           max-connected-doors: 2
   multi-doors: {}
 
-  # 6. 朝向规则: 模板级 rotatable/mirrorable 与全局两层 AND
+  # 5. 朝向规则: 模板级 rotatable/mirrorable 与全局两层 AND
   #    rotatable: 全局旋转开关, false 时全部模板只保留原始朝向
   #    mirror-axis: none | x, 仅 x 时模板级 mirrorable=true 才产生镜像变体
   orientation:
     rotatable: true
     mirror-axis: none
 
-  # 7. 拓扑形状
-  #    生成路径只有一条: 三维约束拼接 (见第 8 节)。房间的连接关系由实际拼出来的几何决定,
-  #    不再先定死拓扑形状再往格子里填房间, 因此不存在"树/链需要多少度"的硬性要求。
-  #    style: constraint(默认) | branch | chain | mixed
-  #      branch / chain / mixed 是旧树状拓扑引擎的取值, 已下线; 填这些值会在加载期归一化为
-  #      constraint 并照常生成, 不会拒绝既有配置, 也不再有任何树/链形状语义。
-  #    chain-chance: 已弃用, 仅为保持配置指纹稳定而保留, 不再影响生成
-  #    max-loops-percent: 环路数上限占房量的百分比 0-100; 0 关闭环路
-  topology:
-    style: constraint
-    chain-chance: 50
-    max-loops-percent: 15
-
-  # 8. 空间约束生成 (始终生效)
-  #    楼层概念已彻底移除: 所谓"层"不再由配置声明, 而是由门锚点在结构内的 Y 轴位置
-  #    经空间计算推导出来。跨层连接由普通房间/走廊模板的 up/down 竖门或门的
-  #    vertical-delta 声明驱动, 不再有 floor-count / floor-spacing / floor-max-slope / mode。
+  # 6. 空间约束生成 (始终生效)
+  #    楼层由门锚点在结构内的 Y 轴位置经空间计算推导, 跨层连接由普通房间/走廊模板的
+  #    up/down 竖门或门的 vertical-delta 声明驱动。
   #    template-connections: 是否允许两块模板直接以门对接(含 up/down 竖门上下叠接)
   #    procedural-connections: 是否允许在门之间程序生成走廊与楼梯
-  #    不再有专门的 structure-type: transition 过渡结构 (该类型已下线, 旧模板加载时会被跳过并告警)
   #    loop-chance / vertical-chance: 环路与竖向扩展概率 0-100
   #    horizontal-margin / vertical-margin: 非连接面的间隔距离
   #    max-search-states: 搜索状态上限, 触及即明确失败, 防止坏模板池无限搜索
@@ -272,7 +247,7 @@ random:
     vertical-margin: 1
     max-search-states: 50000
 
-  # 9. 藏宝图: enabled 且 granularity=room 时 room-count.max 必须不大于 64
+  # 7. 藏宝图: enabled 且 granularity=room 时 room-count.max 必须不大于 64
   #    target-icons: 自定义标签 -> 内置图标键(star/skull/chest/flag/dot/gate/stairs/ring), 未映射标签不显示目标图标
   treasure-map:
     enabled: true
@@ -283,7 +258,7 @@ random:
     floor-markers: true
     target-icons: {}
 
-  # 10. 种子策略: source auto | fixed | replay
+  # 8. 种子策略: source auto | fixed | replay
   #    replay 须提供目标实例记录标识, config_hash 不一致拒绝并报差异字段
   #    persist-config-fingerprint 固定 true, 配 false 非法
   seed:
@@ -291,14 +266,14 @@ random:
     fixed-value: 0
     persist-config-fingerprint: true
 
-  # 11. 随机实例世界: 启动随机副本时新建实例世界的生成类型 (air=空岛/normal=主世界/nether=下界/end=末地)
+  # 9. 随机实例世界: 启动随机副本时新建实例世界的生成类型 (air=空岛/normal=主世界/nether=下界/end=末地)
   #    编辑世界与普通副本实例不看此项, 始终跟随原始地图自身的生成设置
   world:
     type: air
     prewarm-radius-chunks: 2
     simulation-distance: 6
 
-  # 12. 编辑器(模板采集)
+  # 10. 编辑器(模板采集)
   #     性能上限 (limits) 已上提到插件顶层 config.yml: 它们是全服性能预算, 与单个副本无关。
   editor:
     max-template-bytes: 4194304

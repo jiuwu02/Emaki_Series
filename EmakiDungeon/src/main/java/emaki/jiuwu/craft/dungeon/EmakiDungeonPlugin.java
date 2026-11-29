@@ -57,6 +57,7 @@ import emaki.jiuwu.craft.dungeon.drop.DropRouter;
 import emaki.jiuwu.craft.dungeon.drop.RewardChestService;
 import emaki.jiuwu.craft.dungeon.editor.EditorGui;
 import emaki.jiuwu.craft.dungeon.editor.EditorService;
+import emaki.jiuwu.craft.dungeon.editor.EditorSession;
 import emaki.jiuwu.craft.dungeon.editor.EditorStateStore;
 import emaki.jiuwu.craft.dungeon.flow.FlowDefinition;
 import emaki.jiuwu.craft.dungeon.flow.FlowLoader;
@@ -629,6 +630,16 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
                 this, dispatcher, messageService,
                 EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).textDisplayService());
         editorService.bindMarkers(moduleMarkers);
+        // 玩家可能从编辑世界执行 random preview 进入预览, 退出预览时编辑会话仍挂着;
+        // 补一个回调让编辑器同步丢弃会话, 否则 Tab 补全仍认为玩家在编辑世界
+        if (randomService != null) {
+            randomService.bindPreviewLeftHook(playerId -> {
+                EditorSession session = editorService.sessionOf(playerId);
+                if (session != null) {
+                    editorService.discardSession(session);
+                }
+            });
+        }
         TicketService ticketService = new TicketService(this, dispatcher, getDataFolder());
         ChallengeGuiService challengeGui = new ChallengeGuiService(this, guiService, languageLoader);
         challenge = new ChallengeService(this, dispatcher, messageService, languageLoader, debugLogger(),
@@ -717,6 +728,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
                 stateService::register);
         randomService.bindConfigOf(configCache::get);
         randomService.bindGlobalLimits(appConfigLoader.current().generationLimits());
+        randomService.bindPreviewMaxCopies(appConfigLoader.current().buildPreviewMaxCopies());
         editorService.bindRandomService(() -> randomService);
         editorService.bindDungeonConfig(configCache::get);
         var randomCommands = new emaki.jiuwu.craft.dungeon.random.command.RandomCommands(
@@ -821,6 +833,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
             // limits 是插件级性能预算, 重载时必须跟着 app config 刷新, 否则改了
             // blocks-per-tick / compute-budget-ms 要重启服务器才生效
             randomService.bindGlobalLimits(appConfigLoader.current().generationLimits());
+            randomService.bindPreviewMaxCopies(appConfigLoader.current().buildPreviewMaxCopies());
             randomService.reloadConfig();
         }
     }

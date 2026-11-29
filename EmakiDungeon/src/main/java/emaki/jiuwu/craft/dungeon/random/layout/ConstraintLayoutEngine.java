@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
+import emaki.jiuwu.craft.dungeon.random.build.CorridorAssembler;
 import emaki.jiuwu.craft.dungeon.random.config.RandomConfig;
 import emaki.jiuwu.craft.dungeon.random.gen.Assigner;
 import emaki.jiuwu.craft.dungeon.random.gen.Seeds;
@@ -444,7 +445,8 @@ public final class ConstraintLayoutEngine {
                         int[] target = {x + horizontal[0], y + 1, z + horizontal[1]};
                         RoomPlacement child = placeAt(rooms.size(), childMeta, variant, childAnchor, target);
                         if (child == null || !validRoom(child, parent, false)
-                                || !validPath(path, parent, child, parentAnchor.height())) {
+                                || !validPath(new CorridorRun(-1, List.copyOf(path), parentAnchor.width(),
+                                        parentAnchor.height(), null), parent, child)) {
                             continue;
                         }
                         // 程序楼梯不使用走廊模板: 楼梯几何由步数与抬升决定, 模板铺不出斜向段
@@ -506,7 +508,8 @@ public final class ConstraintLayoutEngine {
                 int[] target = {x + dx, y + 1, z + dz};
                 RoomPlacement child = placeAt(rooms.size(), childMeta, variant, childAnchor, target);
                 if (child != null && validRoom(child, parent, false)
-                        && validPath(path, parent, child, parentAnchor.height())) {
+                        && validPath(new CorridorRun(-1, List.copyOf(path), parentAnchor.width(),
+                                parentAnchor.height(), null), parent, child)) {
                     result.add(new Expansion(parent, parentAnchor, child, childAnchor,
                             new CorridorRun(-1, List.copyOf(path), parentAnchor.width(),
                                     parentAnchor.height(), null),
@@ -521,7 +524,7 @@ public final class ConstraintLayoutEngine {
             if (corridorVariant == null || entry == null || exit == null) {
                 return;
             }
-            // 入口贴父门外侧一格; 出口位置由模板自身两扇门的局部坐标差决定
+            // 入口贴父门外侧一格 (地板方块层); 出口位置由模板自身两扇门的局部坐标差决定
             int[] entryWorld = {from[0] + dx, from[1] - 1, from[2] + dz};
             int[] entryLocal = Transforms.transform(corridorMeta, corridorVariant,
                     entry.x(), entry.y(), entry.z());
@@ -540,13 +543,14 @@ public final class ConstraintLayoutEngine {
                 return;
             }
             RoomPlacement child = placeAt(rooms.size(), childMeta, variant, childAnchor, target);
+            CorridorRun run = new CorridorRun(-1, List.copyOf(path), parentAnchor.width(),
+                    parentAnchor.height(), templateId, corridorVariant,
+                    new CorridorRun.Entry(entry.x(), entry.y(), entry.z()));
             if (child == null || !validRoom(child, parent, false)
-                    || !validPath(path, parent, child, parentAnchor.height())) {
+                    || !validPath(run, parent, child)) {
                 return;
             }
-            result.add(new Expansion(parent, parentAnchor, child, childAnchor,
-                    new CorridorRun(-1, List.copyOf(path), parentAnchor.width(),
-                            parentAnchor.height(), templateId),
+            result.add(new Expansion(parent, parentAnchor, child, childAnchor, run,
                     stairs == 0 ? "corridor" : "staircase",
                     heightDiff, false, expansionWeight(weight, stairs != 0)));
         }
@@ -589,6 +593,14 @@ public final class ConstraintLayoutEngine {
         }
 
         /** 走廊模板占据的格子序列; 按 entry→exit 的行进方向逐格生成。 */
+        /**
+         * 走廊模板占据的格子序列, 从入口门到出口门逐格推进。
+         *
+         * <p>Y 跟随行进比例从入口高度过渡到出口高度: 走廊模板的两扇门可以不同高
+         * (例如 corridor_2 一扇 y=0 一扇 y=4), 这段高差就是斜坡/台阶, 不能像过去那样
+         * 把整条路径钉在入口高度上, 否则路径铺在低处而出口门在高处, 子房间接不上,
+         * 该模板就永远验证失败、永远进不了成品。
+         */
         private List<CorridorCell> cellsBetween(int[] entry, int[] exit, TemplateMeta meta,
                 Transforms.Variant variant) {
             int stepX = Integer.signum(exit[0] - entry[0]);
@@ -597,11 +609,18 @@ public final class ConstraintLayoutEngine {
                 return null;
             }
             int steps = Math.abs(exit[0] - entry[0]) + Math.abs(exit[2] - entry[2]);
+            // entry 是地板方块层, exit 是可行走面层 (见 addHorizontal 的 origin 推导),
+            // 两者差 1 格; 先换算到同一基准再插值, 否则整条路径比出口低一格
+            int startY = entry[1];
+            int endY = exit[1] - 1;
+            int rise = endY - startY;
             List<CorridorCell> path = new ArrayList<>();
             int x = entry[0];
             int z = entry[2];
             for (int i = 0; i <= steps; i++) {
-                path.add(new CorridorCell(x, entry[1], z, true));
+                // 按已走路程占比插值高度, 保证末格正好落在出口的地板层
+                int y = steps == 0 ? endY : startY + (int) Math.round((double) rise * i / steps);
+                path.add(new CorridorCell(x, y, z, true));
                 x += stepX;
                 z += stepZ;
             }
@@ -724,7 +743,8 @@ public final class ConstraintLayoutEngine {
                 }
             }
             if (x != end[0] || y != end[1] || z != end[2]
-                    || !validPath(path, parent, other, parentAnchor.height())) {
+                    || !validPath(new CorridorRun(-1, List.copyOf(path), parentAnchor.width(),
+                            parentAnchor.height(), pickCorridorTemplate()), parent, other)) {
                 return null;
             }
             return new CorridorRun(-1, List.copyOf(path), parentAnchor.width(), parentAnchor.height(),
@@ -750,7 +770,8 @@ public final class ConstraintLayoutEngine {
             CorridorRun corridor = expansion.corridor();
             if (corridor != null) {
                 corridor = new CorridorRun(corridors.size(), corridor.cells(),
-                        corridor.sectionWidth(), corridor.sectionHeight(), corridor.templateId());
+                        corridor.sectionWidth(), corridor.sectionHeight(), corridor.templateId(),
+                        corridor.variant(), corridor.entry());
                 corridors.add(corridor);
             }
             List<Long> roomCells = expansion.loop() ? List.of() : occupy(expansion.child());
@@ -801,17 +822,45 @@ public final class ConstraintLayoutEngine {
             return added;
         }
 
+        /**
+         * 登记一段走廊在世界里占据的方块。
+         *
+         * <p>按走廊模板的真实体素登记, 而不是只登记路径中心线: 模板宽度通常大于 1,
+         * 只登记中心线会让两侧体素既不登记也不校验, 直接盖进相邻房间。
+         * 无模板的程序化地板退化为「中心线 + 门高」的柱体。
+         */
         private List<Long> occupyPath(CorridorRun run, int sectionHeight) {
             List<Long> added = new ArrayList<>();
-            for (CorridorCell cell : run.cells()) {
-                for (int y = 0; y <= sectionHeight; y++) {
-                    long packed = TemplateModel.packCell(cell.x(), cell.y() + y, cell.z());
-                    if (corridorCells.add(packed)) {
-                        added.add(packed);
-                    }
+            for (int[] cell : corridorFootprint(run, sectionHeight)) {
+                long packed = TemplateModel.packCell(cell[0], cell[1], cell[2]);
+                if (corridorCells.add(packed)) {
+                    added.add(packed);
                 }
             }
             return added;
+        }
+
+        /**
+         * 该段走廊实际占据的世界坐标。
+         *
+         * <p>有模板时用 {@link CorridorAssembler#occupiedCells}, 与最终铺装共用同一份原点与
+         * 旋转, 保证「占位范围」与「铺出的方块」完全一致; 无模板时退化为路径柱体。
+         */
+        private List<int[]> corridorFootprint(CorridorRun run, int sectionHeight) {
+            TemplateMeta meta = run.templateId() == null ? null : metas.get(run.templateId());
+            if (meta != null) {
+                List<int[]> cells = CorridorAssembler.occupiedCells(run, meta);
+                if (!cells.isEmpty()) {
+                    return cells;
+                }
+            }
+            List<int[]> cells = new ArrayList<>();
+            for (CorridorCell cell : run.cells()) {
+                for (int y = 0; y <= sectionHeight; y++) {
+                    cells.add(new int[] {cell.x(), cell.y() + y, cell.z()});
+                }
+            }
+            return cells;
         }
 
         private boolean validRoom(RoomPlacement candidate, RoomPlacement parent, boolean direct) {
@@ -854,25 +903,26 @@ public final class ConstraintLayoutEngine {
                     && a.originZ() - marginX <= bMaxZ && aMaxZ + marginX >= b.originZ();
         }
 
-        private boolean validPath(List<CorridorCell> path, RoomPlacement parent, RoomPlacement child,
-                int sectionHeight) {
+        /**
+         * 校验一段走廊能否落在这里。
+         *
+         * <p>校验范围是该段走廊模板的真实体素 (见 {@link #corridorFootprint}), 不是路径中心线。
+         * 只校验中心线会漏掉模板两侧, 让走廊盖进房间却判为合法。
+         */
+        private boolean validPath(CorridorRun run, RoomPlacement parent, RoomPlacement child) {
             Set<Long> seen = new HashSet<>();
-            for (CorridorCell cell : path) {
-                for (int y = 0; y <= sectionHeight; y++) {
-                    long packed = TemplateModel.packCell(cell.x(), cell.y() + y, cell.z());
-                    if (!seen.add(packed) || corridorCells.contains(packed)) {
-                        return false;
-                    }
-                    if (occupied.containsKey(packed)) {
-                        Integer owner = occupied.get(packed);
-                        if (owner == null || owner != parent.nodeId() && owner != child.nodeId()) {
-                            return false;
-                        }
-                    }
-                    if (maskAt(parent, cell.x(), cell.y() + y, cell.z())
-                            || maskAt(child, cell.x(), cell.y() + y, cell.z())) {
-                        return false;
-                    }
+            for (int[] cell : corridorFootprint(run, run.sectionHeight())) {
+                long packed = TemplateModel.packCell(cell[0], cell[1], cell[2]);
+                if (!seen.add(packed) || corridorCells.contains(packed)) {
+                    return false;
+                }
+                Integer owner = occupied.get(packed);
+                if (owner != null && owner != parent.nodeId() && owner != child.nodeId()) {
+                    return false;
+                }
+                if (maskAt(parent, cell[0], cell[1], cell[2])
+                        || maskAt(child, cell[0], cell[1], cell[2])) {
+                    return false;
                 }
             }
             return true;

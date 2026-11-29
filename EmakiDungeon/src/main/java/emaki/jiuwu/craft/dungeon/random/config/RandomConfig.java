@@ -31,7 +31,7 @@ public final class RandomConfig {
      * 截面宽高同样不由配置声明, 一律跟随所用门锚点的实测宽高。
      */
     public record Corridor(String linkMode, String templateRef, int maxHeightDiff, String overlapPolicy,
-            String floorBlock, int tileGap, boolean multiDoor) {
+            boolean multiDoor) {
 
         public static final String LINK_FORCE = "force";
         public static final String LINK_DEFAULT = "default";
@@ -59,22 +59,6 @@ public final class RandomConfig {
     }
 
     public record Orientation(boolean rotatable, String mirrorAxis) {
-    }
-
-    /**
-     * 拓扑形状策略。
-     *
-     * @param style           恒为 constraint, 旧值 branch/chain/mixed 在加载期归一化为此值
-     * @param chainChance     已弃用, 保留仅为维持配置指纹稳定
-     * @param maxLoopsPercent 环路数上限占房量的百分比; 0 关闭环路
-     */
-    public record Topology(String style, int chainChance, int maxLoopsPercent) {
-
-        public static final String CONSTRAINT = "constraint";
-
-        public boolean constraintDriven() {
-            return CONSTRAINT.equals(style);
-        }
     }
 
     /**
@@ -137,7 +121,6 @@ public final class RandomConfig {
     public final Map<String, Integer> multiDoors;
     public final Corridor corridor;
     public final Orientation orientation;
-    public final Topology topology;
     public final Spatial spatial;
     public final TreasureMap treasureMap;
     public final SeedPolicy seed;
@@ -152,7 +135,7 @@ public final class RandomConfig {
             Map<String, RoomType> roomTypes, Map<String, CorridorType> corridorTypes,
             Map<String, Integer> multiDoors,
             Corridor corridor, Orientation orientation,
-            Topology topology, Spatial spatial, TreasureMap treasureMap, SeedPolicy seed, WorldPolicy world,
+            Spatial spatial, TreasureMap treasureMap, SeedPolicy seed, WorldPolicy world,
             EditorPolicy editor, String canonical) {
         this.roomCount = roomCount;
         this.mandatory = mandatory;
@@ -161,7 +144,6 @@ public final class RandomConfig {
         this.multiDoors = multiDoors;
         this.corridor = corridor;
         this.orientation = orientation;
-        this.topology = topology;
         this.spatial = spatial;
         this.treasureMap = treasureMap;
         this.seed = seed;
@@ -200,7 +182,6 @@ public final class RandomConfig {
         Map<String, Integer> multiDoors = parseMultiDoors(section, errors);
         Corridor corridor = parseCorridor(section, errors);
         Orientation orientation = parseOrientation(section, errors);
-        Topology topology = parseTopology(section, errors);
         Spatial spatial = parseSpatial(section, errors);
         TreasureMap treasureMap = parseTreasureMap(section, errors);
         SeedPolicy seed = parseSeed(section, errors);
@@ -222,7 +203,7 @@ public final class RandomConfig {
             return new Loaded(null, errors);
         }
         return new Loaded(new RandomConfig(roomCount, mandatory, roomTypes, corridorTypes, multiDoors,
-                corridor, orientation, topology, spatial, treasureMap, seed, world, editor,
+                corridor, orientation, spatial, treasureMap, seed, world, editor,
                 canonicalSection(section)), errors);
     }
 
@@ -324,26 +305,6 @@ public final class RandomConfig {
         return types;
     }
 
-    private static Topology parseTopology(YamlSection section, List<String> errors) {
-        YamlSection node = section.getSection("topology");
-        String raw = node == null ? Topology.CONSTRAINT
-                : node.getString("style", Topology.CONSTRAINT).toLowerCase(Locale.ROOT);
-        if (!Topology.CONSTRAINT.equals(raw) && !"branch".equals(raw)
-                && !"chain".equals(raw) && !"mixed".equals(raw)) {
-            errors.add("topology.style: 非法值 " + raw);
-        }
-        String style = Topology.CONSTRAINT;
-        int chainChance = node == null ? 50 : node.getInt("chain-chance", 50);
-        if (chainChance < 0 || chainChance > 100) {
-            errors.add("topology.chain-chance: 必须落在 0-100, 当前 " + chainChance);
-        }
-        int maxLoopsPercent = node == null ? 15 : node.getInt("max-loops-percent", 15);
-        if (maxLoopsPercent < 0 || maxLoopsPercent > 100) {
-            errors.add("topology.max-loops-percent: 必须落在 0-100, 当前 " + maxLoopsPercent);
-        }
-        return new Topology(style, chainChance, maxLoopsPercent);
-    }
-
     private static Spatial parseSpatial(YamlSection section, List<String> errors) {
         YamlSection node = section.getSection("spatial");
         int loopChance = node == null ? 20 : node.getInt("loop-chance", 20);
@@ -402,13 +363,8 @@ public final class RandomConfig {
         if (!"reject".equals(overlapPolicy)) {
             errors.add("corridor.overlap-policy: 唯一合法值 reject");
         }
-        String floorBlock = node == null ? "stone" : node.getString("floor-block", "stone");
-        int tileGap = node == null ? 0 : node.getInt("tile-gap", 0);
-        if (tileGap < 0 || tileGap > 8) {
-            errors.add("corridor.tile-gap: 必须落在 0-8");
-        }
         return new Corridor(linkMode, node == null ? "" : node.getString("template-ref", ""),
-                maxHeightDiff, overlapPolicy, floorBlock, tileGap, multiDoor);
+                maxHeightDiff, overlapPolicy, multiDoor);
     }
 
     private static Orientation parseOrientation(YamlSection section, List<String> errors) {

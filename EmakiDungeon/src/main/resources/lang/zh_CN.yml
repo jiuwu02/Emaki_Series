@@ -707,7 +707,7 @@ random:
   no_corridor_template: "<red>corridor.link-mode 为 force, 但既没有 corridor 结构模板也没开程序化地板, 房间之间无法连接 | 请采集走廊模板或改回 default</red>"
   layout_failed: "<red>布局失败: 房量 <room-count> 回溯 <attempts> 次仍冲突 | 卡点 <diagnostic></red>"
   allocation_failed: "<red>模板分配失败: 重分配 <limit> 次未达成必选规则</red>"
-  preview_usage: "<red>用法: /edungeon random preview <副本ID> [份数 1-9] [种子]</red>"
+  preview_usage: "<red>用法: /edungeon random preview <副本ID> [份数 1-上限] [种子]</red>"
   preview_started: "<green>预览世界 <world> 开始生成 | <count> 份 房量 <rooms> 种子 <seed></green>"
   preview_allocation_failed: "<red>预览第 <index> 份模板分配失败</red>"
   preview_layout_failed: "<red>预览第 <index> 份布局失败 | 卡点 <diagnostic></red>"
