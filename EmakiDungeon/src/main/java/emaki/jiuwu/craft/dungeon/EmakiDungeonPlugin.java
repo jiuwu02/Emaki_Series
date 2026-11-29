@@ -729,6 +729,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         randomService.bindConfigOf(configCache::get);
         randomService.bindGlobalLimits(appConfigLoader.current().generationLimits());
         randomService.bindPreviewMaxCopies(appConfigLoader.current().buildPreviewMaxCopies());
+        randomService.bindDebug(debugLogger(), () -> debugLogger().shouldLog("dungeon", (UUID) null));
         editorService.bindBackupKeep(appConfigLoader.current().editorBackupKeep());
         editorService.bindRandomService(() -> randomService);
         editorService.bindDungeonConfig(configCache::get);

@@ -140,6 +140,16 @@ public final class RandomDungeonService {
 
     /** 注册预览离开回调; 玩家从编辑世界进预览再退出时, 编辑器必须同步丢弃会话,
      *  否则 /edungeon 的 Tab 补全仍认为玩家还在编辑世界里。 */
+    private volatile emaki.jiuwu.craft.corelib.debug.DebugLogger debugLogger;
+    private volatile java.util.function.Supplier<Boolean> debugEnabled;
+
+    /** 绑定 debug 日志器; 只有 debug 模块开启时才会创建布局追踪, 关闭时零开销。 */
+    public void bindDebug(emaki.jiuwu.craft.corelib.debug.DebugLogger logger,
+            java.util.function.Supplier<Boolean> enabled) {
+        this.debugLogger = logger;
+        this.debugEnabled = enabled;
+    }
+
     public void bindPreviewLeftHook(Consumer<UUID> hook) {
         this.previewLeftHook = hook;
     }
@@ -402,7 +412,7 @@ public final class RandomDungeonService {
         for (int allocation = 0; allocation < ALLOCATION_LIMIT; allocation++) {
             Generated generated = generateSpatial(seed + allocation, roomCount, metas, templates, config);
             if (generated == null) {
-                lastDiagnostic = "constraint-search";
+                lastDiagnostic = lastLayoutFailure.isBlank() ? "constraint-search" : lastLayoutFailure;
                 continue;
             }
             Bake.Result baked = Bake.bake(generated.layout(), metas);
@@ -425,13 +435,71 @@ public final class RandomDungeonService {
                 "diagnostic", lastDiagnostic.isBlank() ? "-" : lastDiagnostic));
     }
 
+    /** 最近一次布局失败的具体原因, 供上层诊断与 debug 日志使用。 */
+    private volatile String lastLayoutFailure = "";
+
+    public String lastLayoutFailure() {
+        return lastLayoutFailure;
+    }
+
+    /** debug 关闭时返回 null, 引擎走完全无追踪开销的路径。 */
+    private ConstraintLayoutEngine.Trace traceFor(long seed) {
+        emaki.jiuwu.craft.corelib.debug.DebugLogger logger = debugLogger;
+        java.util.function.Supplier<Boolean> enabled = debugEnabled;
+        if (logger == null || enabled == null || !Boolean.TRUE.equals(enabled.get())) {
+            return null;
+        }
+        String tag = "[layout " + Long.toHexString(seed) + "]";
+        return new ConstraintLayoutEngine.Trace() {
+            @Override
+            public void onStart(long s, int targetRooms, int templateCount) {
+                logger.logRaw("dungeon", (java.util.UUID) null, tag + " 开始: 目标房量=" + targetRooms
+                        + " 可用模板=" + templateCount);
+            }
+
+            @Override
+            public void onChoosePort(int nodeId, String typeId, String anchorId, int candidates) {
+                logger.logRaw("dungeon", (java.util.UUID) null, tag + " 选门: " + typeId + "#" + nodeId
+                        + "/" + anchorId + " 候选=" + candidates);
+            }
+
+            @Override
+            public void onApply(int parentNodeId, String parentAnchor, int childNodeId,
+                    String childType, String form) {
+                logger.logRaw("dungeon", (java.util.UUID) null, tag + " 应用: #" + parentNodeId + "/" + parentAnchor
+                        + " -> #" + childNodeId + " " + childType + " (" + form + ")");
+            }
+
+            @Override
+            public void onUndo(int childNodeId, String reason) {
+                logger.logRaw("dungeon", (java.util.UUID) null, tag + " 回滚: #" + childNodeId + " (" + reason + ")");
+            }
+
+            @Override
+            public void onPrune(int nodeId, String anchorId, String reason) {
+                logger.logRaw("dungeon", (java.util.UUID) null, tag + " 剪枝: " + nodeId + "/" + anchorId
+                        + " 原因=" + reason);
+            }
+
+            @Override
+            public void onFinish(boolean success, String failure, int searchStates) {
+                logger.logRaw("dungeon", (java.util.UUID) null, tag + " 结束: " + (success ? "成功" : "失败")
+                        + (failure.isBlank() ? "" : " 原因=" + failure) + " 搜索状态=" + searchStates);
+            }
+        };
+    }
+
     public Generated generateSpatial(long seed, int roomCount, Map<String, TemplateMeta> metas,
             Map<String, StructureNbt.StructureData> templates, RandomConfig config) {
         Seeds seeds = Seeds.derive(seed);
         List<Assigner.TemplateOption> options = templateOptions(metas, config);
         ConstraintLayoutEngine.Result result = new ConstraintLayoutEngine().generate(seeds.layout(),
-                roomCount, metas, options, mandatoryRules(config), config, config.limits(), 64);
+                roomCount, metas, options, mandatoryRules(config), config, config.limits(), 64,
+                traceFor(seed));
         if (result.layout() == null) {
+            // 把引擎的真实失败原因带出来, 不要一律报 constraint-search
+            lastLayoutFailure = result.failure() == null || result.failure().isBlank()
+                    ? "constraint-search" : result.failure();
             return null;
         }
         return new Generated(result.layout(), TopologyFactory.fromLayout(result.layout()),
@@ -472,7 +540,7 @@ public final class RandomDungeonService {
         while (layouts.size() < count && cursor < maxAttempts) {
             Generated generated = generateSpatial(baseSeed + cursor++, roomCount, metas, templates, config);
             if (generated == null) {
-                lastDiagnostic = "constraint-search";
+                lastDiagnostic = lastLayoutFailure.isBlank() ? "constraint-search" : lastLayoutFailure;
                 continue;
             }
             layouts.add(generated.layout());

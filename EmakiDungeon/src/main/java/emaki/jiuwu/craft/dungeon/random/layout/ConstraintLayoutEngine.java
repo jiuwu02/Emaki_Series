@@ -29,6 +29,38 @@ import emaki.jiuwu.craft.dungeon.random.model.TemplateModel.DoorAnchor;
 
 public final class ConstraintLayoutEngine {
 
+    /**
+     * 布局搜索的逐步追踪钩子, 供 debug 模块输出"哪一步、触发什么、做了什么"。
+     *
+     * <p>实现方必须自己保证线程安全 (搜索在异步线程内执行)。不追踪时传 null 即可。
+     */
+    public interface Trace {
+        /** 搜索启动: 种子、目标房量、可用模板数。 */
+        default void onStart(long seed, int targetRooms, int templateCount) {
+        }
+
+        /** 选门: 哪个节点的哪扇门被选中, 该门有几个候选。 */
+        default void onChoosePort(int nodeId, String typeId, String anchorId, int candidates) {
+        }
+
+        /** 应用一条扩展: 父门 -> 子节点, 形态 (direct/corridor/staircase/template)。 */
+        default void onApply(int parentNodeId, String parentAnchor, int childNodeId, String childType,
+                String form) {
+        }
+
+        /** 回滚一条扩展。 */
+        default void onUndo(int childNodeId, String reason) {
+        }
+
+        /** 搜索结束: 是否成功、失败原因、消耗的搜索状态数。 */
+        default void onFinish(boolean success, String failure, int searchStates) {
+        }
+
+        /** 候选被剪掉: 哪个节点哪扇门、被什么规则剪掉。 */
+        default void onPrune(int nodeId, String anchorId, String reason) {
+        }
+    }
+
     public record Result(Layout layout, String failure, int searchStates) {
         public Result {
             if (failure == null || failure.isBlank()) {
@@ -40,7 +72,13 @@ public final class ConstraintLayoutEngine {
     public Result generate(long seed, int roomCount, Map<String, TemplateMeta> metas,
             List<Assigner.TemplateOption> options, List<Assigner.MandatoryRule> rules,
             RandomConfig config, RandomConfig.Limits limits, int baseY) {
-        Search search = new Search(seed, Math.max(1, roomCount), metas, options, rules, config, limits, baseY);
+        return generate(seed, roomCount, metas, options, rules, config, limits, baseY, null);
+    }
+
+    public Result generate(long seed, int roomCount, Map<String, TemplateMeta> metas,
+            List<Assigner.TemplateOption> options, List<Assigner.MandatoryRule> rules,
+            RandomConfig config, RandomConfig.Limits limits, int baseY, Trace trace) {
+        Search search = new Search(seed, Math.max(1, roomCount), metas, options, rules, config, limits, baseY, trace);
         return search.run();
     }
 
@@ -86,10 +124,13 @@ public final class ConstraintLayoutEngine {
         private String failure = "";
         private boolean terminal;
         private final long deadline;
+        /** 逐步追踪钩子; 为 null 时完全不产生追踪开销。 */
+        private final Trace trace;
 
         private Search(long seed, int targetRooms, Map<String, TemplateMeta> metas,
                 List<Assigner.TemplateOption> options, List<Assigner.MandatoryRule> rules,
-                RandomConfig config, RandomConfig.Limits limits, int baseY) {
+                RandomConfig config, RandomConfig.Limits limits, int baseY, Trace trace) {
+            this.trace = trace;
             this.random = new Random(Seeds.mix(seed, 0x4C41594F5554L));
             this.limits = limits;
             this.targetRooms = targetRooms;
@@ -152,10 +193,20 @@ public final class ConstraintLayoutEngine {
             return corridorOptions.get(corridorOptions.size() - 1).typeId();
         }
 
+        private void traceFinish(boolean success, String failure) {
+            if (trace != null) {
+                trace.onFinish(success, failure, searchStates);
+            }
+        }
+
         private Result run() {
             List<RoomPlacement> roots = roots();
             if (roots.isEmpty()) {
+                traceFinish(false, "no-root");
                 return new Result(null, "no-root", 0);
+            }
+            if (trace != null) {
+                trace.onStart(random.nextLong(), targetRooms, options.size());
             }
             roots = shuffledRoots(roots);
             for (RoomPlacement root : roots) {
@@ -164,14 +215,18 @@ public final class ConstraintLayoutEngine {
                 counts.merge(root.typeId(), 1, Integer::sum);
                 occupy(root);
                 if (search()) {
-                    return new Result(finish(), "", searchStates);
+                    Layout layout = finish();
+                    traceFinish(true, "");
+                    return new Result(layout, "", searchStates);
                 }
                 clear();
                 if (terminal || "search-exhausted".equals(failure) || "budget".equals(failure)) {
                     break;
                 }
             }
-            return new Result(null, failure.isBlank() ? "search-exhausted" : failure, searchStates);
+            String reason = failure.isBlank() ? "search-exhausted" : failure;
+            traceFinish(false, reason);
+            return new Result(null, reason, searchStates);
         }
 
         private void clear() {
@@ -204,6 +259,9 @@ public final class ConstraintLayoutEngine {
             }
             Port port = choosePort();
             if (port == null) {
+                if (trace != null) {
+                    trace.onPrune(-1, "", "no-compatible-anchor");
+                }
                 if (!terminal) {
                     // 把"被哪条自定义规则堵死"带出去, 否则用户只看到 no-compatible-anchor
                     failure = lastLinkRuleReject.isEmpty()
@@ -256,6 +314,10 @@ public final class ConstraintLayoutEngine {
                         best = candidate;
                     }
                 }
+            }
+            if (best != null && trace != null) {
+                trace.onChoosePort(best.node().nodeId(), best.node().typeId(),
+                        best.anchor().id(), best.expansions().size());
             }
             return best;
         }
@@ -1023,6 +1085,10 @@ public final class ConstraintLayoutEngine {
             List<Long> roomCells = expansion.loop() ? List.of() : occupy(expansion.child());
             List<Long> pathCells = corridor == null ? List.of()
                     : occupyPath(corridor, corridor.sectionHeight());
+            if (trace != null) {
+                trace.onApply(expansion.parent().nodeId(), expansion.parentAnchor().id(),
+                        expansion.child().nodeId(), expansion.child().typeId(), expansion.form());
+            }
             return new Undo(expansion.loop() ? null : expansion.child(), link, corridor,
                     firstPort, secondPort, addedFirstPort, addedSecondPort,
                     expansion.child().typeId(), oldCount, roomCells, pathCells);
@@ -1057,6 +1123,9 @@ public final class ConstraintLayoutEngine {
         }
 
         private void undo(Undo change) {
+            if (trace != null && change.addedNode() != null) {
+                trace.onUndo(change.addedNode().nodeId(), "backtrack");
+            }
             if (change.corridor() != null) {
                 corridors.remove(change.corridor());
                 for (Long cell : change.corridorCells()) {
