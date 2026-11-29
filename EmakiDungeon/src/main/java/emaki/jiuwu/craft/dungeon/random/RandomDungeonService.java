@@ -100,6 +100,8 @@ public final class RandomDungeonService {
     private final Map<String, RandomInstance> instances = new ConcurrentHashMap<>();
     /** 预览世界 -> 发起预览的玩家, 退出时据此销毁世界。 */
     private final Map<String, UUID> previewEntries = new ConcurrentHashMap<>();
+    /** 进入预览时玩家所在的世界, 退出预览时送回去 (从哪来回哪去)。 */
+    private final Map<String, World> previewOriginWorld = new ConcurrentHashMap<>();
     private final Map<String, TemplateStore> stores = new ConcurrentHashMap<>();
     private final Map<String, Map<String, TemplateMeta>> metasByDungeon = new ConcurrentHashMap<>();
     private final Map<String, Map<String, StructureNbt.StructureData>> templatesByDungeon = new ConcurrentHashMap<>();
@@ -496,14 +498,15 @@ public final class RandomDungeonService {
             for (Layout layout : layouts) {
                 BuildPipeline.Plan plan = BuildPipeline.plan(layout, List.of(), metas, templates,
                         "stone_bricks");
-                // 按该份副本的真实包围盒平移, 保证相邻两份不重叠
+                // 按该份副本的真实包围盒平移, 保证相邻两份不重叠。
+                // 必须把走廊也算进来: 走廊伸出房间之外, 只算房间会让两份副本的走廊相互重叠
                 int minX = Integer.MAX_VALUE;
                 int maxX = Integer.MIN_VALUE;
-                for (RoomPlacement room : layout.rooms()) {
+                for (Placement.Node node : layout.nodes()) {
                     int footprint = Transforms
-                            .footprintX(room.meta(), room.variant());
-                    minX = Math.min(minX, room.originX());
-                    maxX = Math.max(maxX, room.originX() + footprint);
+                            .footprintX(node.meta(), node.variant());
+                    minX = Math.min(minX, node.originX());
+                    maxX = Math.max(maxX, node.originX() + footprint);
                 }
                 if (minX == Integer.MAX_VALUE) {
                     continue;
@@ -533,6 +536,7 @@ public final class RandomDungeonService {
             }
             BuildPipeline.Plan shifted = new BuildPipeline.Plan(merged, List.of(), List.of(), merged.size());
             previewEntries.put(worldName, player.getUniqueId());
+            previewOriginWorld.put(worldName, player.getWorld());
             final int spawnX = entryX == Integer.MIN_VALUE ? 0 : entryX;
             final int spawnY = entryY == Integer.MAX_VALUE ? 64 : entryY;
             final int spawnZ = entryZ;
@@ -574,7 +578,15 @@ public final class RandomDungeonService {
             return Result.fail("random.not_in_instance", Map.of());
         }
         UUID playerId = player.getUniqueId();
-        Location back = Bukkit.getWorlds().get(0).getSpawnLocation();
+        // 从哪来回哪去: 玩家可能是带着编辑会话从编辑世界进预览的, 退出时应回到编辑世界,
+        // 而不是主世界 —— 否则 editor.exit 会因为"你不在编辑世界里"而拒绝执行
+        World originWorld = previewOriginWorld.remove(worldName);
+        Location back;
+        if (originWorld != null) {
+            back = originWorld.getSpawnLocation();
+        } else {
+            back = Bukkit.getWorlds().get(0).getSpawnLocation();
+        }
         // 先传送出世界再销毁, 否则玩家会卡在被卸载的世界里
         dispatcher.runEntity(plugin, player, () -> {
             player.teleport(back);

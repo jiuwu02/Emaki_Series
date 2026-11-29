@@ -156,13 +156,19 @@ random:
   #           显式登记时覆盖模板内权重(采集 GUI 结构页可设, 随模板落库), 未登记时取模板 weight(缺省 1)
   #    min-count/max-count: 数量区间, max-count 0 表示不限; min-count 是主动保证(分配阶段先占座)
   #    只有 structure-type: room 的模板参与房间抽样, 走廊模板登记在此也不会被抽成房间
-  #    示例: 强制 room_2 出现且只出现一次
+  #    priority: 生成优先级, 数字越小越先铺, 0 表示不指定; 只影响先后顺序, 不改变权重。
+  #               想让某个结构最后才出现就给它大数字 (例如 99)
+  #    示例: 强制 room_2 出现且只出现一次, 并且最先铺
   #      room_2:
   #        min-count: 1
   #        max-count: 1
+  #        priority: 1
   room-types: {}
 
-  # 2. 房量区间: N = clamp(base + round((p - 1) * growth-per-player), min, max)
+  # 2. 房量
+  #    base > 0: 确定性公式 N = clamp(base + round((p - 1) * growth-per-player), min, max)
+  #              单人时恒等于 base, min/max 只做钳位, 不会产生随机
+  #    base = 0: 启用随机区间, 每次生成在 [min, max] 内取随机值, growth-per-player 不参与
   #    硬约束: min 不小于全部必选规则 min-count 之和加 3
   room-count:
     base: 12
@@ -222,6 +228,40 @@ random:
   #         room_1:
   #           max-connected-doors: 2
   multi-doors: {}
+
+  # 4d. 自定义连接规则 (逐条声明, 空段 = 不启用, 现有副本零影响)
+  #     一条规则 = 「在什么位置 (from) → 连出去的必须是 (to)」。
+  #     from 定位规则作用在哪扇门, 两种粒度:
+  #       type:<模板ID>              该模板的任意一扇门
+  #       type:<模板ID>#door:<门ID>   该模板的指定门 (门 ID 见 editor door list)
+  #       tag:<标签>                  带该标签的所有模板的任意一扇门
+  #     kind 三选一:
+  #       corridor —— 必须经过走廊, 禁止贴边直连; 可用 corridor-types 限定走廊模板
+  #       room     —— 不限制中间形态, 只要求另一端是指定房间
+  #       direct   —— 必须贴边直连 (无走廊), 且另一端是指定房间
+  #     to-types / to-tags: 另一端允许的房间, 命中任一即可; 两者都为空表示不限制
+  #     与 link-mode 的互动:
+  #       link-mode: off   时 kind: corridor 无法满足 → 加载期报错
+  #       link-mode: force 时 kind: direct  无法满足 → 加载期报错
+  #     同一扇门被多条规则命中时取交集 (全部满足才放行)。
+  #     示例 1: boss 房的任意一扇门必定接走廊
+  #       link-rules:
+  #         boss-needs-corridor:
+  #           from: "type:boss_room"
+  #           kind: corridor
+  #     示例 2: 从 boss 房出来的走廊, 另一端必定是 treasure 房
+  #       link-rules:
+  #         boss-corridor-to-treasure:
+  #           from: "type:boss_room"
+  #           kind: corridor
+  #           to-types: [treasure_room]
+  #     示例 3: entrance 的 door_1 必定直连 shrine 房
+  #       link-rules:
+  #         entrance-door1-to-shrine:
+  #           from: "type:entrance#door:door_1"
+  #           kind: direct
+  #           to-types: [shrine]
+  link-rules: {}
 
   # 5. 朝向规则: 模板级 rotatable/mirrorable 与全局两层 AND
   #    rotatable: 全局旋转开关, false 时全部模板只保留原始朝向

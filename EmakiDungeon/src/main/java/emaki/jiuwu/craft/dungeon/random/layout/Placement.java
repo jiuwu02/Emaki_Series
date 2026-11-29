@@ -9,8 +9,71 @@ import emaki.jiuwu.craft.dungeon.random.model.TemplateModel.DoorAnchor;
 
 public final class Placement {
 
+    /**
+     * 可展开节点的公共视图: 房间与走廊都实现它, 让"每个门都是一个分支"成为可能。
+     *
+     * <p>引擎的 choosePort / expansions / apply / undo 只依赖这个接口, 因此走廊与房间
+     * 走完全相同的门展开规则; 两者的差异只在 validNode 里按 isRoom() 分支处理。
+     */
+    public interface Node {
+        int nodeId();
+
+        String typeId();
+
+        TemplateMeta meta();
+
+        Transforms.Variant variant();
+
+        int originX();
+
+        int originY();
+
+        int originZ();
+
+        boolean isRoom();
+
+        default int[] anchorWorld(DoorAnchor anchor) {
+            int[] local = Transforms.transform(meta(), variant(), anchor.x(), anchor.y(), anchor.z());
+            return new int[] {originX() + local[0], originY() + local[1], originZ() + local[2]};
+        }
+
+        default String anchorFacing(DoorAnchor anchor) {
+            return Transforms.transformFacing(variant(), anchor.facing());
+        }
+
+        default List<int[]> anchorCells(DoorAnchor anchor) {
+            List<int[]> result = new ArrayList<>();
+            for (int[] cell : AnchorGeometry.openingCells(anchor)) {
+                int[] local = Transforms.transform(meta(), variant(), cell[0], cell[1], cell[2]);
+                result.add(new int[] {originX() + local[0], originY() + local[1], originZ() + local[2]});
+            }
+            return result;
+        }
+
+        /** 掩码体素的世界坐标; 无掩码时为空。 */
+        default List<int[]> maskCells() {
+            List<int[]> out = new ArrayList<>();
+            if (meta().mask() == null) {
+                return out;
+            }
+            for (long[] entry : meta().mask().cellsList()) {
+                int[] local = Transforms.transform(meta(), variant(),
+                        emaki.jiuwu.craft.dungeon.random.model.TemplateModel.unpackX(entry[0]),
+                        emaki.jiuwu.craft.dungeon.random.model.TemplateModel.unpackY(entry[0]),
+                        emaki.jiuwu.craft.dungeon.random.model.TemplateModel.unpackZ(entry[0]));
+                out.add(new int[] {originX() + local[0], originY() + local[1], originZ() + local[2]});
+            }
+            return out;
+        }
+    }
+
     public record RoomPlacement(int nodeId, String typeId, TemplateMeta meta,
-            Transforms.Variant variant, int originX, int originY, int originZ) {
+            Transforms.Variant variant, int originX, int originY, int originZ) implements Node {
+
+        @Override
+        public boolean isRoom() {
+            return true;
+        }
 
         public boolean overlapsReal(RoomPlacement other) {
             if (meta.mask() == null || other.meta.mask() == null) {
@@ -82,6 +145,24 @@ public final class Placement {
         }
     }
 
+    /**
+     * 走廊节点。
+     *
+     * <p>走廊与房间同构: 都是一个有原点、有朝向、有若干门的可展开结构。走廊成为节点后,
+     * 它剩下的门才能被 choosePort 选中继续延伸 —— 十字走廊因此可以四个方向都接出房间。
+     *
+     * <p>与房间的唯一差别在 validNode: 走廊必须紧贴房间门, 因此不受 horizontalMargin
+     * 的间距约束。
+     */
+    public record CorridorPlacement(int nodeId, String typeId, TemplateMeta meta,
+            Transforms.Variant variant, int originX, int originY, int originZ) implements Node {
+
+        @Override
+        public boolean isRoom() {
+            return false;
+        }
+    }
+
     public record CorridorCell(int x, int y, int z, boolean floorCell) {
     }
 
@@ -133,7 +214,36 @@ public final class Placement {
     }
 
     public record Layout(List<RoomPlacement> rooms, List<CorridorRun> corridors,
-            List<LinkRecord> links, List<UnconnectedAnchor> unconnected, int attempts) {
+            List<LinkRecord> links, List<UnconnectedAnchor> unconnected, int attempts,
+            List<CorridorPlacement> corridorNodes) {
+
+        public Layout(List<RoomPlacement> rooms, List<CorridorRun> corridors,
+                List<LinkRecord> links, List<UnconnectedAnchor> unconnected, int attempts) {
+            this(rooms, corridors, links, unconnected, attempts, List.of());
+        }
+
+        /** 全部可展开节点: 房间在前, 走廊在后, 顺序稳定便于指纹与校验遍历。 */
+        public List<Node> nodes() {
+            List<Node> all = new ArrayList<>(rooms.size() + corridorNodes.size());
+            all.addAll(rooms);
+            all.addAll(corridorNodes);
+            return all;
+        }
+
+        /** 按 nodeId 查任意节点 (房间或走廊); 查不到返回 null。 */
+        public Node nodeOf(int nodeId) {
+            for (RoomPlacement room : rooms) {
+                if (room.nodeId() == nodeId) {
+                    return room;
+                }
+            }
+            for (CorridorPlacement corridor : corridorNodes) {
+                if (corridor.nodeId() == nodeId) {
+                    return corridor;
+                }
+            }
+            return null;
+        }
 
         /**
          * 该房间所在层。

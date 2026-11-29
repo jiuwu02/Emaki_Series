@@ -40,8 +40,8 @@ public final class BuildValidator {
 
     private void checkWalkConnectivity(World world, Layout layout, List<String> failures) {
         for (LinkRecord link : layout.links()) {
-            RoomPlacement from = roomOf(layout, link.parentNodeId());
-            RoomPlacement to = roomOf(layout, link.childNodeId());
+            Placement.Node from = roomOf(layout, link.parentNodeId());
+            Placement.Node to = roomOf(layout, link.childNodeId());
             if (from == null || to == null) {
                 failures.add("walkability: 链接房间缺失 " + link.edgeIndex());
                 continue;
@@ -62,8 +62,8 @@ public final class BuildValidator {
 
     private void checkAnchorDocking(World world, Layout layout, List<String> failures) {
         for (LinkRecord link : layout.links()) {
-            RoomPlacement from = roomOf(layout, link.parentNodeId());
-            RoomPlacement to = roomOf(layout, link.childNodeId());
+            Placement.Node from = roomOf(layout, link.parentNodeId());
+            Placement.Node to = roomOf(layout, link.childNodeId());
             if (from == null || to == null) {
                 continue;
             }
@@ -202,12 +202,8 @@ public final class BuildValidator {
         return ((long) (x & 0x3FFFFF) << 42) | ((long) (y & 0x1FFFFF) << 21) | (long) (z & 0x3FFFFF);
     }
 
-    private RoomPlacement roomOf(Layout layout, int nodeId) {
-        for (RoomPlacement room : layout.rooms()) {
-            if (room.nodeId() == nodeId) {
-                return room;
-            }
-        }
-        return null;
+    private Placement.Node roomOf(Layout layout, int nodeId) {
+        // 走廊也是链接的端点, 因此要在全部节点里找, 不能只查 rooms
+        return layout.nodeOf(nodeId);
     }
 }

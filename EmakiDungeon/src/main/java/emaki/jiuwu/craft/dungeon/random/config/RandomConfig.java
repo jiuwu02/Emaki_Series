@@ -16,11 +16,74 @@ public final class RandomConfig {
     public record MandatoryRule(String tag, int minCount, int maxCount, String placementRule, int percentile) {
     }
 
-    public record RoomType(String typeId, Integer weight, int minCount, int maxCount) {
+    /**
+     * 房间模板登记项。
+     *
+     * @param priority 生成优先级: 数字越小越早生成, 0 表示不指定 (与未登记同等对待)。
+     *                 只影响"先铺谁"的顺序, 不改变权重; 想让某个结构最后才出现就给它大数字
+     */
+    public record RoomType(String typeId, Integer weight, int minCount, int maxCount, int priority) {
     }
 
     /** 走廊模板登记项, 与 RoomType 同构; 走廊按权重抽样, 支持多个模板共存。 */
     public record CorridorType(String typeId, Integer weight) {
+    }
+
+    /**
+     * 自定义连接规则: 一条规则 = 「在什么位置 (from) → 连出去的必须是 (to)」。
+     *
+     * <p>三种 kind:
+     * <ul>
+     *   <li>{@code corridor} —— 必须经过走廊, 禁止贴边直连与上下叠接; 可用 corridor-types 限定模板,
+     *       可用 to-types 限定走廊另一端的房间</li>
+     *   <li>{@code room} —— 不限制中间形态, 只要求另一端是指定房间</li>
+     *   <li>{@code direct} —— 必须贴边直连 (无走廊), 且另一端是指定房间</li>
+     * </ul>
+     *
+     * @param fromType   作用模板 id (与 fromTag 二选一)
+     * @param fromDoor   作用的门 id; 空 = 该模板任意一扇门
+     * @param fromTag    作用标签 (与 fromType 二选一)
+     */
+    public record LinkRule(String id, String fromType, String fromDoor, String fromTag,
+            String kind, List<String> toTypes, List<String> toTags, List<String> corridorTypes) {
+
+        public static final String KIND_CORRIDOR = "corridor";
+        public static final String KIND_ROOM = "room";
+        public static final String KIND_DIRECT = "direct";
+
+        public LinkRule {
+            toTypes = toTypes == null ? List.of() : List.copyOf(toTypes);
+            toTags = toTags == null ? List.of() : List.copyOf(toTags);
+            corridorTypes = corridorTypes == null ? List.of() : List.copyOf(corridorTypes);
+        }
+
+        /** 该规则是否作用于这间房的这扇门。 */
+        public boolean appliesTo(String typeId, List<String> tags, String doorId) {
+            boolean typeHit = !fromType.isEmpty() && fromType.equals(typeId);
+            boolean tagHit = !fromTag.isEmpty() && tags != null && tags.contains(fromTag);
+            if (!typeHit && !tagHit) {
+                return false;
+            }
+            return fromDoor.isEmpty() || fromDoor.equals(doorId);
+        }
+
+        /** 另一端房间是否命中 to-types / to-tags (任一即可; 两者都为空表示不限制)。 */
+        public boolean allowsRoom(String typeId, List<String> tags) {
+            if (toTypes.isEmpty() && toTags.isEmpty()) {
+                return true;
+            }
+            if (toTypes.contains(typeId)) {
+                return true;
+            }
+            if (tags != null) {
+                for (String tag : toTags) {
+                    if (tags.contains(tag)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
     }
 
     /**
@@ -119,6 +182,8 @@ public final class RandomConfig {
     public final Map<String, CorridorType> corridorTypes;
     /** 逐模板的多门连接上限; 未登记的模板用 corridor.multi-door 全局开关。 */
     public final Map<String, Integer> multiDoors;
+    /** 自定义连接规则; 键为用户自定义规则 id, 保持声明顺序; 为空表示不启用。 */
+    public final Map<String, LinkRule> linkRules;
     public final Corridor corridor;
     public final Orientation orientation;
     public final Spatial spatial;
@@ -133,7 +198,7 @@ public final class RandomConfig {
 
     private RandomConfig(RoomCount roomCount, Map<String, MandatoryRule> mandatory,
             Map<String, RoomType> roomTypes, Map<String, CorridorType> corridorTypes,
-            Map<String, Integer> multiDoors,
+            Map<String, Integer> multiDoors, Map<String, LinkRule> linkRules,
             Corridor corridor, Orientation orientation,
             Spatial spatial, TreasureMap treasureMap, SeedPolicy seed, WorldPolicy world,
             EditorPolicy editor, String canonical) {
@@ -142,6 +207,7 @@ public final class RandomConfig {
         this.roomTypes = roomTypes;
         this.corridorTypes = corridorTypes;
         this.multiDoors = multiDoors;
+        this.linkRules = linkRules;
         this.corridor = corridor;
         this.orientation = orientation;
         this.spatial = spatial;
@@ -180,6 +246,7 @@ public final class RandomConfig {
         Map<String, RoomType> roomTypes = parseRoomTypes(section, errors);
         Map<String, CorridorType> corridorTypes = parseCorridorTypes(section, errors);
         Map<String, Integer> multiDoors = parseMultiDoors(section, errors);
+        Map<String, LinkRule> linkRules = parseLinkRules(section, errors);
         Corridor corridor = parseCorridor(section, errors);
         Orientation orientation = parseOrientation(section, errors);
         Spatial spatial = parseSpatial(section, errors);
@@ -202,7 +269,7 @@ public final class RandomConfig {
         if (!errors.isEmpty()) {
             return new Loaded(null, errors);
         }
-        return new Loaded(new RandomConfig(roomCount, mandatory, roomTypes, corridorTypes, multiDoors,
+        return new Loaded(new RandomConfig(roomCount, mandatory, roomTypes, corridorTypes, multiDoors, linkRules,
                 corridor, orientation, spatial, treasureMap, seed, world, editor,
                 canonicalSection(section)), errors);
     }
@@ -271,13 +338,17 @@ public final class RandomConfig {
             Integer weight = entry.contains("weight") ? entry.getInt("weight", 1) : null;
             int minCount = entry.getInt("min-count", 0);
             int maxCount = entry.getInt("max-count", 0);
+            int priority = entry.getInt("priority", 0);
             if (weight != null && weight < 0) {
                 errors.add("room-types." + typeId + ".weight: 不得为负");
             }
             if (minCount < 0 || (maxCount != 0 && maxCount < minCount)) {
                 errors.add("room-types." + typeId + ".min-count/max-count: 区间非法");
             }
-            types.put(typeId, new RoomType(typeId, weight, minCount, maxCount));
+            if (priority < 0) {
+                errors.add("room-types." + typeId + ".priority: 不得为负");
+            }
+            types.put(typeId, new RoomType(typeId, weight, minCount, maxCount, priority));
         }
         return types;
     }
@@ -344,6 +415,61 @@ public final class RandomConfig {
                 errors.add("multi-doors." + typeId + ".max-connected-doors: 必须 >= 1");
             }
             result.put(typeId, max);
+        }
+        return result;
+    }
+
+    /**
+     * 自定义连接规则: 规则 id -> 规则; 缺省为空表示不启用。
+     *
+     * <p>from 支持 {@code type:<模板ID>[#door:<门ID>]} 与 {@code tag:<标签>} 两种粒度;
+     * kind 为 corridor / room / direct 三选一。格式错误只报错该副本, 不影响其它副本。
+     */
+    private static Map<String, LinkRule> parseLinkRules(YamlSection section, List<String> errors) {
+        Map<String, LinkRule> result = new LinkedHashMap<>();
+        YamlSection node = section.getSection("link-rules");
+        if (node == null) {
+            return result;
+        }
+        for (String ruleId : node.getKeys(false)) {
+            YamlSection rule = node.getSection(ruleId);
+            if (rule == null) {
+                continue;
+            }
+            String prefix = "link-rules." + ruleId + ".";
+            String from = rule.getString("from", "");
+            String fromType = "";
+            String fromDoor = "";
+            String fromTag = "";
+            if (from.startsWith("type:")) {
+                String body = from.substring(5);
+                int hash = body.indexOf("#door:");
+                if (hash >= 0) {
+                    fromType = body.substring(0, hash);
+                    fromDoor = body.substring(hash + 6);
+                } else {
+                    fromType = body;
+                }
+            } else if (from.startsWith("tag:")) {
+                fromTag = from.substring(4);
+            }
+            if (fromType.isEmpty() && fromTag.isEmpty()) {
+                errors.add(prefix + "from: 格式须为 type:<模板ID>[#door:<门ID>] 或 tag:<标签>, 当前 " + from);
+            }
+            String kind = rule.getString("kind", "").toLowerCase(Locale.ROOT);
+            if (!LinkRule.KIND_CORRIDOR.equals(kind) && !LinkRule.KIND_ROOM.equals(kind)
+                    && !LinkRule.KIND_DIRECT.equals(kind)) {
+                errors.add(prefix + "kind: 非法值 " + kind);
+            }
+            List<String> toTypes = rule.getStringList("to-types");
+            List<String> toTags = rule.getStringList("to-tags");
+            List<String> corridorTypes = rule.getStringList("corridor-types");
+            if ((LinkRule.KIND_ROOM.equals(kind) || LinkRule.KIND_DIRECT.equals(kind))
+                    && toTypes.isEmpty() && toTags.isEmpty()) {
+                errors.add(prefix + "to-types: kind=" + kind + " 时必须指定 to-types 或 to-tags");
+            }
+            result.put(ruleId, new LinkRule(ruleId, fromType, fromDoor, fromTag, kind,
+                    toTypes, toTags, corridorTypes));
         }
         return result;
     }
@@ -461,9 +587,23 @@ public final class RandomConfig {
         }
     }
 
+    /**
+     * 本次生成的房量。
+     *
+     * <p>{@code base > 0}: 沿用确定性公式 {@code base + (players-1)*growth}, min/max 只做钳位,
+     * 单人时恒等于 base —— 这也是"8-40 区间一次都没出现过"的原因, 因为它本来就不随机。
+     *
+     * <p>{@code base == 0}: 启用随机区间, 每次生成在 [min, max] 内取随机值, players 不参与。
+     */
     public int roomCountFor(int players) {
+        int base = roomCount.base();
+        if (base == 0) {
+            int low = Math.max(1, roomCount.min());
+            int high = Math.max(low, roomCount.max());
+            return low + java.util.concurrent.ThreadLocalRandom.current().nextInt(high - low + 1);
+        }
         int p = Math.max(1, players);
-        int value = roomCount.base() + (int) Math.round((p - 1) * (double) roomCount.growthPerPlayer());
+        int value = base + (int) Math.round((p - 1) * (double) roomCount.growthPerPlayer());
         return Math.max(roomCount.min(), Math.min(roomCount.max(), value));
     }
 

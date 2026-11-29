@@ -37,20 +37,17 @@ public final class WorldMounts {
     /**
      * 保存世界。
      *
-     * <p>非 Folia 环境 (如 NeoForge) 下 {@code world.save()} 是同步的, 会把整个世界的
-     * 区块全部落盘, 大世界要跑好几秒。这里放到异步线程执行, 保存完再回调, 避免卡住主线程。
+     * <p>必须在主线程调用: Paper/Leaf 的 {@code AsyncCatcher} 会直接拒绝非主线程的
+     * {@code world.save()}, 因此这里不能为了"不卡"把它丢到异步线程 —— 那会抛
+     * "failed main thread check"。要缩短保存耗时只能从"少保存"入手
+     * (见 EditorService 只在区块文件确实变化时回写), 不能从并行入手。
      * Folia 下仍走 WorldMountSupport (它自己处理区域线程)。
      */
     public static void save(World world, Runnable afterSave) {
         WorldMountSupport mounted = support();
         if (mounted == null) {
-            java.util.concurrent.CompletableFuture.runAsync(() -> {
-                try {
-                    world.save();
-                } finally {
-                    afterSave.run();
-                }
-            });
+            world.save();
+            afterSave.run();
             return;
         }
         mounted.save(world, afterSave);
