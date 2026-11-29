@@ -216,7 +216,8 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
                     return Texts.formatTemplate(converted, safe);
                 },
                 true);
-        appConfigLoader = new YamlConfigLoader<>(this, "config.yml", AppConfig::defaults, AppConfig::parse);
+        appConfigLoader = new YamlConfigLoader<>(this, "config.yml", "config.yml",
+                AppConfig::defaults, AppConfig::parse, "console.loader_config_load_error", "version");
         appConfigLoader.load();
         setDebugLogger(new DebugLogger(this, languageLoader));
         debugLogger().setFallbackLoader(EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).languageLoader());

@@ -74,7 +74,7 @@ final class ItemLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiI
 
     private static final String DEFAULT_PREFIX = "<gray>[ <gradient:#30F07D:#627DF5>EmakiItem</gradient> ]</gray>";
     private static final String PDC_ATTRIBUTE_SOURCE_ID = "emakiitem";
-    private static final List<String> VERSIONED_FILES = List.of("config.yml", "lang/zh_CN.yml", "lang/en_US.yml");
+    private static final List<String> VERSIONED_FILES = List.of("lang/zh_CN.yml", "lang/en_US.yml");
     private static final List<String> DEFAULT_DATA_FILES = List.of("items/example_item.yml",
             "items/example_guardian_helmet.yml",
             "items/example_guardian_chestplate.yml",
@@ -105,10 +105,10 @@ final class ItemLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiI
         EmakiScheduling scheduling = EmakiCoreLibApi.scheduling();
         YamlConfigLoader<AppConfig> appConfigLoader = new YamlConfigLoader<>(
                 plugin,
-                "config.yml",
+                "config.yml", "config.yml",
                 AppConfig::defaults,
-                this::parseAppConfig
-        );
+                this::parseAppConfig,
+                "console.loader_config_load_error", "version");
         appConfigLoader.load();
         LanguageLoader languageLoader = moduleLanguageLoader(plugin);
         MessageService messageService = new MessageService(plugin, languageLoader, DEFAULT_PREFIX, true);

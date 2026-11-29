@@ -48,7 +48,7 @@ final class AccessoryLifecycleCoordinator
     private static final String DEFAULT_PREFIX =
             "<gray>[ <gradient:#F472B6:#C084FC>EmakiAccessory</gradient> ]</gray> ";
     private static final List<String> VERSIONED_FILES =
-            List.of("config.yml", "lang/zh_CN.yml", "lang/en_US.yml");
+            List.of("lang/zh_CN.yml", "lang/en_US.yml");
     private static final List<String> STATIC_FILES = List.of("gui/accessory_gui.yml");
     private static final List<String> DEFAULT_DATA_FILES =
             List.of("parts.yml", "sets/example_set.yml", "pages/main.yml", "pages/secondary.yml",
@@ -61,7 +61,8 @@ final class AccessoryLifecycleCoordinator
         EmakiCoreLibPlugin coreLibPlugin = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
 
         YamlConfigLoader<AppConfig> appConfigLoader = new YamlConfigLoader<>(
-                plugin, "config.yml", AppConfig::defaults, section -> parseAppConfig(plugin, section));
+                plugin, "config.yml", "config.yml", AppConfig::defaults, section -> parseAppConfig(plugin, section),
+                "console.loader_config_load_error", "version");
         appConfigLoader.load();
         AppConfig appConfig = appConfigLoader.current();
 

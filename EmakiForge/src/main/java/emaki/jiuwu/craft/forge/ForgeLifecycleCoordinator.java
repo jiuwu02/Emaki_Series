@@ -69,7 +69,7 @@ final class ForgeLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
 
     private static final String DEFAULT_PREFIX = "<gray>[ <gradient:#F59E0B:#EF4444>EmakiForge</gradient> ]</gray>";
     private static final String PDC_ATTRIBUTE_SOURCE_ID = "forge";
-    static final List<String> VERSIONED_FILES = List.of("config.yml", "lang/zh_CN.yml", "lang/en_US.yml");
+    static final List<String> VERSIONED_FILES = List.of("lang/zh_CN.yml", "lang/en_US.yml");
     static final List<String> STATIC_FILES = List.of("gui/forge_gui.yml", "gui/recipe_book.yml",
             "gui/editor_page_gui.yml", "gui/editor_browser_gui.yml");
     static final List<String> DEFAULT_DATA_FILES = List.of("recipes/example_recipe.yml",
@@ -121,10 +121,10 @@ final class ForgeLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
         registerAssemblyLayer(coreLibPlugin);
         YamlConfigLoader<AppConfig> appConfigLoader = new YamlConfigLoader<>(
                 plugin,
-                "config.yml",
+                "config.yml", "config.yml",
                 AppConfig::defaults,
-                this::parseAppConfig
-        );
+                this::parseAppConfig,
+                "console.loader_config_load_error", "version");
         appConfigLoader.load();
         LanguageLoader languageLoader = moduleLanguageLoader(plugin);
         RecipeLoader recipeLoader = new RecipeLoader(plugin, coreLibPlugin::actionEngine);
@@ -340,10 +340,10 @@ final class ForgeLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
         long startedNanos = System.nanoTime();
         YamlConfigLoader<AppConfig> appConfigLoader = new YamlConfigLoader<>(
                 plugin,
-                "config.yml",
+                "config.yml", "config.yml",
                 AppConfig::defaults,
-                this::parseAppConfig
-        );
+                this::parseAppConfig,
+                "console.loader_config_load_error", "version");
         LanguageLoader languageLoader = moduleLanguageLoader(plugin);
         loadCandidateAppConfigReadOnly(appConfigLoader);
         validateCandidateLanguagesReadOnly(new File(plugin.getDataFolder(), "lang"));

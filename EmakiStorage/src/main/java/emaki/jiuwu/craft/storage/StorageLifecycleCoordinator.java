@@ -53,7 +53,7 @@ final class StorageLifecycleCoordinator
     private static final String DEFAULT_PREFIX =
             "<gray>[ <gradient:#4DA6FF:#FFD166>EmakiStorage</gradient> ]</gray>";
     private static final List<String> VERSIONED_FILES =
-            List.of("config.yml", "lang/zh_CN.yml", "lang/en_US.yml");
+            List.of("lang/zh_CN.yml", "lang/en_US.yml");
     private static final List<String> STATIC_FILES = List.of("gui/storage_gui.yml");
     private static final List<String> DEFAULT_DATA_FILES = List.of("unlock_costs.yml",
             "gui/editor_page_gui.yml",
@@ -65,8 +65,9 @@ final class StorageLifecycleCoordinator
         EmakiCoreLibPlugin coreLib = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
 
         YamlConfigLoader<AppConfig> appConfigLoader = new YamlConfigLoader<>(
-                plugin, "config.yml", AppConfig::defaults,
-                section -> parseAppConfig(section, plugin));
+                plugin, "config.yml", "config.yml", AppConfig::defaults,
+                section -> parseAppConfig(section, plugin),
+                "console.loader_config_load_error", "version");
         appConfigLoader.load();
 
         LanguageLoader languageLoader = moduleLanguageLoader(plugin);

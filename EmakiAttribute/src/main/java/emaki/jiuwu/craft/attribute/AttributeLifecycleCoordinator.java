@@ -67,6 +67,7 @@ import emaki.jiuwu.craft.corelib.runtime.AbstractLifecycleCoordinator;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.VersionedYamlFile;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
+import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
 import emaki.jiuwu.craft.corelib.log.LogTags;
 import emaki.jiuwu.craft.corelib.log.LogTag;
@@ -482,42 +483,25 @@ final class AttributeLifecycleCoordinator extends AbstractLifecycleCoordinator<E
         plugin.parentAttributeService().dataStore().attachDatabase(repository, lease);
     }
 
+    /** 走 CoreLib 统一的版本同步配置加载器; afterUpdate 保留本模块的档案迁移逻辑。 */
     private AttributeConfig loadConfigModel(EmakiAttributePlugin plugin) {
-        try {
-            File file = new File(plugin.getDataFolder(), "config.yml");
-            VersionedYamlFile versionedFile = YamlFiles.syncVersionedResource(
-                    plugin,
-                    file,
-                    "config.yml",
-                    "version",
-                    document -> mergeBundledConfig(document.root(), document.defaults())
-            );
-            logVersionUpdate(plugin, "config.yml", versionedFile);
-            if (!file.exists()) {
-                plugin.messageService().warning(LogTag.LOADER, "loader.bundled_resource_missing", Map.of(
-                        "type", "配置",
-                        "path", file.getPath(),
-                        "resource", "config.yml"
-                ));
-            }
-            return AttributeConfig.fromConfig(versionedFile == null ? YamlFiles.load(file) : versionedFile.root());
-        } catch (Exception exception) {
+        YamlConfigLoader<AttributeConfig> loader = new YamlConfigLoader<>(
+                plugin,
+                "config.yml",
+                "config.yml",
+                AttributeConfig::defaults,
+                AttributeConfig::fromConfig,
+                "console.config_load_failed",
+                "version",
+                document -> mergeBundledConfig(document.root(), document.defaults()));
+        YamlConfigLoader.LoadResult<AttributeConfig> result = loader.loadResult();
+        if (!result.success()) {
             plugin.messageService().warning(LogTag.CONFIG, "console.config_load_failed", Map.of(
-                    "error", String.valueOf(exception.getMessage())
+                    "error", result.error()
             ));
             return AttributeConfig.defaults();
         }
-    }
-
-    private void logVersionUpdate(EmakiAttributePlugin plugin, String relativePath, VersionedYamlFile versionedFile) {
-        if (versionedFile == null || !versionedFile.versionUpdated()) {
-            return;
-        }
-        plugin.messageService().info(LogTag.LOADER, "console.versioned_file_updated", Map.of(
-                "path", relativePath,
-                "old_version", versionedFile.previousVersion().isBlank() ? "unknown" : versionedFile.previousVersion(),
-                "new_version", versionedFile.updatedVersion()
-        ));
+        return result.value();
     }
 
     private void mergeBundledConfig(YamlSection runtime,

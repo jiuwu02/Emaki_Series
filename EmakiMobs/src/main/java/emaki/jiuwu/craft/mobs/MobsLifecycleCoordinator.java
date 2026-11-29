@@ -67,7 +67,8 @@ final class MobsLifecycleCoordinator
 
     private static final String DEFAULT_PREFIX =
             "<gray>[<gradient:#86EFAC:#34D399>EmakiMobs</gradient>]</gray> ";
-    private static final List<String> VERSIONED_FILES = List.of("config.yml");
+    // config.yml 的版本同步已统一到 YamlConfigLoader, 此处不再重复登记
+    private static final List<String> VERSIONED_FILES = List.of();
     private static final List<String> STATIC_FILES = List.of("target_selectors.yml");
     private static final List<String> DEFAULT_DATA_FILES =
             List.of("mobs/zombie.yml", "mobs/jungle_stalker.yml",
@@ -92,7 +93,8 @@ final class MobsLifecycleCoordinator
     public MobsRuntimeComponents initialize(EmakiMobsPlugin plugin) {
         var coreLibPlugin = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
         var appConfigLoader = new YamlConfigLoader<>(plugin,
-                "config.yml", AppConfig::defaults, AppConfigParser::parse);
+                "config.yml", "config.yml", AppConfig::defaults, AppConfigParser::parse,
+                "console.loader_config_load_error", "version");
         appConfigLoader.load();
         var languageLoader = moduleLanguageLoader(plugin);
         var messageService = new MessageService(plugin, languageLoader, DEFAULT_PREFIX, true);

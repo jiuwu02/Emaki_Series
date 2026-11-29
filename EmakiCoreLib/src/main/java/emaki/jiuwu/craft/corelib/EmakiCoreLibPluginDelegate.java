@@ -129,6 +129,7 @@ import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.corelib.yaml.AsyncYamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.VersionedYamlFile;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
+import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.corelib.log.LogTags;
 import emaki.jiuwu.craft.corelib.log.LogTag;
@@ -346,18 +347,21 @@ final class EmakiCoreLibPluginDelegate {
     CoreLibConfig loadConfigModel() {
         try {
             File file = new File(ownerRef.getDataFolder(), "config.yml");
+            // 优先复用启动期已打开的文档, 避免重复读盘; 未命中时走统一加载器做版本同步
             VersionedYamlFile versionedFile = YamlFiles.pollStartupCache(file);
-            if (versionedFile == null) {
-                versionedFile = YamlFiles.syncVersionedResource(
-                        ownerRef,
-                        file,
-                        "config.yml",
-                        "version"
-                );
+            if (versionedFile != null) {
+                ownerRef.logVersionUpdate("config.yml", versionedFile);
+                return CoreLibConfig.fromConfig(versionedFile.root());
             }
-            ownerRef.logVersionUpdate("config.yml", versionedFile);
-            YamlSection root = versionedFile == null ? YamlFiles.load(file) : versionedFile.root();
-            return CoreLibConfig.fromConfig(root);
+            YamlConfigLoader<CoreLibConfig> loader = new YamlConfigLoader<>(
+                    ownerRef,
+                    "config.yml",
+                    "config.yml",
+                    CoreLibConfig::defaults,
+                    CoreLibConfig::fromConfig,
+                    "console.action_config_load_failed",
+                    "version");
+            return loader.load();
         } catch (Exception exception) {
             if (ownerRef.messageService != null) {
                 ownerRef.messageService.warning(LogTag.CONFIG, "console.action_config_load_failed", Map.of(

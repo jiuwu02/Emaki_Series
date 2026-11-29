@@ -72,7 +72,7 @@ import java.util.logging.Level;
 final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiSkillsPlugin, SkillsRuntimeComponents> {
 
     private static final String DEFAULT_PREFIX = "<gray>[ <gradient:#3B82F6:#7C3AED>EmakiSkills</gradient> ]</gray>";
-    private static final List<String> VERSIONED_FILES = List.of("config.yml", "lang/zh_CN.yml", "lang/en_US.yml");
+    private static final List<String> VERSIONED_FILES = List.of("lang/zh_CN.yml", "lang/en_US.yml");
     private static final List<String> EXTRA_DIRECTORIES = List.of("data");
 
     @Override
@@ -83,10 +83,10 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
 
         YamlConfigLoader<AppConfig> appConfigLoader = new YamlConfigLoader<>(
                 plugin,
-                "config.yml",
+                "config.yml", "config.yml",
                 AppConfig::defaults,
-                configuration -> parseAppConfig(plugin, configuration)
-        );
+                configuration -> parseAppConfig(plugin, configuration),
+                "console.loader_config_load_error", "version");
         appConfigLoader.load();
         LanguageLoader languageLoader = moduleLanguageLoader(plugin);
         SkillDefinitionLoader skillDefinitionLoader = new SkillDefinitionLoader(plugin);

@@ -68,8 +68,8 @@ public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         languageLoader = new LanguageLoader(this);
         languageLoader.load();
         messageService = new MessageService(this, languageLoader, "EmakiDummy");
-        appConfigLoader = new YamlConfigLoader<>(this, "config.yml", AppConfig::defaults,
-                AppConfig::parse);
+        appConfigLoader = new YamlConfigLoader<>(this, "config.yml", "config.yml", AppConfig::defaults,
+                AppConfig::parse, "console.loader_config_load_error", "version");
         appConfigLoader.load();
         AppConfig appConfig = appConfigLoader.current();
         messageService.info(LogTag.STARTUP, "console.plugin_starting");

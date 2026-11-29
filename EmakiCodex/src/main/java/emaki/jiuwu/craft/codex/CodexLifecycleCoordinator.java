@@ -50,7 +50,7 @@ import java.util.logging.Level;
 final class CodexLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiCodexPlugin, CodexRuntimeComponents> {
 
     private static final String DEFAULT_PREFIX = "<gray>[ <gradient:#D946EF:#F59E0B>EmakiCodex</gradient> ]</gray>";
-    private static final List<String> VERSIONED_FILES = List.of("config.yml", "lang/zh_CN.yml", "lang/en_US.yml");
+    private static final List<String> VERSIONED_FILES = List.of("lang/zh_CN.yml", "lang/en_US.yml");
     private static final List<String> STATIC_FILES = List.of("gui/codex_gui.yml");
     private static final List<String> DEFAULT_DATA_FILES = List.of(
             "advancements/example_page.yml", "codex/example_category.yml",
@@ -65,7 +65,8 @@ final class CodexLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
         EmakiCoreLibPlugin coreLibPlugin = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
 
         YamlConfigLoader<AppConfig> appConfigLoader = new YamlConfigLoader<>(
-                plugin, "config.yml", AppConfig::defaults, this::parseAppConfig);
+                plugin, "config.yml", "config.yml", AppConfig::defaults, this::parseAppConfig,
+                "console.loader_config_load_error", "version");
         appConfigLoader.load();
 
         LanguageLoader languageLoader = moduleLanguageLoader(plugin);

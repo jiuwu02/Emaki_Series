@@ -68,7 +68,7 @@ final class StrengthenLifecycleCoordinator extends AbstractLifecycleCoordinator<
     private static final String DEFAULT_PREFIX = "<gray>[ <gradient:#3636F5:#E02492>EmakiStrengthen</gradient> ]</gray>";
     private static final String PDC_ATTRIBUTE_SOURCE_ID = "strengthen";
     private static final String AFFIX_PDC_ATTRIBUTE_SOURCE_ID = AffixTargetProvider.ATTRIBUTE_SOURCE_ID;
-    private static final List<String> VERSIONED_FILES = List.of("config.yml", "lang/zh_CN.yml", "lang/en_US.yml");
+    private static final List<String> VERSIONED_FILES = List.of("lang/zh_CN.yml", "lang/en_US.yml");
     private static final List<String> STATIC_FILES = List.of("gui/strengthen_gui.yml", "gui/affix_strengthen_gui.yml",
             "gui/editor_page_gui.yml", "gui/editor_browser_gui.yml");
     private static final List<String> DEFAULT_DATA_FILES = List.of("recipes/example_branch_recipe.yml", "recipes/example_recipe.yml",
@@ -86,10 +86,10 @@ final class StrengthenLifecycleCoordinator extends AbstractLifecycleCoordinator<
         registerAssemblyLayer(coreLibPlugin);
         YamlConfigLoader<AppConfig> appConfigLoader = new YamlConfigLoader<>(
                 plugin,
-                "config.yml",
+                "config.yml", "config.yml",
                 AppConfig::defaults,
-                this::parseAppConfig
-        );
+                this::parseAppConfig,
+                "console.loader_config_load_error", "version");
         appConfigLoader.load();
         LanguageLoader languageLoader = moduleLanguageLoader(plugin);
         StrengthenRecipeLoader recipeLoader = new StrengthenRecipeLoader(plugin);
