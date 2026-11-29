@@ -148,21 +148,9 @@ public final class Placement {
     /**
      * 走廊节点。
      *
-     * <p>走廊与房间同构: 都是一个有原点、有朝向、有若干门的可展开结构。走廊成为节点后,
-     * 它剩下的门才能被 choosePort 选中继续延伸 —— 十字走廊因此可以四个方向都接出房间。
-     *
-     * <p>与房间的唯一差别在 validNode: 走廊必须紧贴房间门, 因此不受 horizontalMargin
-     * 的间距约束。
+     * <p>当前只有房间实现它; 走廊保持"边"的语义, 不作为可展开节点。
+     * 接口保留是为了后续给走廊加端口展开能力, 不必再改一遍调用链。
      */
-    public record CorridorPlacement(int nodeId, String typeId, TemplateMeta meta,
-            Transforms.Variant variant, int originX, int originY, int originZ) implements Node {
-
-        @Override
-        public boolean isRoom() {
-            return false;
-        }
-    }
-
     public record CorridorCell(int x, int y, int z, boolean floorCell) {
     }
 
@@ -175,15 +163,35 @@ public final class Placement {
      *                      该模板的模块节点与方块使用同一份模板, 保证位置一致
      */
     public record CorridorRun(int edgeIndex, List<CorridorCell> cells, int sectionWidth, int sectionHeight,
-            String templateId, Transforms.Variant variant, Entry entry) {
+            String templateId, Transforms.Variant variant, Entry entry, List<String> ports) {
 
         public CorridorRun(int edgeIndex, List<CorridorCell> cells, int sectionWidth, int sectionHeight) {
-            this(edgeIndex, cells, sectionWidth, sectionHeight, null, null, null);
+            this(edgeIndex, cells, sectionWidth, sectionHeight, null, null, null, List.of());
         }
 
         public CorridorRun(int edgeIndex, List<CorridorCell> cells, int sectionWidth, int sectionHeight,
                 String templateId) {
-            this(edgeIndex, cells, sectionWidth, sectionHeight, templateId, null, null);
+            this(edgeIndex, cells, sectionWidth, sectionHeight, templateId, null, null, List.of());
+        }
+
+        public CorridorRun(int edgeIndex, List<CorridorCell> cells, int sectionWidth, int sectionHeight,
+                String templateId, Transforms.Variant variant, Entry entry) {
+            this(edgeIndex, cells, sectionWidth, sectionHeight, templateId, variant, entry, List.of());
+        }
+
+        /**
+         * 该段走廊落地后尚未被使用的门 (模板本地 anchorId)。
+         *
+         * <p>走廊是父房间与子房间之间的连接体, 入口门贴父门、出口门贴子房间门, 两者在落地时
+         * 即被占用; 模板若还有第三、第四扇门 (例如十字走廊), 它们在这里登记为端口, 之后
+         * 与房间的门一样参与选门与展开 —— 这就是"每一个门都是一个分支"在走廊上的落点。
+         * 用完的端口从列表移除, 该分支自动闭合。
+         *
+         * @param ports 尚未使用的门 anchorId 列表
+         */
+        public CorridorRun withPorts(List<String> ports) {
+            return new CorridorRun(edgeIndex, cells, sectionWidth, sectionHeight, templateId, variant, entry,
+                    List.copyOf(ports));
         }
 
         /**
@@ -200,8 +208,30 @@ public final class Placement {
         }
     }
 
+    /**
+     * 一条已落地的连接。
+     *
+     * <p>{@code portParentEdge} >= 0 表示父端是<b>走廊端口</b>而非房间门: {@code parentNodeId}
+     * 为负数虚拟号 (-edge-1), {@code parentAnchorId} 是走廊模板上那扇门的 anchorId,
+     * {@code portParentEdge} 是该走廊在 {@code layout.corridors()} 里的下标。
+     * 走廊与房间之间不套第二段走廊, 这种连接的 {@code form} 恒为 {@code direct}。
+     */
     public record LinkRecord(int edgeIndex, int parentNodeId, int childNodeId,
-            String parentAnchorId, String childAnchorId, String form, int heightDiff) {
+            String parentAnchorId, String childAnchorId, String form, int heightDiff, int portParentEdge) {
+
+        public LinkRecord(int edgeIndex, int parentNodeId, int childNodeId,
+                String parentAnchorId, String childAnchorId, String form, int heightDiff) {
+            this(edgeIndex, parentNodeId, childNodeId, parentAnchorId, childAnchorId, form, heightDiff, -1);
+        }
+
+        public boolean portParent() {
+            return portParentEdge >= 0;
+        }
+
+        public LinkRecord withPortParent(int edge) {
+            return new LinkRecord(edgeIndex, parentNodeId, childNodeId, parentAnchorId, childAnchorId,
+                    form, heightDiff, edge);
+        }
     }
 
     public record UnconnectedAnchor(int nodeId, String typeId, String anchorId, String policy,
@@ -214,32 +244,18 @@ public final class Placement {
     }
 
     public record Layout(List<RoomPlacement> rooms, List<CorridorRun> corridors,
-            List<LinkRecord> links, List<UnconnectedAnchor> unconnected, int attempts,
-            List<CorridorPlacement> corridorNodes) {
+            List<LinkRecord> links, List<UnconnectedAnchor> unconnected, int attempts) {
 
-        public Layout(List<RoomPlacement> rooms, List<CorridorRun> corridors,
-                List<LinkRecord> links, List<UnconnectedAnchor> unconnected, int attempts) {
-            this(rooms, corridors, links, unconnected, attempts, List.of());
-        }
-
-        /** 全部可展开节点: 房间在前, 走廊在后, 顺序稳定便于指纹与校验遍历。 */
+        /** 全部可展开节点; 走廊保持"边"的语义, 不在其中。 */
         public List<Node> nodes() {
-            List<Node> all = new ArrayList<>(rooms.size() + corridorNodes.size());
-            all.addAll(rooms);
-            all.addAll(corridorNodes);
-            return all;
+            return new ArrayList<>(rooms);
         }
 
-        /** 按 nodeId 查任意节点 (房间或走廊); 查不到返回 null。 */
+        /** 按 nodeId 查节点 (当前只有房间); 查不到返回 null。 */
         public Node nodeOf(int nodeId) {
             for (RoomPlacement room : rooms) {
                 if (room.nodeId() == nodeId) {
                     return room;
-                }
-            }
-            for (CorridorPlacement corridor : corridorNodes) {
-                if (corridor.nodeId() == nodeId) {
-                    return corridor;
                 }
             }
             return null;

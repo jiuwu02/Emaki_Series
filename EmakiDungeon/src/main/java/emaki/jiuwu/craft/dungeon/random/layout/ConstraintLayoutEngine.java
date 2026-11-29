@@ -82,18 +82,47 @@ public final class ConstraintLayoutEngine {
         return search.run();
     }
 
+    /**
+     * 一条候选扩展。
+     *
+     * <p>{@code parentIsPort} 为 true 时, 这条扩展是从<b>走廊端口</b>展开的: {@code parent}
+     * 不是节点而是"端口视图"(nodeId 为负, 见 {@link #portNodeKey}), {@code parentAnchor}
+     * 是走廊模板上那扇尚未使用的门。此时不会再套第二段走廊 —— 子房间门直接贴到端口门
+     * 外侧一格, 形态为 {@code direct}。
+     */
     private record Expansion(Placement.Node parent, DoorAnchor parentAnchor,
             Placement.Node child, DoorAnchor childAnchor, CorridorRun corridor,
-            String form, int heightDiff, boolean loop, double weight) {
+            String form, int heightDiff, boolean loop, double weight, boolean parentIsPort,
+            int portEdgeIndex) {
+
+        Expansion(Placement.Node parent, DoorAnchor parentAnchor,
+                Placement.Node child, DoorAnchor childAnchor, CorridorRun corridor,
+                String form, int heightDiff, boolean loop, double weight) {
+            this(parent, parentAnchor, child, childAnchor, corridor, form, heightDiff, loop, weight,
+                    false, -1);
+        }
     }
 
-    private record Port(Placement.Node node, DoorAnchor anchor, List<Expansion> expansions) {
+    private record Port(Placement.Node node, DoorAnchor anchor, List<Expansion> expansions,
+            boolean corridorPort, int edgeIndex) {
+
+        Port(Placement.Node node, DoorAnchor anchor, List<Expansion> expansions) {
+            this(node, anchor, expansions, false, -1);
+        }
     }
 
     private record Undo(Placement.Node addedNode, LinkRecord link, CorridorRun corridor,
             String firstPort, String secondPort, boolean addedFirstPort, boolean addedSecondPort,
             String typeId, int oldCount,
-            List<Long> roomCells, List<Long> corridorCells) {
+            List<Long> roomCells, List<Long> corridorCells,
+            int portEdgeIndex, List<String> oldPorts) {
+
+        Undo(Placement.Node addedNode, LinkRecord link, CorridorRun corridor,
+                String firstPort, String secondPort, boolean addedFirstPort, boolean addedSecondPort,
+                String typeId, int oldCount, List<Long> roomCells, List<Long> corridorCells) {
+            this(addedNode, link, corridor, firstPort, secondPort, addedFirstPort, addedSecondPort,
+                    typeId, oldCount, roomCells, corridorCells, -1, List.of());
+        }
     }
 
     private static final class Search {
@@ -107,9 +136,6 @@ public final class ConstraintLayoutEngine {
         private final int baseY;
         private final List<RoomPlacement> rooms = new ArrayList<>();
         private final Map<Integer, RoomPlacement> byId = new LinkedHashMap<>();
-        /** 走廊节点: 与房间同构的可展开节点, 让走廊剩余的门也能被选中延伸。 */
-        private final List<Placement.CorridorPlacement> corridorNodes = new ArrayList<>();
-        private final Map<Integer, Placement.CorridorPlacement> corridorById = new LinkedHashMap<>();
         private final List<LinkRecord> links = new ArrayList<>();
         private final List<CorridorRun> corridors = new ArrayList<>();
         private final Map<Long, Integer> occupied = new HashMap<>();
@@ -229,11 +255,33 @@ public final class ConstraintLayoutEngine {
             return new Result(null, reason, searchStates);
         }
 
+        /**
+         * 候选去重: 同一扇门对着同一个子节点原点 + 同一形态, 只保留一个。
+         *
+         * <p>走廊节点化后, 一条连接会同时从"父门"和"走廊门"两个方向产出语义相同的候选,
+         * 不去重会让 apply/undo 成对翻倍, 白白烧掉搜索预算。
+         */
+        private List<Expansion> dedupeExpansions(List<Expansion> source) {
+            if (source.size() < 2) {
+                return source;
+            }
+            Set<String> seen = new HashSet<>();
+            List<Expansion> result = new ArrayList<>(source.size());
+            for (Expansion expansion : source) {
+                String key = expansion.parent().nodeId() + "/" + expansion.parentAnchor().id()
+                        + "->" + expansion.child().nodeId() + "@" + expansion.child().originX()
+                        + "," + expansion.child().originY() + "," + expansion.child().originZ()
+                        + "/" + expansion.form();
+                if (seen.add(key)) {
+                    result.add(expansion);
+                }
+            }
+            return result;
+        }
+
         private void clear() {
             rooms.clear();
             byId.clear();
-            corridorNodes.clear();
-            corridorById.clear();
             links.clear();
             corridors.clear();
             occupied.clear();
@@ -269,7 +317,7 @@ public final class ConstraintLayoutEngine {
                 }
                 return false;
             }
-            List<Expansion> candidates = port.expansions();
+            List<Expansion> candidates = dedupeExpansions(port.expansions());
             for (Expansion expansion : candidates) {
                 if (searchStates >= config.spatial.maxSearchStates()) {
                     failure = "search-exhausted";
@@ -298,18 +346,53 @@ public final class ConstraintLayoutEngine {
                 return null;
             }
             Port best = null;
-            // 遍历全部节点 (房间 + 走廊): 走廊的门与房间的门一样参与抽取,
+            // 遍历全部节点 (房间) 的门 + 全部走廊端口: 走廊剩余的门与房间的门一样参与抽取,
             // 用完的门被 usedPorts 自动闭合, 不再出现在候选里
             for (Placement.Node node : allNodes()) {
                 for (DoorAnchor anchor : node.meta().anchors()) {
-                    if (usedPorts.contains(portKey(node.nodeId(), anchor.id()))) {
+                    String key = roomPortKey(node.nodeId(), anchor.id());
+                    if (usedPorts.contains(key)) {
+                        if (trace != null) {
+                            trace.onPrune(node.nodeId(), anchor.id(), "port-used");
+                        }
                         continue;
                     }
                     List<Expansion> candidates = constrained(expansions(node, anchor));
                     if (candidates.isEmpty()) {
+                        if (trace != null) {
+                            trace.onPrune(node.nodeId(), anchor.id(), "no-candidates");
+                        }
                         continue;
                     }
                     Port candidate = new Port(node, anchor, candidates);
+                    if (best == null || candidates.size() < best.expansions().size()) {
+                        best = candidate;
+                    }
+                }
+            }
+            // 走廊端口: 每段走廊登记的未使用门, 与房间门同等参与选门
+            for (CorridorRun run : corridors) {
+                TemplateMeta corridorMeta = run.templateId() == null ? null : metas.get(run.templateId());
+                if (corridorMeta == null) {
+                    continue;
+                }
+                for (String portId : run.ports()) {
+                    DoorAnchor anchor = corridorMeta.anchor(portId);
+                    if (anchor == null || usedPorts.contains(corridorPortKey(run.edgeIndex(), portId))) {
+                        if (trace != null) {
+                            trace.onPrune(portNodeKey(run.edgeIndex()), portId, "port-used");
+                        }
+                        continue;
+                    }
+                    List<Expansion> candidates = constrained(portExpansions(run, corridorMeta, anchor));
+                    if (candidates.isEmpty()) {
+                        if (trace != null) {
+                            trace.onPrune(portNodeKey(run.edgeIndex()), portId, "no-candidates");
+                        }
+                        continue;
+                    }
+                    Port candidate = new Port(portView(run, corridorMeta, anchor), anchor, candidates,
+                            true, run.edgeIndex());
                     if (best == null || candidates.size() < best.expansions().size()) {
                         best = candidate;
                     }
@@ -320,6 +403,22 @@ public final class ConstraintLayoutEngine {
                         best.anchor().id(), best.expansions().size());
             }
             return best;
+        }
+
+        /** 走廊端口的"节点视图": 以走廊模板为元数据、以端口门为锚点的只读投影, 仅供 expansions 使用。 */
+        private Placement.Node portView(CorridorRun run, TemplateMeta corridorMeta, DoorAnchor anchor) {
+            int[] origin = CorridorAssembler.placementOf(run, corridorMeta);
+            Transforms.Variant variant = run.variant() == null ? new Transforms.Variant(0, false) : run.variant();
+            int originX = origin == null ? run.cells().get(0).x() : origin[0];
+            int originY = origin == null ? run.cells().get(0).y() + 1 : origin[1];
+            int originZ = origin == null ? run.cells().get(0).z() : origin[2];
+            return new CorridorPortView(portNodeKey(run.edgeIndex()), run.templateId(), corridorMeta, variant,
+                    originX, originY, originZ);
+        }
+
+        /** 走廊端口在搜索里的虚拟节点号: 负数, 与房间 nodeId (>=0) 永不冲突。 */
+        private int portNodeKey(int edgeIndex) {
+            return -edgeIndex - 1;
         }
 
         private List<Expansion> constrained(List<Expansion> input) {
@@ -529,14 +628,20 @@ public final class ConstraintLayoutEngine {
             List<Expansion> result = new ArrayList<>();
             String facing = parent.anchorFacing(parentAnchor);
             int[] from = parent.anchorWorld(parentAnchor);
-            // 走廊节点: 它的门延伸出的是下一个结构 (房间或另一段走廊)。
-            // 与房间走完全相同的展开规则 —— 这正是"每个门都是一个分支"的落点。
             for (Assigner.TemplateOption option : options) {
                 if (option.maxCount() > 0 && counts.getOrDefault(option.typeId(), 0) >= option.maxCount()) {
+                    if (trace != null) {
+                        trace.onPrune(parent.nodeId(), parentAnchor.id(),
+                                "max-count " + option.typeId());
+                    }
                     continue;
                 }
                 TemplateMeta childMeta = metas.get(option.typeId());
                 if (childMeta == null || childMeta.mask() == null) {
+                    if (trace != null) {
+                        trace.onPrune(parent.nodeId(), parentAnchor.id(),
+                                "no-mask " + option.typeId());
+                    }
                     continue;
                 }
                 if (targetRooms - roomCount() <= 0) {
@@ -546,6 +651,9 @@ public final class ConstraintLayoutEngine {
                 // usedPorts 只在 apply 时写入, 因此这里要把当前这扇门预判进去。
                 // 超限时不产生这条候选, 搜索自然回退到其它分支重算该路线。
                 if (usedDoorsOf(parent.nodeId()) + 1 > maxDoorsFor(parent.meta())) {
+                    continue;
+                }
+                if (usedPorts.contains(roomPortKey(parent.nodeId(), parentAnchor.id()))) {
                     continue;
                 }
                 for (Transforms.Variant variant : variants(childMeta)) {
@@ -707,49 +815,71 @@ public final class ConstraintLayoutEngine {
                 return;
             }
             int[] entryWorld = {from[0] + dx, from[1] - 1, from[2] + dz};
-            // 走廊本身就是一个子节点: 入口门贴父门, 其余门保持开放, 等下一轮 choosePort
-            // 选中后继续延伸。这样十字走廊的 4 扇门都有机会各自接出房间。
+            // 走廊是父门与子门之间的连接体: 入口门贴父门, 出口门贴子房间门, 一次成型。
+            // 入口与出口都按门朝向枚举, 不要求两门相对或共线, 直角弯也能接。
             for (DoorAnchor entry : entryAnchorsOf(corridorMeta, corridorVariant, facing)) {
-                Expansion expansion = corridorNodeExpansion(parent, parentAnchor, childMeta, variant,
-                        childAnchor, facing, entryWorld, corridorMeta, corridorVariant, entry,
-                        templateId, heightDiff, stairs,
-                        expansionWeight(weight, stairs != 0));
-                if (expansion != null) {
-                    result.add(expansion);
+                for (DoorAnchor exit : exitAnchorsOf(corridorMeta, corridorVariant, facing, entry)) {
+                    Expansion expansion = corridorEdgeExpansion(parent, parentAnchor, childMeta, variant,
+                            childAnchor, facing, entryWorld, corridorMeta, corridorVariant, entry, exit,
+                            templateId, heightDiff, stairs,
+                            expansionWeight(weight, stairs != 0));
+                    if (expansion != null) {
+                        result.add(expansion);
+                    }
                 }
             }
         }
 
         /**
-         * 父门 → 走廊节点。
+         * 父门 → 走廊 → 子房间, 一步到位。
          *
-         * <p>走廊只按入口门平移一次, 出口门此刻还不知道会接谁 —— 它由下一轮 choosePort
-         * 选中走廊的那扇门后决定。这正是"每个门都是一个分支": 走廊先落地, 剩下的门
-         * 继续作为分支参与随机。
+         * <p>走廊保持"边"的语义: 它是父房间与子房间之间的一段连接体, 不单独成为可展开
+         * 节点。这样一次连接只有一次 apply, 不产生"走廊已落地、房间还没接上"的中间态,
+         * 搜索不会在两阶段之间反复回滚。
+         *
+         * <p>走廊模板的入口门贴父门, 出口门(按朝向选定)贴子房间门, 两扇门各自登记到
+         * usedPorts, 因此走廊两侧的门都不会被重复使用。
          */
-        private Expansion corridorNodeExpansion(Placement.Node parent, DoorAnchor parentAnchor,
+        private Expansion corridorEdgeExpansion(Placement.Node parent, DoorAnchor parentAnchor,
                 TemplateMeta childMeta, Transforms.Variant childVariant, DoorAnchor childAnchor,
                 String facing, int[] entryWorld, TemplateMeta corridorMeta,
-                Transforms.Variant corridorVariant, DoorAnchor entry, String templateId,
-                int heightDiff, int stairs, double weight) {
+                Transforms.Variant corridorVariant, DoorAnchor entry, DoorAnchor exit,
+                String templateId, int heightDiff, int stairs, double weight) {
             int[] entryLocal = Transforms.transform(corridorMeta, corridorVariant,
                     entry.x(), entry.y(), entry.z());
+            int[] exitLocal = Transforms.transform(corridorMeta, corridorVariant,
+                    exit.x(), exit.y(), exit.z());
             int[] origin = {entryWorld[0] - entryLocal[0], entryWorld[1] + 1 - entryLocal[1],
                     entryWorld[2] - entryLocal[2]};
-            int nodeId = rooms.size() + corridorNodes.size();
-            Placement.CorridorPlacement corridorNode = new Placement.CorridorPlacement(nodeId,
-                    templateId, corridorMeta, corridorVariant, origin[0], origin[1], origin[2]);
-            if (!validRoom(corridorNode, parent, false)) {
+            int[] exitWorld = {origin[0] + exitLocal[0], origin[1] + exitLocal[1],
+                    origin[2] + exitLocal[2]};
+            String exitFacing = Transforms.transformFacing(corridorVariant, exit.facing());
+            // 子房间门必须与走廊出口相对
+            if (!TemplateModel.oppositeFacing(exitFacing)
+                    .equals(Transforms.transformFacing(childVariant, childAnchor.facing()))) {
                 return null;
             }
-            List<CorridorCell> path = cellsAlongDoor(entryWorld, entryWorld, facing);
+            int[] target = {exitWorld[0] + TemplateModel.facingDx(exitFacing),
+                    exitWorld[1], exitWorld[2] + TemplateModel.facingDz(exitFacing)};
+            Placement.Node child = placeAt(rooms.size(), childMeta, childVariant, childAnchor, target);
+            if (child == null || !validRoom(child, parent, false)) {
+                return null;
+            }
+            List<CorridorCell> path = cellsAlongDoor(entryWorld, exitWorld, exitFacing);
+            // 入口与出口两扇门在落地时即被占用, 其余的门登记为端口, 之后与房间的门一样参与选门
+            List<String> ports = new ArrayList<>();
+            for (DoorAnchor spare : corridorMeta.anchors()) {
+                if (!spare.id().equals(entry.id()) && !spare.id().equals(exit.id())) {
+                    ports.add(spare.id());
+                }
+            }
             CorridorRun run = new CorridorRun(-1, List.copyOf(path), parentAnchor.width(),
                     parentAnchor.height(), templateId, corridorVariant,
-                    new CorridorRun.Entry(entry.x(), entry.y(), entry.z()));
-            if (!validPath(run, parent, corridorNode)) {
+                    new CorridorRun.Entry(entry.x(), entry.y(), entry.z()), List.copyOf(ports));
+            if (!validPath(run, parent, child)) {
                 return null;
             }
-            return new Expansion(parent, parentAnchor, corridorNode, entry, run,
+            return new Expansion(parent, parentAnchor, child, childAnchor, run,
                     stairs == 0 ? "corridor" : "staircase", heightDiff, false, weight);
         }
 
@@ -917,6 +1047,113 @@ public final class ConstraintLayoutEngine {
             return path;
         }
 
+        /**
+         * 从走廊端口展开: 走廊剩余的门接出<b>新房间</b>, 或与已有房间的门直连闭环。
+         *
+         * <p>端口与房间门走同一套规则 —— 唯一差别是端口外侧不再套第二段走廊: 走廊已经是
+         * 连接体, 再接一段走廊就成了"走廊接走廊", 刚性模板之间没有几何能保证对齐, 因此
+         * 从端口出去的形态只有 {@code direct}。这样一次连接仍然只有一次 apply。
+         */
+        private List<Expansion> portExpansions(CorridorRun run, TemplateMeta corridorMeta, DoorAnchor port) {
+            if (++evaluations > config.spatial.maxSearchStates() * 4) {
+                failure = "search-exhausted";
+                terminal = true;
+                return List.of();
+            }
+            List<Expansion> result = new ArrayList<>();
+            Placement.Node view = portView(run, corridorMeta, port);
+            String facing = view.anchorFacing(port);
+            if (TemplateModel.isVertical(facing)) {
+                if (trace != null) { trace.onPrune(view.nodeId(), port.id(), "port-vertical"); }
+                return result;
+            }
+            int[] from = view.anchorWorld(port);
+            if (usedDoorsOf(portNodeKey(run.edgeIndex())) + 1 > maxDoorsFor(corridorMeta)) {
+                if (trace != null) { trace.onPrune(view.nodeId(), port.id(), "port-max-doors"); }
+                return result;
+            }
+            if (targetRooms - roomCount() > 0) {
+                int[] target = {from[0] + TemplateModel.facingDx(facing), from[1],
+                        from[2] + TemplateModel.facingDz(facing)};
+                for (Assigner.TemplateOption option : options) {
+                    if (option.maxCount() > 0 && counts.getOrDefault(option.typeId(), 0) >= option.maxCount()) {
+                        continue;
+                    }
+                    TemplateMeta childMeta = metas.get(option.typeId());
+                    if (childMeta == null || childMeta.mask() == null) {
+                        continue;
+                    }
+                    for (Transforms.Variant variant : variants(childMeta)) {
+                        for (DoorAnchor childAnchor : childMeta.anchors()) {
+                            if (!DoorCompatibility.from(port).accepts(DoorCompatibility.from(childAnchor))) {
+                                continue;
+                            }
+                            if (TemplateModel.isVertical(childAnchor.facing())
+                                    || !TemplateModel.oppositeFacing(facing)
+                                    .equals(Transforms.transformFacing(variant, childAnchor.facing()))) {
+                                continue;
+                            }
+                            Placement.Node child = placeAt(rooms.size(), childMeta, variant, childAnchor, target);
+                            if (child == null || !validRoom(child, null, true)) {
+                                continue;
+                            }
+                            result.add(new Expansion(view, port, child, childAnchor, null, "direct", 0, false,
+                                    expansionWeight(option.weight(), false), true, run.edgeIndex()));
+                        }
+                    }
+                }
+            }
+            if (config.spatial.loopChance() > 0) {
+                portLoops(result, run, view, port, from, facing);
+            }
+            return result;
+        }
+
+        /** 走廊端口与已有房间未用门正对且相邻一格时直连闭环; 不做走廊接走廊。 */
+        private void portLoops(List<Expansion> result, CorridorRun run, Placement.Node view, DoorAnchor port,
+                int[] from, String facing) {
+            if (!config.corridor.directAllowed()) {
+                return;
+            }
+            for (Placement.Node other : allNodes()) {
+                if (usedDoorsOf(other.nodeId()) + 1 > maxDoorsFor(other.meta())) {
+                    continue;
+                }
+                for (DoorAnchor otherAnchor : other.meta().anchors()) {
+                    if (usedPorts.contains(roomPortKey(other.nodeId(), otherAnchor.id()))
+                            || !DoorCompatibility.from(port).accepts(DoorCompatibility.from(otherAnchor))) {
+                        continue;
+                    }
+                    int[] to = other.anchorWorld(otherAnchor);
+                    if (!TemplateModel.oppositeFacing(facing).equals(other.anchorFacing(otherAnchor))
+                            || from[0] + TemplateModel.facingDx(facing) != to[0]
+                            || from[1] != to[1]
+                            || from[2] + TemplateModel.facingDz(facing) != to[2]) {
+                        continue;
+                    }
+                    result.add(new Expansion(view, port, other, otherAnchor, null, "direct", 0, true,
+                            config.spatial.loopChance(), true, run.edgeIndex()));
+                }
+            }
+        }
+
+        /**
+         * 走廊端口的只读节点视图。
+         *
+         * <p>只实现 {@link Placement.Node} 的坐标换算 (门世界坐标、门朝向), 不进入 rooms 表、
+         * 不占位、不计入房量; 它存在的唯一目的是让端口展开复用 {@code expansions} 那套
+         * "门外一格 = 子房间门落点"的几何。
+         */
+        private record CorridorPortView(int nodeId, String typeId, TemplateMeta meta,
+                Transforms.Variant variant, int originX, int originY, int originZ)
+                implements Placement.Node {
+
+            @Override
+            public boolean isRoom() {
+                return false;
+            }
+        }
+
         private void addLoops(List<Expansion> result, Placement.Node parent, DoorAnchor parentAnchor,
                 int[] from, String facing) {
             for (Placement.Node other : allNodes()) {
@@ -930,7 +1167,7 @@ public final class ConstraintLayoutEngine {
                     continue;
                 }
                 for (DoorAnchor otherAnchor : other.meta().anchors()) {
-                    if (usedPorts.contains(portKey(other.nodeId(), otherAnchor.id()))
+                    if (usedPorts.contains(roomPortKey(other.nodeId(), otherAnchor.id()))
                             || !DoorCompatibility.from(parentAnchor).accepts(DoorCompatibility.from(otherAnchor))) {
                         continue;
                     }
@@ -1059,8 +1296,10 @@ public final class ConstraintLayoutEngine {
         }
 
         private Undo apply(Expansion expansion) {
-            String firstPort = portKey(expansion.parent().nodeId(), expansion.parentAnchor().id());
-            String secondPort = portKey(expansion.child().nodeId(), expansion.childAnchor().id());
+            String firstPort = expansion.parentIsPort()
+                    ? corridorPortKey(expansion.portEdgeIndex(), expansion.parentAnchor().id())
+                    : roomPortKey(expansion.parent().nodeId(), expansion.parentAnchor().id());
+            String secondPort = roomPortKey(expansion.child().nodeId(), expansion.childAnchor().id());
             boolean addedFirstPort = usedPorts.add(firstPort);
             boolean addedSecondPort = usedPorts.add(secondPort);
             int oldCount = counts.getOrDefault(expansion.child().typeId(), 0);
@@ -1070,17 +1309,30 @@ public final class ConstraintLayoutEngine {
                     counts.put(expansion.child().typeId(), oldCount + 1);
                 }
             }
+            // 从端口展开时, 链接的父端记为走廊端口键 (corridor:<edge>:<door>), 让下游
+            // (烘焙/校验/拓扑) 能分辨"这条边的父端是走廊的门"而不是房间门
             LinkRecord link = new LinkRecord(links.size(), expansion.parent().nodeId(),
                     expansion.child().nodeId(), expansion.parentAnchor().id(), expansion.childAnchor().id(),
                     expansion.form(), expansion.heightDiff());
+            if (expansion.parentIsPort()) {
+                link = link.withPortParent(expansion.portEdgeIndex());
+            }
             links.add(link);
             linkedPairs.add(pairKey(link.parentNodeId(), link.childNodeId()));
             CorridorRun corridor = expansion.corridor();
             if (corridor != null) {
                 corridor = new CorridorRun(corridors.size(), corridor.cells(),
                         corridor.sectionWidth(), corridor.sectionHeight(), corridor.templateId(),
-                        corridor.variant(), corridor.entry());
+                        corridor.variant(), corridor.entry(), corridor.ports());
                 corridors.add(corridor);
+            }
+            // 端口展开: 把用掉的端口从走廊的端口列表移除 —— 该分支到此闭合
+            List<String> oldPorts = List.of();
+            if (expansion.parentIsPort()) {
+                int edge = expansion.portEdgeIndex();
+                CorridorRun owner = corridorAt(edge);
+                oldPorts = owner.ports();
+                replaceCorridor(edge, owner.withPorts(minus(owner.ports(), expansion.parentAnchor().id())));
             }
             List<Long> roomCells = expansion.loop() ? List.of() : occupy(expansion.child());
             List<Long> pathCells = corridor == null ? List.of()
@@ -1091,35 +1343,52 @@ public final class ConstraintLayoutEngine {
             }
             return new Undo(expansion.loop() ? null : expansion.child(), link, corridor,
                     firstPort, secondPort, addedFirstPort, addedSecondPort,
-                    expansion.child().typeId(), oldCount, roomCells, pathCells);
+                    expansion.child().typeId(), oldCount, roomCells, pathCells,
+                    expansion.parentIsPort() ? expansion.portEdgeIndex() : -1, oldPorts);
         }
 
-        /** 把节点登记进对应的表: 房间进 rooms, 走廊进 corridorNodes。 */
-        private void registerNode(Placement.Node node) {
-            if (node.isRoom()) {
-                RoomPlacement room = (RoomPlacement) node;
-                rooms.add(room);
-                byId.put(room.nodeId(), room);
-            } else {
-                Placement.CorridorPlacement corridor = (Placement.CorridorPlacement) node;
-                corridorNodes.add(corridor);
-                corridorById.put(corridor.nodeId(), corridor);
+        private CorridorRun corridorAt(int edgeIndex) {
+            for (CorridorRun run : corridors) {
+                if (run.edgeIndex() == edgeIndex) {
+                    return run;
+                }
             }
+            throw new IllegalStateException("走廊不存在: " + edgeIndex);
+        }
+
+        private void replaceCorridor(int edgeIndex, CorridorRun replacement) {
+            for (int i = 0; i < corridors.size(); i++) {
+                if (corridors.get(i).edgeIndex() == edgeIndex) {
+                    corridors.set(i, replacement);
+                    return;
+                }
+            }
+        }
+
+        private static List<String> minus(List<String> source, String remove) {
+            List<String> result = new ArrayList<>(source.size());
+            for (String item : source) {
+                if (!item.equals(remove)) {
+                    result.add(item);
+                }
+            }
+            return List.copyOf(result);
+        }
+
+        /** 把房间登记进节点表。 */
+        private void registerNode(Placement.Node node) {
+            RoomPlacement room = (RoomPlacement) node;
+            rooms.add(room);
+            byId.put(room.nodeId(), room);
         }
 
         private void unregisterNode(Placement.Node node) {
             if (node == null) {
                 return;
             }
-            if (node.isRoom()) {
-                RoomPlacement room = (RoomPlacement) node;
-                rooms.remove(room);
-                byId.remove(room.nodeId());
-            } else {
-                Placement.CorridorPlacement corridor = (Placement.CorridorPlacement) node;
-                corridorNodes.remove(corridor);
-                corridorById.remove(corridor.nodeId());
-            }
+            RoomPlacement room = (RoomPlacement) node;
+            rooms.remove(room);
+            byId.remove(room.nodeId());
         }
 
         private void undo(Undo change) {
@@ -1146,6 +1415,10 @@ public final class ConstraintLayoutEngine {
                     occupied.remove(cell);
                 }
                 counts.put(change.typeId(), change.oldCount());
+            }
+            if (change.portEdgeIndex() >= 0) {
+                replaceCorridor(change.portEdgeIndex(), corridorAt(change.portEdgeIndex())
+                        .withPorts(change.oldPorts()));
             }
         }
 
@@ -1218,7 +1491,9 @@ public final class ConstraintLayoutEngine {
             }
             boolean corridor = !candidate.isRoom();
             for (Placement.Node existing : allNodes()) {
-                if (direct && existing.nodeId() == parent.nodeId()) {
+                // parent 为 null 表示从走廊端口展开: 父端是走廊而非房间, 走廊占位已在
+                // corridorCells 里登记, 这里没有任何房间需要跳过
+                if (direct && parent != null && existing.nodeId() == parent.nodeId()) {
                     continue;
                 }
                 if (maskOverlaps(candidate, existing)) {
@@ -1332,8 +1607,11 @@ public final class ConstraintLayoutEngine {
                 if (owner != null && owner != parent.nodeId() && owner != child.nodeId()) {
                     return false;
                 }
-                if (maskAt(parent, cell[0], cell[1], cell[2])
-                        || maskAt(child, cell[0], cell[1], cell[2])) {
+                if (maskAt(parent, cell[0], cell[1], cell[2])) {
+                    return false;
+                }
+                // child 是走廊节点本身时, 这段占位就是它自己的掩码, 不能拿"压在 child 掩码上"判它非法
+                if (child.isRoom() && maskAt(child, cell[0], cell[1], cell[2])) {
                     return false;
                 }
             }
@@ -1351,11 +1629,22 @@ public final class ConstraintLayoutEngine {
                 failure = "mandatory-capacity";
                 return false;
             }
-            // 走廊节点也有门, 未接上的门同样要按 door-policy 判定, 否则走廊会静默留洞
+            // 房间与走廊都有门, 未接上的门同样要按 door-policy 判定, 否则会静默留洞
             for (Placement.Node node : allNodes()) {
                 for (DoorAnchor anchor : node.meta().anchors()) {
-                    if (!usedPorts.contains(portKey(node.nodeId(), anchor.id()))
+                    if (!usedPorts.contains(roomPortKey(node.nodeId(), anchor.id()))
                             && TemplateModel.POLICY_REJECT.equals(anchor.policyOrDefault(node.meta().doorPolicy()))) {
+                        failure = "door-reject";
+                        return false;
+                    }
+                }
+            }
+            for (CorridorRun run : corridors) {
+                TemplateMeta meta = run.templateId() == null ? null : metas.get(run.templateId());
+                for (String portId : run.ports()) {
+                    DoorAnchor anchor = meta == null ? null : meta.anchor(portId);
+                    if (anchor != null && TemplateModel.POLICY_REJECT
+                            .equals(anchor.policyOrDefault(meta.doorPolicy()))) {
                         failure = "door-reject";
                         return false;
                     }
@@ -1368,7 +1657,7 @@ public final class ConstraintLayoutEngine {
             List<UnconnectedAnchor> open = new ArrayList<>();
             for (Placement.Node node : allNodes()) {
                 for (DoorAnchor anchor : node.meta().anchors()) {
-                    if (usedPorts.contains(portKey(node.nodeId(), anchor.id()))) {
+                    if (usedPorts.contains(roomPortKey(node.nodeId(), anchor.id()))) {
                         continue;
                     }
                     open.add(new UnconnectedAnchor(node.nodeId(), node.typeId(), anchor.id(),
@@ -1376,8 +1665,28 @@ public final class ConstraintLayoutEngine {
                             node.anchorFacing(anchor), anchor.width(), anchor.height(), anchor.connectionKind()));
                 }
             }
+            // 走廊剩余端口与房间未用门同样进入 unconnected, 由建造期按 door-policy 封堵/保留
+            for (CorridorRun run : corridors) {
+                if (run.ports().isEmpty()) {
+                    continue;
+                }
+                TemplateMeta meta = run.templateId() == null ? null : metas.get(run.templateId());
+                if (meta == null) {
+                    continue;
+                }
+                for (String portId : run.ports()) {
+                    DoorAnchor anchor = meta.anchor(portId);
+                    if (anchor == null) {
+                        continue;
+                    }
+                    Placement.Node view = portView(run, meta, anchor);
+                    open.add(new UnconnectedAnchor(view.nodeId(), run.templateId(), anchor.id(),
+                            anchor.policyOrDefault(meta.doorPolicy()), view.anchorWorld(anchor),
+                            view.anchorFacing(anchor), anchor.width(), anchor.height(), anchor.connectionKind()));
+                }
+            }
             return new Layout(List.copyOf(rooms), List.copyOf(corridors), List.copyOf(links),
-                    List.copyOf(open), searchStates, List.copyOf(corridorNodes));
+                    List.copyOf(open), searchStates);
         }
 
         private boolean mandatoryValid() {
@@ -1485,23 +1794,16 @@ public final class ConstraintLayoutEngine {
         }
 
         private boolean nodesExceeded() {
-            return rooms.size() + corridorNodes.size() >= nodeCapacity();
+            return rooms.size() >= nodeCapacity();
         }
 
-        /** 全部可展开节点 (房间在前, 走廊在后), 供选门与终态校验遍历。 */
+        /** 全部可展开节点: 走廊保持"边"的语义, 不作为节点参与选门。 */
         private List<Placement.Node> allNodes() {
-            List<Placement.Node> all = new ArrayList<>(rooms.size() + corridorNodes.size());
-            all.addAll(rooms);
-            all.addAll(corridorNodes);
-            return all;
+            return new ArrayList<>(rooms);
         }
 
         private Placement.Node nodeOf(int nodeId) {
-            RoomPlacement room = byId.get(nodeId);
-            if (room != null) {
-                return room;
-            }
-            return corridorById.get(nodeId);
+            return byId.get(nodeId);
         }
 
         private boolean hasVerticalDeclaration(DoorAnchor first, DoorAnchor second) {
@@ -1517,15 +1819,26 @@ public final class ConstraintLayoutEngine {
             return perTemplate != null ? perTemplate : config.corridor.maxDoorsPerStructure();
         }
 
-        /** 该节点当前已被占用的门数。 */
+        /** 该节点当前已被占用的门数 (房间按 nodeId, 走廊端口按负数虚拟号)。 */
         private int usedDoorsOf(int nodeId) {
+            String prefix = nodeId < 0 ? "corridor:" + (-nodeId - 1) + ":" : nodeId + ":";
             int count = 0;
             for (String port : usedPorts) {
-                if (port.startsWith(nodeId + ":")) {
+                if (port.startsWith(prefix)) {
                     count++;
                 }
             }
             return count;
+        }
+
+        /** 房间门的端口键。 */
+        private String roomPortKey(int nodeId, String anchorId) {
+            return nodeId + ":" + anchorId;
+        }
+
+        /** 走廊端口的端口键: edgeIndex 为走廊在 layout.corridors 里的下标。 */
+        private String corridorPortKey(int edgeIndex, String anchorId) {
+            return "corridor:" + edgeIndex + ":" + anchorId;
         }
 
         private boolean isRoom(String id) {
@@ -1546,22 +1859,12 @@ public final class ConstraintLayoutEngine {
             return result;
         }
 
-        /**
-         * 按门锚点落位一个节点。
-         *
-         * <p>房间与走廊都走这里: 模板是走廊类型就产出走廊节点, 否则产出房间节点。两者
-         * 几何完全一致 (原点 = 目标 - 变换后的门局部坐标), 差别只在节点类型。
-         */
+        /** 按门锚点落位一个房间节点: 原点 = 目标 - 变换后的门局部坐标。 */
         private Placement.Node placeAt(int nodeId, TemplateMeta meta, Transforms.Variant variant,
                 DoorAnchor anchor, int[] target) {
             int[] local = Transforms.transform(meta, variant, anchor.x(), anchor.y(), anchor.z());
-            int ox = target[0] - local[0];
-            int oy = target[1] - local[1];
-            int oz = target[2] - local[2];
-            if (TemplateModel.TYPE_CORRIDOR.equals(meta.structureType())) {
-                return new Placement.CorridorPlacement(nodeId, meta.id(), meta, variant, ox, oy, oz);
-            }
-            return new RoomPlacement(nodeId, meta.id(), meta, variant, ox, oy, oz);
+            return new RoomPlacement(nodeId, meta.id(), meta, variant,
+                    target[0] - local[0], target[1] - local[1], target[2] - local[2]);
         }
 
         /**
@@ -1629,10 +1932,6 @@ public final class ConstraintLayoutEngine {
         private boolean outOfBounds(Placement.Node room) {
             return Math.abs(room.originX()) > 1_000_000 || Math.abs(room.originZ()) > 1_000_000
                     || room.originY() < -1_000_000 || room.originY() > 1_000_000;
-        }
-
-        private String portKey(int nodeId, String anchorId) {
-            return nodeId + ":" + anchorId;
         }
 
         private String pairKey(int a, int b) {

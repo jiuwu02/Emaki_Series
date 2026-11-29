@@ -451,40 +451,51 @@ public final class RandomDungeonService {
         }
         String tag = "[layout " + Long.toHexString(seed) + "]";
         return new ConstraintLayoutEngine.Trace() {
-            @Override
-            public void onStart(long s, int targetRooms, int templateCount) {
-                logger.logRaw("dungeon", (java.util.UUID) null, tag + " 开始: 目标房量=" + targetRooms
-                        + " 可用模板=" + templateCount);
-            }
+            private int choosePortCount;
+            private int applyCount;
+            private int undoCount;
+            private final java.util.Map<String, Integer> pruneReasons =
+                    new java.util.LinkedHashMap<>();
 
             @Override
             public void onChoosePort(int nodeId, String typeId, String anchorId, int candidates) {
-                logger.logRaw("dungeon", (java.util.UUID) null, tag + " 选门: " + typeId + "#" + nodeId
-                        + "/" + anchorId + " 候选=" + candidates);
+                choosePortCount++;
             }
 
             @Override
             public void onApply(int parentNodeId, String parentAnchor, int childNodeId,
                     String childType, String form) {
-                logger.logRaw("dungeon", (java.util.UUID) null, tag + " 应用: #" + parentNodeId + "/" + parentAnchor
-                        + " -> #" + childNodeId + " " + childType + " (" + form + ")");
+                applyCount++;
             }
 
             @Override
             public void onUndo(int childNodeId, String reason) {
-                logger.logRaw("dungeon", (java.util.UUID) null, tag + " 回滚: #" + childNodeId + " (" + reason + ")");
+                undoCount++;
             }
 
             @Override
             public void onPrune(int nodeId, String anchorId, String reason) {
-                logger.logRaw("dungeon", (java.util.UUID) null, tag + " 剪枝: " + nodeId + "/" + anchorId
-                        + " 原因=" + reason);
+                // 只累计计数, 不逐条写日志: 剪枝在搜索里可能发生几十万次,
+                // 逐条输出会把日志撑爆并卡死主线程
+                pruneReasons.merge(reason, 1, Integer::sum);
             }
 
             @Override
             public void onFinish(boolean success, String failure, int searchStates) {
-                logger.logRaw("dungeon", (java.util.UUID) null, tag + " 结束: " + (success ? "成功" : "失败")
-                        + (failure.isBlank() ? "" : " 原因=" + failure) + " 搜索状态=" + searchStates);
+                StringBuilder pruned = new StringBuilder();
+                for (java.util.Map.Entry<String, Integer> entry : pruneReasons.entrySet()) {
+                    if (pruned.length() > 0) {
+                        pruned.append(", ");
+                    }
+                    pruned.append(entry.getKey()).append('×').append(entry.getValue());
+                }
+                logger.logRaw("dungeon", (java.util.UUID) null, tag
+                        + (success ? " 成功" : " 失败(" + failure + ")")
+                        + " 搜索状态=" + searchStates
+                        + " 选门=" + choosePortCount
+                        + " 应用=" + applyCount
+                        + " 回滚=" + undoCount
+                        + " 剪枝=[" + pruned + "]");
             }
         };
     }
@@ -570,11 +581,17 @@ public final class RandomDungeonService {
                 // 必须把走廊也算进来: 走廊伸出房间之外, 只算房间会让两份副本的走廊相互重叠
                 int minX = Integer.MAX_VALUE;
                 int maxX = Integer.MIN_VALUE;
-                for (Placement.Node node : layout.nodes()) {
+                for (RoomPlacement room : layout.rooms()) {
                     int footprint = Transforms
-                            .footprintX(node.meta(), node.variant());
-                    minX = Math.min(minX, node.originX());
-                    maxX = Math.max(maxX, node.originX() + footprint);
+                            .footprintX(room.meta(), room.variant());
+                    minX = Math.min(minX, room.originX());
+                    maxX = Math.max(maxX, room.originX() + footprint);
+                }
+                for (var corridor : layout.corridors()) {
+                    for (var cell : corridor.cells()) {
+                        minX = Math.min(minX, cell.x());
+                        maxX = Math.max(maxX, cell.x());
+                    }
                 }
                 if (minX == Integer.MAX_VALUE) {
                     continue;
@@ -750,7 +767,8 @@ public final class RandomDungeonService {
     }
 
     private void finishBuild(RandomInstance instance, World world, BuildPipeline.Plan plan) {
-        BuildValidator.Report report = new BuildValidator().validate(world, instance.layout(), plan);
+        BuildValidator.Report report = new BuildValidator(metasOf(instance.dungeonId()))
+                .validate(world, instance.layout(), plan);
         if (!report.passed()) {
             instance.record("validate_failed " + report.failures());
             failInstance(instance, "build_validation_failed");
