@@ -44,7 +44,6 @@ import emaki.jiuwu.craft.dungeon.random.layout.Bake;
 import emaki.jiuwu.craft.dungeon.random.layout.ConstraintLayoutEngine;
 import emaki.jiuwu.craft.dungeon.random.layout.Placement;
 import emaki.jiuwu.craft.dungeon.random.layout.Transforms;
-import emaki.jiuwu.craft.dungeon.random.layout.Placement.CorridorRun;
 import emaki.jiuwu.craft.dungeon.random.layout.Placement.Layout;
 import emaki.jiuwu.craft.dungeon.random.layout.Placement.RoomPlacement;
 import emaki.jiuwu.craft.dungeon.random.lifecycle.InstanceStore;
@@ -469,10 +468,8 @@ public final class RandomDungeonService {
             int entryY = Integer.MAX_VALUE;
             int entryZ = 0;
             for (Layout layout : layouts) {
-                String layoutCorridor = corridorTypeOf(layout);
                 BuildPipeline.Plan plan = BuildPipeline.plan(layout, List.of(), metas, templates,
-                        "stone_bricks",
-                        layoutCorridor, layoutCorridor == null ? null : metas.get(layoutCorridor));
+                        "stone_bricks");
                 // 按该份副本的真实包围盒平移, 保证相邻两份不重叠
                 int minX = Integer.MAX_VALUE;
                 int maxX = Integer.MIN_VALUE;
@@ -608,15 +605,6 @@ public final class RandomDungeonService {
         return true;
     }
 
-    private String corridorTypeOf(Layout layout) {
-        for (CorridorRun run : layout.corridors()) {
-            if (run.templateId() != null && !run.templateId().isBlank()) {
-                return run.templateId();
-            }
-        }
-        return null;
-    }
-
     private List<Assigner.MandatoryRule> mandatoryRules(RandomConfig config) {
         List<Assigner.MandatoryRule> rules = new ArrayList<>();
         for (RandomConfig.MandatoryRule rule : config.mandatory.values()) {
@@ -646,10 +634,8 @@ public final class RandomDungeonService {
                 failInstance(instance, "flow_write_failed");
                 return;
             }
-            String corridorTypeId = corridorTypeOf(instance.layout());
             BuildPipeline.Plan plan = BuildPipeline.plan(instance.layout(),
-                    List.of(), metas, templates, "stone_bricks",
-                    corridorTypeId, corridorTypeId == null ? null : metas.get(corridorTypeId));
+                    List.of(), metas, templates, "stone_bricks");
             new BuildPipeline().start(plugin, dispatcher, world, plan,
                     config.limits().blocksPerTick(),
                     () -> dispatcher.runGlobal(plugin, () -> finishBuild(instance, world, plan)),

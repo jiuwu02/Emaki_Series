@@ -667,7 +667,7 @@ public final class ConstraintLayoutEngine {
                                 "direct", 0, true, config.spatial.loopChance()));
                     }
                     if (corridorAllowed(parentAnchor)) {
-                        CorridorRun path = fixedCorridor(from, facing, to, otherFacing, parent, other,
+                        CorridorRun path = fixedCorridor(from, facing, to, parent, other,
                                 parentAnchor);
                         if (path != null) {
                             result.add(new Expansion(parent, parentAnchor, other, otherAnchor, path,
@@ -679,76 +679,67 @@ public final class ConstraintLayoutEngine {
             }
         }
 
-        private CorridorRun fixedCorridor(int[] from, String fromFacing, int[] to, String toFacing,
+        /**
+         * 用走廊模板闭合一条环路。
+         *
+         * <p>环路同样只能由模板自身的几何决定: 整块模板按父门平移一次, 出口门落在哪就是哪。
+         * 出口必须正好压在另一扇门的坐标上才算连上, 否则这条环不存在 —— 刚性模板掰不弯,
+         * 过去那种「先按起止点算 L 形/直线路径, 再拿模板去铺」的做法在新模型下已无意义
+         * (且会产出带 templateId 却没有 entry 的走廊段, 让占位校验解引用空指针)。
+         */
+        private CorridorRun fixedCorridor(int[] from, String fromFacing, int[] to,
                 RoomPlacement parent, RoomPlacement other, DoorAnchor parentAnchor) {
-            int[] start = {from[0] + TemplateModel.facingDx(fromFacing), from[1] - 1,
+            if (Math.abs(from[1] - to[1]) > config.corridor.maxHeightDiff()) {
+                return null;
+            }
+            Transforms.Variant variant = corridorVariantFor(fromFacing);
+            if (variant == null) {
+                return null;
+            }
+            int[] entryWorld = {from[0] + TemplateModel.facingDx(fromFacing), from[1] - 1,
                     from[2] + TemplateModel.facingDz(fromFacing)};
-            int[] end = {to[0] + TemplateModel.facingDx(toFacing), to[1] - 1,
-                    to[2] + TemplateModel.facingDz(toFacing)};
-            int heightDiff = start[1] - end[1];
-            if (Math.abs(heightDiff) > config.corridor.maxHeightDiff()) {
+            // 刚性模板的出口落在哪由模板自己决定, 因此要挨个试候选, 找那块出口正好压在
+            // 目标门上的模板; 全都对不上说明这两间房之间放不下走廊, 该环路不成立。
+            for (Assigner.TemplateOption option : corridorOptions) {
+                CorridorRun run = straightRun(option.typeId(), metas.get(option.typeId()), variant,
+                        fromFacing, entryWorld, to, parentAnchor);
+                if (run != null && validPath(run, parent, other)) {
+                    return run;
+                }
+            }
+            return null;
+        }
+
+        /** 按模板自身两门几何拼一段走廊; 出口落不到 to 或越出高差上限时返回 null。 */
+        private CorridorRun straightRun(String templateId, TemplateMeta meta, Transforms.Variant variant,
+                String entryFacing, int[] entryWorld, int[] to, DoorAnchor parentAnchor) {
+            if (meta == null) {
                 return null;
             }
-            int dx = TemplateModel.facingDx(fromFacing);
-            int dz = TemplateModel.facingDz(fromFacing);
-            int ox = end[0] - start[0];
-            int oz = end[2] - start[2];
-            int along = ox * dx + oz * dz;
-            int perpendicular = dx == 0 ? ox : oz;
-            int stairs = Math.abs(heightDiff);
-            List<CorridorCell> path = new ArrayList<>();
-            int x = start[0];
-            int y = start[1];
-            int z = start[2];
-            path.add(new CorridorCell(x, y, z, true));
-            if (perpendicular == 0) {
-                // 距离必须能被某个走廊模板的 delta 表示, 否则这段环路连不上
-                if (stairs > 0 && along < stairs) {
-                    return null;
-                }
-                for (int i = 0; i < along - stairs; i++) {
-                    x += dx;
-                    z += dz;
-                    path.add(new CorridorCell(x, y, z, true));
-                }
-                for (int i = 0; i < stairs; i++) {
-                    x += dx;
-                    y -= Integer.signum(heightDiff);
-                    z += dz;
-                    path.add(new CorridorCell(x, y, z, true));
-                }
-            } else {
-                // 直角环路需要两截各自能被走廊模板铺满, 否则拐点两侧都会剩半块
-                if (along < 1 || Math.abs(perpendicular) < stairs + 1) {
-                    return null;
-                }
-                int pdx = dx == 0 ? Integer.signum(perpendicular) : 0;
-                int pdz = dz == 0 ? Integer.signum(perpendicular) : 0;
-                int second = Math.abs(perpendicular) - stairs;
-                for (int i = 0; i < along; i++) {
-                    x += dx;
-                    z += dz;
-                    path.add(new CorridorCell(x, y, z, true));
-                }
-                for (int i = 0; i < stairs; i++) {
-                    x += pdx;
-                    y -= Integer.signum(heightDiff);
-                    z += pdz;
-                    path.add(new CorridorCell(x, y, z, true));
-                }
-                for (int i = 0; i < second; i++) {
-                    x += pdx;
-                    z += pdz;
-                    path.add(new CorridorCell(x, y, z, true));
-                }
-            }
-            if (x != end[0] || y != end[1] || z != end[2]
-                    || !validPath(new CorridorRun(-1, List.copyOf(path), parentAnchor.width(),
-                            parentAnchor.height(), pickCorridorTemplate()), parent, other)) {
+            DoorAnchor entry = entryAnchorOf(meta, variant, entryFacing);
+            DoorAnchor exit = entry == null ? null : oppositeDoorOf(meta, entry);
+            if (entry == null || exit == null) {
                 return null;
             }
-            return new CorridorRun(-1, List.copyOf(path), parentAnchor.width(), parentAnchor.height(),
-                    pickCorridorTemplate());
+            int[] entryLocal = Transforms.transform(meta, variant, entry.x(), entry.y(), entry.z());
+            int[] exitLocal = Transforms.transform(meta, variant, exit.x(), exit.y(), exit.z());
+            int[] origin = {entryWorld[0] - entryLocal[0], entryWorld[1] + 1 - entryLocal[1],
+                    entryWorld[2] - entryLocal[2]};
+            int[] exitWorld = {origin[0] + exitLocal[0], origin[1] + exitLocal[1],
+                    origin[2] + exitLocal[2]};
+            String exitFacing = Transforms.transformFacing(variant, exit.facing());
+            if (exitWorld[0] + TemplateModel.facingDx(exitFacing) != to[0]
+                    || exitWorld[1] != to[1]
+                    || exitWorld[2] + TemplateModel.facingDz(exitFacing) != to[2]) {
+                return null;
+            }
+            List<CorridorCell> path = cellsBetween(entryWorld, exitWorld, meta, variant);
+            if (path == null || path.isEmpty()) {
+                return null;
+            }
+            return new CorridorRun(-1, List.copyOf(path), parentAnchor.width(),
+                    parentAnchor.height(), templateId, variant,
+                    new CorridorRun.Entry(entry.x(), entry.y(), entry.z()));
         }
 
         private Undo apply(Expansion expansion) {

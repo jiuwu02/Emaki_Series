@@ -50,6 +50,9 @@ public final class CorridorAssembler {
         }
         Transforms.Variant variant = variantOf(run);
         int[] origin = originOf(run, meta, variant);
+        if (origin == null) {
+            return null;
+        }
         return new int[] {origin[0], origin[1], origin[2], variant.rotations()};
     }
 
@@ -70,6 +73,9 @@ public final class CorridorAssembler {
         }
         Transforms.Variant variant = variantOf(run);
         int[] origin = originOf(run, meta, variant);
+        if (origin == null) {
+            return out;
+        }
         for (long[] entry : meta.mask().cellsList()) {
             int[] local = Transforms.transform(meta, variant,
                     TemplateModel.unpackX(entry[0]), TemplateModel.unpackY(entry[0]),
@@ -90,6 +96,9 @@ public final class CorridorAssembler {
         }
         Transforms.Variant variant = variantOf(run);
         int[] origin = originOf(run, meta, variant);
+        if (origin == null) {
+            return out;
+        }
         for (StructureNbt.BlockEntry entryBlock : data.blocks()) {
             if (entryBlock.state() < 0 || entryBlock.state() >= palette.size()) {
                 continue;
@@ -115,6 +124,11 @@ public final class CorridorAssembler {
      */
     private static int[] originOf(CorridorRun run, TemplateMeta meta, Transforms.Variant variant) {
         CorridorRun.Entry entry = run.entry();
+        if (entry == null) {
+            // 带 templateId 的走廊段必须带 entry: 没有入口门就无从确定整块模板平移到哪。
+            // 返回 null 而不是抛异常, 让调用方把这段当作"无可用模板"跳过, 而不是整次生成崩掉。
+            return null;
+        }
         int[] entryLocal = Transforms.transform(meta, variant, entry.x(), entry.y(), entry.z());
         return new int[] {run.cells().get(0).x() - entryLocal[0],
                 run.cells().get(0).y() + 1 - entryLocal[1],
