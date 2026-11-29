@@ -464,7 +464,19 @@ public final class ConstraintLayoutEngine {
         private void addHorizontal(List<Expansion> result, RoomPlacement parent, DoorAnchor parentAnchor,
                 int[] from, String facing, TemplateMeta childMeta,
                 Transforms.Variant variant, DoorAnchor childAnchor, int weight) {
-            if (!TemplateModel.oppositeFacing(facing).equals(Transforms.transformFacing(variant, childAnchor.facing()))) {
+            String childFacing = Transforms.transformFacing(variant, childAnchor.facing());
+            // 直连与无模板走廊: 子房间门必须正对父门 (朝向相反)
+            boolean straightAligned = TemplateModel.oppositeFacing(facing).equals(childFacing);
+            // 有模板走廊: 走廊出口朝向由模板自身决定 (直角弯的出口是侧向), 子房间门只要
+            // 与走廊出口相对即可, 不能在这里就按"必须正对父门"筛掉 —— 那样所有弯道模板
+            // 连进入匹配的机会都没有
+            String corridorId = config.corridor.templateRef();
+            boolean corridorTemplateInPlay = (corridorId != null && !corridorId.isBlank())
+                    || !corridorOptions.isEmpty();
+            if (!straightAligned && !corridorTemplateInPlay) {
+                return;
+            }
+            if (!straightAligned && !corridorAllowed(parentAnchor)) {
                 return;
             }
             int[] directTarget = {from[0] + TemplateModel.facingDx(facing), from[1],
@@ -563,6 +575,12 @@ public final class ConstraintLayoutEngine {
             int[] exitWorld = {origin[0] + exitLocal[0], origin[1] + exitLocal[1],
                     origin[2] + exitLocal[2]};
             String exitFacing = Transforms.transformFacing(corridorVariant, exit.facing());
+            // 子房间的门必须与走廊出口相对: 弯道模板的出口是侧向的, 子房间门也随之侧向,
+            // 走廊因此拐弯。这里的判定只看走廊出口, 不看父门朝向。
+            if (!TemplateModel.oppositeFacing(exitFacing)
+                    .equals(Transforms.transformFacing(childVariant, childAnchor.facing()))) {
+                return null;
+            }
             // exitWorld 已是可行走面 (origin 含 +1 抬升), 子房间门直接落在同高, 不再 +1
             int[] target = {exitWorld[0] + TemplateModel.facingDx(exitFacing),
                     exitWorld[1], exitWorld[2] + TemplateModel.facingDz(exitFacing)};
