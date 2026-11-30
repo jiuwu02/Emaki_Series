@@ -984,6 +984,10 @@ public final class ConstraintLayoutEngine {
          * 入口门朝向行进反方向之后, 另一扇门指向的是侧向 —— 而这正是弯道: 走到出口门
          * 的位置, 再按<b>出口门自己的朝向</b>把子房间接出去, 走廊因此自然拐弯。
          * 与 room_1 三扇互不相对的门各自往外接房间是同一套规则。
+         *
+         * <p>四门十字走廊的出口按权重在正对门与侧向门之间随机, 不做人为偏置 (用户裁决):
+         * 十字走廊若从正对门出, 两侧端口接出的房间会与入口/出口房间在拐角处打架, 这是
+         * 模板几何的固有约束, 由模板尺寸解决 (门距拐角足够大), 引擎不替模板做选择。
          */
         private List<DoorAnchor> exitAnchorsOf(TemplateMeta meta, Transforms.Variant variant,
                 String facing, DoorAnchor entry) {

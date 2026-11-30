@@ -2,31 +2,31 @@
 
 Emaki Series is a multi-module Gradle project for Minecraft 26.1+ Paper-based RPG servers (Paper / Purpur / Folia). `EmakiCoreLib` provides shared infrastructure for item sources, GUI templates, actions, YAML, PDC, expressions, economy bridges, and runtime services, while the business modules implement equipment progression, combat, skills, cooking, crafting, codex, storage, and custom-mob systems.
 
-Current source versions: `EmakiCoreLib 5.0.14`, `EmakiAttribute 5.0.10`, `EmakiForge 5.0.6`, `EmakiStrengthen 5.0.6`, `EmakiCooking 5.0.6`, `EmakiGem 3.0.5`, `EmakiSkills 3.0.8`, `EmakiItem 3.0.11`, `EmakiLevel 2.0.6`, `EmakiCodex 2.0.5`, `EmakiStorage 2.0.6`, `EmakiStation 2.0.6`, `EmakiAccessory 2.0.6`, `EmakiMobs 2.0.6`, `EmakiStructure 1.0.13`, `EmakiDungeon 1.0.33`, `EmakiKits 1.0.6`, `EmakiDummy 1.0.7`, and `EmakiNms 1.0.1`.
+Current source versions: `EmakiCoreLib 5.0.18`, `EmakiAttribute 5.0.13`, `EmakiForge 5.0.8`, `EmakiStrengthen 5.0.9`, `EmakiCooking 5.0.8`, `EmakiGem 3.0.7`, `EmakiSkills 3.0.10`, `EmakiItem 3.0.13`, `EmakiLevel 2.0.7`, `EmakiCodex 2.0.6`, `EmakiStorage 2.0.8`, `EmakiStation 2.0.9`, `EmakiAccessory 2.0.7`, `EmakiMobs 2.0.7`, `EmakiStructure 1.0.13`, `EmakiDungeon 1.0.67`, `EmakiKits 1.0.7`, `EmakiDummy 1.0.7`, and `EmakiNms 1.0.2`.
 
 ## Modules
 
 | Module            | Version | Role                  | Description                                                                                                               |
 | ----------------- | ------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `EmakiCoreLib`    | `5.0.14`  | Core library          | Shared GUI, actions, item sources, assembly, expressions, YAML, PDC, economy bridges, and runtime services.               |
-| `EmakiAttribute`  | `5.0.10`  | Attributes and combat | RPG attributes, damage types, resources, PDC contributions, conditions, snapshots, and combat feedback.                   |
-| `EmakiForge`      | `5.0.6`  | Forging               | Recipe-driven forging, quality rolls, material contributions, recipe books, editors, output assembly, and attribute PDC.  |
-| `EmakiStrengthen` | `5.0.6`  | Strengthening         | Star levels, success rates, milestones, GUI flows, material consumption, and strengthening-layer refreshes.               |
-| `EmakiCooking`    | `5.0.6`  | Cooking               | World stations, recipe matching, input restrictions, displays, and persistent station state.                              |
-| `EmakiGem`        | `3.0.5`  | Gems                  | Socket opening, inlay, extraction, upgrades, equipment templates, gem definitions, and optional attribute integration.    |
-| `EmakiSkills`     | `3.0.8`  | Skills                | Active slots, passive triggers, cast modes, cooldowns, and MythicMobs / Attribute integration.                            |
-| `EmakiItem`       | `3.0.11`   | Custom items          | Stable item definitions, vanilla components, repair, automatic refresh, sets, triggers, and item-state management.       |
-| `EmakiLevel`      | `2.0.6`  | Progression           | Multiple level types, experience sources, requirements, PDC, placeholders, and cross-module progression bridges.          |
-| `EmakiCodex`      | `2.0.5`  | Collections           | Codex entries, progress tracking, Gameplay Event conditions, rewards, and advancement-toast integration.                  |
-| `EmakiStorage`    | `2.0.6`  | Storage               | Paged GUI warehouse, large per-slot quantities, capacity tiers and permissions, paid unlocks, and storage events.         |
-| `EmakiStation`    | `2.0.6`  | Crafting stations     | World crafting stations, crafting queues and costs, recipes and material lists, plus equipment dismantling and recovery.  |
-| `EmakiAccessory`  | `2.0.6`  | Accessories           | Accessory parts expanded into slots, accessory sets, uniqueness and death-drop policies, and attribute integration.       |
-| `EmakiMobs`       | `2.0.6`  | Custom mobs           | Custom mob definitions, spawn rules, loot tables, skill behavior, and Attribute / Skills / Item integration.              |
+| `EmakiCoreLib`    | `5.0.18`  | Core library          | Shared GUI, actions, item sources, assembly, expressions, YAML, PDC, economy bridges, and runtime services.               |
+| `EmakiAttribute`  | `5.0.13`  | Attributes and combat | RPG attributes, damage types, resources, PDC contributions, conditions, snapshots, and combat feedback.                   |
+| `EmakiForge`      | `5.0.8`  | Forging               | Recipe-driven forging, quality rolls, material contributions, recipe books, editors, output assembly, and attribute PDC.  |
+| `EmakiStrengthen` | `5.0.9`  | Strengthening         | Star levels, success rates, milestones, GUI flows, material consumption, and strengthening-layer refreshes.               |
+| `EmakiCooking`    | `5.0.8`  | Cooking               | World stations, recipe matching, input restrictions, displays, and persistent station state.                              |
+| `EmakiGem`        | `3.0.7`  | Gems                  | Socket opening, inlay, extraction, upgrades, equipment templates, gem definitions, and optional attribute integration.    |
+| `EmakiSkills`     | `3.0.10`  | Skills                | Active slots, passive triggers, cast modes, cooldowns, and MythicMobs / Attribute integration.                            |
+| `EmakiItem`       | `3.0.13`   | Custom items          | Stable item definitions, vanilla components, repair, automatic refresh, sets, triggers, and item-state management.       |
+| `EmakiLevel`      | `2.0.7`  | Progression           | Multiple level types, experience sources, requirements, PDC, placeholders, and cross-module progression bridges.          |
+| `EmakiCodex`      | `2.0.6`  | Collections           | Codex entries, progress tracking, Gameplay Event conditions, rewards, and advancement-toast integration.                  |
+| `EmakiStorage`    | `2.0.8`  | Storage               | Paged GUI warehouse, large per-slot quantities, capacity tiers and permissions, paid unlocks, and storage events.         |
+| `EmakiStation`    | `2.0.9`  | Crafting stations     | World crafting stations, crafting queues and costs, recipes and material lists, plus equipment dismantling and recovery.  |
+| `EmakiAccessory`  | `2.0.7`  | Accessories           | Accessory parts expanded into slots, accessory sets, uniqueness and death-drop policies, and attribute integration.       |
+| `EmakiMobs`       | `2.0.7`  | Custom mobs           | Custom mob definitions, spawn rules, loot tables, skill behavior, and Attribute / Skills / Item integration.              |
 | `EmakiStructure`  | `1.0.13`  | Structures            | Structure capture and export, directional template placement, multiblock interaction definitions, and vanilla structure replacement. |
-| `EmakiDungeon`    | `1.0.33` | Party dungeons        | Template-cloned dungeon worlds, party challenge flow, entry limits, reward staging, score settlement, and `type: random` random dungeon generation. |
-| `EmakiKits`       | `1.0.6`  | Kits                  | Config-driven kit definitions, reward delivery, CDK codes, choice kits, and purchases.                                   |
+| `EmakiDungeon`    | `1.0.67` | Party dungeons        | Template-cloned dungeon worlds, party challenge flow, entry limits, reward staging, score settlement, and `type: random` random dungeon generation. |
+| `EmakiKits`       | `1.0.7`  | Kits                  | Config-driven kit definitions, reward delivery, CDK codes, choice kits, and purchases.                                   |
 | `EmakiDummy`      | `1.0.7`  | Dummy testing         | Protocol-level dummy players and scenario-script testing built on MCProtocolLib.                                        |
-| `EmakiNms`        | `1.0.1`   | World-bridge runtime library | Non-plugin runtime library providing the NMS world bridge, downloaded and loaded by EmakiCoreLib at runtime, never placed in `plugins/`. |
+| `EmakiNms`        | `1.0.2`   | World-bridge runtime library | Non-plugin runtime library providing the NMS world bridge, downloaded and loaded by EmakiCoreLib at runtime, never placed in `plugins/`. |
 
 The repository also contains the compile-time `Emaki*Api` contract modules. The equipment skill PDC contract is not a separate module; it lives in the `emaki.jiuwu.craft.skills.api.pdc` package of `EmakiSkillsApi` and is shaded and relocated by the runtime modules that need it. These Api modules are not server plugins and must not be placed in `plugins/`.
 
@@ -199,7 +199,7 @@ For example, to depend on `EmakiCoreLibApi`:
 <dependency>
   <groupId>emaki.jiuwu.craft</groupId>
   <artifactId>emaki-corelib-api</artifactId>
-  <version>5.0.7</version>
+  <version>5.0.10</version>
   <scope>provided</scope>
 </dependency>
 ```
