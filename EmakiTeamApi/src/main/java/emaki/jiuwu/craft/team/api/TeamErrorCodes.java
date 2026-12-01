@@ -94,6 +94,10 @@ public final class TeamErrorCodes {
     public static final String MIGRATE_VERSION_MISMATCH = "MIGRATE_VERSION_MISMATCH";
     /** The source team was already migrated before. */
     public static final String ALREADY_MIGRATED = "ALREADY_MIGRATED";
+    /** The contribution amount is zero or otherwise not applicable. */
+    public static final String INVALID_AMOUNT = "INVALID_AMOUNT";
+    /** This server holds no cross-server write lease for the acting player. */
+    public static final String LEASE_UNAVAILABLE = "LEASE_UNAVAILABLE";
 
     private TeamErrorCodes() {
     }

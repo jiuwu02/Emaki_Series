@@ -19,6 +19,7 @@ import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.team.api.Result;
+import emaki.jiuwu.craft.team.audit.AuditService;
 import emaki.jiuwu.craft.team.api.TeamErrorCodes;
 import emaki.jiuwu.craft.team.api.TeleportDirection;
 import emaki.jiuwu.craft.team.api.TeleportRequestState;
@@ -36,22 +37,30 @@ public final class TeleportService {
     private final Supplier<AppConfig> config;
     private final MessageService messages;
     private final EmakiScheduling scheduling;
+    private final AuditService audit;
 
     private final Map<UUID, Request> requests = new ConcurrentHashMap<>();
     private final Map<UUID, Set<UUID>> requestsByReceiver = new ConcurrentHashMap<>();
+    private final Map<UUID, Set<UUID>> requestsBySender = new ConcurrentHashMap<>();
     private final Map<UUID, Long> cooldownUntil = new ConcurrentHashMap<>();
     private final Map<UUID, Warmup> warmups = new ConcurrentHashMap<>();
 
     public TeleportService(Plugin plugin, TeamRegistry registry, Supplier<AppConfig> config,
-            MessageService messages, EmakiScheduling scheduling) {
+            MessageService messages, EmakiScheduling scheduling, AuditService audit) {
         this.plugin = plugin;
         this.registry = registry;
         this.config = config;
         this.messages = messages;
         this.scheduling = scheduling;
+        this.audit = audit;
     }
 
     public Result<TeleportRequestView> requestTo(UUID from, UUID target) {
+        return audited(registry.teamOf(from), from, "tp_request", nameOf(target), "",
+                () -> requestToInternal(from, target));
+    }
+
+    private Result<TeleportRequestView> requestToInternal(UUID from, UUID target) {
         AppConfig.TeleportSection section = config.get().tpa();
         if (!section.enabled()) {
             return err(TeamErrorCodes.TELEPORT_DISABLED);
@@ -95,6 +104,11 @@ public final class TeleportService {
     }
 
     public Result<List<TeleportRequestView>> requestHere(UUID from) {
+        return audited(registry.teamOf(from), from, "tpahere_request", "", "",
+                () -> requestHereInternal(from));
+    }
+
+    private Result<List<TeleportRequestView>> requestHereInternal(UUID from) {
         AppConfig.TeleportSection section = config.get().tpahere();
         if (!section.enabled()) {
             return err(TeamErrorCodes.TELEPORT_DISABLED);
@@ -157,6 +171,11 @@ public final class TeleportService {
     }
 
     public Result<TeleportRequestView> accept(UUID player, UUID requester) {
+        return audited(registry.teamOf(player), player, "tp_accept", nameOf(requester), "",
+                () -> acceptInternal(player, requester));
+    }
+
+    private Result<TeleportRequestView> acceptInternal(UUID player, UUID requester) {
         Request request = selectPending(player, requester);
         if (request == null) {
             return err(TeamErrorCodes.REQUEST_NOT_FOUND);
@@ -193,6 +212,11 @@ public final class TeleportService {
     }
 
     public Result<Void> reject(UUID player, UUID requester) {
+        return audited(registry.teamOf(player), player, "tp_deny", nameOf(requester), "",
+                () -> rejectInternal(player, requester));
+    }
+
+    private Result<Void> rejectInternal(UUID player, UUID requester) {
         Request request = selectPending(player, requester);
         if (request == null) {
             return err(TeamErrorCodes.REQUEST_NOT_FOUND);
@@ -207,6 +231,11 @@ public final class TeleportService {
     }
 
     public Result<Void> cancel(UUID requestId, UUID requester) {
+        return audited(registry.teamOf(requester), requester, "tp_cancel", "", "",
+                () -> cancelInternal(requestId, requester));
+    }
+
+    private Result<Void> cancelInternal(UUID requestId, UUID requester) {
         Request request = requests.get(requestId);
         if (request == null || !request.from.equals(requester)) {
             return err(TeamErrorCodes.REQUEST_NOT_FOUND);
@@ -223,6 +252,22 @@ public final class TeleportService {
         long now = System.currentTimeMillis();
         List<TeleportRequestView> result = new ArrayList<>();
         Set<UUID> ids = requestsByReceiver.get(player);
+        if (ids == null) {
+            return List.of();
+        }
+        for (UUID id : ids) {
+            Request request = requests.get(id);
+            if (request != null && request.state == TeleportRequestState.PENDING && now < request.expiresAt) {
+                result.add(request.view());
+            }
+        }
+        return List.copyOf(result);
+    }
+
+    public List<TeleportRequestView> pendingFrom(UUID sender) {
+        long now = System.currentTimeMillis();
+        List<TeleportRequestView> result = new ArrayList<>();
+        Set<UUID> ids = requestsBySender.get(sender);
         if (ids == null) {
             return List.of();
         }
@@ -331,6 +376,7 @@ public final class TeleportService {
     private void register(Request request) {
         requests.put(request.id, request);
         requestsByReceiver.computeIfAbsent(request.to, key -> ConcurrentHashMap.newKeySet()).add(request.id);
+        requestsBySender.computeIfAbsent(request.from, key -> ConcurrentHashMap.newKeySet()).add(request.id);
     }
 
     private boolean fireRequestEvent(Request request) {
@@ -379,6 +425,15 @@ public final class TeleportService {
         if (online != null) {
             messages.send(online, key, args);
         }
+    }
+
+    private <T> Result<T> audited(TeamRecord team, UUID operator, String action, String target, String detail,
+            Supplier<Result<T>> op) {
+        String operatorName = operator == null ? "" : nameOf(operator);
+        Result<T> result = op.get();
+        audit.record(team == null ? null : team.id(), operator, operatorName, action, target, detail,
+                result.isSuccess() ? "ok" : result.code());
+        return result;
     }
 
     private <T> Result<T> err(String code) {

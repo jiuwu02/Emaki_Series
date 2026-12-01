@@ -29,6 +29,11 @@ public final class TeamCommandRouter {
             "leave", "kick", "transfer", "disband", "chat", "info", "settings", "role", "tp", "tphere",
             "tp-permission", "tpaccept", "tpdeny", "reload", "admin");
 
+    private static final int AUDIT_PAGE_SIZE = 8;
+    private static final java.time.format.DateTimeFormatter AUDIT_TIME_FORMAT =
+            java.time.format.DateTimeFormatter.ofPattern("MM-dd HH:mm:ss")
+                    .withZone(java.time.ZoneId.systemDefault());
+
     private final TeamService teams;
     private final TeleportService teleports;
     private final TeamChatService chat;
@@ -428,7 +433,7 @@ public final class TeamCommandRouter {
 
     private void admin(CommandSender sender, String[] args) {
         if (args.length < 2) {
-            usage(sender, "admin <disband|convert> ...");
+            usage(sender, "admin <disband|audit|convert> ...");
             return;
         }
         switch (args[1].toLowerCase(Locale.ROOT)) {
@@ -441,8 +446,10 @@ public final class TeamCommandRouter {
                     usage(sender, "admin disband <team>");
                     return;
                 }
-                sendResult(sender, teams.adminDisband(args[2]));
+                sendResult(sender, teams.adminDisband(
+                        sender instanceof Player player ? player.getUniqueId() : null, args[2]));
             }
+            case "audit" -> audit(sender, args);
             case "migrate" -> {
                 if (!sender.hasPermission("emakiteam.admin.migrate")) {
                     messages.send(sender, "command.no_permission", Map.of());
@@ -483,6 +490,51 @@ public final class TeamCommandRouter {
                         Map.of("teams", report.teams(), "invites", report.invites(), "detail", report.detail()));
             }
             default -> messages.send(sender, "command.unknown", Map.of("command", args[1]));
+        }
+    }
+
+    private void audit(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("emakiteam.audit")) {
+            messages.send(sender, "command.no_permission", Map.of());
+            return;
+        }
+        if (args.length < 3) {
+            usage(sender, "admin audit <team> [player] [page]");
+            return;
+        }
+        emaki.jiuwu.craft.team.domain.TeamRecord team = teams.registry().teamByName(args[2]);
+        if (team == null) {
+            messages.send(sender, "errors.team_not_found", Map.of());
+            return;
+        }
+        String playerFilter = null;
+        int page = 1;
+        for (int index = 3; index < args.length; index++) {
+            if (args[index].matches("\\d+")) {
+                page = Integer.parseInt(args[index]);
+            } else {
+                playerFilter = args[index];
+            }
+        }
+        emaki.jiuwu.craft.team.audit.AuditService.Page result =
+                teams.auditService().query(team.id(), playerFilter, page - 1, AUDIT_PAGE_SIZE);
+        if (result.count() == 0) {
+            messages.send(sender, "command.audit_empty", Map.of("team", team.name()));
+            return;
+        }
+        messages.send(sender, "command.audit_header", Map.of("team", team.name(),
+                "page", result.page() + 1, "pages", result.totalPages(), "count", result.count()));
+        for (emaki.jiuwu.craft.team.audit.AuditRecord record : result.records()) {
+            String target = record.target();
+            if (!record.detail().isEmpty()) {
+                target = target.isEmpty() ? record.detail() : target + "/" + record.detail();
+            }
+            messages.send(sender, "command.audit_line", Map.of(
+                    "time", AUDIT_TIME_FORMAT.format(java.time.Instant.ofEpochMilli(record.time())),
+                    "operator", record.operatorName().isEmpty() ? "-" : record.operatorName(),
+                    "action", record.action(),
+                    "target", target.isEmpty() ? "-" : target,
+                    "result", record.result()));
         }
     }
 
@@ -607,7 +659,7 @@ public final class TeamCommandRouter {
                 case "join", "apply", "info" -> filter(teamNames(), args[1]);
                 case "role" -> filter(List.of("set"), args[1]);
                 case "disband" -> filter(List.of("confirm"), args[1]);
-                case "admin" -> filter(List.of("disband", "convert", "migrate"), args[1]);
+                case "admin" -> filter(List.of("disband", "audit", "convert", "migrate"), args[1]);
                 default -> List.of();
             };
         }
@@ -621,6 +673,7 @@ public final class TeamCommandRouter {
                 };
                 case "role" -> args[1].equalsIgnoreCase("set") ? onlineNames(args[2]) : List.of();
                 case "admin" -> switch (args[1].toLowerCase(Locale.ROOT)) {
+                    case "disband", "audit" -> filter(teamNames(), args[2]);
                     case "convert" -> filter(List.of("file", "database"), args[2]);
                     case "migrate" -> filter(List.of("dungeon"), args[2]);
                     default -> List.of();
@@ -631,8 +684,15 @@ public final class TeamCommandRouter {
         if (args.length == 4) {
             return switch (sub) {
                 case "role" -> args[1].equalsIgnoreCase("set") ? filter(teams.roleIds(), args[3]) : List.of();
-                case "admin" -> args[1].equalsIgnoreCase("convert")
-                        ? filter(List.of("database", "file"), args[3]) : List.of();
+                case "admin" -> {
+                    if (args[1].equalsIgnoreCase("convert")) {
+                        yield filter(List.of("database", "file"), args[3]);
+                    }
+                    if (args[1].equalsIgnoreCase("audit")) {
+                        yield onlineNames(args[3]);
+                    }
+                    yield List.of();
+                }
                 default -> List.of();
             };
         }

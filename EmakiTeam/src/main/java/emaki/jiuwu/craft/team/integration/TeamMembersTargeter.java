@@ -22,8 +22,6 @@ import io.lumine.mythic.bukkit.BukkitAdapter;
 
 public final class TeamMembersTargeter implements IEntityTargeter {
 
-    public static final String TARGETER_ID = "team";
-
     private final Supplier<AppConfig.MythicTargeterSection> config;
 
     public TeamMembersTargeter(Supplier<AppConfig.MythicTargeterSection> config) {

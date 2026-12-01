@@ -18,7 +18,8 @@ public record AppConfig(
         IntegrationSection integration,
         StorageSection storage,
         BonusSection bonus,
-        MigrateSection migrate) {
+        MigrateSection migrate,
+        ContributionSection contribution) {
 
     public record TeamSection(
             int maxMembers,
@@ -72,7 +73,7 @@ public record AppConfig(
     public record ChatSection(int cooldownSeconds) {
     }
 
-    public record MythicTargeterSection(boolean includeSelf, boolean aliveOnly, int maxDistance,
+    public record MythicTargeterSection(String id, boolean includeSelf, boolean aliveOnly, int maxDistance,
             boolean fallbackSelf) {
     }
 
@@ -80,10 +81,24 @@ public record AppConfig(
             MythicTargeterSection mythicTargeter) {
     }
 
-    public record StorageSection(String backend, int saveThrottleSeconds) {
+    public record StorageSection(String backend, int saveThrottleSeconds, int auditRetain,
+            int syncIntervalSeconds) {
     }
 
-    public record SceneSection(List<String> worlds) {
+    public record SceneSection(List<String> worlds, List<String> regions, String combat) {
+    }
+
+    public record RegionBox(String world, double minX, double minY, double minZ,
+            double maxX, double maxY, double maxZ) {
+
+        public boolean contains(String worldName, double x, double y, double z) {
+            if (!world.equalsIgnoreCase(worldName)) {
+                return false;
+            }
+            return x >= Math.min(minX, maxX) && x <= Math.max(minX, maxX)
+                    && y >= Math.min(minY, maxY) && y <= Math.max(minY, maxY)
+                    && z >= Math.min(minZ, maxZ) && z <= Math.max(minZ, maxZ);
+        }
     }
 
     public record AttributeBonus(String attribute, double value, String source, int priority, List<String> scenes) {
@@ -98,10 +113,14 @@ public record AppConfig(
     }
 
     public record BonusSection(boolean enabled, Map<String, SceneSection> scenes,
+            Map<String, RegionBox> regions, int combatDurationSeconds,
             Map<String, AttributeBonus> attributes, ExpBonus exp, DropBonus drop) {
     }
 
     public record MigrateSection(boolean enabled) {
+    }
+
+    public record ContributionSection(boolean enabled, long mobKill) {
     }
 
     public static AppConfig defaults() {
@@ -110,7 +129,7 @@ public record AppConfig(
         roles.put("member", new RoleDef("member", "\u6210\u5458", 0,
                 Set.of("chat", "teleport", "leave")));
         Map<String, SceneSection> scenes = new LinkedHashMap<>();
-        scenes.put("wild", new SceneSection(List.of("*")));
+        scenes.put("wild", new SceneSection(List.of("*"), List.of(), "any"));
         Map<String, Double> dropMultipliers = new LinkedHashMap<>();
         dropMultipliers.put("vanilla", 1.0D);
         dropMultipliers.put("mythic", 1.0D);
@@ -123,12 +142,13 @@ public record AppConfig(
                 new TeleportSection(false, 30, 10, 3, true, List.of()),
                 new TeleportSection(false, 30, 30, 3, true, List.of()),
                 new ChatSection(3),
-                new IntegrationSection(true, false, new MythicTargeterSection(false, true, 0, false)),
-                new StorageSection("file", 5),
-                new BonusSection(true, Map.copyOf(scenes), Map.of(),
+                new IntegrationSection(true, false, new MythicTargeterSection("team", false, true, 0, false)),
+                new StorageSection("file", 5, 100, 30),
+                new BonusSection(true, Map.copyOf(scenes), Map.of(), 15, Map.of(),
                         new ExpBonus(1.0D, 0, List.of()),
                         new DropBonus(1.0D, 0.0D, 0, 0, Map.copyOf(dropMultipliers), true, true, true, List.of())),
-                new MigrateSection(false));
+                new MigrateSection(false),
+                new ContributionSection(true, 1L));
     }
 
     public static AppConfig parse(YamlSection section) {
@@ -176,15 +196,21 @@ public record AppConfig(
                         section.getBoolean("integration.emakichat.delegate", defaults.integration().delegateEmakiChat()),
                         section.getBoolean("integration.dungeon_bridge", defaults.integration().dungeonBridge()),
                         new MythicTargeterSection(
+                                section.getString("integration.mythic_targeter.id", "team"),
                                 section.getBoolean("integration.mythic_targeter.include_self", false),
                                 section.getBoolean("integration.mythic_targeter.alive_only", true),
                                 section.getInt("integration.mythic_targeter.max_distance", 0),
                                 section.getBoolean("integration.mythic_targeter.fallback_self", false))),
                 new StorageSection(
                         section.getString("storage.backend", defaults.storage().backend()),
-                        section.getInt("storage.save_throttle_seconds", defaults.storage().saveThrottleSeconds())),
+                        section.getInt("storage.save_throttle_seconds", defaults.storage().saveThrottleSeconds()),
+                        section.getInt("storage.audit_retain", defaults.storage().auditRetain()),
+                        section.getInt("storage.sync_interval_seconds", defaults.storage().syncIntervalSeconds())),
                 parseBonus(section, defaults.bonus()),
-                new MigrateSection(section.getBoolean("team.migrate.enabled", false)));
+                new MigrateSection(section.getBoolean("team.migrate.enabled", false)),
+                new ContributionSection(
+                        section.getBoolean("contribution.enabled", true),
+                        section.getInt("contribution.mob_kill", 1)));
     }
 
     private static RoleSection parseRoles(YamlSection section, RoleSection defaults) {
@@ -221,12 +247,31 @@ public record AppConfig(
             for (String key : scenesSection.getKeys(false)) {
                 YamlSection entry = scenesSection.getSection(key);
                 if (entry != null) {
-                    scenes.put(key, new SceneSection(entry.getStringList("worlds")));
+                    scenes.put(key, new SceneSection(entry.getStringList("worlds"),
+                            entry.getStringList("regions"), entry.getString("combat", "any")));
                 }
             }
         }
         if (scenes.isEmpty()) {
             scenes.putAll(defaults.scenes());
+        }
+        Map<String, RegionBox> regions = new LinkedHashMap<>();
+        YamlSection regionsSection = section.getSection("bonus.regions");
+        if (regionsSection != null) {
+            for (String key : regionsSection.getKeys(false)) {
+                YamlSection entry = regionsSection.getSection(key);
+                if (entry == null) {
+                    continue;
+                }
+                String world = entry.getString("world", "");
+                if (world.isEmpty()) {
+                    continue;
+                }
+                regions.put(key, new RegionBox(world,
+                        entry.getDouble("min_x", 0.0D), entry.getDouble("min_y", 0.0D),
+                        entry.getDouble("min_z", 0.0D), entry.getDouble("max_x", 0.0D),
+                        entry.getDouble("max_y", 0.0D), entry.getDouble("max_z", 0.0D)));
+            }
         }
         Map<String, AttributeBonus> attributes = new LinkedHashMap<>();
         YamlSection attributesSection = section.getSection("bonus.attributes");
@@ -257,6 +302,8 @@ public record AppConfig(
         return new BonusSection(
                 section.getBoolean("bonus.enabled", defaults.enabled()),
                 Map.copyOf(scenes),
+                Map.copyOf(regions),
+                section.getInt("bonus.combat_duration_seconds", defaults.combatDurationSeconds()),
                 Map.copyOf(attributes),
                 new ExpBonus(
                         section.getDouble("bonus.exp.multiplier", defaults.exp().multiplier()),

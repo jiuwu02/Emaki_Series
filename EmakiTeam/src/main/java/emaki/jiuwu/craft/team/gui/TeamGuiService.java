@@ -192,17 +192,7 @@ public final class TeamGuiService {
             }
         }
         List<TeleportRequestView> incoming = teleports.pendingOf(viewer);
-        List<TeleportRequestView> outgoing = new ArrayList<>();
-        for (TeamMemberView member : snapshot.members()) {
-            if (member.playerId().equals(viewer)) {
-                continue;
-            }
-            for (TeleportRequestView request : teleports.pendingOf(member.playerId())) {
-                if (request.from().equals(viewer)) {
-                    outgoing.add(request);
-                }
-            }
-        }
+        List<TeleportRequestView> outgoing = teleports.pendingFrom(viewer);
         TeleportView view = new TeleportView(List.copyOf(toList), List.copyOf(hereList),
                 List.copyOf(incoming), List.copyOf(outgoing));
         teleportSnapshots.put(viewer, view);
@@ -386,6 +376,11 @@ public final class TeamGuiService {
                 }
                 teams.registry().removeInvite(invite.id());
                 teams.requestSave();
+                UUID other = invite.from().equals(viewer) ? invite.to() : invite.from();
+                org.bukkit.entity.Player online = org.bukkit.Bukkit.getPlayer(other);
+                teams.auditService().record(invite.teamId(), viewer, player.getName(), "invite_revoke",
+                        online == null ? String.valueOf(other) : online.getName(),
+                        invite.type() == TeamInvite.Type.APPLY ? "apply" : "invite", "ok");
                 messages.send(player, "gui.revoke_done", Map.of());
                 openInvites(player);
             }

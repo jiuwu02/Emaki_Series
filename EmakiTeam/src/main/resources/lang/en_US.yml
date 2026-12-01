@@ -1,6 +1,6 @@
 # EmakiTeam English language file
 # The version field is written by the emaki_manager.py resource version sync; do not edit by hand
-version: "1.0.2"
+version: "1.0.3"
 
 # General: plugin prefix and shared texts
 general:
@@ -15,6 +15,9 @@ command:
   bad_argument: "<red>Invalid argument: %value%"
   help_header: "<gray>===== EmakiTeam Commands ====="
   help_line: "<gray>/eteam %command%"
+  audit_header: "<gray>===== Team <white>%team%</white> audit (page %page%/%pages%, %count% records) ====="
+  audit_line: "<gray>%time% | <white>%operator%</white> | %action% | <white>%target%</white> | %result%"
+  audit_empty: "<gray>Team <white>%team%</white> has no audit records"
 
 # Team: create, join, leave, kick, transfer, disband and settings
 team:
@@ -120,6 +123,8 @@ errors:
   migrate_source_missing: "<red>No Dungeon party data source found"
   migrate_version_mismatch: "<red>Dungeon party data version mismatch; migration refused"
   already_migrated: "<gray>That team was migrated before; skipped"
+  invalid_amount: "<red>Invalid contribution amount"
+  lease_unavailable: "<red>This server holds no cross-server write lease for you; read-only mode applied"
 
 # Console: startup, reload and storage
 console:
@@ -139,6 +144,11 @@ console:
   mythic_missing: "<yellow>MythicMobs not detected; team targeter not registered"
   dungeon_bridge_enabled: "<gray>Dungeon bridge switch enabled (EmakiTeam only exposes its API; Dungeon calls in)"
   corelib_register_failed: "<red>CoreLib registration failed (%id%): %reason%"
+  audit_save_failed: "<red>Failed to save audit records (team: %team%, error: %error%)"
+  audit_load_error: "<red>Failed to load audit records (error: %error%)"
+  lease_degraded: "<yellow>Player %player% failed to acquire the data lease; degraded to read-only on this server"
+  sync_refresh_error: "<red>Cross-server sync refresh failed (error: %error%)"
+  unknown_scene_region: "<yellow>Scene references an unknown region key; treated as all-regions: %region%"
   loader_config_load_error: "<red>Failed to load config.yml; using defaults"
 
 # GUI: titles, buttons, entries and hints for the six screens
@@ -188,6 +198,7 @@ gui:
   member_name: "%player%"
   member_lore_role: "Role: %role%"
   member_lore_joined: "Joined: %joined%"
+  member_lore_contribution: "Contribution: %contribution%"
   member_lore_online: "Status: %online%"
   member_lore_actions: "Left click kick / Right click transfer leader"
   invite_name: "%player%"

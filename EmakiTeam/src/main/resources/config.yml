@@ -1,6 +1,6 @@
 # EmakiTeam 队伍模块配置
 # version 由 emaki_manager.py 的「同步 config/lang 资源版本号」统一写入, 请勿手工修改
-version: "1.0.2"
+version: "1.0.3"
 
 # 运行时语言 ID, 对应 lang/ 目录下的文件名 (zh_CN / en_US)
 language: zh_CN
@@ -80,8 +80,9 @@ integration:
     delegate: true
   # 是否启用面向 EmakiDungeon 的桥接推送 (默认关闭, 由 Dungeon 主动调用 EmakiTeam API)
   dungeon_bridge: false
-  # MythicMobs 队伍目标器 (目标器名 team/teammates)
+  # MythicMobs 队伍目标器; id 为技能中使用的目标器名 (如 targeter@team), 可改名避免与其他插件注册竞争
   mythic_targeter:
+    id: team
     include_self: false
     alive_only: true
     max_distance: 0
@@ -90,13 +91,22 @@ integration:
 # 组队加成 (属性 / 经验 / 掉落); 每项 scenes 绑定场景键, 留空表示全场景生效
 bonus:
   enabled: true
-  # 场景键: worlds 命中玩家所在世界即场景生效, "*" 匹配全部世界
+  # 战斗状态判定时长 (秒); 参与伤害事件后进入战斗状态; 0 表示关闭战斗维度
+  combat_duration_seconds: 15
+  # 命名区域 (世界 + 坐标包围盒); 场景键经 regions 绑定区域
+  regions: {}
+  # 场景键: worlds 命中玩家所在世界即场景生效 ("*" 匹配全部世界, 空列表表示不生效);
+  # regions 非空时还需位于任一命名区域; combat 取 any(不限) / in(战斗中) / out(非战斗)
   scenes:
     wild:
       worlds:
         - "*"
+      regions: []
+      combat: any
     dungeon:
       worlds: []
+      regions: []
+      combat: any
   # 属性加成表 (EmakiAttribute 组队属性加成)
   attributes: {}
   # 原版 Exp 与 EmakiLevel 经验加成
@@ -119,8 +129,19 @@ bonus:
     emakimobs_takeover: true
     scenes: []
 
+# 成员贡献值累积 (击杀来源与 TeamApi.addContribution 写入)
+contribution:
+  # 贡献值累积开关
+  enabled: true
+  # 每次击杀非玩家生物累积的贡献值
+  mob_kill: 1
+
 storage:
   # 存储后端: file(文件) / database(数据库); 不可热重载, 修改后需重启
   backend: file
   # 落盘节流间隔 (秒); 0 表示每次变更立即异步落盘
   save_throttle_seconds: 5
+  # 审计记录每个队伍的保留条数; 超出从最旧开始丢弃
+  audit_retain: 100
+  # 跨服同步刷新间隔 (秒); 仅 database 后端生效, 0 表示关闭
+  sync_interval_seconds: 30

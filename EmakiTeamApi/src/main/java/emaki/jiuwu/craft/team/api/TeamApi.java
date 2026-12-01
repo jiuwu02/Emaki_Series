@@ -207,4 +207,17 @@ public interface TeamApi {
      * @return the member id list of the disbanded team, or a failure code
      */
     Result<List<UUID>> forceDisband(UUID teamId);
+
+    /**
+     * Adds contribution points to a player's membership in their current team.
+     *
+     * <p>System-level write for gameplay integrations such as dungeon or quest
+     * rewards. The amount may be negative to deduct points; the stored total
+     * never drops below zero. No permission gate applies beyond team membership.
+     *
+     * @param player the member receiving the contribution change
+     * @param amount signed number of contribution points to add
+     * @return success, or a failure code
+     */
+    Result<Void> addContribution(UUID player, long amount);
 }

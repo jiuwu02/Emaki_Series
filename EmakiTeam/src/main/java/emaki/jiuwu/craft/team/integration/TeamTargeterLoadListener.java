@@ -18,7 +18,7 @@ final class TeamTargeterLoadListener implements Listener {
 
     @EventHandler
     public void onTargeterLoad(MythicTargeterLoadEvent event) {
-        if (!TeamMembersTargeter.TARGETER_ID.equalsIgnoreCase(event.getTargeterName())) {
+        if (!config.get().id().equalsIgnoreCase(event.getTargeterName())) {
             return;
         }
         event.register(new TeamMembersTargeter(config));

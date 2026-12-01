@@ -115,6 +115,10 @@ permissions:
       emakiteam.admin.disband: true
       emakiteam.admin.convert: true
       emakiteam.admin.migrate: true
+      emakiteam.audit: true
+  emakiteam.audit:
+    description: Allows querying team audit records
+    default: op
   emakiteam.admin.disband:
     description: Allows force-disbanding teams
     default: op

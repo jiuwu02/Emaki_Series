@@ -10,6 +10,8 @@ import java.util.UUID;
  * @param roleId the configured role identifier
  * @param joinedAt epoch milliseconds when the member joined
  * @param online whether the member is online on this server
+ * @param contribution the member's accumulated contribution points
  */
-public record TeamMemberView(UUID playerId, String name, String roleId, long joinedAt, boolean online) {
+public record TeamMemberView(UUID playerId, String name, String roleId, long joinedAt, boolean online,
+        long contribution) {
 }

@@ -54,6 +54,24 @@ public final class TeamRegistry {
         }
     }
 
+    public void refreshTeam(TeamRecord team) {
+        TeamRecord previous = teams.put(team.id(), team);
+        if (previous != null && !previous.normalizedName().equals(team.normalizedName())) {
+            teamByNormalizedName.remove(previous.normalizedName(), team.id());
+        }
+        teamByNormalizedName.put(team.normalizedName(), team.id());
+        if (previous != null) {
+            for (TeamMember member : previous.members()) {
+                if (!team.contains(member.playerId())) {
+                    teamByPlayer.remove(member.playerId(), team.id());
+                }
+            }
+        }
+        for (TeamMember member : team.members()) {
+            teamByPlayer.put(member.playerId(), team.id());
+        }
+    }
+
     public void unregister(UUID teamId) {
         TeamRecord team = teams.remove(teamId);
         if (team == null) {
@@ -158,7 +176,7 @@ public final class TeamRegistry {
         List<TeamMemberView> views = new ArrayList<>(team.size());
         for (TeamMember member : team.members()) {
             views.add(new TeamMemberView(member.playerId(), member.name(), member.roleId(),
-                    member.joinedAt(), online.test(member.playerId())));
+                    member.joinedAt(), online.test(member.playerId()), member.contribution()));
         }
         return new TeamSnapshot(team.id(), team.name(), team.leaderId(), team.maxMembers(),
                 team.joinMode(), team.version(), List.copyOf(views));

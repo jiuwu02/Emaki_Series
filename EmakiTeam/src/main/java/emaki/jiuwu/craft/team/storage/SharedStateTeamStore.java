@@ -1,11 +1,14 @@
 package emaki.jiuwu.craft.team.storage;
 
-import java.util.LinkedHashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 import org.bukkit.plugin.Plugin;
@@ -28,6 +31,8 @@ public final class SharedStateTeamStore implements TeamStore {
     private final Plugin plugin;
     private final MessageService messages;
     private final SharedStateRepository shared;
+    private final Map<UUID, Long> knownTeamVersions = new ConcurrentHashMap<>();
+    private final Set<UUID> knownInvites = ConcurrentHashMap.newKeySet();
 
     public SharedStateTeamStore(Plugin plugin, MessageService messages, SharedStateRepository shared) {
         this.plugin = plugin;
@@ -67,6 +72,7 @@ public final class SharedStateTeamStore implements TeamStore {
                     messages.warning(null, "console.record_isolated", Map.of("record", row.key()));
                     continue;
                 }
+                knownTeamVersions.put(team.id(), team.version());
                 registry.register(team);
             } else {
                 TeamInvite invite = TeamCodec.inviteFromMap(row.key(), entry);
@@ -74,6 +80,7 @@ public final class SharedStateTeamStore implements TeamStore {
                     messages.warning(null, "console.record_isolated", Map.of("record", row.key()));
                     continue;
                 }
+                knownInvites.add(invite.id());
                 if (invite.isExpired(now)) {
                     continue;
                 }
@@ -85,8 +92,60 @@ public final class SharedStateTeamStore implements TeamStore {
     @Override
     public boolean saveAll(TeamRegistry registry) {
         String failureText = "";
-        failureText = writeNamespace(TEAM_NAMESPACE, teamRows(registry), failureText);
-        failureText = writeNamespace(INVITE_NAMESPACE, inviteRows(registry), failureText);
+        for (TeamRecord team : registry.teams()) {
+            Long known = knownTeamVersions.get(team.id());
+            if (known != null && known == team.version()) {
+                continue;
+            }
+            Throwable failure = failureOf(shared.put(TEAM_NAMESPACE, String.valueOf(team.id()),
+                    YamlFiles.dump(TeamCodec.teamToMap(team))));
+            if (failure != null) {
+                if (failureText.isEmpty()) {
+                    failureText = String.valueOf(failure);
+                }
+            } else {
+                knownTeamVersions.put(team.id(), team.version());
+            }
+        }
+        for (UUID teamId : List.copyOf(knownTeamVersions.keySet())) {
+            if (registry.team(teamId) != null) {
+                continue;
+            }
+            Throwable failure = failureOf(shared.remove(TEAM_NAMESPACE, String.valueOf(teamId)));
+            if (failure != null) {
+                if (failureText.isEmpty()) {
+                    failureText = String.valueOf(failure);
+                }
+            } else {
+                knownTeamVersions.remove(teamId);
+            }
+        }
+        for (TeamInvite invite : registry.invitesSnapshot()) {
+            if (!knownInvites.add(invite.id())) {
+                continue;
+            }
+            Throwable failure = failureOf(shared.put(INVITE_NAMESPACE, String.valueOf(invite.id()),
+                    YamlFiles.dump(TeamCodec.inviteToMap(invite))));
+            if (failure != null) {
+                knownInvites.remove(invite.id());
+                if (failureText.isEmpty()) {
+                    failureText = String.valueOf(failure);
+                }
+            }
+        }
+        for (UUID inviteId : List.copyOf(knownInvites)) {
+            if (registry.invite(inviteId) != null) {
+                continue;
+            }
+            Throwable failure = failureOf(shared.remove(INVITE_NAMESPACE, String.valueOf(inviteId)));
+            if (failure != null) {
+                if (failureText.isEmpty()) {
+                    failureText = String.valueOf(failure);
+                }
+            } else {
+                knownInvites.remove(inviteId);
+            }
+        }
         if (!failureText.isEmpty()) {
             messages.warning(null, "console.save_failed",
                     Map.of("backend", backendId(), "error", failureText));
@@ -95,42 +154,35 @@ public final class SharedStateTeamStore implements TeamStore {
         return true;
     }
 
-    private Map<String, String> teamRows(TeamRegistry registry) {
-        Map<String, String> rows = new LinkedHashMap<>();
-        for (TeamRecord team : registry.teams()) {
-            rows.put(String.valueOf(team.id()), YamlFiles.dump(TeamCodec.teamToMap(team)));
+    public void refreshFromRemote(TeamRegistry registry) {
+        CompletableFuture<List<SharedEntry>> rows = shared.list(TEAM_NAMESPACE);
+        Throwable failure = failureOf(rows);
+        if (failure != null) {
+            messages.warning(null, "console.sync_refresh_error", Map.of("error", String.valueOf(failure)));
+            return;
         }
-        return rows;
-    }
-
-    private Map<String, String> inviteRows(TeamRegistry registry) {
-        Map<String, String> rows = new LinkedHashMap<>();
-        for (TeamInvite invite : registry.invitesSnapshot()) {
-            rows.put(String.valueOf(invite.id()), YamlFiles.dump(TeamCodec.inviteToMap(invite)));
-        }
-        return rows;
-    }
-
-    private String writeNamespace(String namespace, Map<String, String> rows, String failureText) {
-        String result = failureText;
-        for (Map.Entry<String, String> row : rows.entrySet()) {
-            Throwable failure = failureOf(shared.put(namespace, row.getKey(), row.getValue()));
-            if (failure != null && result.isEmpty()) {
-                result = String.valueOf(failure);
+        Set<UUID> seen = new HashSet<>();
+        for (SharedEntry row : rows.getNow(List.of())) {
+            YamlSection entry = YamlFiles.load(row.value());
+            TeamRecord remote = entry == null || entry.isEmpty() ? null : TeamCodec.teamFromMap(row.key(), entry);
+            if (remote == null) {
+                continue;
+            }
+            seen.add(remote.id());
+            knownTeamVersions.put(remote.id(), remote.version());
+            TeamRecord local = registry.team(remote.id());
+            if (local == null) {
+                registry.register(remote);
+            } else if (remote.version() > local.version()) {
+                registry.refreshTeam(remote);
             }
         }
-        CompletableFuture<List<SharedEntry>> existing = shared.list(namespace);
-        if (failureOf(existing) == null) {
-            for (SharedEntry row : existing.getNow(List.of())) {
-                if (!rows.containsKey(row.key())) {
-                    Throwable failure = failureOf(shared.remove(namespace, row.key()));
-                    if (failure != null && result.isEmpty()) {
-                        result = String.valueOf(failure);
-                    }
-                }
+        for (TeamRecord local : List.copyOf(registry.teams())) {
+            if (!seen.contains(local.id()) && knownTeamVersions.containsKey(local.id())) {
+                registry.unregister(local.id());
+                knownTeamVersions.remove(local.id());
             }
         }
-        return result;
     }
 
     private Throwable failureOf(CompletableFuture<?> future) {

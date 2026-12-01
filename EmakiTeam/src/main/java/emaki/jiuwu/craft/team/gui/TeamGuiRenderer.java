@@ -149,12 +149,14 @@ final class TeamGuiRenderer implements GuiRenderer {
             replacements.put("player", member.name());
             replacements.put("role", roleDisplay(member.roleId()));
             replacements.put("joined", formatTime(member.joinedAt()));
+            replacements.put("contribution", member.contribution());
             replacements.put("online", message(member.online()
                     ? "gui.main_member_lore_online" : "gui.main_member_lore_offline", replacements));
             return head(slot, member.playerId(),
                     message("gui.member_name", replacements),
                     List.of(message("gui.member_lore_role", replacements),
                             message("gui.member_lore_joined", replacements),
+                            message("gui.member_lore_contribution", replacements),
                             message("gui.member_lore_online", replacements),
                             message("gui.member_lore_actions", replacements)),
                     replacements);

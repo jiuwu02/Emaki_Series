@@ -1,6 +1,6 @@
 # EmakiTeam 中文语言文件
 # version 由 emaki_manager.py 的「同步 config/lang 资源版本号」统一写入, 请勿手工修改
-version: "1.0.2"
+version: "1.0.3"
 
 # 通用: 插件前缀与公共文本
 general:
@@ -15,6 +15,9 @@ command:
   bad_argument: "<red>非法参数: %value%"
   help_header: "<gray>===== EmakiTeam 命令 ====="
   help_line: "<gray>/eteam %command%"
+  audit_header: "<gray>===== 队伍 <white>%team%</white> 审计 (第 %page%/%pages% 页, 共 %count% 条) ====="
+  audit_line: "<gray>%time% | <white>%operator%</white> | %action% | <white>%target%</white> | %result%"
+  audit_empty: "<gray>队伍 <white>%team%</white> 暂无审计记录"
 
 # 队伍: 创建、加入、退出、踢出、转让、解散与设置
 team:
@@ -120,6 +123,8 @@ errors:
   migrate_source_missing: "<red>未找到 Dungeon 队伍数据源"
   migrate_version_mismatch: "<red>Dungeon 队伍数据版本不匹配, 已拒绝迁移"
   already_migrated: "<gray>该队伍已迁移过, 已跳过"
+  invalid_amount: "<red>非法的贡献值变动"
+  lease_unavailable: "<red>本服未取得你的跨服写入租约, 已按只读处理"
 
 # 控制台: 启动、重载与存储
 console:
@@ -139,6 +144,11 @@ console:
   mythic_missing: "<yellow>未检测到 MythicMobs, 队伍目标器未注册"
   dungeon_bridge_enabled: "<gray>Dungeon 桥接开关已开启 (EmakiTeam 仅开放 API, 等待 Dungeon 主动调用)"
   corelib_register_failed: "<red>CoreLib 注册失败 (%id%): %reason%"
+  audit_save_failed: "<red>审计记录保存失败 (队伍: %team%, 错误: %error%)"
+  audit_load_error: "<red>审计记录加载失败 (错误: %error%)"
+  lease_degraded: "<yellow>玩家 %player% 未取得数据租约, 本服对其降级为只读"
+  sync_refresh_error: "<red>跨服同步刷新失败 (错误: %error%)"
+  unknown_scene_region: "<yellow>场景绑定的区域键不存在, 已按全区域生效处理: %region%"
   loader_config_load_error: "<red>config.yml 加载失败, 已使用默认配置"
 
 # GUI: 六界面标题、按钮、条目与提示
@@ -188,6 +198,7 @@ gui:
   member_name: "%player%"
   member_lore_role: "角色: %role%"
   member_lore_joined: "加入时间: %joined%"
+  member_lore_contribution: "贡献值: %contribution%"
   member_lore_online: "在线状态: %online%"
   member_lore_actions: "左键踢出 / 右键转让队长"
   invite_name: "%player%"

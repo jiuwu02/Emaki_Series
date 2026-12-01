@@ -182,6 +182,11 @@ public final class TeamApiBridge implements EmakiTeamApi.Bridge {
     }
 
     @Override
+    public Result<Void> addContribution(UUID player, long amount) {
+        return teams.addContribution(player, amount);
+    }
+
+    @Override
     public Result<TeleportRequestView> requestTo(UUID from, UUID target) {
         return teleports.requestTo(from, target);
     }

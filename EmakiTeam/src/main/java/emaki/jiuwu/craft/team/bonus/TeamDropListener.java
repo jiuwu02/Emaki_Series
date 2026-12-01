@@ -23,6 +23,7 @@ import org.bukkit.projectiles.ProjectileSource;
 import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.integration.MythicMobBridge;
+import emaki.jiuwu.craft.team.service.TeamService;
 
 public final class TeamDropListener implements Listener {
 
@@ -30,12 +31,14 @@ public final class TeamDropListener implements Listener {
 
     private final Plugin plugin;
     private final BonusService bonuses;
+    private final TeamService teams;
     private final Map<UUID, DamageRecord> lastDamagers = new ConcurrentHashMap<>();
     private final java.util.Set<UUID> settled = ConcurrentHashMap.newKeySet();
 
-    public TeamDropListener(Plugin plugin, BonusService bonuses) {
+    public TeamDropListener(Plugin plugin, BonusService bonuses, TeamService teams) {
         this.plugin = plugin;
         this.bonuses = bonuses;
+        this.teams = teams;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -60,6 +63,9 @@ public final class TeamDropListener implements Listener {
         Player killer = resolveKiller(entity);
         if (killer == null) {
             return;
+        }
+        if (!(entity instanceof Player) && !(entity instanceof org.bukkit.entity.ArmorStand)) {
+            teams.applyKillContribution(killer.getUniqueId());
         }
         BonusView view = bonuses.bonusFor(killer.getUniqueId());
         if (view.isEmpty()) {

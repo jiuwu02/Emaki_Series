@@ -3,6 +3,7 @@ package emaki.jiuwu.craft.team.bonus;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -12,6 +13,7 @@ import java.util.function.Supplier;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
+import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.team.config.AppConfig;
 import emaki.jiuwu.craft.team.domain.TeamRecord;
 import emaki.jiuwu.craft.team.registry.TeamRegistry;
@@ -20,11 +22,17 @@ public final class BonusService {
 
     private final Supplier<AppConfig> config;
     private final TeamRegistry registry;
+    private final CombatTracker combat;
+    private final MessageService messages;
     private final Map<UUID, CachedBonus> cache = new ConcurrentHashMap<>();
+    private final Set<String> unknownRegionWarned = ConcurrentHashMap.newKeySet();
 
-    public BonusService(Supplier<AppConfig> config, TeamRegistry registry) {
+    public BonusService(Supplier<AppConfig> config, TeamRegistry registry, CombatTracker combat,
+            MessageService messages) {
         this.config = config;
         this.registry = registry;
+        this.combat = combat;
+        this.messages = messages;
     }
 
     public BonusView bonusFor(UUID player) {
@@ -36,13 +44,14 @@ public final class BonusService {
         if (team == null || !team.bonusEnabled()) {
             return BonusView.empty();
         }
+        Set<String> scenes = activeScenes(player);
         CachedBonus cached = cache.get(player);
-        if (cached != null && cached.teamId().equals(team.id()) && cached.version() == team.version()) {
+        if (cached != null && cached.teamId().equals(team.id()) && cached.version() == team.version()
+                && cached.scenes().equals(scenes)) {
             return cached.view();
         }
-        Set<String> scenes = activeScenes(player);
         BonusView view = buildView(cfg, scenes);
-        cache.put(player, new CachedBonus(team.id(), team.version(), view));
+        cache.put(player, new CachedBonus(team.id(), team.version(), scenes, view));
         return view;
     }
 
@@ -60,16 +69,60 @@ public final class BonusService {
             return Set.of();
         }
         String world = online.getWorld().getName();
+        boolean inCombat = combat.inCombat(player);
+        AppConfig.BonusSection bonus = config.get().bonus();
         Set<String> active = new HashSet<>();
-        for (Map.Entry<String, AppConfig.SceneSection> entry : config.get().bonus().scenes().entrySet()) {
-            for (String candidate : entry.getValue().worlds()) {
-                if (candidate.equals("*") || candidate.equalsIgnoreCase(world)) {
-                    active.add(entry.getKey());
-                    break;
-                }
+        for (Map.Entry<String, AppConfig.SceneSection> entry : bonus.scenes().entrySet()) {
+            AppConfig.SceneSection scene = entry.getValue();
+            if (!worldMatches(scene.worlds(), world)) {
+                continue;
             }
+            if (!regionMatches(bonus.regions(), scene.regions(), online)) {
+                continue;
+            }
+            if (!combatMatches(scene.combat(), inCombat)) {
+                continue;
+            }
+            active.add(entry.getKey());
         }
         return active;
+    }
+
+    private static boolean worldMatches(List<String> worlds, String world) {
+        for (String candidate : worlds) {
+            if (candidate.equals("*") || candidate.equalsIgnoreCase(world)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean regionMatches(Map<String, AppConfig.RegionBox> regions, List<String> keys, Player player) {
+        if (keys.isEmpty()) {
+            return true;
+        }
+        for (String key : keys) {
+            AppConfig.RegionBox box = regions.get(key);
+            if (box == null) {
+                if (unknownRegionWarned.add(key)) {
+                    messages.warning(null, "console.unknown_scene_region", Map.of("region", key));
+                }
+                return true;
+            }
+            if (box.contains(player.getWorld().getName(), player.getLocation().getX(),
+                    player.getLocation().getY(), player.getLocation().getZ())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean combatMatches(String combat, boolean inCombat) {
+        return switch (combat == null ? "any" : combat.toLowerCase(Locale.ROOT)) {
+            case "in" -> inCombat;
+            case "out" -> !inCombat;
+            default -> true;
+        };
     }
 
     private BonusView buildView(AppConfig cfg, Set<String> scenes) {
@@ -105,6 +158,6 @@ public final class BonusService {
         return (int) Math.min(scaled, Integer.MAX_VALUE);
     }
 
-    private record CachedBonus(UUID teamId, long version, BonusView view) {
+    private record CachedBonus(UUID teamId, long version, Set<String> scenes, BonusView view) {
     }
 }

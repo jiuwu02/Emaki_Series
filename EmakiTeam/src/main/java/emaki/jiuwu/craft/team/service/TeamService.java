@@ -35,6 +35,7 @@ import emaki.jiuwu.craft.team.api.event.TeamLeaveEvent;
 import emaki.jiuwu.craft.team.api.event.TeamRoleChangeEvent;
 import emaki.jiuwu.craft.team.api.event.TeamSnapshotChangedEvent;
 import emaki.jiuwu.craft.team.api.event.TeamTransferEvent;
+import emaki.jiuwu.craft.team.audit.AuditService;
 import emaki.jiuwu.craft.team.config.AppConfig;
 import emaki.jiuwu.craft.team.domain.Limits;
 import emaki.jiuwu.craft.team.domain.NameRules;
@@ -55,12 +56,15 @@ public final class TeamService {
     private final MessageService messages;
     private final EconomyManager economy;
     private final EmakiScheduling scheduling;
+    private final AuditService audit;
+    private final WriteLeaseGate gate;
     private final Map<UUID, Long> createCooldownUntil = new ConcurrentHashMap<>();
     private final AtomicBoolean saveScheduled = new AtomicBoolean();
     private volatile boolean dirty;
 
     public TeamService(Plugin plugin, TeamRegistry registry, TeamStore store, Supplier<AppConfig> config,
-            MessageService messages, EconomyManager economy, EmakiScheduling scheduling) {
+            MessageService messages, EconomyManager economy, EmakiScheduling scheduling, AuditService audit,
+            WriteLeaseGate gate) {
         this.plugin = plugin;
         this.registry = registry;
         this.store = store;
@@ -68,6 +72,12 @@ public final class TeamService {
         this.messages = messages;
         this.economy = economy;
         this.scheduling = scheduling;
+        this.audit = audit;
+        this.gate = gate;
+    }
+
+    public AuditService auditService() {
+        return audit;
     }
 
     public TeamRegistry registry() {
@@ -135,6 +145,12 @@ public final class TeamService {
 
     public Result<Void> setRole(UUID caller, UUID target, String roleId) {
         TeamRecord team = registry.teamOf(caller);
+        return audited(team, caller, "role_set", nameOf(target), roleId,
+                () -> setRoleInternal(caller, target, roleId));
+    }
+
+    private Result<Void> setRoleInternal(UUID caller, UUID target, String roleId) {
+        TeamRecord team = registry.teamOf(caller);
         if (team == null) {
             return err(TeamErrorCodes.NOT_IN_TEAM);
         }
@@ -171,6 +187,13 @@ public final class TeamService {
 
     public Result<Void> setChatEnabled(UUID caller, boolean enabled) {
         TeamRecord team = registry.teamOf(caller);
+        return audited(team, caller, "chat_enabled", team == null ? "" : team.name(),
+                enabled ? "on" : "off",
+                () -> setChatEnabledInternal(caller, enabled));
+    }
+
+    private Result<Void> setChatEnabledInternal(UUID caller, boolean enabled) {
+        TeamRecord team = registry.teamOf(caller);
         if (team == null) {
             return err(TeamErrorCodes.NOT_IN_TEAM);
         }
@@ -188,6 +211,13 @@ public final class TeamService {
 
     public Result<Void> setBonusEnabled(UUID caller, boolean enabled) {
         TeamRecord team = registry.teamOf(caller);
+        return audited(team, caller, "bonus_enabled", team == null ? "" : team.name(),
+                enabled ? "on" : "off",
+                () -> setBonusEnabledInternal(caller, enabled));
+    }
+
+    private Result<Void> setBonusEnabledInternal(UUID caller, boolean enabled) {
+        TeamRecord team = registry.teamOf(caller);
         if (team == null) {
             return err(TeamErrorCodes.NOT_IN_TEAM);
         }
@@ -204,6 +234,12 @@ public final class TeamService {
     }
 
     public Result<Void> setDisplayName(UUID caller, String rawName) {
+        TeamRecord team = registry.teamOf(caller);
+        return audited(team, caller, "display_name", team == null ? "" : team.name(), rawName,
+                () -> setDisplayNameInternal(caller, rawName));
+    }
+
+    private Result<Void> setDisplayNameInternal(UUID caller, String rawName) {
         TeamRecord team = registry.teamOf(caller);
         if (team == null) {
             return err(TeamErrorCodes.NOT_IN_TEAM);
@@ -234,6 +270,17 @@ public final class TeamService {
     }
 
     public Result<TeamSnapshot> createTeam(UUID caller, String rawName) {
+        if (!gate.canWrite(caller)) {
+            return err(TeamErrorCodes.LEASE_UNAVAILABLE);
+        }
+        Result<TeamSnapshot> result = createTeamInternal(caller, rawName);
+        UUID teamId = result.isSuccess() && result.value() != null ? result.value().teamId() : null;
+        audit.record(teamId, caller, nameOf(caller), "create", rawName, "",
+                result.isSuccess() ? "ok" : result.code());
+        return result;
+    }
+
+    private Result<TeamSnapshot> createTeamInternal(UUID caller, String rawName) {
         AppConfig cfg = config.get();
         String stripped = NameRules.stripMarkup(rawName);
         if (stripped.isEmpty() || !NameRules.isCharsetValid(rawName)) {
@@ -290,6 +337,11 @@ public final class TeamService {
     }
 
     public Result<TeamSnapshot> invite(UUID caller, UUID target) {
+        return audited(registry.teamOf(caller), caller, "invite", nameOf(target), "",
+                () -> inviteInternal(caller, target));
+    }
+
+    private Result<TeamSnapshot> inviteInternal(UUID caller, UUID target) {
         TeamRecord team = registry.teamOf(caller);
         if (team == null) {
             return err(TeamErrorCodes.NOT_IN_TEAM);
@@ -326,6 +378,18 @@ public final class TeamService {
     }
 
     public Result<TeamSnapshot> acceptInvite(UUID player, UUID inviter) {
+        if (!gate.canWrite(player)) {
+            return err(TeamErrorCodes.LEASE_UNAVAILABLE);
+        }
+        Result<TeamSnapshot> result = acceptInviteInternal(player, inviter);
+        TeamRecord joined = registry.teamOf(player);
+        UUID teamId = joined == null ? null : joined.id();
+        audit.record(teamId, player, nameOf(player), "join", joined == null ? "" : joined.name(), "invite",
+                result.isSuccess() ? "ok" : result.code());
+        return result;
+    }
+
+    private Result<TeamSnapshot> acceptInviteInternal(UUID player, UUID inviter) {
         if (registry.teamOf(player) != null) {
             return err(TeamErrorCodes.ALREADY_IN_TEAM);
         }
@@ -351,6 +415,16 @@ public final class TeamService {
     }
 
     public Result<Void> denyInvite(UUID player, UUID inviter) {
+        if (!gate.canWrite(player)) {
+            return err(TeamErrorCodes.LEASE_UNAVAILABLE);
+        }
+        TeamInvite pending = selectInvite(player, inviter, TeamInvite.Type.INVITE, System.currentTimeMillis());
+        return audited(pending == null ? registry.teamOf(player) : registry.team(pending.teamId()), player,
+                "invite_deny", nameOf(inviter), "",
+                () -> denyInviteInternal(player, inviter));
+    }
+
+    private Result<Void> denyInviteInternal(UUID player, UUID inviter) {
         long now = System.currentTimeMillis();
         TeamInvite invite = selectInvite(player, inviter, TeamInvite.Type.INVITE, now);
         if (invite == null) {
@@ -364,6 +438,11 @@ public final class TeamService {
     }
 
     public Result<Void> applyToTeam(UUID player, String teamName) {
+        return audited(registry.teamByName(teamName), player, "apply", teamName, "",
+                () -> applyToTeamInternal(player, teamName));
+    }
+
+    private Result<Void> applyToTeamInternal(UUID player, String teamName) {
         if (registry.teamOf(player) != null) {
             return err(TeamErrorCodes.ALREADY_IN_TEAM);
         }
@@ -397,6 +476,11 @@ public final class TeamService {
     }
 
     public Result<TeamSnapshot> approveApply(UUID caller, UUID target) {
+        return audited(registry.teamOf(caller), caller, "apply_approve", nameOf(target), "",
+                () -> approveApplyInternal(caller, target));
+    }
+
+    private Result<TeamSnapshot> approveApplyInternal(UUID caller, UUID target) {
         TeamRecord team = registry.teamOf(caller);
         if (team == null) {
             return err(TeamErrorCodes.NOT_IN_TEAM);
@@ -428,6 +512,11 @@ public final class TeamService {
     }
 
     public Result<Void> rejectApply(UUID caller, UUID target) {
+        return audited(registry.teamOf(caller), caller, "apply_reject", nameOf(target), "",
+                () -> rejectApplyInternal(caller, target));
+    }
+
+    private Result<Void> rejectApplyInternal(UUID caller, UUID target) {
         TeamRecord team = registry.teamOf(caller);
         if (team == null) {
             return err(TeamErrorCodes.NOT_IN_TEAM);
@@ -447,6 +536,11 @@ public final class TeamService {
     }
 
     public Result<TeamSnapshot> joinOpenTeam(UUID player, String teamName) {
+        return audited(registry.teamByName(teamName), player, "join", teamName, "open",
+                () -> joinOpenTeamInternal(player, teamName));
+    }
+
+    private Result<TeamSnapshot> joinOpenTeamInternal(UUID player, String teamName) {
         if (registry.teamOf(player) != null) {
             return err(TeamErrorCodes.ALREADY_IN_TEAM);
         }
@@ -466,6 +560,12 @@ public final class TeamService {
 
     public Result<Void> leaveTeam(UUID player) {
         TeamRecord team = registry.teamOf(player);
+        return audited(team, player, "leave", team == null ? "" : team.name(), "",
+                () -> leaveTeamInternal(player));
+    }
+
+    private Result<Void> leaveTeamInternal(UUID player) {
+        TeamRecord team = registry.teamOf(player);
         if (team == null) {
             return err(TeamErrorCodes.NOT_IN_TEAM);
         }
@@ -474,6 +574,11 @@ public final class TeamService {
     }
 
     public Result<Void> kick(UUID caller, UUID target) {
+        return audited(registry.teamOf(caller), caller, "kick", nameOf(target), "",
+                () -> kickInternal(caller, target));
+    }
+
+    private Result<Void> kickInternal(UUID caller, UUID target) {
         TeamRecord team = registry.teamOf(caller);
         if (team == null) {
             return err(TeamErrorCodes.NOT_IN_TEAM);
@@ -506,6 +611,11 @@ public final class TeamService {
     }
 
     public Result<TeamSnapshot> transferLeadership(UUID caller, UUID target) {
+        return audited(registry.teamOf(caller), caller, "transfer", nameOf(target), "",
+                () -> transferLeadershipInternal(caller, target));
+    }
+
+    private Result<TeamSnapshot> transferLeadershipInternal(UUID caller, UUID target) {
         TeamRecord team = registry.teamOf(caller);
         if (team == null) {
             return err(TeamErrorCodes.NOT_IN_TEAM);
@@ -525,6 +635,12 @@ public final class TeamService {
 
     public Result<Void> disband(UUID caller, boolean confirmed) {
         TeamRecord team = registry.teamOf(caller);
+        return audited(team, caller, "disband", team == null ? "" : team.name(), "",
+                () -> disbandInternal(caller, confirmed));
+    }
+
+    private Result<Void> disbandInternal(UUID caller, boolean confirmed) {
+        TeamRecord team = registry.teamOf(caller);
         if (team == null) {
             return err(TeamErrorCodes.NOT_IN_TEAM);
         }
@@ -538,7 +654,13 @@ public final class TeamService {
         return Result.ok(null);
     }
 
-    public Result<Void> adminDisband(String teamName) {
+    public Result<Void> adminDisband(UUID operator, String teamName) {
+        TeamRecord team = registry.teamByName(teamName);
+        return audited(team, operator, "admin_disband", teamName, "",
+                () -> adminDisbandInternal(teamName));
+    }
+
+    private Result<Void> adminDisbandInternal(String teamName) {
         TeamRecord team = registry.teamByName(teamName);
         if (team == null) {
             return err(TeamErrorCodes.TEAM_NOT_FOUND);
@@ -548,6 +670,13 @@ public final class TeamService {
     }
 
     public Result<Void> setJoinMode(UUID caller, TeamJoinMode mode) {
+        TeamRecord team = registry.teamOf(caller);
+        return audited(team, caller, "join_mode", team == null ? "" : team.name(),
+                mode == null ? "" : mode.id(),
+                () -> setJoinModeInternal(caller, mode));
+    }
+
+    private Result<Void> setJoinModeInternal(UUID caller, TeamJoinMode mode) {
         TeamRecord team = registry.teamOf(caller);
         if (team == null) {
             return err(TeamErrorCodes.NOT_IN_TEAM);
@@ -568,6 +697,13 @@ public final class TeamService {
 
     public Result<Void> setInvitePermission(UUID caller, boolean allMembers) {
         TeamRecord team = registry.teamOf(caller);
+        return audited(team, caller, "invite_permission", team == null ? "" : team.name(),
+                allMembers ? "all" : "leader",
+                () -> setInvitePermissionInternal(caller, allMembers));
+    }
+
+    private Result<Void> setInvitePermissionInternal(UUID caller, boolean allMembers) {
+        TeamRecord team = registry.teamOf(caller);
         if (team == null) {
             return err(TeamErrorCodes.NOT_IN_TEAM);
         }
@@ -585,6 +721,13 @@ public final class TeamService {
 
     public Result<Void> setTeleportPermission(UUID caller, boolean allMembers) {
         TeamRecord team = registry.teamOf(caller);
+        return audited(team, caller, "teleport_permission", team == null ? "" : team.name(),
+                allMembers ? "all" : "leader",
+                () -> setTeleportPermissionInternal(caller, allMembers));
+    }
+
+    private Result<Void> setTeleportPermissionInternal(UUID caller, boolean allMembers) {
+        TeamRecord team = registry.teamOf(caller);
         if (team == null) {
             return err(TeamErrorCodes.NOT_IN_TEAM);
         }
@@ -601,6 +744,11 @@ public final class TeamService {
     }
 
     public Result<TeamSnapshot> forceAddMember(UUID teamId, UUID player, String playerName) {
+        return audited(registry.team(teamId), null, "force_add_member", playerName, "",
+                () -> forceAddMemberInternal(teamId, player, playerName));
+    }
+
+    private Result<TeamSnapshot> forceAddMemberInternal(UUID teamId, UUID player, String playerName) {
         TeamRecord team = registry.team(teamId);
         if (team == null) {
             return err(TeamErrorCodes.TEAM_NOT_FOUND);
@@ -621,6 +769,12 @@ public final class TeamService {
 
     public Result<List<UUID>> forceDisband(UUID teamId) {
         TeamRecord team = registry.team(teamId);
+        return audited(team, null, "force_disband", team == null ? String.valueOf(teamId) : team.name(), "",
+                () -> forceDisbandInternal(teamId));
+    }
+
+    private Result<List<UUID>> forceDisbandInternal(UUID teamId) {
+        TeamRecord team = registry.team(teamId);
         if (team == null) {
             return err(TeamErrorCodes.TEAM_NOT_FOUND);
         }
@@ -629,19 +783,56 @@ public final class TeamService {
         return Result.ok(members);
     }
 
+    public Result<Void> addContribution(UUID player, long amount) {
+        TeamRecord team = registry.teamOf(player);
+        if (team == null) {
+            return err(TeamErrorCodes.NOT_IN_TEAM);
+        }
+        if (amount == 0L) {
+            return err(TeamErrorCodes.INVALID_AMOUNT);
+        }
+        applyContribution(team, player, amount);
+        return Result.ok(null);
+    }
+
+    public void applyKillContribution(UUID killer) {
+        AppConfig.ContributionSection contribution = config.get().contribution();
+        if (!contribution.enabled() || contribution.mobKill() == 0L) {
+            return;
+        }
+        TeamRecord team = registry.teamOf(killer);
+        if (team != null) {
+            applyContribution(team, killer, contribution.mobKill());
+        }
+    }
+
+    private void applyContribution(TeamRecord team, UUID player, long amount) {
+        TeamMember member = team.member(player);
+        if (member == null) {
+            return;
+        }
+        team.addMember(member.withContribution(Math.max(0L, member.contribution() + amount)));
+        team.bumpVersion();
+        requestSave();
+        fireChanged(team);
+    }
+
     public void handleQuit(UUID player) {
         TeamRecord team = registry.teamOf(player);
         if (team == null) {
             return;
         }
+        String operatorName = nameOf(player);
         if (team.isLeader(player)) {
             UUID successor = successorOf(team, player);
             if (successor != null) {
                 transferInternal(team, player, successor, true);
+                audit.record(team.id(), player, operatorName, "transfer", nameOf(successor), "auto", "ok");
             }
         }
         if (config.get().team().offlineLeave()) {
             leaveInternal(team, player, false);
+            audit.record(team.id(), player, operatorName, "leave", team.name(), "offline", "ok");
         }
     }
 
@@ -680,6 +871,7 @@ public final class TeamService {
         registry.unbind(player, team.id());
         team.bumpVersion();
         if (team.size() == 0) {
+            audit.record(team.id(), player, nameOf(player), "disband", team.name(), "auto", "ok");
             disbandInternal(team, "team.disband_self", "team.disband_notify");
             return;
         }
@@ -896,6 +1088,16 @@ public final class TeamService {
 
     private void callEvent(Event event) {
         Bukkit.getPluginManager().callEvent(event);
+    }
+
+    private <T> Result<T> audited(TeamRecord team, UUID operator, String action, String target, String detail,
+            Supplier<Result<T>> op) {
+        String operatorName = operator == null ? "" : nameOf(operator);
+        Result<T> result = operator != null && !gate.canWrite(operator)
+                ? err(TeamErrorCodes.LEASE_UNAVAILABLE) : op.get();
+        audit.record(team == null ? null : team.id(), operator, operatorName, action, target, detail,
+                result.isSuccess() ? "ok" : result.code());
+        return result;
     }
 
     private <T> Result<T> err(String code) {

@@ -39,6 +39,13 @@ public final class TeamCodec {
             members.add(member.playerId() + "|" + member.name() + "|" + member.roleId() + "|" + member.joinedAt());
         }
         fields.put("members", members);
+        List<String> contributions = new ArrayList<>(team.size());
+        for (TeamMember member : team.members()) {
+            if (member.contribution() != 0L) {
+                contributions.add(member.playerId() + "|" + member.contribution());
+            }
+        }
+        fields.put("contributions", contributions);
         return fields;
     }
 
@@ -83,6 +90,19 @@ public final class TeamCodec {
                     leaderSeen = true;
                 }
                 team.addMember(new TeamMember(playerId, parts[1], parts[2], parseLong(parts[3], 0L)));
+            }
+            for (String row : entry.getStringList("contributions")) {
+                String[] parts = row.split("\\|", -1);
+                if (parts.length != 2) {
+                    continue;
+                }
+                try {
+                    TeamMember member = team.member(UUID.fromString(parts[0]));
+                    if (member != null) {
+                        team.addMember(member.withContribution(parseLong(parts[1], 0L)));
+                    }
+                } catch (RuntimeException ignored) {
+                }
             }
             if (team.size() == 0 || !leaderSeen) {
                 return null;

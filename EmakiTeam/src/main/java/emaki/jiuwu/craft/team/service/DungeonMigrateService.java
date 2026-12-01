@@ -24,6 +24,7 @@ import emaki.jiuwu.craft.team.api.Result;
 import emaki.jiuwu.craft.team.api.TeamErrorCodes;
 import emaki.jiuwu.craft.team.api.TeamJoinMode;
 import emaki.jiuwu.craft.team.api.event.TeamMigrateEvent;
+import emaki.jiuwu.craft.team.audit.AuditService;
 import emaki.jiuwu.craft.team.config.AppConfig;
 import emaki.jiuwu.craft.team.domain.TeamMember;
 import emaki.jiuwu.craft.team.domain.TeamRecord;
@@ -39,14 +40,16 @@ public final class DungeonMigrateService {
     private final Supplier<AppConfig> config;
     private final MessageService messages;
     private final Runnable saveAction;
+    private final AuditService audit;
 
     public DungeonMigrateService(Plugin plugin, TeamRegistry registry, Supplier<AppConfig> config,
-            MessageService messages, Runnable saveAction) {
+            MessageService messages, Runnable saveAction, AuditService audit) {
         this.plugin = plugin;
         this.registry = registry;
         this.config = config;
         this.messages = messages;
         this.saveAction = saveAction;
+        this.audit = audit;
     }
 
     public record Report(int migrated, int skipped, int conflicts, int warnings, int notMigrated,
@@ -112,6 +115,7 @@ public final class DungeonMigrateService {
                 }
                 team.bumpVersion();
                 registry.register(team);
+                audit.record(team.id(), null, "", "migrate", team.name(), sourceRef, "ok");
                 callEvent(new TeamMigrateEvent(team.id(), sourceRef, false));
             } else {
                 callEvent(new TeamMigrateEvent(new UUID(0L, 0L), sourceRef, true));
