@@ -355,14 +355,16 @@ final class DamageCalculationServiceDelegate {
                 );
             }
             if (attacker instanceof Player player) {
-                ownerRef.runPostDamageEffect(
-                        "attacker-cooldown",
-                        () -> ownerRef.service.startAttackCooldown(
-                                player,
-                                intent.attackerSnapshot(),
-                                player.getInventory().getItemInMainHand()
-                        )
-                );
+                if (intent.itemCooldown()) {
+                    ownerRef.runPostDamageEffect(
+                            "attacker-cooldown",
+                            () -> ownerRef.service.startAttackCooldown(
+                                    player,
+                                    intent.attackerSnapshot(),
+                                    player.getInventory().getItemInMainHand()
+                            )
+                    );
+                }
                 ownerRef.runPostDamageEffect("attacker-message", () -> ownerRef.messageDispatcher.dispatch(player, intent.message()));
             }
             return true;
@@ -397,7 +399,7 @@ final class DamageCalculationServiceDelegate {
         DamageContext damageContext = resolvedDamage.damageContext();
         LivingEntity target = damageContext.target();
         int cooldownTicks = 0;
-        if (damageContext.attacker() instanceof Player player) {
+        if (ownerRef.itemCooldownEnabled(damageContext) && damageContext.attacker() instanceof Player player) {
             cooldownTicks = ownerRef.service.startAttackCooldown(player, damageContext.attackerSnapshot(), player.getInventory().getItemInMainHand());
         }
         ownerRef.applyRecovery(damageContext, resolvedDamage.damageType(), resolvedDamage.damageResult(), resolvedDamage.finalDamage());

@@ -55,7 +55,9 @@ public final class AttributeDamageStage implements CoreActionStage {
                 CoreStageParameter.required("amount", CoreStageParameterType.DOUBLE, "基础伤害"),
                 CoreStageParameter.optional("type", CoreStageParameterType.STRING, "", "伤害类型 ID"),
                 CoreStageParameter.optional("cause", CoreStageParameterType.STRING, "CUSTOM",
-                        "Bukkit 伤害原因"));
+                        "Bukkit 伤害原因"),
+                CoreStageParameter.optional("item_cooldown", CoreStageParameterType.BOOLEAN, "false",
+                        "命中后是否让施法者手持物品进入冷却"));
     }
 
     @Override
@@ -95,6 +97,7 @@ public final class AttributeDamageStage implements CoreActionStage {
         damageContext.put("cause", cause.name());
         damageContext.put("action_id", id());
         damageContext.put("damage_type_id", damageTypeId);
+        damageContext.put("item_cooldown", arguments.getBoolean("item_cooldown", false));
         attributeService.applyDamageAsync(caster(context), target, damageTypeId,
                 arguments.getDouble("amount", 0D), damageContext)
                 .whenComplete((applied, throwable) -> {

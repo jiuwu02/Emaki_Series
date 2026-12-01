@@ -250,6 +250,7 @@ public final class MythicBridge implements Listener {
             boolean allowTargetDodge = resolveBoolean(false, "allow_target_dodge", "target_dodge", "allow_dodge", "dodge");
             boolean calculateTargetDefense = resolveBoolean(true, "calculate_target_defense", "target_defense", "calculate_defense", "defense");
             boolean triggerMythicOnDamaged = resolveBoolean(false, "trigger_mythic_on_damaged", "trigger_on_damaged", "mythic_on_damaged");
+            boolean itemCooldown = resolveBoolean(false, "item_cooldown", "itemcooldown");
             DamageContextVariables.Builder context = DamageContextVariables.builder();
             context.put("mythic_skill", getTypeName());
             context.put("mythic_power", metadata.getPower());
@@ -267,6 +268,7 @@ public final class MythicBridge implements Listener {
             context.put("allow_target_dodge", allowTargetDodge);
             context.put("calculate_target_defense", calculateTargetDefense);
             context.put("trigger_mythic_on_damaged", triggerMythicOnDamaged);
+            context.put("item_cooldown", itemCooldown);
             attributeService.applyDamageAsync(attacker, livingTarget, damageTypeId, baseDamage, context.build())
                     .whenComplete((applied, throwable) -> {
                         if (throwable == null || attributeService.plugin() == null) {

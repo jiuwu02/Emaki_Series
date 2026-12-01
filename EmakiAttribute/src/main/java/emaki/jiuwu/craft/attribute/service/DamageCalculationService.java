@@ -53,6 +53,7 @@ final class DamageCalculationService {
 
     static final String DEBUG_MODULE_COMBAT = "combat";
     static final String DEBUG_NONE = "-";
+    static final String ITEM_COOLDOWN_VARIABLE = "item_cooldown";
 
     final AttributeService service;
     final DamageRecoveryCalculator recoveryCalculator;
@@ -289,7 +290,7 @@ final class DamageCalculationService {
         applyDirectDamage(target, remainingDamage, visualSource, damageContext);
         applyAggroTarget(target, damageContext.attacker());
         int cooldownTicks = 0;
-        if (damageContext.attacker() instanceof Player player) {
+        if (itemCooldownEnabled(damageContext) && damageContext.attacker() instanceof Player player) {
             cooldownTicks = service.startAttackCooldown(player, damageContext.attackerSnapshot(), player.getInventory().getItemInMainHand());
         }
         applyRecovery(damageContext, effectiveResolvedDamage.damageType(), effectiveResolvedDamage.damageResult(), effectiveResolvedDamage.finalDamage());
@@ -386,15 +387,17 @@ final class DamageCalculationService {
             runPostDamageEffect("same-owner-recovery", () -> recoveryCalculator.applyRecovery(target, sameOwnerRecovery));
             recoveryAmount = 0D;
             if (targetPlayer != null) {
-                cooldownTicks = completePostDamageEffect(
-                        "same-owner-cooldown",
-                        () -> service.startAttackCooldown(
-                                targetPlayer,
-                                damageContext.attackerSnapshot(),
-                                targetPlayer.getInventory().getItemInMainHand()
-                        ),
-                        0
-                );
+                if (itemCooldownEnabled(damageContext)) {
+                    cooldownTicks = completePostDamageEffect(
+                            "same-owner-cooldown",
+                            () -> service.startAttackCooldown(
+                                    targetPlayer,
+                                    damageContext.attackerSnapshot(),
+                                    targetPlayer.getInventory().getItemInMainHand()
+                            ),
+                            0
+                    );
+                }
                 runPostDamageEffect("same-owner-message", () -> messageDispatcher.dispatch(targetPlayer, messages.attacker()));
             }
         } else {
@@ -410,7 +413,8 @@ final class DamageCalculationService {
                         damageContext.attackerSnapshot(),
                         recoveryAmount,
                         messages.attacker(),
-                        "player".equalsIgnoreCase(damageContext.variables().string("attacker_type", ""))
+                        "player".equalsIgnoreCase(damageContext.variables().string("attacker_type", "")),
+                        itemCooldownEnabled(damageContext)
                 );
         return new TargetApplicationResult(applied, cooldownTicks, attackerIntent);
     }
@@ -422,6 +426,11 @@ final class DamageCalculationService {
     <T> T completePostDamageEffect(String phase, Supplier<T> operation, T fallback) { return new DamageCalculationServiceDelegate(this).completePostDamageEffect(phase, operation, fallback); }
 
     public void applyDamageSideEffects(ResolvedDamage resolvedDamage, Entity visualSource) { new DamageCalculationServiceDelegate(this).applyDamageSideEffects(resolvedDamage, visualSource); }
+
+    boolean itemCooldownEnabled(DamageContext damageContext) {
+        return damageContext == null
+                || damageContext.variables().getBoolean(true, ITEM_COOLDOWN_VARIABLE);
+    }
 
     private void applyAggroTarget(LivingEntity target, LivingEntity attacker) {
         String skipReason = aggroSkipReason(target, attacker);
@@ -621,7 +630,8 @@ final class DamageCalculationService {
             AttributeSnapshot attackerSnapshot,
             double recoveryAmount,
             DamageMessageDispatcher.MessageIntent message,
-            boolean player) {
+            boolean player,
+            boolean itemCooldown) {
     }
 
     record DamageCalculationPlan(DamageContext damageContext,
