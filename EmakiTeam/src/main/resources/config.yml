@@ -1,0 +1,70 @@
+# EmakiTeam 队伍模块配置
+# version 由 emaki_manager.py 的「同步 config/lang 资源版本号」统一写入, 请勿手工修改
+version: "1.0.0"
+
+# 运行时语言 ID, 对应 lang/ 目录下的文件名 (zh_CN / en_US)
+language: zh_CN
+
+team:
+  # 全局最大队伍人数; 0 表示不限
+  max_members: 4
+  # 队伍名称长度边界 (按剔除 MiniMessage 标签后的纯文本计长)
+  name:
+    min_length: 3
+    max_length: 16
+  # 创建队伍冷却 (秒)
+  create_cooldown_seconds: 60
+  # 邀请与入队申请的有效期 (秒)
+  request_ttl_seconds: 30
+  # 每名玩家同时可持有的入队申请数量上限
+  apply_limit: 5
+  # 玩家下线时是否自动离队
+  offline_leave: true
+  # 新队伍默认加入模式: open(公开) / apply(申请审批) / invite_only(仅邀请)
+  default_join_mode: apply
+  # 角色定义: 队长角色与默认成员角色
+  roles:
+    leader: leader
+    member: member
+  create:
+    # 创建收费; 接入 CoreLib 经济系统
+    fee:
+      enabled: false
+      provider: vault
+      currency: default
+      amount: 100.0
+    # 创建条件; 接入 CoreLib 条件系统, 不满足则拒绝创建
+    conditions: []
+
+teleport:
+  # 正向传送 (tp): 玩家传送到队友位置
+  tpa:
+    enabled: false
+    request_ttl_seconds: 30
+    cooldown_seconds: 10
+    warmup_seconds: 3
+    allow_cross_world: true
+    blocked_worlds: []
+  # 反向传送 (tpahere): 邀请全队在线成员传送到自己位置
+  tpahere:
+    enabled: false
+    request_ttl_seconds: 30
+    cooldown_seconds: 30
+    warmup_seconds: 3
+    allow_cross_world: true
+    blocked_worlds: []
+
+chat:
+  # 队伍频道发言冷却 (秒)
+  cooldown_seconds: 3
+
+integration:
+  # 是否委托 EmakiChat 处理队伍聊天; EmakiChat 未安装时自动回落到内置实现
+  emakichat:
+    delegate: true
+
+storage:
+  # 存储后端: file(文件) / database(数据库); 不可热重载, 修改后需重启
+  backend: file
+  # 落盘节流间隔 (秒); 0 表示每次变更立即异步落盘
+  save_throttle_seconds: 5

@@ -45,6 +45,7 @@ def defaultModules = [
         'EmakiDungeonApi', 'EmakiDungeon',
         'EmakiDummy', 'EmakiKitsApi', 'EmakiKits',
         'EmakiNms',
+        'EmakiTeamApi', 'EmakiTeam',
 ]
 defaultModules.each { include it }
 

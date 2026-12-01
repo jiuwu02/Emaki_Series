@@ -1,0 +1,13 @@
+// EmakiTeam (队伍模块)
+version = '1.0.0'
+
+dependencies {
+    shadeBundle project(':EmakiTeamApi')
+
+    api project(':EmakiCoreLibApi')
+    api project(':EmakiTeamApi')
+    provided project(':EmakiCoreLib')
+
+    provided libs.paper.api
+    provided libs.placeholderapi
+}

@@ -1,0 +1,125 @@
+# EmakiTeam 中文语言文件
+# version 由 emaki_manager.py 的「同步 config/lang 资源版本号」统一写入, 请勿手工修改
+version: "1.0.0"
+
+# 通用: 插件前缀与公共文本
+general:
+  prefix: '<gray>[ <gradient:#FF80FF:#00FFFF>EmakiTeam</gradient> ]</gray>'
+
+# 命令: 用法、帮助与参数错误
+command:
+  unknown: '<red>未知子命令: %command% (输入 /eteam help 查看帮助)'
+  player_only: '<red>该命令只能由玩家执行'
+  no_permission: '<red>你没有执行该操作的权限'
+  usage: '<red>用法: /eteam %usage%'
+  bad_argument: '<red>非法参数: %value%'
+  help_header: '<gray>===== EmakiTeam 命令 ====='
+  help_line: '<gray>/eteam %command%'
+
+# 队伍: 创建、加入、退出、踢出、转让、解散与设置
+team:
+  created: '<green>队伍 <white>%team%</white> 创建成功, 你已成为队长'
+  info: '<gray>队伍 <white>%team%</white> | 队长: <white>%leader%</white> | 成员: <white>%members%</white>/<white>%max%</white> | 模式: <white>%mode%</white>'
+  join_self: '<green>你已加入队伍 <white>%team%</white>'
+  join_notify: '<gray><white>%player%</white> 加入了队伍'
+  leave_self: '<green>你已离开队伍 <white>%team%</white>'
+  leave_notify: '<gray><white>%player%</white> 离开了队伍'
+  kicked_self: '<red>你已被移出队伍 <white>%team%</white>'
+  kick_notify: '<gray><white>%player%</white> 被移出队伍'
+  transfer_done: '<green>已将队长转让给 <white>%target%</white>'
+  transfer_self: '<green>你已成为队伍 <white>%team%</white> 的新队长'
+  transfer_notify: '<gray>队长已变更为 <white>%player%</white>'
+  disband_self: '<red>队伍 <white>%team%</white> 已解散'
+  disband_notify: '<gray>队伍 <white>%team%</white> 已解散'
+  disband_notify_admin: '<gray>队伍 <white>%team%</white> 已被管理员强制解散'
+  settings_changed: '<gray>队伍设置已更新: %key% = %value%'
+
+# 邀请: 发出、收到、接受、拒绝与过期
+invite:
+  sent: '<green>已向 <white>%target%</white> 发出入队邀请'
+  received: '<gray><white>%inviter%</white> 邀请你加入队伍 <white>%team%</white>, 使用 /eteam accept 接受'
+  accepted_by: '<gray><white>%target%</white> 已接受邀请并加入队伍 <white>%team%</white>'
+  denied_by: '<gray><white>%target%</white> 拒绝了你的入队邀请'
+  denied_self: '<gray>你已拒绝队伍 <white>%team%</white> 的邀请'
+  expired: '<gray>队伍 <white>%team%</white> 的邀请已过期'
+
+# 申请: 提交、收到与审批
+apply:
+  submitted: '<green>已提交加入队伍 <white>%team%</white> 的申请, 等待队长审批'
+  received: '<gray><white>%player%</white> 申请加入队伍 <white>%team%</white>, 使用 /eteam accept %player% 通过审批'
+  rejected: '<gray>你加入队伍 <white>%team%</white> 的申请被拒绝'
+
+# 聊天: 队伍频道
+chat:
+  toggled_on: '<green>已开启队伍频道, 发言仅队伍成员可见'
+  toggled_off: '<gray>已退出队伍频道'
+  cooldown: '<red>队伍频道发言冷却中'
+  format: '<gray>[队伍] <white>%player%</white>: <gray>%message%'
+
+# 传送: 正向与反向传送
+teleport:
+  request_sent: '<green>已向 <white>%target%</white> 发出传送请求'
+  request_received: '<gray><white>%player%</white> 想传送到你身边, 使用 /eteam tpaccept 确认'
+  accepted: '<gray><white>%player%</white> 已确认传送请求'
+  denied: '<gray><white>%player%</white> 拒绝了你的传送请求'
+  denied_self: '<gray>你已拒绝传送请求'
+  cancelled: '<gray><white>%player%</white> 撤销了传送请求'
+  expired: '<gray>来自 <white>%player%</white> 的传送请求已过期'
+  warmup_started: '<gray>传送热身中 (<white>%seconds%</white> 秒), 移动将打断'
+  warmup_cancelled: '<red>你移动了, 传送热身已打断'
+  done: '<green>传送完成'
+  batch_invited: '<green>已向 <white>%count%</white> 名在线成员发出传送邀请 (跳过 %vetoed% 人)'
+  world_blocked: '<red>你所在的区域禁止传送, 已跳过本次邀请'
+
+# 失败码: 与 TeamErrorCodes 一一对应
+errors:
+  not_in_team: '<red>你不在任何队伍中'
+  already_in_team: '<red>你已经在一个队伍中'
+  team_not_found: '<red>队伍不存在'
+  team_full: '<red>队伍人数已达上限'
+  team_name_invalid: '<red>队伍名只能包含字母、数字与下划线'
+  team_name_length: '<red>队伍名长度需在允许范围内'
+  team_name_taken: '<red>该队伍名已被使用'
+  team_create_cooldown: '<red>创建队伍冷却中, 请稍后再试'
+  insufficient_funds: '<red>创建队伍所需费用不足'
+  create_condition_unmet: '<red>你不满足创建队伍的条件'
+  no_permission: '<red>你没有执行该操作的权限'
+  role_denied: '<red>你的队伍角色无权执行该操作'
+  not_leader: '<red>只有队长可以执行该操作'
+  target_offline: '<red>目标玩家不在线'
+  target_not_found: '<red>找不到玩家: %player%'
+  target_not_teammate: '<red>目标玩家不是你的队友'
+  target_in_team: '<red>目标玩家已在其他队伍中'
+  target_is_self: '<red>不能以自己为目标'
+  invite_pending: '<red>已有待处理的邀请或申请'
+  invite_not_found: '<red>没有找到待处理的邀请或申请'
+  invite_expired: '<red>该邀请已过期'
+  mode_forbidden: '<red>该队伍的加入模式不允许此操作'
+  apply_limit: '<red>你的待处理申请过多, 请稍后再试'
+  team_busy: '<red>队伍状态冲突, 请重试'
+  stale_snapshot: '<red>队伍数据已变更, 请重试'
+  teleport_disabled: '<red>该传送功能未启用'
+  teleport_cooldown: '<red>传送冷却中, 请稍后再试'
+  cross_world_disabled: '<red>当前配置禁止跨世界传送'
+  world_blocked: '<red>相关世界禁止传送'
+  warmup_cancelled: '<red>传送热身被打断'
+  no_other_online_member: '<red>队伍中没有其他在线成员'
+  request_not_found: '<red>没有找到待处理的传送请求'
+  request_finished: '<red>该传送请求已结束'
+  request_declined: '<red>传送请求被拦截'
+  player_only: '<red>该命令只能由玩家执行'
+  confirm_required: '<red>危险操作需要确认: 在命令后追加 confirm'
+
+# 控制台: 启动、重载与存储
+console:
+  started: '<gray>EmakiTeam 已启动 (后端: %backend%, 队伍数: %teams%)'
+  reloaded: '<gray>EmakiTeam 配置与语言已重载'
+  save_failed: '<red>队伍数据保存失败 (后端: %backend%, 错误: %error%)'
+  load_error: '<red>队伍数据加载失败 (后端: %backend%, 错误: %error%)'
+  load_version_mismatch: '<red>队伍数据版本不匹配, 已跳过 %file% (version: %version%)'
+  record_isolated: '<yellow>队伍数据记录损坏, 已隔离: %record%'
+  database_unavailable: '<yellow>数据库不可用, 已回退到文件后端'
+  convert_done: '<green>数据转换完成 (队伍: %teams%, 邀请: %invites%, 详情: %detail%)'
+  convert_failed: '<red>数据转换失败 (详情: %detail%)'
+  convert_mismatch: '<yellow>数据转换校验发现 %count% 处不一致'
+  loader_config_load_error: '<red>config.yml 加载失败, 已使用默认配置'

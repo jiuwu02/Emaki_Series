@@ -1,0 +1,114 @@
+name: EmakiTeam
+main: emaki.jiuwu.craft.team.EmakiTeamPlugin
+version: ${project.version}
+api-version: "26.1"
+folia-supported: true
+author: JiuWu
+description: Team management with invites, roles, chat, teleport and bonus pipelines for the Emaki Series
+dependencies:
+  server:
+    EmakiCoreLib:
+      load: BEFORE
+      required: true
+      join-classpath: true
+    PlaceholderAPI:
+      load: BEFORE
+      required: false
+      join-classpath: true
+permissions:
+  emakiteam.use:
+    description: Allows opening the team base interface
+    default: true
+  emakiteam.create:
+    description: Allows creating teams
+    default: true
+  emakiteam.invite:
+    description: Allows inviting players to the team
+    default: true
+  emakiteam.invite.permission:
+    description: Allows changing the invite permission delegation
+    default: op
+  emakiteam.accept:
+    description: Allows accepting team invites
+    default: true
+  emakiteam.deny:
+    description: Allows denying team invites
+    default: true
+  emakiteam.join:
+    description: Allows joining open teams
+    default: true
+  emakiteam.apply:
+    description: Allows applying to teams
+    default: true
+  emakiteam.leave:
+    description: Allows leaving the current team
+    default: true
+  emakiteam.kick:
+    description: Allows kicking team members
+    default: op
+  emakiteam.transfer:
+    description: Allows transferring team leadership
+    default: op
+  emakiteam.disband:
+    description: Allows disbanding a team
+    default: op
+  emakiteam.chat:
+    description: Allows toggling the team chat channel
+    default: true
+  emakiteam.settings:
+    description: Allows changing team settings
+    default: op
+  emakiteam.info:
+    description: Allows viewing team information
+    default: true
+  emakiteam.tp.tpa:
+    description: Allows forward team teleport requests
+    default: true
+  emakiteam.tp.tpahere:
+    description: Allows reverse team teleport requests
+    default: true
+  emakiteam.tp.permission:
+    description: Allows changing the reverse teleport permission delegation
+    default: op
+  emakiteam.tp.accept:
+    description: Allows confirming team teleport requests
+    default: true
+  emakiteam.tp.deny:
+    description: Allows rejecting team teleport requests
+    default: true
+  emakiteam.reload:
+    description: Allows reloading EmakiTeam configuration
+    default: op
+  emakiteam.admin:
+    description: Allows EmakiTeam administrative commands
+    default: op
+    children:
+      emakiteam.use: true
+      emakiteam.create: true
+      emakiteam.invite: true
+      emakiteam.invite.permission: true
+      emakiteam.accept: true
+      emakiteam.deny: true
+      emakiteam.join: true
+      emakiteam.apply: true
+      emakiteam.leave: true
+      emakiteam.kick: true
+      emakiteam.transfer: true
+      emakiteam.disband: true
+      emakiteam.chat: true
+      emakiteam.settings: true
+      emakiteam.info: true
+      emakiteam.tp.tpa: true
+      emakiteam.tp.tpahere: true
+      emakiteam.tp.permission: true
+      emakiteam.tp.accept: true
+      emakiteam.tp.deny: true
+      emakiteam.reload: true
+      emakiteam.admin.disband: true
+      emakiteam.admin.convert: true
+  emakiteam.admin.disband:
+    description: Allows force-disbanding teams
+    default: op
+  emakiteam.admin.convert:
+    description: Allows converting team data between YAML and database backends
+    default: op

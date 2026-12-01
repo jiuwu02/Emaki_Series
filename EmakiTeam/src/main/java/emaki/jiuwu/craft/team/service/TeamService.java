@@ -1,0 +1,754 @@
+package emaki.jiuwu.craft.team.service;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Function;
+import java.util.function.Supplier;
+
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
+import org.bukkit.plugin.Plugin;
+
+import emaki.jiuwu.craft.corelib.api.condition.ConditionContext;
+import emaki.jiuwu.craft.corelib.condition.ConditionEvaluator;
+import emaki.jiuwu.craft.corelib.economy.EconomyManager;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.team.api.Result;
+import emaki.jiuwu.craft.team.api.TeamErrorCodes;
+import emaki.jiuwu.craft.team.api.TeamJoinMode;
+import emaki.jiuwu.craft.team.api.TeamSnapshot;
+import emaki.jiuwu.craft.team.api.event.TeamCreateEvent;
+import emaki.jiuwu.craft.team.api.event.TeamDisbandEvent;
+import emaki.jiuwu.craft.team.api.event.TeamJoinEvent;
+import emaki.jiuwu.craft.team.api.event.TeamKickEvent;
+import emaki.jiuwu.craft.team.api.event.TeamLeaveEvent;
+import emaki.jiuwu.craft.team.api.event.TeamTransferEvent;
+import emaki.jiuwu.craft.team.config.AppConfig;
+import emaki.jiuwu.craft.team.domain.Limits;
+import emaki.jiuwu.craft.team.domain.NameRules;
+import emaki.jiuwu.craft.team.domain.TeamInvite;
+import emaki.jiuwu.craft.team.domain.TeamMember;
+import emaki.jiuwu.craft.team.domain.TeamRecord;
+import emaki.jiuwu.craft.team.registry.TeamRegistry;
+import emaki.jiuwu.craft.team.storage.TeamStore;
+
+public final class TeamService {
+
+    private final Plugin plugin;
+    private final TeamRegistry registry;
+    private volatile TeamStore store;
+    private final Supplier<AppConfig> config;
+    private final MessageService messages;
+    private final EconomyManager economy;
+    private final EmakiScheduling scheduling;
+    private final Map<UUID, Long> createCooldownUntil = new ConcurrentHashMap<>();
+    private final AtomicBoolean saveScheduled = new AtomicBoolean();
+    private volatile boolean dirty;
+
+    public TeamService(Plugin plugin, TeamRegistry registry, TeamStore store, Supplier<AppConfig> config,
+            MessageService messages, EconomyManager economy, EmakiScheduling scheduling) {
+        this.plugin = plugin;
+        this.registry = registry;
+        this.store = store;
+        this.config = config;
+        this.messages = messages;
+        this.economy = economy;
+        this.scheduling = scheduling;
+    }
+
+    public TeamRegistry registry() {
+        return registry;
+    }
+
+    public TeamStore store() {
+        return store;
+    }
+
+    public void setStore(TeamStore store) {
+        this.store = store;
+    }
+
+    public TeamSnapshot snapshotOf(UUID player) {
+        TeamRecord team = registry.teamOf(player);
+        return team == null ? TeamSnapshot.empty() : snapshot(team);
+    }
+
+    public TeamSnapshot snapshotById(UUID teamId) {
+        TeamRecord team = registry.team(teamId);
+        return team == null ? TeamSnapshot.empty() : snapshot(team);
+    }
+
+    public TeamSnapshot snapshot(TeamRecord team) {
+        return registry.snapshot(team, this::isOnline);
+    }
+
+    public boolean isOnline(UUID playerId) {
+        Player player = Bukkit.getPlayer(playerId);
+        return player != null && player.isOnline();
+    }
+
+    public Result<TeamSnapshot> createTeam(UUID caller, String rawName) {
+        AppConfig cfg = config.get();
+        String stripped = NameRules.stripMarkup(rawName);
+        if (stripped.isEmpty() || !NameRules.isCharsetValid(rawName)) {
+            return err(TeamErrorCodes.TEAM_NAME_INVALID);
+        }
+        if (!NameRules.isLengthValid(rawName, cfg.team().nameMinLength(), cfg.team().nameMaxLength())) {
+            return err(TeamErrorCodes.TEAM_NAME_LENGTH);
+        }
+        if (registry.teamOf(caller) != null) {
+            return err(TeamErrorCodes.ALREADY_IN_TEAM);
+        }
+        if (registry.teamByName(stripped) != null) {
+            return err(TeamErrorCodes.TEAM_NAME_TAKEN);
+        }
+        long now = System.currentTimeMillis();
+        Long cooldown = createCooldownUntil.get(caller);
+        if (cooldown != null && now < cooldown) {
+            return err(TeamErrorCodes.TEAM_CREATE_COOLDOWN);
+        }
+        AppConfig.CreateSection create = cfg.team().create();
+        Player player = Bukkit.getPlayer(caller);
+        if (create.feeEnabled()) {
+            if (player == null) {
+                return err(TeamErrorCodes.INSUFFICIENT_FUNDS);
+            }
+            if (!economy.requireSupported(create.feeProvider(), create.feeCurrency()).success()
+                    || economy.getBalance(player, create.feeProvider(), create.feeCurrency()) < create.feeAmount()) {
+                return err(TeamErrorCodes.INSUFFICIENT_FUNDS);
+            }
+        }
+        if (!conditionPasses(create.conditions(), player)) {
+            return err(TeamErrorCodes.CREATE_CONDITION_UNMET);
+        }
+        if (create.feeEnabled() && player != null
+                && !economy.remove(player, create.feeProvider(), create.feeCurrency(), create.feeAmount()).success()) {
+            return err(TeamErrorCodes.INSUFFICIENT_FUNDS);
+        }
+        TeamJoinMode joinMode = TeamJoinMode.fromId(cfg.team().defaultJoinMode());
+        if (joinMode == null) {
+            joinMode = TeamJoinMode.APPLY;
+        }
+        int effectiveLimit = effectiveLimit(cfg, caller);
+        TeamRecord team = new TeamRecord(UUID.randomUUID(), stripped, NameRules.normalize(stripped), now,
+                caller, effectiveLimit, joinMode);
+        team.addMember(new TeamMember(caller, nameOf(caller), cfg.team().leaderRole(), now));
+        team.bumpVersion();
+        registry.register(team);
+        createCooldownUntil.put(caller, now + TimeUnit.SECONDS.toMillis(cfg.team().createCooldownSeconds()));
+        requestSave();
+        callEvent(new TeamCreateEvent(team.id(), caller));
+        msg(caller, "team.created", Map.of("name", team.name()));
+        return Result.ok(snapshot(team));
+    }
+
+    public Result<TeamSnapshot> invite(UUID caller, UUID target) {
+        TeamRecord team = registry.teamOf(caller);
+        if (team == null) {
+            return err(TeamErrorCodes.NOT_IN_TEAM);
+        }
+        if (!team.isLeader(caller) && !team.inviteAll()) {
+            return err(TeamErrorCodes.ROLE_DENIED);
+        }
+        if (caller.equals(target)) {
+            return err(TeamErrorCodes.TARGET_IS_SELF);
+        }
+        if (!isOnline(target)) {
+            return err(TeamErrorCodes.TARGET_OFFLINE);
+        }
+        if (registry.teamOf(target) != null) {
+            return err(TeamErrorCodes.TARGET_IN_TEAM);
+        }
+        if (!Limits.allows(effectiveLimit(team), team.size())) {
+            return err(TeamErrorCodes.TEAM_FULL);
+        }
+        long now = System.currentTimeMillis();
+        for (TeamInvite pending : registry.pendingInvitesFor(target, TeamInvite.Type.INVITE)) {
+            if (pending.teamId().equals(team.id()) && !pending.isExpired(now)) {
+                return err(TeamErrorCodes.INVITE_PENDING);
+            }
+        }
+        TeamInvite invite = new TeamInvite(UUID.randomUUID(), team.id(), caller, target,
+                TeamInvite.Type.INVITE, now,
+                now + TimeUnit.SECONDS.toMillis(config.get().team().requestTtlSeconds()));
+        registry.addInvite(invite);
+        requestSave();
+        msg(caller, "invite.sent", Map.of("target", nameOf(target), "team", team.name()));
+        msg(target, "invite.received", Map.of("inviter", nameOf(caller), "team", team.name()));
+        return Result.ok(snapshot(team));
+    }
+
+    public Result<TeamSnapshot> acceptInvite(UUID player, UUID inviter) {
+        if (registry.teamOf(player) != null) {
+            return err(TeamErrorCodes.ALREADY_IN_TEAM);
+        }
+        long now = System.currentTimeMillis();
+        TeamInvite invite = selectInvite(player, inviter, TeamInvite.Type.INVITE, now);
+        if (invite == null) {
+            return registry.pendingInvitesFor(player, TeamInvite.Type.INVITE).isEmpty()
+                    ? err(TeamErrorCodes.INVITE_NOT_FOUND) : err(TeamErrorCodes.INVITE_EXPIRED);
+        }
+        TeamRecord team = registry.team(invite.teamId());
+        if (team == null) {
+            registry.removeInvite(invite.id());
+            return err(TeamErrorCodes.TEAM_NOT_FOUND);
+        }
+        if (!Limits.allows(effectiveLimit(team), team.size())) {
+            return err(TeamErrorCodes.TEAM_FULL);
+        }
+        registry.removeInvite(invite.id());
+        registry.clearInvitesFor(player, TeamInvite.Type.INVITE);
+        joinInternal(team, player);
+        msg(invite.from(), "invite.accepted_by", Map.of("target", nameOf(player), "team", team.name()));
+        return Result.ok(snapshot(team));
+    }
+
+    public Result<Void> denyInvite(UUID player, UUID inviter) {
+        long now = System.currentTimeMillis();
+        TeamInvite invite = selectInvite(player, inviter, TeamInvite.Type.INVITE, now);
+        if (invite == null) {
+            return err(TeamErrorCodes.INVITE_NOT_FOUND);
+        }
+        registry.removeInvite(invite.id());
+        requestSave();
+        msg(invite.from(), "invite.denied_by", Map.of("target", nameOf(player)));
+        msg(player, "invite.denied_self", Map.of("team", nameOfTeam(invite.teamId())));
+        return Result.ok(null);
+    }
+
+    public Result<Void> applyToTeam(UUID player, String teamName) {
+        if (registry.teamOf(player) != null) {
+            return err(TeamErrorCodes.ALREADY_IN_TEAM);
+        }
+        TeamRecord team = registry.teamByName(teamName);
+        if (team == null) {
+            return err(TeamErrorCodes.TEAM_NOT_FOUND);
+        }
+        if (team.joinMode() != TeamJoinMode.APPLY) {
+            return err(TeamErrorCodes.MODE_FORBIDDEN);
+        }
+        if (!Limits.allows(effectiveLimit(team), team.size())) {
+            return err(TeamErrorCodes.TEAM_FULL);
+        }
+        long now = System.currentTimeMillis();
+        for (TeamInvite pending : registry.pendingInvitesFor(player, TeamInvite.Type.APPLY)) {
+            if (!pending.isExpired(now)) {
+                return err(TeamErrorCodes.INVITE_PENDING);
+            }
+        }
+        if (registry.pendingInvitesFor(player, TeamInvite.Type.APPLY).size() >= config.get().team().applyLimit()) {
+            return err(TeamErrorCodes.APPLY_LIMIT);
+        }
+        TeamInvite apply = new TeamInvite(UUID.randomUUID(), team.id(), player, team.leaderId(),
+                TeamInvite.Type.APPLY, now,
+                now + TimeUnit.SECONDS.toMillis(config.get().team().requestTtlSeconds()));
+        registry.addInvite(apply);
+        requestSave();
+        msg(player, "apply.submitted", Map.of("team", team.name()));
+        msg(team.leaderId(), "apply.received", Map.of("player", nameOf(player), "team", team.name()));
+        return Result.ok(null);
+    }
+
+    public Result<TeamSnapshot> approveApply(UUID caller, UUID target) {
+        TeamRecord team = registry.teamOf(caller);
+        if (team == null) {
+            return err(TeamErrorCodes.NOT_IN_TEAM);
+        }
+        if (!team.isLeader(caller) && !team.inviteAll()) {
+            return err(TeamErrorCodes.ROLE_DENIED);
+        }
+        long now = System.currentTimeMillis();
+        TeamInvite apply = null;
+        for (TeamInvite pending : registry.pendingForTeam(team.id(), TeamInvite.Type.APPLY)) {
+            if (pending.from().equals(target)) {
+                apply = pending.isExpired(now) ? null : pending;
+                break;
+            }
+        }
+        if (apply == null) {
+            return err(TeamErrorCodes.INVITE_NOT_FOUND);
+        }
+        if (registry.teamOf(target) != null) {
+            registry.removeInvite(apply.id());
+            return err(TeamErrorCodes.TARGET_IN_TEAM);
+        }
+        if (!Limits.allows(effectiveLimit(team), team.size())) {
+            return err(TeamErrorCodes.TEAM_FULL);
+        }
+        registry.removeInvite(apply.id());
+        joinInternal(team, target);
+        return Result.ok(snapshot(team));
+    }
+
+    public Result<Void> rejectApply(UUID caller, UUID target) {
+        TeamRecord team = registry.teamOf(caller);
+        if (team == null) {
+            return err(TeamErrorCodes.NOT_IN_TEAM);
+        }
+        if (!team.isLeader(caller) && !team.inviteAll()) {
+            return err(TeamErrorCodes.ROLE_DENIED);
+        }
+        for (TeamInvite pending : registry.pendingForTeam(team.id(), TeamInvite.Type.APPLY)) {
+            if (pending.from().equals(target)) {
+                registry.removeInvite(pending.id());
+                requestSave();
+                msg(target, "apply.rejected", Map.of("team", team.name()));
+                return Result.ok(null);
+            }
+        }
+        return err(TeamErrorCodes.INVITE_NOT_FOUND);
+    }
+
+    public Result<TeamSnapshot> joinOpenTeam(UUID player, String teamName) {
+        if (registry.teamOf(player) != null) {
+            return err(TeamErrorCodes.ALREADY_IN_TEAM);
+        }
+        TeamRecord team = registry.teamByName(teamName);
+        if (team == null) {
+            return err(TeamErrorCodes.TEAM_NOT_FOUND);
+        }
+        if (team.joinMode() != TeamJoinMode.OPEN) {
+            return err(TeamErrorCodes.MODE_FORBIDDEN);
+        }
+        if (!Limits.allows(effectiveLimit(team), team.size())) {
+            return err(TeamErrorCodes.TEAM_FULL);
+        }
+        joinInternal(team, player);
+        return Result.ok(snapshot(team));
+    }
+
+    public Result<Void> leaveTeam(UUID player) {
+        TeamRecord team = registry.teamOf(player);
+        if (team == null) {
+            return err(TeamErrorCodes.NOT_IN_TEAM);
+        }
+        leaveInternal(team, player, true);
+        return Result.ok(null);
+    }
+
+    public Result<Void> kick(UUID caller, UUID target) {
+        TeamRecord team = registry.teamOf(caller);
+        if (team == null) {
+            return err(TeamErrorCodes.NOT_IN_TEAM);
+        }
+        if (!team.isLeader(caller)) {
+            return err(TeamErrorCodes.NOT_LEADER);
+        }
+        if (caller.equals(target)) {
+            return err(TeamErrorCodes.TARGET_IS_SELF);
+        }
+        if (!team.contains(target)) {
+            return err(TeamErrorCodes.TARGET_NOT_TEAMMATE);
+        }
+        if (team.isLeader(target)) {
+            return err(TeamErrorCodes.NOT_LEADER);
+        }
+        team.removeMember(target);
+        registry.unbind(target, team.id());
+        team.bumpVersion();
+        registry.clearInvitesFor(target, TeamInvite.Type.INVITE);
+        requestSave();
+        callEvent(new TeamKickEvent(team.id(), caller, target, team.size()));
+        msg(target, "team.kicked_self", Map.of("team", team.name()));
+        broadcastTeam(team, "team.kick_notify", Map.of("player", nameOf(target)), target);
+        return Result.ok(null);
+    }
+
+    public Result<TeamSnapshot> transferLeadership(UUID caller, UUID target) {
+        TeamRecord team = registry.teamOf(caller);
+        if (team == null) {
+            return err(TeamErrorCodes.NOT_IN_TEAM);
+        }
+        if (!team.isLeader(caller)) {
+            return err(TeamErrorCodes.NOT_LEADER);
+        }
+        if (caller.equals(target)) {
+            return err(TeamErrorCodes.TARGET_IS_SELF);
+        }
+        if (!team.contains(target)) {
+            return err(TeamErrorCodes.TARGET_NOT_TEAMMATE);
+        }
+        transferInternal(team, caller, target, false);
+        return Result.ok(snapshot(team));
+    }
+
+    public Result<Void> disband(UUID caller, boolean confirmed) {
+        TeamRecord team = registry.teamOf(caller);
+        if (team == null) {
+            return err(TeamErrorCodes.NOT_IN_TEAM);
+        }
+        if (!team.isLeader(caller)) {
+            return err(TeamErrorCodes.NOT_LEADER);
+        }
+        if (!confirmed) {
+            return err(TeamErrorCodes.CONFIRM_REQUIRED);
+        }
+        disbandInternal(team, "team.disband_self", "team.disband_notify");
+        return Result.ok(null);
+    }
+
+    public Result<Void> adminDisband(String teamName) {
+        TeamRecord team = registry.teamByName(teamName);
+        if (team == null) {
+            return err(TeamErrorCodes.TEAM_NOT_FOUND);
+        }
+        disbandInternal(team, "team.disband_self", "team.disband_notify_admin");
+        return Result.ok(null);
+    }
+
+    public Result<Void> setJoinMode(UUID caller, TeamJoinMode mode) {
+        TeamRecord team = registry.teamOf(caller);
+        if (team == null) {
+            return err(TeamErrorCodes.NOT_IN_TEAM);
+        }
+        if (!team.isLeader(caller)) {
+            return err(TeamErrorCodes.NOT_LEADER);
+        }
+        if (mode == null) {
+            return err(TeamErrorCodes.MODE_FORBIDDEN);
+        }
+        team.setJoinMode(mode);
+        team.bumpVersion();
+        requestSave();
+        broadcastTeam(team, "team.settings_changed", Map.of("key", "join_mode", "value", mode.id()), null);
+        return Result.ok(null);
+    }
+
+    public Result<Void> setInvitePermission(UUID caller, boolean allMembers) {
+        TeamRecord team = registry.teamOf(caller);
+        if (team == null) {
+            return err(TeamErrorCodes.NOT_IN_TEAM);
+        }
+        if (!team.isLeader(caller)) {
+            return err(TeamErrorCodes.NOT_LEADER);
+        }
+        team.setInviteAll(allMembers);
+        team.bumpVersion();
+        requestSave();
+        broadcastTeam(team, "team.settings_changed",
+                Map.of("key", "invite_permission", "value", allMembers ? "all" : "leader"), null);
+        return Result.ok(null);
+    }
+
+    public Result<Void> setTeleportPermission(UUID caller, boolean allMembers) {
+        TeamRecord team = registry.teamOf(caller);
+        if (team == null) {
+            return err(TeamErrorCodes.NOT_IN_TEAM);
+        }
+        if (!team.isLeader(caller)) {
+            return err(TeamErrorCodes.NOT_LEADER);
+        }
+        team.setTeleportAll(allMembers);
+        team.bumpVersion();
+        requestSave();
+        broadcastTeam(team, "team.settings_changed",
+                Map.of("key", "teleport_permission", "value", allMembers ? "all" : "leader"), null);
+        return Result.ok(null);
+    }
+
+    public Result<TeamSnapshot> forceAddMember(UUID teamId, UUID player, String playerName) {
+        TeamRecord team = registry.team(teamId);
+        if (team == null) {
+            return err(TeamErrorCodes.TEAM_NOT_FOUND);
+        }
+        if (team.contains(player)) {
+            return Result.ok(snapshot(team));
+        }
+        TeamRecord current = registry.teamOf(player);
+        if (current != null) {
+            return err(TeamErrorCodes.ALREADY_IN_TEAM);
+        }
+        if (!Limits.allows(effectiveLimit(team), team.size())) {
+            return err(TeamErrorCodes.TEAM_FULL);
+        }
+        joinInternal(team, player, playerName);
+        return Result.ok(snapshot(team));
+    }
+
+    public Result<List<UUID>> forceDisband(UUID teamId) {
+        TeamRecord team = registry.team(teamId);
+        if (team == null) {
+            return err(TeamErrorCodes.TEAM_NOT_FOUND);
+        }
+        List<UUID> members = memberIds(team);
+        disbandInternal(team, "team.disband_self", "team.disband_notify_admin");
+        return Result.ok(members);
+    }
+
+    public void handleQuit(UUID player) {
+        TeamRecord team = registry.teamOf(player);
+        if (team == null) {
+            return;
+        }
+        if (team.isLeader(player)) {
+            UUID successor = successorOf(team, player);
+            if (successor != null) {
+                transferInternal(team, player, successor, true);
+            }
+        }
+        if (config.get().team().offlineLeave()) {
+            leaveInternal(team, player, false);
+        }
+    }
+
+    public void expireSweep() {
+        long now = System.currentTimeMillis();
+        List<TeamInvite> expired = registry.expireInvites(now);
+        for (TeamInvite invite : expired) {
+            msg(invite.to(), "invite.expired", Map.of("team", nameOfTeam(invite.teamId())));
+        }
+        if (!expired.isEmpty()) {
+            requestSave();
+        }
+    }
+
+    private void joinInternal(TeamRecord team, UUID player) {
+        joinInternal(team, player, nameOf(player));
+    }
+
+    private void joinInternal(TeamRecord team, UUID player, String name) {
+        long now = System.currentTimeMillis();
+        team.addMember(new TeamMember(player, name, config.get().team().memberRole(), now));
+        team.bumpVersion();
+        registry.bind(player, team.id());
+        registry.clearInvitesFor(player, TeamInvite.Type.INVITE);
+        registry.clearInvitesFor(player, TeamInvite.Type.APPLY);
+        requestSave();
+        callEvent(new TeamJoinEvent(team.id(), player, team.size()));
+        msg(player, "team.join_self", Map.of("team", team.name()));
+        broadcastTeam(team, "team.join_notify", Map.of("player", name), player);
+    }
+
+    private void leaveInternal(TeamRecord team, UUID player, boolean announce) {
+        boolean wasLeader = team.isLeader(player);
+        team.removeMember(player);
+        registry.unbind(player, team.id());
+        team.bumpVersion();
+        if (team.size() == 0) {
+            disbandInternal(team, "team.disband_self", "team.disband_notify");
+            return;
+        }
+        if (wasLeader) {
+            UUID successor = successorOf(team, player);
+            if (successor != null) {
+                transferInternal(team, player, successor, true);
+            }
+        }
+        requestSave();
+        callEvent(new TeamLeaveEvent(team.id(), player, team.size()));
+        if (announce) {
+            msg(player, "team.leave_self", Map.of("team", team.name()));
+        }
+        broadcastTeam(team, "team.leave_notify", Map.of("player", nameOf(player)), player);
+    }
+
+    private void transferInternal(TeamRecord team, UUID oldLeader, UUID newLeader, boolean automatic) {
+        String memberRole = config.get().team().memberRole();
+        String leaderRole = config.get().team().leaderRole();
+        TeamMember oldMember = team.member(oldLeader);
+        TeamMember newMember = team.member(newLeader);
+        if (oldMember != null) {
+            team.addMember(oldMember.withRole(memberRole));
+        }
+        if (newMember != null) {
+            team.addMember(newMember.withRole(leaderRole));
+        }
+        team.setLeaderId(newLeader);
+        team.bumpVersion();
+        requestSave();
+        callEvent(new TeamTransferEvent(team.id(), oldLeader, newLeader));
+        if (!automatic) {
+            msg(oldLeader, "team.transfer_done", Map.of("target", nameOf(newLeader)));
+            msg(newLeader, "team.transfer_self", Map.of("team", team.name()));
+            broadcastTeam(team, "team.transfer_notify", Map.of("player", nameOf(newLeader)), newLeader);
+        }
+    }
+
+    private void disbandInternal(TeamRecord team, String selfKey, String notifyKey) {
+        List<UUID> members = memberIds(team);
+        registry.unregister(team.id());
+        requestSave();
+        callEvent(new TeamDisbandEvent(team.id(), members));
+        Map<String, Object> args = Map.of("team", team.name());
+        for (UUID member : members) {
+            msg(member, selfKey, args);
+        }
+        broadcastName(notifyKey, Map.of("team", team.name()), members);
+    }
+
+    private UUID successorOf(TeamRecord team, UUID excluding) {
+        List<TeamMember> candidates = new ArrayList<>();
+        for (TeamMember member : team.members()) {
+            if (!member.playerId().equals(excluding)) {
+                candidates.add(member);
+            }
+        }
+        if (candidates.isEmpty()) {
+            return null;
+        }
+        candidates.sort(Comparator.comparingLong(TeamMember::joinedAt).reversed());
+        for (TeamMember candidate : candidates) {
+            if (isOnline(candidate.playerId())) {
+                return candidate.playerId();
+            }
+        }
+        return candidates.get(0).playerId();
+    }
+
+    private TeamInvite selectInvite(UUID player, UUID inviter, TeamInvite.Type type, long now) {
+        List<TeamInvite> pending = registry.pendingInvitesFor(player, type);
+        for (TeamInvite invite : pending) {
+            if (inviter != null && !invite.from().equals(inviter)) {
+                continue;
+            }
+            if (invite.isExpired(now)) {
+                registry.removeInvite(invite.id());
+                continue;
+            }
+            return invite;
+        }
+        return null;
+    }
+
+    private int effectiveLimit(TeamRecord team) {
+        int limit = effectiveLimit(config.get(), team.leaderId());
+        team.setMaxMembers(limit);
+        return limit;
+    }
+
+    private int effectiveLimit(AppConfig cfg, UUID leader) {
+        return Limits.resolve(cfg.team().maxMembers(), permissionLimitOf(leader));
+    }
+
+    private int permissionLimitOf(UUID player) {
+        Player online = Bukkit.getPlayer(player);
+        if (online == null) {
+            return Limits.ABSENT;
+        }
+        int best = Limits.ABSENT;
+        for (int candidate = 0; candidate <= 64; candidate++) {
+            if (online.hasPermission("emakiteam.limit." + candidate)) {
+                if (candidate == Limits.UNLIMITED) {
+                    return Limits.UNLIMITED;
+                }
+                best = best == Limits.ABSENT ? candidate : Math.max(best, candidate);
+            }
+        }
+        return best;
+    }
+
+    private boolean conditionPasses(Object conditions, Player player) {
+        if (conditions == null) {
+            return true;
+        }
+        if (conditions instanceof List<?> list && list.isEmpty()) {
+            return true;
+        }
+        Function<String, String> replacer = placeholderReplacer(player);
+        return ConditionEvaluator.evaluate(conditions, "all", 0, replacer, true,
+                player == null ? ConditionContext.EMPTY : ConditionContext.of(player));
+    }
+
+    private Function<String, String> placeholderReplacer(Player player) {
+        return text -> {
+            if (player == null || text == null || text.indexOf('%') < 0) {
+                return text;
+            }
+            if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+                return me.clip.placeholderapi.PlaceholderAPI.setPlaceholders(player, text);
+            }
+            return text;
+        };
+    }
+
+    public void requestSave() {
+        dirty = true;
+        int throttle = config.get().storage().saveThrottleSeconds();
+        if (throttle <= 0) {
+            scheduling.runAsync(plugin, this::flushSave);
+            return;
+        }
+        if (saveScheduled.compareAndSet(false, true)) {
+            scheduling.runAsyncLater(plugin, this::flushSave, throttle, TimeUnit.SECONDS);
+        }
+    }
+
+    public boolean flushSave() {
+        saveScheduled.set(false);
+        if (!dirty) {
+            return true;
+        }
+        dirty = false;
+        boolean saved = store.saveAll(registry);
+        if (!saved) {
+            messages.warning(null, "console.save_failed", Map.of("backend", store.backendId()));
+        }
+        return saved;
+    }
+
+    private List<UUID> memberIds(TeamRecord team) {
+        List<UUID> ids = new ArrayList<>(team.size());
+        for (TeamMember member : team.members()) {
+            ids.add(member.playerId());
+        }
+        return ids;
+    }
+
+    private String nameOf(UUID playerId) {
+        TeamRecord team = registry.teamOf(playerId);
+        if (team != null) {
+            TeamMember member = team.member(playerId);
+            if (member != null) {
+                return member.name();
+            }
+        }
+        Player online = Bukkit.getPlayer(playerId);
+        if (online != null) {
+            return online.getName();
+        }
+        return String.valueOf(playerId);
+    }
+
+    private String nameOfTeam(UUID teamId) {
+        TeamRecord team = registry.team(teamId);
+        return team == null ? "" : team.name();
+    }
+
+    private void msg(UUID player, String key, Map<String, Object> args) {
+        Player online = Bukkit.getPlayer(player);
+        if (online != null) {
+            messages.send(online, key, args);
+        }
+    }
+
+    private void broadcastTeam(TeamRecord team, String key, Map<String, Object> args, UUID exclude) {
+        for (TeamMember member : team.members()) {
+            if (!member.playerId().equals(exclude)) {
+                msg(member.playerId(), key, args);
+            }
+        }
+    }
+
+    private void broadcastName(String key, Map<String, Object> args, List<UUID> targets) {
+        for (UUID target : targets) {
+            msg(target, key, args);
+        }
+    }
+
+    private void callEvent(Event event) {
+        Bukkit.getPluginManager().callEvent(event);
+    }
+
+    private <T> Result<T> err(String code) {
+        return Result.err(code, "errors." + code.toLowerCase(Locale.ROOT));
+    }
+}
