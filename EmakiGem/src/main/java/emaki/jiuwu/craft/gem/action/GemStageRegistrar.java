@@ -5,6 +5,7 @@ import java.util.List;
 
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.action.CoreStageRegistration;
+import emaki.jiuwu.craft.corelib.api.diagnostics.CoreDiagnosticRegistration;
 import emaki.jiuwu.craft.gem.EmakiGemPlugin;
 import emaki.jiuwu.craft.gem.service.GemRerollSessionService;
 import emaki.jiuwu.craft.corelib.log.LogTags;
@@ -16,6 +17,7 @@ public final class GemStageRegistrar {
 
     private final EmakiGemPlugin plugin;
     private final List<CoreStageRegistration> handles = new ArrayList<>();
+    private CoreDiagnosticRegistration diagnostics;
 
     public GemStageRegistrar(EmakiGemPlugin plugin) {
         this.plugin = plugin;
@@ -23,6 +25,8 @@ public final class GemStageRegistrar {
 
     public void register() {
         closeHandles();
+        diagnostics = EmakiCoreLibApi.registerDiagnosticMessages(plugin,
+                (key, replacements) -> plugin.messageService().messageOrFallback(key, replacements, null));
         for (GemHeldItemStage.Operation operation : GemHeldItemStage.Operation.values()) {
             CoreStageRegistration registration = EmakiCoreLibApi.registerActionStage(
                     plugin, new GemHeldItemStage(plugin, operation));
@@ -47,6 +51,10 @@ public final class GemStageRegistrar {
     }
 
     private void closeHandles() {
+        if (diagnostics != null) {
+            diagnostics.close();
+            diagnostics = null;
+        }
         for (CoreStageRegistration handle : handles) {
             handle.close();
         }

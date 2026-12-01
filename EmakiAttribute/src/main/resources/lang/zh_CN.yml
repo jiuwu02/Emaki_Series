@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "5.0.13"
+version: "5.0.15"
 
 tags:
   combat: '[ 战斗 ]'
@@ -741,3 +741,18 @@ temporary_attribute:
 skip:
 action:
   attribute_damage_failed: "属性伤害结算失败: stage=%stage% target=%target% reason=%error%"
+  stage:
+    attribute:
+      service_unavailable: "<red>EmakiAttribute 属性服务当前不可用</red>"
+      unknown_damage_cause: "<red>未知伤害原因 %cause%</red>"
+      damage_refused: "<red>属性伤害未能施加</red>"
+      effect_id_required: "<red>该段必须指定 effect_id</red>"
+      tag_required: "<red>该段必须指定 tag</red>"
+      unknown_resource: "<red>未知资源 %resource%</red>"
+      not_living_entity: "<red>该段的目标必须是生物实体</red>"
+      temporary_not_found: "<yellow>目标身上没有效果组 %effect_id%</yellow>"
+      temporary_no_match: "<yellow>没有属性匹配该标签, 未做任何改动</yellow>"
+      temporary_invalid_input: "<red>临时属性参数非法: %detail%</red>"
+      temporary_unknown_attribute: "<red>未注册的属性 %attribute%</red>"
+      temporary_wrong_thread: "<red>临时属性写入线程不正确, 已拒绝</red>"
+      temporary_closed: "<red>临时属性服务已关闭, 已拒绝</red>"

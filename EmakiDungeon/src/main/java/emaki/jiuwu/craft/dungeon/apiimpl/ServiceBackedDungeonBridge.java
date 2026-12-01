@@ -33,12 +33,11 @@ import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.instance.InstanceState;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceCoordinator;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
+import emaki.jiuwu.craft.dungeon.party.PartyError;
+import emaki.jiuwu.craft.dungeon.party.PartyResult;
+import emaki.jiuwu.craft.dungeon.party.PartyView;
 import emaki.jiuwu.craft.dungeon.script.ScriptRuntimeManager;
 import emaki.jiuwu.craft.dungeon.team.TeamAccess;
-import emaki.jiuwu.craft.team.api.EmakiTeamApi;
-import emaki.jiuwu.craft.team.api.TeamApi;
-import emaki.jiuwu.craft.team.api.TeamErrorCodes;
-import emaki.jiuwu.craft.team.api.TeamSnapshot;
 import java.util.function.Function;
 
 public final class ServiceBackedDungeonBridge implements EmakiDungeonApi.Bridge {
@@ -103,15 +102,12 @@ public final class ServiceBackedDungeonBridge implements EmakiDungeonApi.Bridge 
                 if (online == null) {
                     return Result.err(ErrorCodes.TARGET_OFFLINE, "api.target_offline");
                 }
-                if (!EmakiTeamApi.available()) {
-                    return Result.err(ErrorCodes.DENY_PARTY_INVALID, "api.team_unavailable");
-                }
-                var created = TeamAccess.createTeam(player, online.getName());
+                PartyResult created = TeamAccess.createTeam(player, online.getName());
                 if (!created.isSuccess()) {
-                    return Result.err(mapTeamError(created.code()), "api.party_failed",
-                            Map.of("code", String.valueOf(created.code())));
+                    return Result.err(mapPartyError(created.error()), "api.party_failed",
+                            Map.of("code", String.valueOf(created.error())));
                 }
-                return Result.ok(new PartyId(String.valueOf(created.value().teamId())));
+                return Result.ok(new PartyId(String.valueOf(created.party().teamId())));
             }
 
             @Override
@@ -123,21 +119,17 @@ public final class ServiceBackedDungeonBridge implements EmakiDungeonApi.Bridge 
                 if (Bukkit.getPlayer(target) == null) {
                     return Result.err(ErrorCodes.TARGET_OFFLINE, "api.target_offline");
                 }
-                TeamApi teams = EmakiTeamApi.bridge();
-                if (teams == null) {
-                    return Result.err(ErrorCodes.DENY_PARTY_INVALID, "api.team_unavailable");
-                }
-                var invited = teams.invite(player, target);
+                PartyResult invited = TeamAccess.invite(player, target);
                 if (!invited.isSuccess()) {
-                    return Result.err(mapTeamError(invited.code()), "api.party_failed",
-                            Map.of("code", String.valueOf(invited.code())));
+                    return Result.err(mapPartyError(invited.error()), "api.party_failed",
+                            Map.of("code", String.valueOf(invited.error())));
                 }
                 return Result.ok(new InviteToken(target.toString()));
             }
 
             @Override
             public @NotNull Result<Void> kick(@NotNull UUID member) {
-                TeamSnapshot team = TeamAccess.of(member);
+                PartyView team = TeamAccess.of(member);
                 if (team.isEmpty()) {
                     return Result.err(ErrorCodes.MEMBER_NOT_FOUND, "api.member_not_found");
                 }
@@ -145,14 +137,10 @@ public final class ServiceBackedDungeonBridge implements EmakiDungeonApi.Bridge 
                 if (leader == null) {
                     return Result.err(ErrorCodes.NOT_LEADER, "api.not_leader");
                 }
-                TeamApi teams = EmakiTeamApi.bridge();
-                if (teams == null) {
-                    return Result.err(ErrorCodes.DENY_PARTY_INVALID, "api.team_unavailable");
-                }
-                var kicked = teams.kick(team.leaderId(), member);
+                PartyResult kicked = TeamAccess.kick(team.leaderId(), member);
                 if (!kicked.isSuccess()) {
-                    return Result.err(mapTeamError(kicked.code()), "api.party_failed",
-                            Map.of("code", String.valueOf(kicked.code())));
+                    return Result.err(mapPartyError(kicked.error()), "api.party_failed",
+                            Map.of("code", String.valueOf(kicked.error())));
                 }
                 return Result.ok(null);
             }
@@ -163,7 +151,7 @@ public final class ServiceBackedDungeonBridge implements EmakiDungeonApi.Bridge 
                 if (online == null) {
                     return Result.err(ErrorCodes.TARGET_OFFLINE, "api.target_offline");
                 }
-                TeamSnapshot team = TeamAccess.of(player);
+                PartyView team = TeamAccess.of(player);
                 if (team.isEmpty() || !challenge.hasActiveSession(team.teamId())) {
                     return Result.err(ErrorCodes.CHALLENGE_NOT_ACTIVE, "api.challenge_not_active");
                 }
@@ -236,17 +224,15 @@ public final class ServiceBackedDungeonBridge implements EmakiDungeonApi.Bridge 
                 instance.state().name(), members, instance.instanceId());
     }
 
-    private static String mapTeamError(String code) {
-        return switch (code) {
-            case TeamErrorCodes.ALREADY_IN_TEAM -> ErrorCodes.PARTY_ALREADY_EXISTS;
-            case TeamErrorCodes.TEAM_FULL -> ErrorCodes.PARTY_FULL;
-            case TeamErrorCodes.NOT_LEADER, TeamErrorCodes.ROLE_DENIED -> ErrorCodes.NOT_LEADER;
-            case TeamErrorCodes.NO_PERMISSION -> ErrorCodes.DENY_PERMISSION;
-            case TeamErrorCodes.TARGET_OFFLINE, TeamErrorCodes.TARGET_NOT_FOUND,
-                    TeamErrorCodes.TARGET_IS_SELF -> ErrorCodes.TARGET_OFFLINE;
-            case TeamErrorCodes.NOT_IN_TEAM, TeamErrorCodes.TEAM_NOT_FOUND,
-                    TeamErrorCodes.TARGET_NOT_TEAMMATE -> ErrorCodes.MEMBER_NOT_FOUND;
-            case TeamErrorCodes.INVITE_PENDING -> ErrorCodes.INVITE_PENDING;
+    private static String mapPartyError(PartyError error) {
+        return switch (error) {
+            case ALREADY_IN_TEAM -> ErrorCodes.PARTY_ALREADY_EXISTS;
+            case TEAM_FULL -> ErrorCodes.PARTY_FULL;
+            case NOT_LEADER -> ErrorCodes.NOT_LEADER;
+            case NO_PERMISSION -> ErrorCodes.DENY_PERMISSION;
+            case TARGET_OFFLINE, TARGET_NOT_FOUND, TARGET_IS_SELF -> ErrorCodes.TARGET_OFFLINE;
+            case NOT_IN_TEAM, TEAM_NOT_FOUND, TARGET_NOT_TEAMMATE -> ErrorCodes.MEMBER_NOT_FOUND;
+            case INVITE_PENDING -> ErrorCodes.INVITE_PENDING;
             default -> ErrorCodes.DENY_PARTY_INVALID;
         };
     }

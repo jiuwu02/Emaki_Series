@@ -2,7 +2,7 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "2.0.8"
+version: "2.0.9"
 
 tags:
   loot: '[ loot ]'
@@ -483,4 +483,28 @@ spawn:
   unable_to_schedule: "Unable to schedule %description%"
   mob_cron_expression_invalid: "The cron expression '%expression%' of mob '%mob%' is invalid: %error%"
   mob_cron_expression_missing: "The cron trigger of mob '%mob%' is missing a cron expression"
+action:
+  source:
+    attacker:
+      not_found: "<gray>attacker source found no attacker</gray>"
+    killer:
+      not_found: "<gray>killer source found no killer</gray>"
+    target:
+      not_found: "<gray>target source found no target</gray>"
+    victim:
+      not_found: "<gray>victim source found no victim</gray>"
+  stage:
+    summon_mob:
+      missing_mob_id: "<red>summon_mob requires mob_id</red>"
+      unknown_mob_id: "<red>Unknown mob id %mob_id%</red>"
+      spawn_failed: "<red>Failed to spawn mob %mob_id%</red>"
+    mob_play_animation:
+      missing_animation: "<red>mob_play_animation requires animation</red>"
+      not_managed: "<gray>The target is not an EmakiMobs-managed mob</gray>"
+    mob_stop_animation:
+      missing_animation: "<red>mob_stop_animation requires animation</red>"
+      not_managed: "<gray>The target is not an EmakiMobs-managed mob</gray>"
+    mob_set_model:
+      missing_blueprint: "<red>mob_set_model requires blueprint</red>"
+      not_managed: "<gray>The target is not an EmakiMobs-managed mob</gray>"
 skip:

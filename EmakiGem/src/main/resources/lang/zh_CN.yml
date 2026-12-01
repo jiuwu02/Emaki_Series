@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "3.0.7"
+version: "3.0.8"
 
 general:
   prefix: "<gray>[ <gradient:#22D3EE:#A855F7>EmakiGem</gradient> ]</gray>"
@@ -484,8 +484,6 @@ editor:
     gem_type_desc: "<dark_gray>镶嵌匹配使用的宝石类型</dark_gray>"
     level: "基础等级"
     level_desc: "<dark_gray>宝石的基础等级, 升级后递增</dark_gray>"
-    item_sources: "底材与识别来源"
-    item_sources_desc: "<dark_gray>发放宝石时取列表第一项造出实物, 全部条目参与识别; 格式: 提供者-物品ID</dark_gray>"
     effects: "效果列表"
     effects_desc: "<dark_gray>该定义携带的效果条目列表</dark_gray>"
     socket_compatibility: "插槽兼容类型"
@@ -615,6 +613,11 @@ integration:
   gem_upgrade_via_strengthen_failed: "通过强化框架执行宝石升级失败"
 action:
   gem_action_stage_failed: "宝石动作阶段 '%phase%' 失败: %message%"
+  stage:
+    gem:
+      service_unavailable: "<red>EmakiGem 宝石服务当前不可用</red>"
+      clear_failed: "<red>EmakiGem 无法清除宝石层</red>"
+      rejected: "<red>EmakiGem 拒绝了该操作</red>"
 economy:
   gem_cost_compensation_incomplete: "未能在 %phase% 阶段完全补偿宝石费用, 玩家 %player%"
 matcher:

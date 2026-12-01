@@ -1,6 +1,6 @@
 # EmakiTeam English language file
 # The version field is written by the emaki_manager.py resource version sync; do not edit by hand
-version: "1.0.4"
+version: "1.0.5"
 
 # General: plugin prefix and shared texts
 general:
@@ -272,3 +272,12 @@ gui:
   open_failed: "Failed to open GUI: template %id% missing or invalid"
   confirm_invalid: "Invalid confirmation request: %action%"
   revoke_done: "Request revoked"
+action:
+  source:
+    team_members:
+      no_caster: "<gray>The team_members source has no caster</gray>"
+      no_team: "<gray>The team_members caster is not in a team</gray>"
+      no_match: "<gray>team_members found no online member in the team</gray>"
+    team_members_all:
+      no_caster: "<gray>The team_members_all source has no caster</gray>"
+      no_team: "<gray>The team_members_all caster is not in a team</gray>"

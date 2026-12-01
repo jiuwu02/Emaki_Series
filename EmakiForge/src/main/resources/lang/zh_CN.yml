@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "5.0.8"
+version: "5.0.9"
 
 tags:
   delivery: '[ 发货 ]'
@@ -590,6 +590,15 @@ persistence:
   load_player_data_failed: "加载玩家数据失败: %player%; 本次会话将保持只读以保护现有文件"
 action:
   forge_result_warning_emit_failed: "锻造结果动作警告无法发出 | key=%key% | error=%error%"
+  stage:
+    forge:
+      service_unavailable: "<red>EmakiForge 刷新服务当前不可用</red>"
+      empty_hand: "<gray>目标主手没有物品</gray>"
+      refresh_timeout: "<red>全服锻造物品刷新超时</red>"
+      refresh_interrupted: "<red>全服锻造物品刷新被中断</red>"
+      refresh_failed: "<red>全服锻造物品刷新失败: %error%</red>"
+      generation_changed: "<red>刷新期间 EmakiForge 运行代数已变更, 结果已过期</red>"
+      partial_refresh: "<red>%failed% 名在线玩家的锻造物品刷新失败</red>"
 delivery:
   forge_result_rollback_callback_failed: "锻造结果发放回滚回调失败: %error%"
   forge_result_commit_callback_failed: "锻造结果发放提交回调失败: %error%"

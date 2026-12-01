@@ -2,7 +2,7 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "3.0.7"
+version: "3.0.8"
 
 general:
   prefix: "<gray>[ <gradient:#22D3EE:#A855F7>EmakiGem</gradient> ]</gray>"
@@ -510,8 +510,6 @@ editor:
     gem_type_desc: "<dark_gray>Gem type used for socket matching</dark_gray>"
     level: "Base Level"
     level_desc: "<dark_gray>Base level of the gem, increments on upgrade</dark_gray>"
-    item_sources: "Base & Recognition Sources"
-    item_sources_desc: "<dark_gray>The first entry builds the gem item; all entries recognise it. Format: provider-item_id</dark_gray>"
     effects: "Effects"
     effects_desc: "<dark_gray>Effect entries carried by this definition</dark_gray>"
     socket_compatibility: "Socket Compatibility"
@@ -641,6 +639,11 @@ integration:
   gem_upgrade_via_strengthen_failed: "Gem upgrade via the strengthen framework failed"
 action:
   gem_action_stage_failed: "Gem action stage '%phase%' failed: %message%"
+  stage:
+    gem:
+      service_unavailable: "<red>The EmakiGem service is currently unavailable</red>"
+      clear_failed: "<red>EmakiGem could not clear the gem layer</red>"
+      rejected: "<red>EmakiGem refused that operation</red>"
 economy:
   gem_cost_compensation_incomplete: "Could not fully compensate gem costs in stage %phase% for player %player%"
 matcher:

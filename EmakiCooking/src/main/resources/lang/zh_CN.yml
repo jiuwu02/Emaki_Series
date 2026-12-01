@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "5.0.8"
+version: "5.0.9"
 
 tags:
   completion: '[ 完成 ]'
@@ -785,3 +785,18 @@ completion:
 journal:
   load_completion_journal_failed: "加载烹饪完成日志失败 '%file%': %error%; 隔离移动失败: %move_error%"
   quarantine_corrupt_completion_journal: "已隔离损坏的烹饪完成日志 '%file%': %error%"
+action:
+  stage:
+    cooking:
+      service_unavailable: "<red>EmakiCooking 营养系统当前不可用</red>"
+      reward_service_unavailable: "<red>EmakiCooking 配方奖励服务当前不可用</red>"
+      type_required: "<red>该段必须指定 type</red>"
+      unknown_type: "<red>未知营养类型 %type%</red>"
+      no_types: "<gray>没有已注册的营养类型</gray>"
+      operation_failed: "<red>EmakiCooking 营养操作失败: %reason%</red>"
+      reset_failed: "<red>营养类型 %type% 重置失败: %reason%</red>"
+      recheck_unavailable: "<gray>该玩家当前没有可复检的营养状态</gray>"
+      recipe_required: "<red>该段必须指定 recipe</red>"
+      unknown_station: "<red>未知料理台类型 %station%</red>"
+      unknown_recipe: "<red>配方 %recipe% 未加载</red>"
+      outcome_empty: "<gray>该配方结果没有启用的产出或动作</gray>"

@@ -161,17 +161,23 @@ public class AbstractMessageService implements LogMessages {
     }
 
     protected String resolveMessage(String key) {
-        if (messageResolver == null) {
-            return key;
-        }
-        return messageResolver.apply(key);
+        String value = messageResolver == null ? key : messageResolver.apply(key);
+        return withContributed(key, Map.of(), value);
     }
 
     protected String resolveMessage(String key, Map<String, ?> replacements) {
         if (replacementResolver != null) {
-            return replacementResolver.apply(key, replacements);
+            return withContributed(key, replacements, replacementResolver.apply(key, replacements));
         }
         return Texts.formatTemplate(resolveMessage(key), replacements);
+    }
+
+    private static String withContributed(String key, Map<String, ?> replacements, String value) {
+        if (!Texts.isBlank(value) && !key.equals(value)) {
+            return value;
+        }
+        String contributed = DiagnosticMessageRegistry.shared().resolve(key, replacements);
+        return Texts.isBlank(contributed) || key.equals(contributed) ? value : contributed;
     }
 
     protected boolean includePrefixInLogs() {

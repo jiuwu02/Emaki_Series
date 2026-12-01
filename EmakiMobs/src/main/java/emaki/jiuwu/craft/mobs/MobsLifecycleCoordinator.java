@@ -5,6 +5,7 @@ import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionSource;
 import emaki.jiuwu.craft.corelib.api.action.CoreStageRegistration;
 import emaki.jiuwu.craft.corelib.api.action.CoreTargetRegistration;
+import emaki.jiuwu.craft.corelib.api.diagnostics.CoreDiagnosticRegistration;
 import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
 import emaki.jiuwu.craft.corelib.chat.ChatInputService;
 import emaki.jiuwu.craft.corelib.editor.EditorService;
@@ -88,6 +89,8 @@ final class MobsLifecycleCoordinator
     private final List<CoreStageRegistration> customActionRegistrations = new ArrayList<>();
 
     private CoreTargetRegistration targetIdentityRegistration;
+
+    private CoreDiagnosticRegistration diagnostics;
 
     @Override
     public MobsRuntimeComponents initialize(EmakiMobsPlugin plugin) {
@@ -236,6 +239,8 @@ final class MobsLifecycleCoordinator
         if (components == null) {
             return;
         }
+        diagnostics = EmakiCoreLibApi.registerDiagnosticMessages(plugin,
+                (key, replacements) -> plugin.messageService().messageOrFallback(key, replacements, null));
 
         int registered = 0;
         for (CoreActionSource source : List.of(
@@ -317,6 +322,10 @@ final class MobsLifecycleCoordinator
     }
 
     private void closeCustomActionRegistrations() {
+        if (diagnostics != null) {
+            diagnostics.close();
+            diagnostics = null;
+        }
         for (CoreStageRegistration registration : customActionRegistrations) {
             registration.close();
         }

@@ -8,12 +8,14 @@ import emaki.jiuwu.craft.cooking.EmakiCookingPlugin;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionStage;
 import emaki.jiuwu.craft.corelib.api.action.CoreStageRegistration;
+import emaki.jiuwu.craft.corelib.api.diagnostics.CoreDiagnosticRegistration;
 import emaki.jiuwu.craft.corelib.log.LogTag;
 
 public final class CookingStageRegistrar {
 
     private final EmakiCookingPlugin plugin;
     private final List<CoreStageRegistration> handles = new ArrayList<>();
+    private CoreDiagnosticRegistration diagnostics;
 
     public CookingStageRegistrar(EmakiCookingPlugin plugin) {
         this.plugin = plugin;
@@ -21,6 +23,8 @@ public final class CookingStageRegistrar {
 
     public void register() {
         closeHandles();
+        diagnostics = EmakiCoreLibApi.registerDiagnosticMessages(plugin,
+                (key, replacements) -> plugin.messageService().messageOrFallback(key, replacements, null));
         for (CoreActionStage stage : stages()) {
             CoreStageRegistration registration = EmakiCoreLibApi.registerActionStage(plugin, stage);
             if (registration.successful()) {
@@ -52,6 +56,10 @@ public final class CookingStageRegistrar {
     }
 
     private void closeHandles() {
+        if (diagnostics != null) {
+            diagnostics.close();
+            diagnostics = null;
+        }
         for (CoreStageRegistration handle : handles) {
             handle.close();
         }

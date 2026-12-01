@@ -133,6 +133,7 @@ import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
 import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
 import emaki.jiuwu.craft.corelib.runtime.CapabilityProbe;
 import emaki.jiuwu.craft.corelib.runtime.CorePluginLifecycle;
+import emaki.jiuwu.craft.corelib.service.DiagnosticMessageRegistry;
 import emaki.jiuwu.craft.corelib.service.EmakiServiceRegistry;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.corelib.api.text.ConsoleOutputs;
@@ -428,6 +429,7 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
                     targetConditionRegistry.revokeAll(owner);
                     conditionTypeRegistry.revokeAll(owner);
                     targetIdentityRegistry.revokeAll(owner);
+                    DiagnosticMessageRegistry.shared().revokeAll(owner);
                     stageRebuildListeners.remove(owner);
                 }
             }, this);
@@ -628,6 +630,11 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
         CoreLibRuntimeComponents components = new CoreLibLifecycleCoordinator().initialize(this);
         languageLoader = components.languageLoader();
         messageService = components.messageService();
+        DiagnosticMessageRegistry.shared().revokeAll(this);
+        DiagnosticMessageRegistry.shared().register(this, (key, replacements) -> {
+            LanguageLoader loader = languageLoader;
+            return loader == null ? null : loader.getMessage(key, replacements);
+        });
         bStatsService = components.bStatsService();
         debugLogger = components.debugLogger();
         itemSourceIntegrationCoordinator = components.itemSourceIntegrationCoordinator();

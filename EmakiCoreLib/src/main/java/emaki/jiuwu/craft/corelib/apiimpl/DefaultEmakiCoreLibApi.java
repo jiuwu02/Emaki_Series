@@ -15,9 +15,12 @@ import org.bukkit.plugin.Plugin;
 import emaki.jiuwu.craft.corelib.api.async.AsyncFailures;
 import emaki.jiuwu.craft.corelib.api.condition.CoreCondition;
 import emaki.jiuwu.craft.corelib.api.condition.CoreConditionRegistration;
+import emaki.jiuwu.craft.corelib.api.diagnostics.CoreDiagnosticMessages;
+import emaki.jiuwu.craft.corelib.api.diagnostics.CoreDiagnosticRegistration;
 import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
 import emaki.jiuwu.craft.corelib.action.pipeline.registry.RegisteredTrigger;
 import emaki.jiuwu.craft.corelib.action.pipeline.registry.StageRegistry;
+import emaki.jiuwu.craft.corelib.service.DiagnosticMessageRegistry;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionFailureKind;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionGate;
@@ -251,6 +254,11 @@ public final class DefaultEmakiCoreLibApi implements EmakiCoreLibApi.Bridge {
     @Override
     public CoreConditionRegistration registerCondition(Plugin owner, CoreCondition condition) {
         return plugin.conditionTypeRegistry().register(owner, condition);
+    }
+
+    @Override
+    public CoreDiagnosticRegistration registerDiagnosticMessages(Plugin owner, CoreDiagnosticMessages messages) {
+        return DiagnosticMessageRegistry.shared().register(owner, messages);
     }
 
     @Override

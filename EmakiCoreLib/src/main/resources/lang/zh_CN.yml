@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "5.0.19"
+version: "5.0.20"
 
 # tags: 日志/消息分类头文案; 由 CoreLib 统一定义, 各模块消息发送接口按枚举拼接
 tags:
@@ -335,13 +335,6 @@ action:
     party:
       no_permission: "<red>party 必须给出 permission 节点</red>"
       no_match: "<gray>party 未找到拥有该权限节点的在线玩家</gray>"
-    team_members:
-      no_caster: "<gray>team_members 源段没有施法者</gray>"
-      no_team: "<gray>team_members 施法者不在任何队伍中</gray>"
-      no_match: "<gray>team_members 队伍中没有在线成员</gray>"
-    team_members_all:
-      no_caster: "<gray>team_members_all 源段没有施法者</gray>"
-      no_team: "<gray>team_members_all 施法者不在任何队伍中</gray>"
     dropped_items:
       no_origin: "<gray>dropped_items 源段没有可用的原点</gray>"
       no_match: "<gray>dropped_items 未找到掉落物</gray>"
@@ -390,6 +383,7 @@ action:
   stage:
     common:
       not_entity: "<gray>该段需要实体目标</gray>"
+      no_entity: "<gray>目标实体不存在</gray>"
       not_living_entity: "<gray>该段需要生物目标</gray>"
       not_player: "<gray>该段需要玩家目标</gray>"
       not_location: "<gray>该段需要位置目标</gray>"
@@ -475,20 +469,6 @@ action:
       zero_damage:
         "<gray>耐久损耗量必须大于零</gray>"
         # EmakiItem 段与内置物品段共用此命名空间
-      inspector_unavailable: "<red>EmakiItem 组件检查器当前不可用</red>"
-      empty_hand: "<gray>目标主手没有物品</gray>"
-      no_result: "<red>EmakiItem 未返回任何物品</red>"
-      component_required: "<red>该段必须指定 component</red>"
-      bad_component_value: "<red>组件值不合法: %error%</red>"
-      no_target_item: "<red>找不到可操作的物品: 既无 slot, 也无管道 item, 也无玩家目标</red>"
-      target_empty: "<gray>目标位置没有物品</gray>"
-      component_exists: "<red>组件已存在, 请改用 item_component_modify</red>"
-      component_missing: "<red>组件不存在, 请改用 item_component_add</red>"
-      component_absent: "<gray>该物品上没有这个组件</gray>"
-      component_unsupported: "<red>当前运行时不支持该组件: %issues%</red>"
-      patch_failed: "<red>组件写入失败: %issues%</red>"
-      patch_returned_nothing: "<red>组件写入未返回物品</red>"
-      patch_error: "<red>组件写入异常: %error%</red>"
     place_block:
       not_placeable: "<gray>该来源不是可放置的方块</gray>"
       provider_unavailable: "<gray>自定义方块提供者当前不可用</gray>"
@@ -531,92 +511,6 @@ action:
       no_result: "<red>经济操作没有返回结果</red>"
     command:
       dispatch_failed: "<red>命令分派失败</red>"
-    cast_mythic_skill:
-      skill_required: "<red>cast_mythic_skill 必须指定 skill</red>"
-      unavailable: "<red>MythicMobs 当前不可用</red>"
-      cast_failed: "<red>MythicMobs 技能 %skill% 施放失败</red>"
-      cast_error: "<red>MythicMobs 技能 %skill% 施放异常: %error%</red>"
-    strengthen:
-      service_unavailable: "<red>EmakiStrengthen 强化服务当前不可用</red>"
-      empty_hand: "<gray>目标主手没有物品</gray>"
-      rebuild_failed: "<red>EmakiStrengthen 无法重建该物品</red>"
-    gem:
-      service_unavailable: "<red>EmakiGem 宝石服务当前不可用</red>"
-      clear_failed: "<red>EmakiGem 无法清除宝石层</red>"
-      rejected: "<red>EmakiGem 拒绝了该操作</red>"
-    cooking:
-      service_unavailable: "<red>EmakiCooking 营养系统当前不可用</red>"
-      reward_service_unavailable: "<red>EmakiCooking 配方奖励服务当前不可用</red>"
-      type_required: "<red>该段必须指定 type</red>"
-      unknown_type: "<red>未知营养类型 %type%</red>"
-      no_types: "<gray>没有已注册的营养类型</gray>"
-      operation_failed: "<red>EmakiCooking 营养操作失败: %reason%</red>"
-      reset_failed: "<red>营养类型 %type% 重置失败: %reason%</red>"
-      recheck_unavailable: "<gray>该玩家当前没有可复检的营养状态</gray>"
-      recipe_required: "<red>该段必须指定 recipe</red>"
-      unknown_station: "<red>未知料理台类型 %station%</red>"
-      unknown_recipe: "<red>配方 %recipe% 未加载</red>"
-      outcome_empty: "<gray>该配方结果没有启用的产出或动作</gray>"
-    storage:
-      unavailable: "<red>EmakiStorage 仓储服务或该玩家存档当前不可用</red>"
-      unknown_item: "<red>未知物品来源 %item%</red>"
-      amount_must_be_positive: "<red>amount 必须为正数</red>"
-      amount_must_be_non_zero: "<red>amount 不能为 0</red>"
-      limit_must_be_non_negative: "<red>limit 必须为 0 或正数</red>"
-      no_entry_at_slot: "<red>槽位 %slot% 上没有条目</red>"
-      rejected: "<red>EmakiStorage 拒绝了该操作: %reason%</red>"
-    attribute:
-      service_unavailable: "<red>EmakiAttribute 属性服务当前不可用</red>"
-      unknown_damage_cause: "<red>未知伤害原因 %cause%</red>"
-      damage_refused: "<red>属性伤害未能施加</red>"
-      effect_id_required: "<red>该段必须指定 effect_id</red>"
-      tag_required: "<red>该段必须指定 tag</red>"
-      unknown_resource: "<red>未知资源 %resource%</red>"
-      not_living_entity: "<red>该段的目标必须是生物实体</red>"
-      temporary_not_found: "<yellow>目标身上没有效果组 %effect_id%</yellow>"
-      temporary_no_match: "<yellow>没有属性匹配该标签, 未做任何改动</yellow>"
-      temporary_invalid_input: "<red>临时属性参数非法: %detail%</red>"
-      temporary_unknown_attribute: "<red>未注册的属性 %attribute%</red>"
-      temporary_wrong_thread: "<red>临时属性写入线程不正确, 已拒绝</red>"
-      temporary_closed: "<red>临时属性服务已关闭, 已拒绝</red>"
-    level:
-      service_unavailable: "<red>EmakiLevel 等级服务当前不可用</red>"
-      operation_failed: "<red>EmakiLevel 操作失败: %reason%</red>"
-    skills:
-      service_unavailable: "<red>EmakiSkills 技能服务当前不可用</red>"
-      skill_required: "<red>该段必须指定 skill</red>"
-      unknown_skill: "<red>未知技能 %skill%</red>"
-      mythic_unavailable: "<red>MythicMobs 当前不可用</red>"
-      unknown_mythic_skill: "<red>未知 MythicMobs 技能 %skill%</red>"
-      cast_failed: "<red>技能 %skill% 释放失败</red>"
-      entity_caster_needs_mythic: "<red>非玩家施法者只能释放已配置 mythic_skill 的技能: %skill%</red>"
-      upgrade_failed: "<red>EmakiSkills 升级被拒绝: %reason%</red>"
-      slot_refused: "<red>EmakiSkills 拒绝了对槽位 %slot% 的修改</red>"
-      already_learned: "<gray>该技能已通过手动来源学会</gray>"
-      not_learned: "<gray>该技能未通过手动来源学会</gray>"
-      nothing_learned: "<gray>该玩家没有手动学会的技能</gray>"
-    codex:
-      service_unavailable: "<red>EmakiCodex 成就服务当前不可用</red>"
-      advancement_required: "<red>该段必须指定 advancement</red>"
-      page_required: "<red>codex_reset_page 必须指定 page</red>"
-      grant_refused: "<red>成就 %advancement% 未注册或已完成</red>"
-      revoke_refused: "<red>成就 %advancement% 未注册或尚未完成</red>"
-      no_nodes: "<gray>没有匹配的 EmakiCodex 成就节点</gray>"
-      resync_unavailable: "<red>PacketEvents 不可用, 成就重同步无法执行</red>"
-      resync_failed: "<red>为 %player% 重同步成就失败</red>"
-      toast_requires_packetevents: "<red>成就弹窗需要 PacketEvents</red>"
-      title_required: "<red>codex_show_toast 必须指定 title</red>"
-      unknown_frame: "<red>未知弹窗边框 %frame%, 可选 task/goal/challenge</red>"
-      toast_send_failed: "<red>无法向该玩家发送成就弹窗封包</red>"
-      toast_error: "<red>成就弹窗执行异常: %error%</red>"
-    forge:
-      service_unavailable: "<red>EmakiForge 刷新服务当前不可用</red>"
-      empty_hand: "<gray>目标主手没有物品</gray>"
-      refresh_timeout: "<red>全服锻造物品刷新超时</red>"
-      refresh_interrupted: "<red>全服锻造物品刷新被中断</red>"
-      refresh_failed: "<red>全服锻造物品刷新失败: %error%</red>"
-      generation_changed: "<red>刷新期间 EmakiForge 运行代数已变更, 结果已过期</red>"
-      partial_refresh: "<red>%failed% 名在线玩家的锻造物品刷新失败</red>"
   stage_metadata_failed: "动作段元数据获取失败: %id% - %error%"
   trigger_metadata_failed: "动作触发器元数据获取失败: %id% - %error%"
 

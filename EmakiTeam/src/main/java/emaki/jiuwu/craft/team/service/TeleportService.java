@@ -420,6 +420,9 @@ public final class TeleportService {
     }
 
     private String nameOf(UUID playerId) {
+        if (playerId == null) {
+            return "-";
+        }
         Player player = Bukkit.getPlayer(playerId);
         return player == null ? String.valueOf(playerId) : player.getName();
     }

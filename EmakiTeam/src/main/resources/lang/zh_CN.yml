@@ -1,6 +1,6 @@
 # EmakiTeam 中文语言文件
 # version 由 emaki_manager.py 的「同步 config/lang 资源版本号」统一写入, 请勿手工修改
-version: "1.0.4"
+version: "1.0.5"
 
 # 通用: 插件前缀与公共文本
 general:
@@ -272,3 +272,12 @@ gui:
   open_failed: "界面打开失败: 模板 %id% 缺失或解析失败"
   confirm_invalid: "无效的确认请求: %action%"
   revoke_done: "已撤销该请求"
+action:
+  source:
+    team_members:
+      no_caster: "<gray>team_members 源段没有施法者</gray>"
+      no_team: "<gray>team_members 施法者不在任何队伍中</gray>"
+      no_match: "<gray>team_members 队伍中没有在线成员</gray>"
+    team_members_all:
+      no_caster: "<gray>team_members_all 源段没有施法者</gray>"
+      no_team: "<gray>team_members_all 施法者不在任何队伍中</gray>"

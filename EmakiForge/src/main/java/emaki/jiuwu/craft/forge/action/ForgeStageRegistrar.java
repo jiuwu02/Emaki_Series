@@ -5,6 +5,7 @@ import java.util.List;
 
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.action.CoreStageRegistration;
+import emaki.jiuwu.craft.corelib.api.diagnostics.CoreDiagnosticRegistration;
 import emaki.jiuwu.craft.forge.EmakiForgePlugin;
 import emaki.jiuwu.craft.corelib.log.LogTags;
 import emaki.jiuwu.craft.corelib.log.LogTag;
@@ -15,6 +16,7 @@ public final class ForgeStageRegistrar {
 
     private final EmakiForgePlugin plugin;
     private final List<CoreStageRegistration> handles = new ArrayList<>();
+    private CoreDiagnosticRegistration diagnostics;
 
     public ForgeStageRegistrar(EmakiForgePlugin plugin) {
         this.plugin = plugin;
@@ -22,6 +24,8 @@ public final class ForgeStageRegistrar {
 
     public void register() {
         closeHandles();
+        diagnostics = EmakiCoreLibApi.registerDiagnosticMessages(plugin,
+                (key, replacements) -> plugin.messageService().messageOrFallback(key, replacements, null));
         for (ForgeRefreshStage.Operation operation : ForgeRefreshStage.Operation.values()) {
             CoreStageRegistration registration = EmakiCoreLibApi.registerActionStage(
                     plugin, new ForgeRefreshStage(plugin.itemRefreshService(), operation));
@@ -39,6 +43,10 @@ public final class ForgeStageRegistrar {
     }
 
     private void closeHandles() {
+        if (diagnostics != null) {
+            diagnostics.close();
+            diagnostics = null;
+        }
         for (CoreStageRegistration handle : handles) {
             handle.close();
         }

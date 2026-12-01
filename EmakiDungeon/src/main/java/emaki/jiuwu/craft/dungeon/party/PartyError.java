@@ -1,0 +1,21 @@
+package emaki.jiuwu.craft.dungeon.party;
+
+public enum PartyError {
+    ALREADY_IN_TEAM,
+    TARGET_IN_TEAM,
+    TEAM_FULL,
+    NOT_LEADER,
+    NO_PERMISSION,
+    TARGET_OFFLINE,
+    TARGET_NOT_FOUND,
+    TARGET_IS_SELF,
+    NOT_IN_TEAM,
+    TEAM_NOT_FOUND,
+    TARGET_NOT_TEAMMATE,
+    INVITE_PENDING,
+    NAME_TAKEN,
+    TARGET_BUSY,
+    MODE_DENIED,
+    PARTY_BUSY,
+    INTERNAL_ERROR
+}

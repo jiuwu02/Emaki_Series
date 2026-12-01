@@ -48,10 +48,9 @@ import emaki.jiuwu.craft.dungeon.monitor.PerformanceMonitor;
 import emaki.jiuwu.craft.dungeon.orchestration.DenyReason;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceSlotAllocator;
+import emaki.jiuwu.craft.dungeon.party.PartyView;
 import emaki.jiuwu.craft.dungeon.script.ScriptRuntimeManager;
 import emaki.jiuwu.craft.dungeon.team.TeamAccess;
-import emaki.jiuwu.craft.team.api.EmakiTeamApi;
-import emaki.jiuwu.craft.team.api.TeamSnapshot;
 import emaki.jiuwu.craft.dungeon.snapshot.SnapshotManager;
 import emaki.jiuwu.craft.dungeon.state.PlayerStateService;
 import emaki.jiuwu.craft.dungeon.tempitem.TempItemManager;
@@ -163,19 +162,15 @@ public final class ChallengeService {
             messages.send(leader, "challenge.enter.no_dungeon_permission", Map.of("dungeon", dungeonId));
             return;
         }
-        if (!EmakiTeamApi.available()) {
-            messages.send(leader, "challenge.enter.team_unavailable", Map.of());
-            return;
-        }
-        TeamSnapshot team = TeamAccess.of(leader.getUniqueId());
+        PartyView team = TeamAccess.of(leader.getUniqueId());
         if (team.isEmpty()) {
             var created = TeamAccess.createTeam(leader.getUniqueId(), leader.getName());
             if (!created.isSuccess()) {
                 messages.send(leader, "challenge.enter.party_error",
-                        Map.of("code", String.valueOf(created.code())));
+                        Map.of("code", String.valueOf(created.error())));
                 return;
             }
-            team = created.value();
+            team = created.party();
         }
         if (!leader.getUniqueId().equals(team.leaderId())) {
             messages.send(leader, "challenge.enter.not_leader", Map.of());
@@ -241,7 +236,7 @@ public final class ChallengeService {
         session.setPhase(ChallengePhase.PREPARING);
         session.setWindowDeadline(System.currentTimeMillis() + config.prepareWindowSeconds() * 1000L);
         session.ready().clear();
-        TeamSnapshot team = TeamAccess.byId(session.partyId());
+        PartyView team = TeamAccess.byId(session.partyId());
         if (team.isEmpty()) {
             abort(session, "party_missing");
             return;
@@ -268,7 +263,7 @@ public final class ChallengeService {
     }
 
     private boolean initialChecks(ChallengeSession session, Player leader) {
-        TeamSnapshot team = TeamAccess.byId(session.partyId());
+        PartyView team = TeamAccess.byId(session.partyId());
         if (team.isEmpty()) {
             messages.send(leader, "challenge.enter.party_missing", Map.of());
             return false;
@@ -315,12 +310,7 @@ public final class ChallengeService {
                     ErrorCodes.DENY_PERMISSION,
                     "api.denied_permission", Map.of("dungeon", dungeonId));
         }
-        if (!EmakiTeamApi.available()) {
-            return Result.err(
-                    ErrorCodes.DENY_PARTY_INVALID,
-                    "api.team_unavailable");
-        }
-        TeamSnapshot team = TeamAccess.of(player.getUniqueId());
+        PartyView team = TeamAccess.of(player.getUniqueId());
         boolean solo = team.isEmpty() || team.members().size() == 1;
         if (team.isEmpty()) {
             var created = TeamAccess.createTeam(player.getUniqueId(), player.getName());
@@ -329,7 +319,7 @@ public final class ChallengeService {
                         ErrorCodes.DENY_PARTY_INVALID,
                         "api.party_invalid");
             }
-            team = created.value();
+            team = created.party();
         }
         if (!solo && !player.getUniqueId().equals(team.leaderId())) {
             return Result.err(
@@ -406,7 +396,7 @@ public final class ChallengeService {
 
     private static String limitMessageKey(LimitService.Verdict verdict) { return ChallengeServiceDelegate.limitMessageKey(verdict); }
 
-    String finalizeReady(ChallengeSession session, TeamSnapshot team) {
+    String finalizeReady(ChallengeSession session, PartyView team) {
         Player leader = Bukkit.getPlayer(session.leaderId());
         DungeonConfig config = configOf.apply(session.dungeonId());
         if (config == null || leader == null) {
@@ -528,7 +518,7 @@ public final class ChallengeService {
 
     private void handleDeny(Player leader, String dungeonId, DenyReason deny) { new ChallengeServiceDelegate(this).handleDeny(leader, dungeonId, deny); }
 
-    private void enterWait(ChallengeSession session, TeamSnapshot team) {
+    private void enterWait(ChallengeSession session, PartyView team) {
         DungeonConfig config = configOf.apply(session.dungeonId());
         if (config == null) {
             allocator.releaseParty(team.teamId());
@@ -566,7 +556,7 @@ public final class ChallengeService {
 
     void clearScoreboard(ChallengeSession session) { new ChallengeServiceDelegate(this).clearScoreboard(session); }
 
-    private void beginEnter(ChallengeSession session, TeamSnapshot team, String worldName) {
+    private void beginEnter(ChallengeSession session, PartyView team, String worldName) {
         DungeonInstance instance = registry.get(worldName);
         if (instance == null) {
             allocator.releaseParty(team.teamId());
@@ -634,7 +624,7 @@ public final class ChallengeService {
                         session, team, instance, instanceId, target)));
     }
 
-    private void prepareEnter(ChallengeSession session, TeamSnapshot team, DungeonInstance instance,
+    private void prepareEnter(ChallengeSession session, PartyView team, DungeonInstance instance,
             String instanceId, Location entryLocation) {
         List<UUID> members = TeamAccess.memberIds(team);
         String partyKey = String.valueOf(team.teamId());
@@ -765,7 +755,7 @@ public final class ChallengeService {
                     continue;
                 }
                 if (pool.reserveCount(session.dungeonId()) > 0) {
-                    TeamSnapshot team = TeamAccess.byId(session.partyId());
+                    PartyView team = TeamAccess.byId(session.partyId());
                     if (team.isEmpty()) {
                         abort(session, "party_missing");
                         continue;
@@ -795,7 +785,7 @@ public final class ChallengeService {
 
     List<UUID> sessionMembers(ChallengeSession session) { return new ChallengeServiceDelegate(this).sessionMembers(session); }
 
-    private List<Player> onlineMembers(TeamSnapshot team) { return new ChallengeServiceDelegate(this).onlineMembers(team); }
+    private List<Player> onlineMembers(PartyView team) { return new ChallengeServiceDelegate(this).onlineMembers(team); }
 
     String render(String key, Map<String, ?> replacements) { return new ChallengeServiceDelegate(this).render(key, replacements); }
 }

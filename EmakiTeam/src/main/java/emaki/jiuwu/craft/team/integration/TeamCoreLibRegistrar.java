@@ -12,6 +12,7 @@ import emaki.jiuwu.craft.corelib.api.action.CoreStageRebuildRegistration;
 import emaki.jiuwu.craft.corelib.api.action.CoreStageRegistration;
 import emaki.jiuwu.craft.corelib.api.action.CoreTargetCondition;
 import emaki.jiuwu.craft.corelib.api.action.CoreTargetRegistration;
+import emaki.jiuwu.craft.corelib.api.diagnostics.CoreDiagnosticRegistration;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 
 final class TeamCoreLibRegistrar {
@@ -21,6 +22,7 @@ final class TeamCoreLibRegistrar {
     private final List<CoreStageRegistration> sourceHandles = new ArrayList<>();
     private final List<CoreTargetRegistration> conditionHandles = new ArrayList<>();
     private CoreStageRebuildRegistration rebuildHandle;
+    private CoreDiagnosticRegistration diagnostics;
 
     TeamCoreLibRegistrar(Plugin owner, MessageService messages) {
         this.owner = owner;
@@ -29,6 +31,8 @@ final class TeamCoreLibRegistrar {
 
     void register() {
         closeRegistrations();
+        diagnostics = EmakiCoreLibApi.registerDiagnosticMessages(owner,
+                (key, replacements) -> messages.messageOrFallback(key, replacements, null));
         for (CoreActionSource source : List.of(new TeamMembersSource(), new TeamMembersAllSource())) {
             CoreStageRegistration handle = EmakiCoreLibApi.registerActionSource(owner, source);
             if (handle.successful()) {
@@ -67,6 +71,10 @@ final class TeamCoreLibRegistrar {
     }
 
     private void closeRegistrations() {
+        if (diagnostics != null) {
+            diagnostics.close();
+            diagnostics = null;
+        }
         for (CoreStageRegistration handle : sourceHandles) {
             handle.close();
         }

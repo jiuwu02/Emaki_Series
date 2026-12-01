@@ -2,7 +2,7 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "5.0.13"
+version: "5.0.15"
 
 tags:
   combat: '[ combat ]'
@@ -786,3 +786,18 @@ temporary_attribute:
 skip:
 action:
   attribute_damage_failed: "Attribute damage resolution failed: stage=%stage% target=%target% reason=%error%"
+  stage:
+    attribute:
+      service_unavailable: "<red>The EmakiAttribute service is currently unavailable</red>"
+      unknown_damage_cause: "<red>Unknown damage cause %cause%</red>"
+      damage_refused: "<red>The attribute damage could not be applied</red>"
+      effect_id_required: "<red>This stage requires effect_id</red>"
+      tag_required: "<red>This stage requires tag</red>"
+      unknown_resource: "<red>Unknown resource %resource%</red>"
+      not_living_entity: "<red>This stage requires a living entity target</red>"
+      temporary_not_found: "<yellow>The target carries no effect group %effect_id%</yellow>"
+      temporary_no_match: "<yellow>No attribute carries that tag; nothing changed</yellow>"
+      temporary_invalid_input: "<red>Invalid temporary attribute argument: %detail%</red>"
+      temporary_unknown_attribute: "<red>Unregistered attribute %attribute%</red>"
+      temporary_wrong_thread: "<red>Temporary attribute write refused: wrong thread</red>"
+      temporary_closed: "<red>Temporary attribute service is closed; refused</red>"

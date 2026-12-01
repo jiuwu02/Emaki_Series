@@ -43,6 +43,8 @@ import emaki.jiuwu.craft.corelib.api.capability.CapabilityRegistration;
 import emaki.jiuwu.craft.corelib.api.command.CommandMapGuard;
 import emaki.jiuwu.craft.corelib.api.contract.EmakiResult;
 import emaki.jiuwu.craft.corelib.api.contract.Unit;
+import emaki.jiuwu.craft.corelib.api.diagnostics.CoreDiagnosticMessages;
+import emaki.jiuwu.craft.corelib.api.diagnostics.CoreDiagnosticRegistration;
 import emaki.jiuwu.craft.corelib.api.dialog.CoreLibDialogs;
 import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemDefinition;
 import emaki.jiuwu.craft.corelib.api.item.ItemBuildResult;
@@ -293,6 +295,15 @@ public final class EmakiCoreLibApi {
      */
     public static @NotNull CoreConditionRegistration registerCondition(@Nullable Plugin owner,
             @Nullable CoreCondition condition) { return EmakiCoreLibApiDelegate.registerCondition(owner, condition); }
+
+    /** Registers one plugin's diagnostic message contribution.
+     * <p>CoreLib renders reason keys produced by every plugin's action stages and sources; the owning plugin keeps those texts in its own lang resources and publishes resolution here. Resolution order is: the rendering plugin's own lang first, then every contribution in registration order, first non-blank wins. Close the handle on disable; owner disable also revokes it automatically, and the registration survives an EmakiCoreLib reload.
+     * @param owner    plugin that owns the diagnostic keys
+     * @param messages resolver reading the owner's own lang resources
+     * @return a revocable handle; an inactive handle when EmakiCoreLib is unavailable
+     */
+    public static @NotNull CoreDiagnosticRegistration registerDiagnosticMessages(@Nullable Plugin owner,
+            @Nullable CoreDiagnosticMessages messages) { return EmakiCoreLibApiDelegate.registerDiagnosticMessages(owner, messages); }
 
     /** Publishes currently callable optional capabilities. Publication is all-or-nothing on ownership conflict. Close the handle before uninstalling the provider bridge; it is inactive when unavailable.
      */
@@ -587,6 +598,17 @@ public final class EmakiCoreLibApi {
                 @Nullable CoreCondition condition) {
             return CoreConditionRegistration.unavailable(condition == null ? "" : condition.id(),
                     "condition.register.runtime_unsupported");
+        }
+
+        /** Backs {@link EmakiCoreLibApi#registerDiagnosticMessages(Plugin, CoreDiagnosticMessages)} by delegating to the runtime diagnostic message registry. An older runtime bridge returns an inactive handle instead of throwing.
+         * @param owner    plugin that owns the diagnostic keys
+         * @param messages resolver reading the owner's own lang resources
+         * @return a revocable handle
+         */
+        @NotNull
+        default CoreDiagnosticRegistration registerDiagnosticMessages(@Nullable Plugin owner,
+                @Nullable CoreDiagnosticMessages messages) {
+            return CoreDiagnosticRegistration.unavailable("diagnostic.register.runtime_unsupported");
         }
 
         /** Backs {@link EmakiCoreLibApi#publishCapabilities(Plugin, Set)} by delegating to the runtime capability registry. Publication is all-or-nothing: a capability already owned by another plugin fails the whole batch and names the first owner through

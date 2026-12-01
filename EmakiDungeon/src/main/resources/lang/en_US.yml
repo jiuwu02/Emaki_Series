@@ -2,7 +2,7 @@
 # Messages use MiniMessage; keep the placeholders noted next to each group
 # version is maintained by the resource sync flow for merging new default keys
 
-version: "1.0.68"
+version: "1.0.69"
 
 tags:
   challenge: "[ challenge ]"
@@ -852,3 +852,7 @@ random:
       weight: "<white>Weight (≥0, 0=excluded from random)</white>"
       anchor_add: "<white>Anchor: id facing width height</white>"
       node_param: "<white>New parameter value</white>"
+action:
+  source:
+    dungeon_world_players:
+      empty: "<gray>dungeon_world_players found no player in the dungeon world</gray>"

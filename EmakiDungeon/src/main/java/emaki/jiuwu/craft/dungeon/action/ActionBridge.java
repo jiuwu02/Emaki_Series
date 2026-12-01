@@ -24,6 +24,7 @@ import emaki.jiuwu.craft.corelib.api.action.CoreTriggerDispatch;
 import emaki.jiuwu.craft.corelib.api.action.CoreTriggerRegistration;
 import emaki.jiuwu.craft.corelib.api.action.execution.CoreActionExecutionContext;
 import emaki.jiuwu.craft.corelib.api.action.pipeline.compile.TriggerContract;
+import emaki.jiuwu.craft.corelib.api.diagnostics.CoreDiagnosticRegistration;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.dungeon.config.AppConfig;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
@@ -55,6 +56,7 @@ public final class ActionBridge {
     private final List<CoreStageRegistration> registrations = new ArrayList<>();
     private final List<CoreTriggerRegistration> triggerRegistrations =
             new ArrayList<>();
+    private CoreDiagnosticRegistration diagnostics;
 
     public ActionBridge(Plugin plugin,
             Supplier<AppConfig> appConfig,
@@ -76,10 +78,16 @@ public final class ActionBridge {
             triggerRegistrations.add(EmakiCoreLibApi.registerActionTrigger(plugin, trigger(segment)));
         }
         registrations.add(EmakiCoreLibApi.registerActionSource(plugin, worldPlayersSource()));
+        diagnostics = EmakiCoreLibApi.registerDiagnosticMessages(plugin,
+                (key, replacements) -> messages.messageOrFallback(key, replacements, null));
         EmakiCoreLibApi.onStageRegistryRebuilt(plugin, this::registerAll);
     }
 
     public void closeAll() {
+        if (diagnostics != null) {
+            diagnostics.close();
+            diagnostics = null;
+        }
         for (CoreStageRegistration registration : registrations) {
             try {
                 registration.close();

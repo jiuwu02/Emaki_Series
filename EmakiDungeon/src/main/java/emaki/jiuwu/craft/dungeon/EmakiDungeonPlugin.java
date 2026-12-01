@@ -51,6 +51,7 @@ import emaki.jiuwu.craft.dungeon.challenge.ChallengeGuiService;
 import emaki.jiuwu.craft.dungeon.challenge.ChallengeService;
 import emaki.jiuwu.craft.dungeon.command.DungeonCommandAdapter;
 import emaki.jiuwu.craft.dungeon.command.DungeonCommandRouter;
+import emaki.jiuwu.craft.dungeon.command.PartyCommandSupport;
 import emaki.jiuwu.craft.dungeon.config.AppConfig;
 import emaki.jiuwu.craft.dungeon.config.DungeonConfig;
 import emaki.jiuwu.craft.dungeon.drop.DropRouter;
@@ -81,6 +82,8 @@ import emaki.jiuwu.craft.dungeon.orchestration.DestroyArbiter;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceCoordinator;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceSlotAllocator;
+import emaki.jiuwu.craft.dungeon.party.PartiesStore;
+import emaki.jiuwu.craft.dungeon.party.PartyService;
 import emaki.jiuwu.craft.dungeon.placeholder.DungeonPlaceholderExpansion;
 import emaki.jiuwu.craft.dungeon.placeholder.DungeonRecordStore;
 import emaki.jiuwu.craft.dungeon.recovery.RecoveryService;
@@ -94,6 +97,7 @@ import emaki.jiuwu.craft.dungeon.snapshot.SnapshotManager;
 import emaki.jiuwu.craft.dungeon.snapshot.SnapshotsStore;
 import emaki.jiuwu.craft.dungeon.state.PlayerStateService;
 import emaki.jiuwu.craft.dungeon.storage.InstancesStore;
+import emaki.jiuwu.craft.dungeon.team.TeamAccess;
 import emaki.jiuwu.craft.dungeon.tempitem.TempItemManager;
 import emaki.jiuwu.craft.dungeon.ticket.TicketService;
 import emaki.jiuwu.craft.dungeon.trigger.TriggerType;
@@ -149,6 +153,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
     DebugCommand debugCommand;
     InstanceCoordinator coordinator;
     ChallengeService challenge;
+    PartyService parties;
     RecoveryService recovery;
     private emaki.jiuwu.craft.dungeon.exit.InstanceExitService exitService;
     private SnapshotManager snapshots;
@@ -313,6 +318,12 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         if (guiService != null) {
             guiService.closeAll();
             guiService = null;
+        }
+        if (parties != null) {
+            if (!parties.shutdown()) {
+                shutdownFailures.incrementAndGet();
+            }
+            parties = null;
         }
         if (commandGuard != null) {
             commandGuard.restoreCommandMap();
@@ -561,6 +572,13 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         emaki.jiuwu.craft.dungeon.rewardbox.RewardBoxStore rewardBoxStore =
                 new emaki.jiuwu.craft.dungeon.rewardbox.RewardBoxStore(this, messageService, dispatcher, getDataFolder());
 
+        PartiesStore partiesStore = null;
+        if (!TeamAccess.available()) {
+            partiesStore = new PartiesStore(this, messageService, dispatcher, getDataFolder());
+            parties = new PartyService(this, dispatcher, messageService, debugLogger(), partiesStore,
+                    appConfig.partyMaxSize(), appConfig.partyInviteMode(), allocator::isPartyBusy);
+            parties.bindScriptManager(scriptManager);
+        }
         if (appConfig.databaseBackend()) {
             PlayerDomainRepository repository = coreLib.getService(PlayerDomainRepository.class);
             PlayerDataLease lease = coreLib.getService(PlayerDataLease.class);
@@ -573,6 +591,13 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
             records.attachDatabase(repository, lease);
             rewardBoxStore.attachDatabase(repository, lease);
             leaderboard.attachSharedState(sharedState);
+            if (partiesStore != null) {
+                partiesStore.attachSharedState(sharedState);
+            }
+        }
+        if (parties != null) {
+            TeamAccess.bindPartyService(parties);
+            parties.start();
         }
         ensurePlaceholderExpansion();
 
@@ -696,6 +721,10 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         router.bindExitService(exitService);
         router.bindMatchmaking(matchmaking);
         router.bindStateService(stateService);
+        if (parties != null) {
+            router.bindPartyCommands(new PartyCommandSupport(messageService, challenge, parties,
+                    templates, appConfigSupplier));
+        }
         var randomService = new emaki.jiuwu.craft.dungeon.random.RandomDungeonService(
                 this, dispatcher, messageService,
                 getDataFolder(), worldContainerOf(), disposer, registry,
@@ -747,7 +776,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         getServer().getPluginManager().registerEvents(
                 new emaki.jiuwu.craft.dungeon.editor.EditorInteractListener(editorService, editorGui), this);
         getServer().getPluginManager().registerEvents(
-                new DungeonChatListener(isolation), this);
+                new DungeonChatListener(isolation, languageLoader.getMessage("party.chat_format")), this);
         getServer().getPluginManager().registerEvents(commandGuard, this);
         getServer().getPluginManager().registerEvents(teleportGuard, this);
         getServer().getPluginManager().registerEvents(

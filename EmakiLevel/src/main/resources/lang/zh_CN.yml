@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "2.0.7"
+version: "2.0.8"
 
 tags:
   leaderboard: '[ 排行榜 ]'
@@ -412,3 +412,7 @@ action:
   action_stage_failed_batch_not_successful: "动作阶段 '%phase%' 失败: 动作批次未成功"
   action_stage_failed: "动作阶段 '%phase%' 失败: %error%"
   action_stage_failed_executor_unavailable: "动作阶段 '%phase%' 失败: 动作执行器不可用"
+  stage:
+    level:
+      service_unavailable: "<red>EmakiLevel 等级服务当前不可用</red>"
+      operation_failed: "<red>EmakiLevel 操作失败: %reason%</red>"

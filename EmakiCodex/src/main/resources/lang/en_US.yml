@@ -2,7 +2,7 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "2.0.6"
+version: "2.0.7"
 
 tags:
   advancement: '[ advancement ]'
@@ -328,3 +328,19 @@ shutdown:
   progress_flush_dirty: "Unflushed data remained when the progress flush ended: saved=%saved% failed=%failed% remaining=%remaining%"
 script:
   trigger_unregister_failed: "Failed to unregister script trigger: %error%"
+action:
+  stage:
+    codex:
+      service_unavailable: "<red>The EmakiCodex advancement service is currently unavailable</red>"
+      advancement_required: "<red>This stage requires advancement</red>"
+      page_required: "<red>codex_reset_page requires page</red>"
+      grant_refused: "<red>Advancement %advancement% is not registered or already completed</red>"
+      revoke_refused: "<red>Advancement %advancement% is not registered or not yet completed</red>"
+      no_nodes: "<gray>No matching EmakiCodex advancement nodes</gray>"
+      resync_unavailable: "<red>PacketEvents is unavailable; advancement resync cannot run</red>"
+      resync_failed: "<red>Advancement resync failed for %player%</red>"
+      toast_requires_packetevents: "<red>Achievement toasts require PacketEvents</red>"
+      title_required: "<red>codex_show_toast requires title</red>"
+      unknown_frame: "<red>Unknown toast frame %frame%; use task, goal, or challenge</red>"
+      toast_send_failed: "<red>Could not send the achievement toast packet to that player</red>"
+      toast_error: "<red>The achievement toast raised an error: %error%</red>"

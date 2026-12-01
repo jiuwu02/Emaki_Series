@@ -2,7 +2,7 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "3.0.10"
+version: "3.0.11"
 
 tags:
   actionbar: "[ actionbar ]"
@@ -583,14 +583,12 @@ editor:
     delete_failed: "<red>Delete failed, see console</red>"
 action:
   stage:
-    common:
-      # Category: generic action-stage skip reasons; no placeholders
-      not_entity: "action target is not an entity"
-      not_player: "action target is not a player"
     skills:
       # Category: cast_skill/skill_level/skill_slot/skill_learn/skill_cooldown result hints; placeholders: %skill%, %slot%, %reason%
       skill_required: "missing skill parameter"
       unknown_skill: "skill %skill% was not found"
+      mythic_unavailable: "<red>MythicMobs is currently unavailable</red>"
+      unknown_mythic_skill: "<red>Unknown MythicMobs skill %skill%</red>"
       cast_failed: "skill %skill% cast failed"
       entity_caster_needs_mythic: "non-player caster requires a Mythic mapping for skill %skill%"
       upgrade_failed: "skill upgrade failed: %reason%"

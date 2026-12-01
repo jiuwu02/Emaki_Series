@@ -2,7 +2,7 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "2.0.7"
+version: "2.0.8"
 
 tags:
   leaderboard: '[ leaderboard ]'
@@ -412,3 +412,7 @@ action:
   action_stage_failed_batch_not_successful: "Action stage '%phase%' failed: the action batch was not successful"
   action_stage_failed: "Action stage '%phase%' failed: %error%"
   action_stage_failed_executor_unavailable: "Action stage '%phase%' failed: the action executor is unavailable"
+  stage:
+    level:
+      service_unavailable: "<red>The EmakiLevel service is currently unavailable</red>"
+      operation_failed: "<red>The EmakiLevel operation failed: %reason%</red>"

@@ -48,7 +48,7 @@ import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceSlotAllocator;
 import emaki.jiuwu.craft.dungeon.script.ScriptRuntimeManager;
 import emaki.jiuwu.craft.dungeon.team.TeamAccess;
-import emaki.jiuwu.craft.team.api.TeamSnapshot;
+import emaki.jiuwu.craft.dungeon.party.PartyView;
 import emaki.jiuwu.craft.dungeon.snapshot.SnapshotManager;
 import emaki.jiuwu.craft.dungeon.state.PlayerStateService;
 import emaki.jiuwu.craft.dungeon.tempitem.TempItemManager;
@@ -135,7 +135,7 @@ final class ChallengeServiceDelegate {
         if (session.phase() != ChallengePhase.PREPARING) {
             return;
         }
-        TeamSnapshot team = TeamAccess.byId(session.partyId());
+        PartyView team = TeamAccess.byId(session.partyId());
         if (team.isEmpty() || !TeamAccess.contains(team, player.getUniqueId())) {
             return;
         }
@@ -342,7 +342,7 @@ final class ChallengeServiceDelegate {
             ownerRef.messages.send(player, "challenge.cancel.no_session", Map.of());
             return;
         }
-        TeamSnapshot team = TeamAccess.byId(session.partyId());
+        PartyView team = TeamAccess.byId(session.partyId());
         if (team.isEmpty() || !TeamAccess.contains(team, player.getUniqueId())) {
             return;
         }
@@ -367,7 +367,7 @@ final class ChallengeServiceDelegate {
             return false;
         }
         for (ChallengeSession session : ownerRef.sessions.values()) {
-            TeamSnapshot team = TeamAccess.byId(session.partyId());
+            PartyView team = TeamAccess.byId(session.partyId());
             if (!team.isEmpty() && TeamAccess.contains(team, playerId)) {
                 return true;
             }
@@ -385,7 +385,7 @@ final class ChallengeServiceDelegate {
     }
 
     void cleanup(ChallengeSession session, String reason) {
-        TeamSnapshot team = TeamAccess.byId(session.partyId());
+        PartyView team = TeamAccess.byId(session.partyId());
         if (!team.isEmpty() && (session.phase() == ChallengePhase.ENTERING_WAIT
                 || session.phase() == ChallengePhase.PREPARING)) {
             ownerRef.allocator.releaseParty(team.teamId());
@@ -472,16 +472,16 @@ final class ChallengeServiceDelegate {
     }
 
     UUID partyIdOf(Player player) {
-        TeamSnapshot team = TeamAccess.of(player.getUniqueId());
+        PartyView team = TeamAccess.of(player.getUniqueId());
         return team.isEmpty() ? null : team.teamId();
     }
 
     List<UUID> sessionMembers(ChallengeSession session) {
-        TeamSnapshot team = TeamAccess.byId(session.partyId());
+        PartyView team = TeamAccess.byId(session.partyId());
         return team.isEmpty() ? List.of() : TeamAccess.memberIds(team);
     }
 
-    List<Player> onlineMembers(TeamSnapshot team) {
+    List<Player> onlineMembers(PartyView team) {
         List<Player> online = new ArrayList<>(team.members().size());
         for (UUID memberId : TeamAccess.memberIds(team)) {
             Player member = Bukkit.getPlayer(memberId);

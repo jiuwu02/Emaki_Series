@@ -4,43 +4,61 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import emaki.jiuwu.craft.team.api.EmakiTeamApi;
-import emaki.jiuwu.craft.team.api.Result;
-import emaki.jiuwu.craft.team.api.TeamApi;
-import emaki.jiuwu.craft.team.api.TeamErrorCodes;
-import emaki.jiuwu.craft.team.api.TeamMemberView;
-import emaki.jiuwu.craft.team.api.TeamQueryApi;
-import emaki.jiuwu.craft.team.api.TeamSnapshot;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+
+import emaki.jiuwu.craft.dungeon.party.Party;
+import emaki.jiuwu.craft.dungeon.party.PartyError;
+import emaki.jiuwu.craft.dungeon.party.PartyResult;
+import emaki.jiuwu.craft.dungeon.party.PartyService;
+import emaki.jiuwu.craft.dungeon.party.PartyView;
 
 public final class TeamAccess {
 
     private static final int NAME_ATTEMPTS = 5;
+    private static final String TEAM_PLUGIN_NAME = "EmakiTeam";
+
+    private static volatile PartyService parties;
 
     private TeamAccess() {
     }
 
-    public static TeamSnapshot of(UUID playerId) {
-        TeamQueryApi teams = EmakiTeamApi.bridge();
-        return teams == null || playerId == null
-                ? TeamSnapshot.empty() : teams.snapshotOf(playerId);
+    public static void bindPartyService(PartyService service) {
+        parties = service;
     }
 
-    public static TeamSnapshot byId(UUID teamId) {
-        TeamQueryApi teams = EmakiTeamApi.bridge();
-        return teams == null || teamId == null
-                ? TeamSnapshot.empty() : teams.snapshotById(teamId);
+    public static boolean available() {
+        return Bukkit.getPluginManager().getPlugin(TEAM_PLUGIN_NAME) != null;
     }
 
-    public static List<UUID> memberIds(TeamSnapshot team) {
+    public static PartyView of(UUID playerId) {
+        if (available()) {
+            return TeamIntegration.of(playerId);
+        }
+        PartyService service = parties;
+        return service == null || playerId == null
+                ? PartyView.empty() : viewOf(service.partyOf(playerId));
+    }
+
+    public static PartyView byId(UUID teamId) {
+        if (available()) {
+            return TeamIntegration.byId(teamId);
+        }
+        PartyService service = parties;
+        return service == null || teamId == null
+                ? PartyView.empty() : viewOf(service.partyById(teamId));
+    }
+
+    public static List<UUID> memberIds(PartyView team) {
         List<UUID> ids = new ArrayList<>(team.members().size());
-        for (TeamMemberView member : team.members()) {
+        for (PartyView.Member member : team.members()) {
             ids.add(member.playerId());
         }
         return ids;
     }
 
-    public static String nameOf(TeamSnapshot team, UUID playerId) {
-        for (TeamMemberView member : team.members()) {
+    public static String nameOf(PartyView team, UUID playerId) {
+        for (PartyView.Member member : team.members()) {
             if (member.playerId().equals(playerId)) {
                 return member.name();
             }
@@ -48,8 +66,8 @@ public final class TeamAccess {
         return String.valueOf(playerId);
     }
 
-    public static boolean contains(TeamSnapshot team, UUID playerId) {
-        for (TeamMemberView member : team.members()) {
+    public static boolean contains(PartyView team, UUID playerId) {
+        for (PartyView.Member member : team.members()) {
             if (member.playerId().equals(playerId)) {
                 return true;
             }
@@ -57,18 +75,142 @@ public final class TeamAccess {
         return false;
     }
 
-    public static Result<TeamSnapshot> createTeam(UUID leaderId, String baseName) {
-        TeamApi teams = EmakiTeamApi.bridge();
-        if (teams == null) {
-            return Result.err(TeamErrorCodes.TEAM_BUSY, "");
+    public static PartyResult createTeam(UUID leaderId, String baseName) {
+        if (available()) {
+            PartyResult result = TeamIntegration.createTeam(leaderId, baseName);
+            for (int attempt = 2;
+                    attempt <= NAME_ATTEMPTS && result.error() == PartyError.NAME_TAKEN;
+                    attempt++) {
+                result = TeamIntegration.createTeam(leaderId, baseName + "-" + attempt);
+            }
+            return result;
         }
-        Result<TeamSnapshot> result = teams.createTeam(leaderId, baseName);
-        for (int attempt = 2;
-                attempt <= NAME_ATTEMPTS
-                        && TeamErrorCodes.TEAM_NAME_TAKEN.equals(result.code());
-                attempt++) {
-            result = teams.createTeam(leaderId, baseName + "-" + attempt);
+        PartyService service = parties;
+        Player leader = Bukkit.getPlayer(leaderId);
+        if (service == null || leader == null) {
+            return PartyResult.fail(PartyError.TARGET_OFFLINE);
         }
-        return result;
+        return resultOf(service.create(leader), service.partyOf(leaderId));
+    }
+
+    public static PartyResult invite(UUID actorId, UUID targetId) {
+        if (available()) {
+            return TeamIntegration.invite(actorId, targetId);
+        }
+        PartyService service = parties;
+        Player actor = Bukkit.getPlayer(actorId);
+        if (service == null || actor == null) {
+            return PartyResult.fail(PartyError.TARGET_OFFLINE);
+        }
+        return resultOf(service.invite(actor, targetId), null);
+    }
+
+    public static PartyResult kick(UUID callerId, UUID targetId) {
+        if (available()) {
+            return TeamIntegration.kick(callerId, targetId);
+        }
+        PartyService service = parties;
+        Player caller = Bukkit.getPlayer(callerId);
+        if (service == null || caller == null) {
+            return PartyResult.fail(PartyError.TARGET_OFFLINE);
+        }
+        return resultOf(service.kick(caller, targetId), null);
+    }
+
+    public static PartyResult forceAddMember(UUID teamId, UUID playerId, String playerName) {
+        if (available()) {
+            return TeamIntegration.forceAddMember(teamId, playerId, playerName);
+        }
+        PartyService service = parties;
+        if (service == null) {
+            return PartyResult.fail(PartyError.INTERNAL_ERROR);
+        }
+        return resultOf(service.forceAddMember(teamId, playerId), service.partyById(teamId));
+    }
+
+    public static PartyResult forceDisband(UUID teamId) {
+        if (available()) {
+            return TeamIntegration.forceDisband(teamId);
+        }
+        PartyService service = parties;
+        if (service == null) {
+            return PartyResult.fail(PartyError.INTERNAL_ERROR);
+        }
+        List<UUID> members = service.forceDisband(teamId);
+        return members.isEmpty()
+                ? PartyResult.fail(PartyError.TEAM_NOT_FOUND)
+                : PartyResult.ok();
+    }
+
+    public static boolean toggleChatChannel(Player player) {
+        if (available()) {
+            return false;
+        }
+        PartyService service = parties;
+        return service != null && service.toggleChatChannel(player);
+    }
+
+    public static boolean inChatChannel(UUID playerId) {
+        if (available()) {
+            return false;
+        }
+        PartyService service = parties;
+        return service != null && service.inChatChannel(playerId);
+    }
+
+    public static void handleJoin(Player player) {
+        if (available()) {
+            return;
+        }
+        PartyService service = parties;
+        if (service != null) {
+            service.handleJoin(player);
+        }
+    }
+
+    public static void handleQuit(Player player) {
+        if (available()) {
+            return;
+        }
+        PartyService service = parties;
+        if (service != null) {
+            service.handleQuit(player);
+        }
+    }
+
+    private static PartyView viewOf(Party party) {
+        if (party == null) {
+            return PartyView.empty();
+        }
+        PartyService service = parties;
+        List<PartyView.Member> members = new ArrayList<>(party.size());
+        for (UUID memberId : party.members()) {
+            Player member = Bukkit.getPlayer(memberId);
+            members.add(new PartyView.Member(memberId,
+                    member == null ? String.valueOf(memberId) : member.getName(), 0L));
+        }
+        return new PartyView(party.id(), "", party.leaderId(),
+                service == null ? 0 : service.maxSize(), members);
+    }
+
+    private static PartyResult resultOf(PartyService.InviteResult result, Party party) {
+        return result == PartyService.InviteResult.OK
+                ? PartyResult.ok(viewOf(party))
+                : PartyResult.fail(mapInviteError(result));
+    }
+
+    private static PartyError mapInviteError(PartyService.InviteResult result) {
+        return switch (result) {
+            case ALREADY_IN_PARTY -> PartyError.ALREADY_IN_TEAM;
+            case TARGET_IN_PARTY -> PartyError.TARGET_IN_TEAM;
+            case TARGET_BUSY -> PartyError.TARGET_BUSY;
+            case PARTY_FULL -> PartyError.TEAM_FULL;
+            case NOT_LEADER -> PartyError.NOT_LEADER;
+            case NOT_IN_PARTY -> PartyError.NOT_IN_TEAM;
+            case MODE_DENIED -> PartyError.MODE_DENIED;
+            case INVALID_TARGET -> PartyError.TARGET_NOT_FOUND;
+            case BUSY_PARTY -> PartyError.PARTY_BUSY;
+            default -> PartyError.INTERNAL_ERROR;
+        };
     }
 }

@@ -7,6 +7,7 @@ import emaki.jiuwu.craft.codex.EmakiCodexPlugin;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionStage;
 import emaki.jiuwu.craft.corelib.api.action.CoreStageRegistration;
+import emaki.jiuwu.craft.corelib.api.diagnostics.CoreDiagnosticRegistration;
 import emaki.jiuwu.craft.corelib.item.ItemSourceService;
 import emaki.jiuwu.craft.corelib.log.LogTags;
 import emaki.jiuwu.craft.corelib.log.LogTag;
@@ -18,6 +19,7 @@ public final class CodexStageRegistrar {
     private final EmakiCodexPlugin plugin;
     private final ItemSourceService itemSourceService;
     private final List<CoreStageRegistration> handles = new ArrayList<>();
+    private CoreDiagnosticRegistration diagnostics;
 
     public CodexStageRegistrar(EmakiCodexPlugin plugin, ItemSourceService itemSourceService) {
         this.plugin = plugin;
@@ -26,6 +28,8 @@ public final class CodexStageRegistrar {
 
     public void register() {
         closeHandles();
+        diagnostics = EmakiCoreLibApi.registerDiagnosticMessages(plugin,
+                (key, replacements) -> plugin.messageService().messageOrFallback(key, replacements, null));
         List<CoreActionStage> stages = new ArrayList<>();
         for (CodexAdvancementStage.Operation operation : CodexAdvancementStage.Operation.values()) {
             stages.add(new CodexAdvancementStage(plugin, operation));
@@ -48,6 +52,10 @@ public final class CodexStageRegistrar {
     }
 
     private void closeHandles() {
+        if (diagnostics != null) {
+            diagnostics.close();
+            diagnostics = null;
+        }
         for (CoreStageRegistration handle : handles) {
             handle.close();
         }

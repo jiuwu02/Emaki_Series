@@ -2,7 +2,7 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "2.0.8"
+version: "2.0.9"
 
 general:
   prefix: "<gray>[ <gradient:#4DA6FF:#FFD166>EmakiStorage</gradient> ]</gray>"
@@ -407,3 +407,13 @@ persistence:
   quarantine_unreadable_records: "Quarantined %count% unreadable records of player %player%%quarantine_target%"
 matcher:
   deposit_filter_threw: "The deposit_filter matcher threw an exception and was treated as non-matching: %error%"
+action:
+  stage:
+    storage:
+      unavailable: "<red>The EmakiStorage service or that player's record is currently unavailable</red>"
+      unknown_item: "<red>Unknown item source %item%</red>"
+      amount_must_be_positive: "<red>amount must be positive</red>"
+      amount_must_be_non_zero: "<red>amount must not be zero</red>"
+      limit_must_be_non_negative: "<red>limit must be zero or positive</red>"
+      no_entry_at_slot: "<red>No entry at slot %slot%</red>"
+      rejected: "<red>EmakiStorage refused that operation: %reason%</red>"

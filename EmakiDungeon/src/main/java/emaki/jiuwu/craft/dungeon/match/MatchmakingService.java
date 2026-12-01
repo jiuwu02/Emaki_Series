@@ -22,13 +22,10 @@ import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.dungeon.config.AppConfig;
+import emaki.jiuwu.craft.dungeon.party.PartyResult;
+import emaki.jiuwu.craft.dungeon.party.PartyView;
 import emaki.jiuwu.craft.dungeon.team.TeamAccess;
 import emaki.jiuwu.craft.dungeon.world.TemplateRepository;
-import emaki.jiuwu.craft.team.api.EmakiTeamApi;
-import emaki.jiuwu.craft.team.api.Result;
-import emaki.jiuwu.craft.team.api.TeamApi;
-import emaki.jiuwu.craft.team.api.TeamMemberView;
-import emaki.jiuwu.craft.team.api.TeamSnapshot;
 
 public final class MatchmakingService {
 
@@ -69,10 +66,6 @@ public final class MatchmakingService {
     public void queue(Player player, String dungeonId, String difficulty) {
         if (!enabled()) {
             messages.send(player, "match.disabled", Map.of());
-            return;
-        }
-        if (!EmakiTeamApi.available()) {
-            messages.send(player, "match.team_unavailable", Map.of());
             return;
         }
         if (!templates.discoverDungeons().contains(dungeonId)) {
@@ -165,15 +158,11 @@ public final class MatchmakingService {
             return;
         }
         try {
-            TeamApi teams = EmakiTeamApi.bridge();
-            if (teams == null) {
-                return;
-            }
-            Map<UUID, TeamSnapshot> teamSnapshots = new LinkedHashMap<>();
+            Map<UUID, PartyView> teamSnapshots = new LinkedHashMap<>();
             Map<UUID, List<UUID>> batchByTeam = new LinkedHashMap<>();
             List<UUID> soloIds = new ArrayList<>();
             for (UUID playerId : batch) {
-                TeamSnapshot team = TeamAccess.of(playerId);
+                PartyView team = TeamAccess.of(playerId);
                 if (team.isEmpty()) {
                     soloIds.add(playerId);
                     continue;
@@ -197,7 +186,7 @@ public final class MatchmakingService {
             });
             soloIds.sort(Comparator.comparingLong(this::queuedAt));
 
-            TeamSnapshot leaderTeam;
+            PartyView leaderTeam;
             UUID leaderTeamId;
             int cursor;
             List<UUID> restSolos;
@@ -212,13 +201,13 @@ public final class MatchmakingService {
                 }
                 UUID leaderId = soloIds.get(0);
                 Player leader = Bukkit.getPlayer(leaderId);
-                Result<TeamSnapshot> created = TeamAccess.createTeam(leaderId,
+                PartyResult created = TeamAccess.createTeam(leaderId,
                         leader == null ? String.valueOf(leaderId) : leader.getName());
                 if (!created.isSuccess()) {
-                    notifyBatch(batch, "match.merge_failed", Map.of("code", String.valueOf(created.code())));
+                    notifyBatch(batch, "match.merge_failed", Map.of("code", String.valueOf(created.error())));
                     return;
                 }
-                leaderTeam = created.value();
+                leaderTeam = created.party();
                 leaderTeamId = leaderTeam.teamId();
                 cursor = 0;
                 restSolos = soloIds.subList(1, soloIds.size());
@@ -232,7 +221,7 @@ public final class MatchmakingService {
             boolean dropping = false;
             for (int index = cursor; index < teamOrder.size(); index++) {
                 UUID teamId = teamOrder.get(index);
-                TeamSnapshot team = teamSnapshots.get(teamId);
+                PartyView team = teamSnapshots.get(teamId);
                 int size = team.members().size();
                 if (!dropping && total + size <= cap) {
                     total += size;
@@ -254,14 +243,14 @@ public final class MatchmakingService {
 
             boolean partial = false;
             for (UUID teamId : absorbedTeams) {
-                TeamSnapshot team = teamSnapshots.get(teamId);
-                Result<List<UUID>> disbanded = teams.forceDisband(teamId);
+                PartyView team = teamSnapshots.get(teamId);
+                PartyResult disbanded = TeamAccess.forceDisband(teamId);
                 if (!disbanded.isSuccess()) {
                     partial = true;
                     break;
                 }
-                for (UUID memberId : disbanded.value()) {
-                    Result<TeamSnapshot> added = teams.forceAddMember(leaderTeamId, memberId,
+                for (UUID memberId : TeamAccess.memberIds(team)) {
+                    PartyResult added = TeamAccess.forceAddMember(leaderTeamId, memberId,
                             TeamAccess.nameOf(team, memberId));
                     if (!added.isSuccess()) {
                         partial = true;
@@ -275,7 +264,7 @@ public final class MatchmakingService {
             if (!partial) {
                 for (UUID soloId : absorbedSolos) {
                     Player solo = Bukkit.getPlayer(soloId);
-                    Result<TeamSnapshot> added = teams.forceAddMember(leaderTeamId, soloId,
+                    PartyResult added = TeamAccess.forceAddMember(leaderTeamId, soloId,
                             solo == null ? String.valueOf(soloId) : solo.getName());
                     if (!added.isSuccess()) {
                         partial = true;
@@ -287,7 +276,7 @@ public final class MatchmakingService {
             int finalSize = TeamAccess.byId(leaderTeamId).members().size();
             List<UUID> unlanded = new ArrayList<>();
             for (UUID playerId : batch) {
-                TeamSnapshot now = TeamAccess.of(playerId);
+                PartyView now = TeamAccess.of(playerId);
                 if (!now.isEmpty() && leaderTeamId.equals(now.teamId())) {
                     removeFromQueue(playerId);
                     Player online = Bukkit.getPlayer(playerId);
@@ -340,9 +329,9 @@ public final class MatchmakingService {
         return waitAt;
     }
 
-    private static long teamJoinAt(TeamSnapshot team) {
+    private static long teamJoinAt(PartyView team) {
         long joinAt = Long.MAX_VALUE;
-        for (TeamMemberView member : team.members()) {
+        for (PartyView.Member member : team.members()) {
             joinAt = Math.min(joinAt, member.joinedAt());
         }
         return joinAt;

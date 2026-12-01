@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "2.0.8"
+version: "2.0.9"
 
 tags:
   loot: '[ 掉落 ]'
@@ -483,4 +483,28 @@ spawn:
   unable_to_schedule: "无法调度%description%"
   mob_cron_expression_invalid: "生物 '%mob%' 的 cron 表达式 '%expression%' 无效: %error%"
   mob_cron_expression_missing: "生物 '%mob%' 的 cron 触发器缺少 cron 表达式"
+action:
+  source:
+    attacker:
+      not_found: "<gray>attacker 源段找不到攻击者</gray>"
+    killer:
+      not_found: "<gray>killer 源段找不到击杀者</gray>"
+    target:
+      not_found: "<gray>target 源段找不到目标</gray>"
+    victim:
+      not_found: "<gray>victim 源段找不到受害者</gray>"
+  stage:
+    summon_mob:
+      missing_mob_id: "<red>summon_mob 必须指定 mob_id</red>"
+      unknown_mob_id: "<red>未知生物 id %mob_id%</red>"
+      spawn_failed: "<red>生物 %mob_id% 生成失败</red>"
+    mob_play_animation:
+      missing_animation: "<red>mob_play_animation 必须指定 animation</red>"
+      not_managed: "<gray>目标不是 EmakiMobs 管理的生物</gray>"
+    mob_stop_animation:
+      missing_animation: "<red>mob_stop_animation 必须指定 animation</red>"
+      not_managed: "<gray>目标不是 EmakiMobs 管理的生物</gray>"
+    mob_set_model:
+      missing_blueprint: "<red>mob_set_model 必须指定 blueprint</red>"
+      not_managed: "<gray>目标不是 EmakiMobs 管理的生物</gray>"
 skip:

@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "2.0.6"
+version: "2.0.7"
 
 tags:
   advancement: '[ 成就 ]'
@@ -328,3 +328,19 @@ shutdown:
   progress_flush_dirty: "进度刷新结束时仍有未落盘数据: saved=%saved% failed=%failed% remaining=%remaining%"
 script:
   trigger_unregister_failed: "脚本触发器注销失败: %error%"
+action:
+  stage:
+    codex:
+      service_unavailable: "<red>EmakiCodex 成就服务当前不可用</red>"
+      advancement_required: "<red>该段必须指定 advancement</red>"
+      page_required: "<red>codex_reset_page 必须指定 page</red>"
+      grant_refused: "<red>成就 %advancement% 未注册或已完成</red>"
+      revoke_refused: "<red>成就 %advancement% 未注册或尚未完成</red>"
+      no_nodes: "<gray>没有匹配的 EmakiCodex 成就节点</gray>"
+      resync_unavailable: "<red>PacketEvents 不可用, 成就重同步无法执行</red>"
+      resync_failed: "<red>为 %player% 重同步成就失败</red>"
+      toast_requires_packetevents: "<red>成就弹窗需要 PacketEvents</red>"
+      title_required: "<red>codex_show_toast 必须指定 title</red>"
+      unknown_frame: "<red>未知弹窗边框 %frame%, 可选 task/goal/challenge</red>"
+      toast_send_failed: "<red>无法向该玩家发送成就弹窗封包</red>"
+      toast_error: "<red>成就弹窗执行异常: %error%</red>"

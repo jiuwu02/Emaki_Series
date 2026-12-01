@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "2.0.8"
+version: "2.0.9"
 
 general:
   prefix: "<gray>[ <gradient:#4DA6FF:#FFD166>EmakiStorage</gradient> ]</gray>"
@@ -407,3 +407,13 @@ persistence:
   quarantine_unreadable_records: "已隔离玩家 %player% 的 %count% 条无法读取的记录%quarantine_target%"
 matcher:
   deposit_filter_threw: "deposit_filter 匹配器抛出异常, 已按不匹配处理: %error%"
+action:
+  stage:
+    storage:
+      unavailable: "<red>EmakiStorage 仓储服务或该玩家存档当前不可用</red>"
+      unknown_item: "<red>未知物品来源 %item%</red>"
+      amount_must_be_positive: "<red>amount 必须为正数</red>"
+      amount_must_be_non_zero: "<red>amount 不能为 0</red>"
+      limit_must_be_non_negative: "<red>limit 必须为 0 或正数</red>"
+      no_entry_at_slot: "<red>槽位 %slot% 上没有条目</red>"
+      rejected: "<red>EmakiStorage 拒绝了该操作: %reason%</red>"

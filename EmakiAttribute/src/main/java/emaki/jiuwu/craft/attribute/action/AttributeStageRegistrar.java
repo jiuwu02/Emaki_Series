@@ -5,10 +5,12 @@ import java.util.List;
 
 import org.bukkit.plugin.Plugin;
 
+import emaki.jiuwu.craft.attribute.EmakiAttributePlugin;
 import emaki.jiuwu.craft.attribute.service.AttributeServiceFacade;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionStage;
 import emaki.jiuwu.craft.corelib.api.action.CoreStageRegistration;
+import emaki.jiuwu.craft.corelib.api.diagnostics.CoreDiagnosticRegistration;
 import emaki.jiuwu.craft.corelib.log.LogTags;
 import emaki.jiuwu.craft.corelib.log.LogTag;
 import java.util.Map;
@@ -19,6 +21,7 @@ public final class AttributeStageRegistrar {
     private final Plugin owner;
     private final AttributeServiceFacade attributeService;
     private final List<CoreStageRegistration> handles = new ArrayList<>();
+    private CoreDiagnosticRegistration diagnostics;
 
     public AttributeStageRegistrar(Plugin owner, AttributeServiceFacade attributeService) {
         this.owner = owner;
@@ -27,6 +30,8 @@ public final class AttributeStageRegistrar {
 
     public void register() {
         closeHandles();
+        diagnostics = EmakiCoreLibApi.registerDiagnosticMessages(owner,
+                (key, replacements) -> ((EmakiAttributePlugin) owner).messageService().messageOrFallback(key, replacements, null));
         for (CoreActionStage stage : stages()) {
             CoreStageRegistration registration = EmakiCoreLibApi.registerActionStage(owner, stage);
             if (registration.successful()) {
@@ -61,6 +66,10 @@ public final class AttributeStageRegistrar {
     }
 
     private void closeHandles() {
+        if (diagnostics != null) {
+            diagnostics.close();
+            diagnostics = null;
+        }
         for (CoreStageRegistration handle : handles) {
             handle.close();
         }

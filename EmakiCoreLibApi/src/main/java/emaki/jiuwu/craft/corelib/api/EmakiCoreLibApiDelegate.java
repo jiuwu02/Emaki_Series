@@ -29,6 +29,8 @@ import emaki.jiuwu.craft.corelib.api.action.CoreTriggerRegistration;
 import emaki.jiuwu.craft.corelib.api.action.descriptor.CoreActionStageDescriptor;
 import emaki.jiuwu.craft.corelib.api.condition.CoreCondition;
 import emaki.jiuwu.craft.corelib.api.condition.CoreConditionRegistration;
+import emaki.jiuwu.craft.corelib.api.diagnostics.CoreDiagnosticMessages;
+import emaki.jiuwu.craft.corelib.api.diagnostics.CoreDiagnosticRegistration;
 import emaki.jiuwu.craft.corelib.api.action.descriptor.CoreActionTriggerDescriptor;
 import emaki.jiuwu.craft.corelib.api.action.execution.CoreActionExecutionContext;
 import emaki.jiuwu.craft.corelib.api.action.execution.CoreActionExecutionResult;
@@ -243,6 +245,14 @@ final class EmakiCoreLibApiDelegate {
                 ? CoreConditionRegistration.unavailable(condition == null ? "" : condition.id(),
                         "condition.register.runtime_unsupported")
                 : resolved.registerCondition(owner, condition);
+    }
+
+    static @NotNull CoreDiagnosticRegistration registerDiagnosticMessages(@Nullable Plugin owner, @Nullable CoreDiagnosticMessages messages) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        return resolved == null || messages == null
+                ? CoreDiagnosticRegistration.unavailable(messages == null
+                        ? "diagnostic.register.blank_messages" : "corelib_unavailable")
+                : resolved.registerDiagnosticMessages(owner, messages);
     }
 
     static @NotNull CoreTargetRegistration registerTargetIdentityProvider(@Nullable Plugin owner, @Nullable CoreTargetIdentityProvider provider) {

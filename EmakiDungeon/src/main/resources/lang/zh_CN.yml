@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "1.0.68"
+version: "1.0.69"
 
 tags:
   challenge: "[ 挑战 ]"
@@ -852,3 +852,7 @@ random:
       weight: "<white>权重(≥0, 0=不参与随机)</white>"
       anchor_add: "<white>锚点: id 朝向 宽 高</white>"
       node_param: "<white>参数新值</white>"
+action:
+  source:
+    dungeon_world_players:
+      empty: "<gray>dungeon_world_players 找不到地牢世界的玩家</gray>"

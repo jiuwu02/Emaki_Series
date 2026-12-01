@@ -11,7 +11,7 @@ dependencies:
       join-classpath: true
     EmakiTeam:
       load: BEFORE
-      required: true
+      required: false
       join-classpath: true
     MythicMobs:
       load: BEFORE

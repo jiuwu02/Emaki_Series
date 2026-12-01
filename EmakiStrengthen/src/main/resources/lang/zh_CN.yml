@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "5.0.9"
+version: "5.0.10"
 
 tags:
   affix: '[ 词缀 ]'
@@ -628,3 +628,9 @@ event:
   transfer_result_dispatch_failed: "强化转移结果事件分发失败: %error%"
 lifecycle:
   strengthen_drain_incomplete: "强化排空未完成 | phase=%phase% | attempts=%attempts% | enhancements=%enhancements%"
+action:
+  stage:
+    strengthen:
+      service_unavailable: "<red>EmakiStrengthen 强化服务当前不可用</red>"
+      empty_hand: "<gray>目标主手没有物品</gray>"
+      rebuild_failed: "<red>EmakiStrengthen 无法重建该物品</red>"

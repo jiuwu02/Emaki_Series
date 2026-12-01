@@ -2,7 +2,7 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "5.0.8"
+version: "5.0.9"
 
 tags:
   delivery: '[ delivery ]'
@@ -615,6 +615,15 @@ persistence:
   load_player_data_failed: "Failed to load player data for %player%; this session stays read-only to protect the existing file"
 action:
   forge_result_warning_emit_failed: "Failed to emit forge result action warning | key=%key% | error=%error%"
+  stage:
+    forge:
+      service_unavailable: "<red>The EmakiForge refresh service is currently unavailable</red>"
+      empty_hand: "<gray>The target's main hand is empty</gray>"
+      refresh_timeout: "<red>The server-wide forged item refresh timed out</red>"
+      refresh_interrupted: "<red>The server-wide forged item refresh was interrupted</red>"
+      refresh_failed: "<red>The server-wide forged item refresh failed: %error%</red>"
+      generation_changed: "<red>The EmakiForge runtime generation changed during the refresh; the result is stale</red>"
+      partial_refresh: "<red>Failed to refresh forged items for %failed% online player (s)</red>"
 delivery:
   forge_result_rollback_callback_failed: "Forge result delivery rollback callback failed: %error%"
   forge_result_commit_callback_failed: "Forge result delivery commit callback failed: %error%"

@@ -12,6 +12,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 
 import emaki.jiuwu.craft.dungeon.recovery.RecoveryService;
 import emaki.jiuwu.craft.dungeon.script.ScriptRuntimeManager;
+import emaki.jiuwu.craft.dungeon.team.TeamAccess;
 import emaki.jiuwu.craft.dungeon.ticket.TicketService;
 import emaki.jiuwu.craft.dungeon.trigger.TriggerType;
 
@@ -32,6 +33,7 @@ public final class DungeonLifecycleListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
+        TeamAccess.handleJoin(event.getPlayer());
         recovery.onJoin(event.getPlayer());
         if (tickets != null) {
             tickets.drainPending(event.getPlayer());
@@ -45,6 +47,7 @@ public final class DungeonLifecycleListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
         recovery.onQuit(event.getPlayer());
+        TeamAccess.handleQuit(event.getPlayer());
         if (playerUnload != null) {
             playerUnload.accept(event.getPlayer().getUniqueId());
         }

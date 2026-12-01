@@ -2,7 +2,7 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "3.0.13"
+version: "3.0.14"
 
 tags:
   effect: '[ effect ]'
@@ -535,3 +535,27 @@ component:
   paper_data_component_inspection_failed: "Paper data component inspection failed: item=%item%, collected=%collected%, operation=read_paper_data_components, cause=%error%"
 set:
   missing_definitions_detected: "Missing EmakiItem definitions detected during set refresh; existing displays were kept, count=%count%, definitions=%definitions%%additional%"
+action:
+  stage:
+    item:
+      inspector_unavailable: "<red>The EmakiItem component inspector is currently unavailable</red>"
+      empty_hand: "<gray>The target's main hand is empty</gray>"
+      no_result: "<red>EmakiItem returned no item</red>"
+      component_required: "<red>This stage requires component</red>"
+      bad_component_value: "<red>Invalid component value: %error%</red>"
+      no_target_item: "<red>No item to act on: no slot, no pipeline item, and no player target</red>"
+      target_empty: "<gray>There is no item at the resolved target</gray>"
+      component_exists: "<red>The component already exists; use item_component_modify</red>"
+      component_missing: "<red>The component does not exist; use item_component_add</red>"
+      component_absent: "<gray>That component is not present on the item</gray>"
+      component_unsupported: "<red>This runtime does not support that component: %issues%</red>"
+      patch_failed: "<red>The component patch failed: %issues%</red>"
+      patch_returned_nothing: "<red>The component patch returned no item</red>"
+      patch_error: "<red>The component patch raised an error: %error%</red>"
+      refresh_failed: "<red>EmakiItem item refresh failed</red>"
+    item_state:
+      bad_key: "<red>item_state has an invalid key</red>"
+      bad_type: "<red>item_state has an invalid type</red>"
+      bad_value: "<red>item_state has an invalid value</red>"
+      refresh_state_lost: "<red>Item state was lost after refresh; write refused</red>"
+      rejected: "<red>Item state write was refused: %reason%</red>"
