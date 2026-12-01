@@ -175,7 +175,14 @@ public final class TeamCommandRouter {
         if (args.length >= 2 && inviter == null) {
             return;
         }
-        sendResult(sender, teams.acceptInvite(player.getUniqueId(), inviter));
+        Result<emaki.jiuwu.craft.team.api.TeamSnapshot> accepted =
+                teams.acceptInvite(player.getUniqueId(), inviter);
+        if (!accepted.isSuccess()
+                && emaki.jiuwu.craft.team.api.TeamErrorCodes.INVITE_NOT_FOUND.equals(accepted.code())
+                && inviter != null) {
+            accepted = teams.approveApply(player.getUniqueId(), inviter);
+        }
+        sendResult(sender, accepted);
     }
 
     private void deny(CommandSender sender, String[] args) {

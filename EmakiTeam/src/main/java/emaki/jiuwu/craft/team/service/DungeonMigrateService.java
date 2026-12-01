@@ -203,8 +203,8 @@ public final class DungeonMigrateService {
 
     private SourceParty parseParty(String key, YamlSection entry) {
         try {
-            String version = entry.getString("data_version", entry.getString("version", ""));
-            if (!SOURCE_VERSION.equals(version)) {
+            String version = entry.getString("data_version", entry.getString("version", null));
+            if (version != null && !SOURCE_VERSION.equals(version)) {
                 return null;
             }
             UUID id = UUID.fromString(key);

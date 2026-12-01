@@ -711,6 +711,7 @@ public final class TeamService {
         }
         team.setLeaderId(newLeader);
         team.bumpVersion();
+        effectiveLimit(team);
         requestSave();
         callEvent(new TeamTransferEvent(team.id(), oldLeader, newLeader));
         fireChanged(team);
@@ -784,7 +785,8 @@ public final class TeamService {
         }
         int best = Limits.ABSENT;
         for (int candidate = 0; candidate <= 64; candidate++) {
-            if (online.hasPermission("emakiteam.limit." + candidate)) {
+            String node = "emakiteam.limit." + candidate;
+            if (online.isPermissionSet(node) && online.hasPermission(node)) {
                 if (candidate == Limits.UNLIMITED) {
                     return Limits.UNLIMITED;
                 }
