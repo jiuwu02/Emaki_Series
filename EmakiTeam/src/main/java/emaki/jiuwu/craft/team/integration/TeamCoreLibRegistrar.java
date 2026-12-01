@@ -37,8 +37,8 @@ final class TeamCoreLibRegistrar {
                 warn(source.id(), handle.reasonKey());
             }
         }
-        for (CoreTargetCondition condition : List.of(new SameTeamCondition(), new TeamMemberCondition(),
-                new TeamLeaderCondition())) {
+        for (CoreTargetCondition condition : List.of(new SameTeamCondition(), new NotSameTeamCondition(),
+                new TeamMemberCondition(), new TeamLeaderCondition())) {
             CoreTargetRegistration handle = EmakiCoreLibApi.registerTargetCondition(owner, condition);
             if (handle.successful()) {
                 conditionHandles.add(handle);

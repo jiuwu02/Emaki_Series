@@ -7,6 +7,8 @@ import java.util.UUID;
 
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.entity.Tameable;
 
 import emaki.jiuwu.craft.corelib.api.action.CoreActionSubject;
 import emaki.jiuwu.craft.team.api.EmakiTeamApi;
@@ -21,6 +23,19 @@ final class TeamLookup {
     static Player playerOf(CoreActionSubject subject) {
         Entity entity = subject == null ? null : subject.entityOrNull();
         return entity instanceof Player player ? player : null;
+    }
+
+    static Player anchorOf(Entity entity) {
+        if (entity instanceof Player player) {
+            return player;
+        }
+        if (entity instanceof Tameable tameable && tameable.getOwner() instanceof Player owner) {
+            return owner;
+        }
+        if (entity instanceof Projectile projectile && projectile.getShooter() instanceof Player shooter) {
+            return shooter;
+        }
+        return null;
     }
 
     static TeamSnapshot snapshotOf(UUID playerId) {

@@ -28,12 +28,11 @@ import emaki.jiuwu.craft.dungeon.match.MatchmakingService;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceCoordinator;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceSlotAllocator;
-import emaki.jiuwu.craft.dungeon.party.Party;
-import emaki.jiuwu.craft.dungeon.party.PartyService;
 import emaki.jiuwu.craft.dungeon.recovery.RecoveryService;
 import emaki.jiuwu.craft.dungeon.rewardbox.RewardBoxGui;
 import emaki.jiuwu.craft.dungeon.snapshot.SnapshotManager;
 import emaki.jiuwu.craft.dungeon.state.PlayerStateService;
+import emaki.jiuwu.craft.dungeon.team.TeamAccess;
 import emaki.jiuwu.craft.dungeon.world.TemplateRepository;
 import emaki.jiuwu.craft.dungeon.world.WorldPool;
 import emaki.jiuwu.craft.corelib.api.command.CommandKeys;
@@ -137,11 +136,11 @@ final class DungeonCommandRouterDelegate {
         if (partyId == null) {
             return true;
         }
-        Party party = ownerRef.parties.partyById(partyId);
-        if (party == null) {
+        var team = TeamAccess.byId(partyId);
+        if (team.isEmpty()) {
             return true;
         }
-        for (UUID memberId : party.members()) {
+        for (UUID memberId : TeamAccess.memberIds(team)) {
             if (Bukkit.getPlayer(memberId) == null) {
                 continue;
             }
@@ -208,55 +207,6 @@ final class DungeonCommandRouterDelegate {
             ownerRef.isolation.toggleGlobal(player);
         }
         ownerRef.isolation.sendToggleFeedback(player, target);
-    }
-
-    void routePartyInvite(Player player, String[] args) {
-        if (args.length < 3 || Texts.isBlank(args[2])) {
-            ownerRef.messages.send(player, "command.party.usage");
-            return;
-        }
-        Player target = Bukkit.getPlayerExact(args[2]);
-        if (target == null) {
-            ownerRef.messages.send(player, "party.result.invalid_target", Map.of("player", args[2]));
-            return;
-        }
-        PartyService.InviteResult result = ownerRef.parties.invite(player, target.getUniqueId());
-        if (result == PartyService.InviteResult.OK) {
-            ownerRef.messages.send(player, "party.invite_sent", Map.of("player", target.getName()));
-            ownerRef.messages.send(target, "party.invite_received", Map.of("player", player.getName()));
-            return;
-        }
-        ownerRef.sendPartyResult(player, result);
-    }
-
-    void routePartyKick(Player player, String[] args) {
-        if (args.length < 3 || Texts.isBlank(args[2])) {
-            ownerRef.messages.send(player, "command.party.usage");
-            return;
-        }
-        Player target = Bukkit.getPlayerExact(args[2]);
-        UUID targetId = target != null ? target.getUniqueId() : ownerRef.parseUuid(args[2]);
-        if (targetId == null) {
-            ownerRef.messages.send(player, "party.result.invalid_target", Map.of("player", args[2]));
-            return;
-        }
-        ownerRef.sendPartyResult(player, ownerRef.parties.kick(player, targetId));
-    }
-
-    UUID parseUuid(String raw) {
-        try {
-            return UUID.fromString(raw);
-        } catch (IllegalArgumentException exception) {
-            return null;
-        }
-    }
-
-    void sendPartyResult(Player player, PartyService.InviteResult result) {
-        if (result == PartyService.InviteResult.OK) {
-            return;
-        }
-        String key = "party.result." + Texts.lower(result.name());
-        ownerRef.messages.send(player, key, Map.of());
     }
 
 }

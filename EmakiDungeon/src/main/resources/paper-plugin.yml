@@ -9,6 +9,10 @@ dependencies:
       load: BEFORE
       required: true
       join-classpath: true
+    EmakiTeam:
+      load: BEFORE
+      required: true
+      join-classpath: true
     MythicMobs:
       load: BEFORE
       required: false
@@ -33,7 +37,7 @@ commands:
     aliases: [ed]
 permissions:
   emakidungeon.play:
-    description: 进入, 组队, 查询, 全局收听等玩家侧能力
+    description: 进入, 匹配, 查询, 全局收听等玩家侧能力
     default: true
   emakidungeon.dungeon.*:
     description: 全部副本的进入许可 (运行时按 emakidungeon.dungeon.<副本ID> 逐副本校验)

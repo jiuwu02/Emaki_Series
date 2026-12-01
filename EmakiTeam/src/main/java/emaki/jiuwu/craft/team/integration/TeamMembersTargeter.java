@@ -37,7 +37,8 @@ public final class TeamMembersTargeter implements IEntityTargeter {
         }
         AppConfig.MythicTargeterSection section = config.get();
         Entity bukkitCaster = casterEntity.getBukkitEntity();
-        if (!(bukkitCaster instanceof Player player)) {
+        Player player = TeamLookup.anchorOf(bukkitCaster);
+        if (player == null) {
             return section.fallbackSelf() ? List.of(casterEntity) : List.of();
         }
         TeamSnapshot snapshot = TeamLookup.snapshotOf(player.getUniqueId());
@@ -46,7 +47,8 @@ public final class TeamMembersTargeter implements IEntityTargeter {
         }
         List<AbstractEntity> targets = new ArrayList<>();
         for (TeamMemberView member : TeamLookup.ordered(snapshot)) {
-            if (member.playerId().equals(player.getUniqueId()) && !section.includeSelf()) {
+            if (!section.includeSelf() && bukkitCaster instanceof Player
+                    && member.playerId().equals(player.getUniqueId())) {
                 continue;
             }
             Player target = Bukkit.getPlayer(member.playerId());

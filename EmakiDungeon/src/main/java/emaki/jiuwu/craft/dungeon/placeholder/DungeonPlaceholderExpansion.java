@@ -12,8 +12,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.placeholder.AbstractEmakiPlaceholderExpansion;
-import emaki.jiuwu.craft.dungeon.party.Party;
-import emaki.jiuwu.craft.dungeon.party.PartyService;
+import emaki.jiuwu.craft.dungeon.team.TeamAccess;
 
 import me.clip.placeholderapi.PlaceholderAPI;
 
@@ -27,13 +26,10 @@ public final class DungeonPlaceholderExpansion extends AbstractEmakiPlaceholderE
     private static final List<String> DATA_FIELDS =
             List.of("first_clear", "best_time", "clear_count", "best_score", "cleared");
 
-    private final PartyService parties;
     private final DungeonRecordStore records;
 
-    public DungeonPlaceholderExpansion(JavaPlugin plugin, PartyService parties,
-            DungeonRecordStore records) {
+    public DungeonPlaceholderExpansion(JavaPlugin plugin, DungeonRecordStore records) {
         super(plugin);
-        this.parties = parties;
         this.records = records;
     }
 
@@ -133,11 +129,11 @@ public final class DungeonPlaceholderExpansion extends AbstractEmakiPlaceholderE
 
     private String resolveFixed(Player player, String restLower) {
         if (restLower.equals("in_party")) {
-            return Boolean.toString(parties.partyOf(player.getUniqueId()) != null);
+            return Boolean.toString(!TeamAccess.of(player.getUniqueId()).isEmpty());
         }
         if (restLower.equals("size")) {
-            Party party = parties.partyOf(player.getUniqueId());
-            return Integer.toString(party == null ? 0 : party.size());
+            var team = TeamAccess.of(player.getUniqueId());
+            return Integer.toString(team.isEmpty() ? 0 : team.members().size());
         }
         return "";
     }
@@ -146,12 +142,12 @@ public final class DungeonPlaceholderExpansion extends AbstractEmakiPlaceholderE
         if (source.equalsIgnoreCase("self")) {
             return player;
         }
-        Party party = parties.partyOf(player.getUniqueId());
-        if (party == null) {
+        var team = TeamAccess.of(player.getUniqueId());
+        if (team.isEmpty()) {
             return null;
         }
         if (source.equalsIgnoreCase("leader")) {
-            UUID leaderId = party.leaderId();
+            UUID leaderId = team.leaderId();
             return leaderId == null ? null : Bukkit.getPlayer(leaderId);
         }
         if (source.toLowerCase(Locale.ROOT).startsWith("member_")) {
@@ -161,7 +157,7 @@ public final class DungeonPlaceholderExpansion extends AbstractEmakiPlaceholderE
             } catch (NumberFormatException exception) {
                 return null;
             }
-            List<UUID> members = party.members();
+            List<UUID> members = TeamAccess.memberIds(team);
             if (index < 1 || index > members.size()) {
                 return null;
             }

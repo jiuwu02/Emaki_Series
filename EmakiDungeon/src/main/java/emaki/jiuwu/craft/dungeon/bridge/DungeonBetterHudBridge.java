@@ -17,8 +17,7 @@ import emaki.jiuwu.craft.dungeon.api.event.DungeonGateOpenEvent;
 import emaki.jiuwu.craft.dungeon.api.event.DungeonRoomClearEvent;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
-import emaki.jiuwu.craft.dungeon.party.Party;
-import emaki.jiuwu.craft.dungeon.party.PartyService;
+import emaki.jiuwu.craft.dungeon.team.TeamAccess;
 import kr.toxicity.hud.api.BetterHud;
 import kr.toxicity.hud.api.manager.PlaceholderManager;
 import kr.toxicity.hud.api.manager.TriggerManager;
@@ -31,7 +30,6 @@ public final class DungeonBetterHudBridge implements Listener {
 
     private final JavaPlugin plugin;
     private final InstanceRegistry registry;
-    private final PartyService parties;
 
     private final List<BiConsumer<UUID, UpdateEvent>> enterConsumers = new CopyOnWriteArrayList<>();
     private final List<BiConsumer<UUID, UpdateEvent>> roomClearConsumers = new CopyOnWriteArrayList<>();
@@ -39,10 +37,9 @@ public final class DungeonBetterHudBridge implements Listener {
     private final List<BiConsumer<UUID, UpdateEvent>> completeConsumers = new CopyOnWriteArrayList<>();
     private final List<BiConsumer<UUID, UpdateEvent>> failConsumers = new CopyOnWriteArrayList<>();
 
-    public DungeonBetterHudBridge(JavaPlugin plugin, InstanceRegistry registry, PartyService parties) {
+    public DungeonBetterHudBridge(JavaPlugin plugin, InstanceRegistry registry) {
         this.plugin = plugin;
         this.registry = registry;
-        this.parties = parties;
     }
 
     public void register() {
@@ -58,11 +55,11 @@ public final class DungeonBetterHudBridge implements Listener {
     private void registerSidebarPlaceholders() {
         PlaceholderManager manager = BetterHud.getInstance().getPlaceholderManager();
         manager.getBooleanContainer().addPlaceholder("emakidungeon_in_party",
-                HudPlaceholder.<Boolean>of((args, reason) -> hud -> parties.partyOf(hud.uuid()) != null));
+                HudPlaceholder.<Boolean>of((args, reason) -> hud -> !TeamAccess.of(hud.uuid()).isEmpty()));
         manager.getNumberContainer().addPlaceholder("emakidungeon_party_size",
                 HudPlaceholder.<Number>of((args, reason) -> hud -> {
-                    Party party = parties.partyOf(hud.uuid());
-                    return party == null ? 0 : party.size();
+                    var team = TeamAccess.of(hud.uuid());
+                    return team.isEmpty() ? 0 : team.members().size();
                 }));
     }
 
@@ -108,11 +105,11 @@ public final class DungeonBetterHudBridge implements Listener {
         if (instance == null) {
             return;
         }
-        Party party = instance.partyId() == null ? null : parties.partyById(instance.partyId());
-        if (party == null) {
+        var team = instance.partyId() == null ? null : TeamAccess.byId(instance.partyId());
+        if (team == null || team.isEmpty()) {
             return;
         }
-        for (UUID memberId : party.members()) {
+        for (UUID memberId : TeamAccess.memberIds(team)) {
             fire(consumers, memberId);
         }
     }

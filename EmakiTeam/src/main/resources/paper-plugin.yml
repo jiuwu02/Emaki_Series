@@ -19,6 +19,10 @@ dependencies:
       load: BEFORE
       required: false
       join-classpath: true
+    EmakiMobs:
+      load: BEFORE
+      required: false
+      join-classpath: true
 permissions:
   emakiteam.use:
     description: Allows opening the team base interface

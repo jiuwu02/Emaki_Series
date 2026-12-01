@@ -1,6 +1,7 @@
 package emaki.jiuwu.craft.dummy.transport.mcpl;
 
 import java.util.BitSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -44,8 +45,13 @@ import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.title.Clien
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.title.ClientboundSetSubtitleTextPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.title.ClientboundSetTitlesAnimationPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.ClientboundAddEntityPacket;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.ClientboundEntityPositionSyncPacket;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.ClientboundMoveEntityPosPacket;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.ClientboundMoveEntityPosRotPacket;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.ClientboundRemoveEntitiesPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.ClientboundRemoveMobEffectPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.ClientboundTakeItemEntityPacket;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.ClientboundTeleportEntityPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.ClientboundUpdateMobEffectPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.player.ClientboundPlayerPositionPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.player.ClientboundSetHealthPacket;
@@ -73,6 +79,14 @@ final class McplLink extends SessionAdapter implements TransportLink {
 
     private static final String PLAYER_TYPE = "player";
     private static final String PLAYER_TYPE_NAMESPACED = "minecraft:player";
+    private static final double MAX_FRAME_DELTA = 0.25D;
+    private static final double GROUND_EPSILON = 1.0E-9D;
+    private static final Set<String> NON_ATTACKABLE_TYPES = Set.of(
+            "item", "experience_orb", "arrow", "spectral_arrow", "trident", "firework_rocket",
+            "egg", "snowball", "ender_pearl", "experience_bottle", "potion", "splash_potion",
+            "lingering_potion", "armor_stand", "item_frame", "glow_item_frame", "painting",
+            "marker", "interaction", "area_effect_cloud", "falling_block", "tnt",
+            "text_display", "item_display", "block_display", "lightning_bolt");
 
     private final Session session;
     private final TransportCallbacks callbacks;
@@ -82,6 +96,7 @@ final class McplLink extends SessionAdapter implements TransportLink {
     private volatile boolean active = true;
     private volatile boolean playState;
     private volatile boolean hasPose;
+    private volatile boolean onGround = true;
     private volatile int currentWindowId;
     private volatile int windowStateId;
     private volatile double x;
@@ -172,6 +187,23 @@ final class McplLink extends SessionAdapter implements TransportLink {
             entities.put(spawnPacket.getEntityId(), new EntitySpot(
                     spawnPacket.getX(), spawnPacket.getY(), spawnPacket.getZ(),
                     typeName, isPlayerType(typeName)));
+        } else if (packet instanceof ClientboundRemoveEntitiesPacket removePacket) {
+            for (int entityId : removePacket.getEntityIds()) {
+                entities.remove(entityId);
+            }
+        } else if (packet instanceof ClientboundMoveEntityPosPacket posPacket) {
+            moveEntity(posPacket.getEntityId(), posPacket.getMoveX(), posPacket.getMoveY(),
+                    posPacket.getMoveZ());
+        } else if (packet instanceof ClientboundMoveEntityPosRotPacket posRotPacket) {
+            moveEntity(posRotPacket.getEntityId(), posRotPacket.getMoveX(), posRotPacket.getMoveY(),
+                    posRotPacket.getMoveZ());
+        } else if (packet instanceof ClientboundTeleportEntityPacket teleportPacket) {
+            syncEntity(teleportPacket.getId(), teleportPacket.getPosition().getX(),
+                    teleportPacket.getPosition().getY(), teleportPacket.getPosition().getZ(),
+                    teleportPacket.getRelatives());
+        } else if (packet instanceof ClientboundEntityPositionSyncPacket syncPacket) {
+            syncEntity(syncPacket.getId(), syncPacket.getPosition().getX(),
+                    syncPacket.getPosition().getY(), syncPacket.getPosition().getZ(), List.of());
         } else if (packet instanceof ClientboundSoundPacket soundPacket) {
             callbacks.onRecvEvent("sound", soundPacket.getSound()
                     + " @ " + soundPacket.getX() + "," + soundPacket.getY() + "," + soundPacket.getZ()
@@ -257,13 +289,28 @@ final class McplLink extends SessionAdapter implements TransportLink {
 
     @Override
     public void sendMovement(double targetX, double targetY, double targetZ, float targetYaw, float targetPitch) {
-        x = targetX;
-        y = targetY;
-        z = targetZ;
+        double fromX = x;
+        double fromY = y;
+        double fromZ = z;
+        double deltaX = targetX - fromX;
+        double deltaY = targetY - fromY;
+        double deltaZ = targetZ - fromZ;
+        double distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ);
+        int frames = (int) Math.ceil(distance / MAX_FRAME_DELTA);
+        if (frames < 1) {
+            frames = 1;
+        }
         yaw = targetYaw;
         pitch = targetPitch;
         hasPose = true;
-        sendCurrentPose();
+        onGround = Math.abs(deltaY) <= GROUND_EPSILON;
+        for (int frame = 1; frame <= frames; frame++) {
+            double ratio = (double) frame / frames;
+            x = fromX + deltaX * ratio;
+            y = fromY + deltaY * ratio;
+            z = fromZ + deltaZ * ratio;
+            sendCurrentPose();
+        }
     }
 
     @Override
@@ -290,7 +337,7 @@ final class McplLink extends SessionAdapter implements TransportLink {
         double nearestDistance = maxDistance;
         for (Map.Entry<Integer, EntitySpot> entry : entities.entrySet()) {
             EntitySpot spot = entry.getValue();
-            if (spot.player()) {
+            if (!attackable(spot)) {
                 continue;
             }
             double distance = Math.sqrt(Math.pow(spot.x() - x, 2)
@@ -305,7 +352,6 @@ final class McplLink extends SessionAdapter implements TransportLink {
             return -1;
         }
         send(new ServerboundAttackPacket(nearestId));
-        entities.remove(nearestId);
         return nearestId;
     }
 
@@ -367,8 +413,42 @@ final class McplLink extends SessionAdapter implements TransportLink {
     }
 
     private void sendCurrentPose() {
-        send(new ServerboundMovePlayerPosRotPacket(true, false, x, y, z,
+        send(new ServerboundMovePlayerPosRotPacket(onGround, false, x, y, z,
                 (float) yaw, (float) pitch));
+    }
+
+    private void moveEntity(int entityId, double moveX, double moveY, double moveZ) {
+        entities.computeIfPresent(entityId, (id, spot) -> new EntitySpot(
+                spot.x() + moveX, spot.y() + moveY, spot.z() + moveZ, spot.type(), spot.player()));
+    }
+
+    private void syncEntity(int entityId, double nextX, double nextY, double nextZ,
+            List<PositionElement> relatives) {
+        entities.computeIfPresent(entityId, (id, spot) -> {
+            double appliedX = nextX;
+            double appliedY = nextY;
+            double appliedZ = nextZ;
+            for (PositionElement element : relatives) {
+                switch (element) {
+                    case X -> appliedX += spot.x();
+                    case Y -> appliedY += spot.y();
+                    case Z -> appliedZ += spot.z();
+                    default -> {
+                    }
+                }
+            }
+            return new EntitySpot(appliedX, appliedY, appliedZ, spot.type(), spot.player());
+        });
+    }
+
+    private static boolean attackable(EntitySpot spot) {
+        if (spot.player()) {
+            return false;
+        }
+        String type = spot.type();
+        return !NON_ATTACKABLE_TYPES.contains(type)
+                && !type.endsWith("_boat")
+                && !type.endsWith("_minecart");
     }
 
     private static Direction toDirection(int face) {

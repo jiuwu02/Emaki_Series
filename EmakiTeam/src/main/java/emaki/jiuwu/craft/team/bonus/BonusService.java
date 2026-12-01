@@ -140,7 +140,7 @@ public final class BonusService {
                 dropActive ? drop.quantityMultiplier() : 1.0D,
                 dropActive ? drop.chanceBonus() : 0.0D,
                 drop.maxStacks(), drop.maxQuantityPerStack(), drop.multipliers(),
-                drop.applyToMythic(), drop.applyToEmakiMobs());
+                drop.applyToMythic(), drop.applyToEmakiMobs(), drop.emakimobsTakeover());
     }
 
     private static boolean applies(List<String> boundScenes, Set<String> activeScenes) {

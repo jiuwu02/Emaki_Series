@@ -131,7 +131,7 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         }
         attributeRegistration = EmakiAttributeApi.extensions()
                 .registerContributionProvider(this, new TeamAttributeProvider(bonusService));
-        integrations = new emaki.jiuwu.craft.team.integration.TeamIntegrations(this, messageService);
+        integrations = new emaki.jiuwu.craft.team.integration.TeamIntegrations(this, messageService, bonusService);
         integrations.registerAll();
         if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
             placeholderExpansion = new emaki.jiuwu.craft.team.integration.TeamPlaceholderExpansion(

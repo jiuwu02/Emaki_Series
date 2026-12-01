@@ -22,9 +22,8 @@ import emaki.jiuwu.craft.dungeon.config.DungeonConfig;
 import emaki.jiuwu.craft.dungeon.flow.WaveController;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
-import emaki.jiuwu.craft.dungeon.party.Party;
-import emaki.jiuwu.craft.dungeon.party.PartyService;
 import emaki.jiuwu.craft.dungeon.rewardbox.RewardBoxService;
+import emaki.jiuwu.craft.dungeon.team.TeamAccess;
 import java.util.Locale;
 import java.util.function.Function;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -39,7 +38,6 @@ import org.bukkit.plugin.Plugin;
 public final class DropRouter implements Listener {
 
     private final InstanceRegistry registry;
-    private final PartyService parties;
     private final MessageService messages;
     private final RewardChestService rewardChests;
     private final RewardBoxService rewardBox;
@@ -49,7 +47,6 @@ public final class DropRouter implements Listener {
     private final Random random = new Random();
 
     public DropRouter(InstanceRegistry registry,
-            PartyService parties,
             MessageService messages,
             RewardChestService rewardChests,
             RewardBoxService rewardBox,
@@ -57,7 +54,6 @@ public final class DropRouter implements Listener {
             Plugin plugin,
             ExecutionDispatcher dispatcher) {
         this.registry = registry;
-        this.parties = parties;
         this.messages = messages;
         this.rewardChests = rewardChests;
         this.rewardBox = rewardBox;
@@ -253,9 +249,11 @@ public final class DropRouter implements Listener {
 
     private List<UUID> membersOf(DungeonInstance instance) {
         UUID partyId = instance.partyId();
-        Party party = partyId == null ? null : parties.partyById(partyId);
-        if (party != null) {
-            return new ArrayList<>(party.members());
+        if (partyId != null) {
+            var team = TeamAccess.byId(partyId);
+            if (!team.isEmpty()) {
+                return TeamAccess.memberIds(team);
+            }
         }
         World world = Bukkit.getWorld(instance.instanceId());
         if (world == null) {

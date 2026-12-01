@@ -19,8 +19,7 @@ import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.instance.EventIngress;
 import emaki.jiuwu.craft.dungeon.instance.InstanceState;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
-import emaki.jiuwu.craft.dungeon.party.Party;
-import emaki.jiuwu.craft.dungeon.party.PartyService;
+import emaki.jiuwu.craft.dungeon.team.TeamAccess;
 
 public final class RegionTracker {
 
@@ -39,7 +38,6 @@ public final class RegionTracker {
     private TaskToken task = TaskToken.UNAVAILABLE;
 
     private volatile DebugLogger debug;
-    private volatile PartyService parties;
 
     public RegionTracker(Plugin plugin, ExecutionDispatcher dispatcher, InstanceRegistry registry) {
         this.plugin = plugin;
@@ -49,10 +47,6 @@ public final class RegionTracker {
 
     public void bindDebug(DebugLogger debug) {
         this.debug = debug;
-    }
-
-    public void bindParty(PartyService parties) {
-        this.parties = parties;
     }
 
     public void start() {
@@ -239,9 +233,8 @@ public final class RegionTracker {
     }
 
     private String teamKeyOf(UUID playerId) {
-        PartyService bound = parties;
-        Party party = bound == null ? null : bound.partyOf(playerId);
-        return party == null ? "self:" + playerId : "party:" + party.id();
+        var team = TeamAccess.of(playerId);
+        return team.isEmpty() ? "self:" + playerId : "party:" + team.teamId();
     }
 
     private void zoneTransition(FlowRuntime runtime, Player player, String zoneId, boolean present,

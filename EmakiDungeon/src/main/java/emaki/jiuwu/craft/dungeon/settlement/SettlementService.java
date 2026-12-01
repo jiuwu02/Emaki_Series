@@ -23,8 +23,7 @@ import emaki.jiuwu.craft.dungeon.instance.InstanceState;
 import emaki.jiuwu.craft.dungeon.leaderboard.LeaderboardStore;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceCoordinator;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
-import emaki.jiuwu.craft.dungeon.party.Party;
-import emaki.jiuwu.craft.dungeon.party.PartyService;
+import emaki.jiuwu.craft.dungeon.team.TeamAccess;
 import emaki.jiuwu.craft.dungeon.placeholder.DungeonRecordStore;
 import emaki.jiuwu.craft.dungeon.recovery.RecoveryService;
 import emaki.jiuwu.craft.dungeon.rewardbox.RewardBoxService;
@@ -45,7 +44,6 @@ public final class SettlementService {
     private final Plugin plugin;
     private final ExecutionDispatcher dispatcher;
     private final InstanceRegistry registry;
-    private final PartyService parties;
     private final ScoreTracker scoreTracker;
     private final SnapshotManager snapshots;
     private final RecoveryService recovery;
@@ -81,7 +79,6 @@ public final class SettlementService {
     public SettlementService(Plugin plugin,
             ExecutionDispatcher dispatcher,
             InstanceRegistry registry,
-            PartyService parties,
             ScoreTracker scoreTracker,
             SnapshotManager snapshots,
             RecoveryService recovery,
@@ -97,7 +94,6 @@ public final class SettlementService {
         this.plugin = plugin;
         this.dispatcher = dispatcher;
         this.registry = registry;
-        this.parties = parties;
         this.scoreTracker = scoreTracker;
         this.snapshots = snapshots;
         this.recovery = recovery;
@@ -390,9 +386,11 @@ public final class SettlementService {
 
     private List<UUID> membersOf(DungeonInstance instance) {
         UUID partyId = instance.partyId();
-        Party party = partyId == null ? null : parties.partyById(partyId);
-        if (party != null) {
-            return new ArrayList<>(party.members());
+        if (partyId != null) {
+            var team = TeamAccess.byId(partyId);
+            if (!team.isEmpty()) {
+                return TeamAccess.memberIds(team);
+            }
         }
         World world = Bukkit.getWorld(instance.instanceId());
         if (world == null) {

@@ -64,13 +64,16 @@ public final class DungeonMigrateService {
         if (sources == null) {
             return Result.err(TeamErrorCodes.MIGRATE_VERSION_MISMATCH, "errors.migrate_version_mismatch");
         }
+        boolean sharedSource = false;
         if (sources.isEmpty()) {
             List<SourceParty> shared = loadSharedSource();
             if (shared == null) {
                 return Result.err(TeamErrorCodes.MIGRATE_SOURCE_MISSING, "errors.migrate_source_missing");
             }
             sources = shared;
+            sharedSource = true;
         }
+        List<UUID> overLimit = new ArrayList<>();
         int migrated = 0;
         int skipped = 0;
         int conflicts = 0;
@@ -99,6 +102,11 @@ public final class DungeonMigrateService {
             int maxMembers = config.get().team().maxMembers();
             if (maxMembers > 0 && members.size() > maxMembers) {
                 warnings++;
+                skipped++;
+                overLimit.add(source.id());
+                messages.warning(null, dryRun ? "console.migrate_over_limit_dry" : "console.migrate_over_limit",
+                        Map.of("team", name, "members", members.size(), "max", maxMembers));
+                continue;
             }
             if (!dryRun) {
                 TeamJoinMode joinMode = TeamJoinMode.fromId(config.get().team().defaultJoinMode());
@@ -121,6 +129,9 @@ public final class DungeonMigrateService {
                 callEvent(new TeamMigrateEvent(new UUID(0L, 0L), sourceRef, true));
             }
             migrated++;
+        }
+        if (!dryRun && !overLimit.isEmpty()) {
+            disbandInSource(overLimit, sharedSource);
         }
         Report report = new Report(migrated, skipped, conflicts, warnings, sources.size() - migrated - skipped,
                 List.copyOf(conflictPlayers));
@@ -207,6 +218,39 @@ public final class DungeonMigrateService {
             return result;
         } catch (Exception ignored) {
             return null;
+        }
+    }
+
+    private void disbandInSource(List<UUID> ids, boolean sharedSource) {
+        if (sharedSource) {
+            try {
+                SharedStateRepository shared = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class)
+                        .getService(SharedStateRepository.class);
+                if (shared != null) {
+                    for (UUID id : ids) {
+                        shared.remove(SHARED_NAMESPACE, String.valueOf(id));
+                    }
+                }
+            } catch (RuntimeException exception) {
+                messages.warning(null, "console.migrate_disband_failed", Map.of("error", String.valueOf(exception)));
+            }
+            return;
+        }
+        File file = new File(plugin.getDataFolder().getParentFile(), "EmakiDungeon" + File.separator + "parties.yml");
+        if (!file.isFile()) {
+            return;
+        }
+        YamlSection root = YamlFiles.load(file);
+        if (root == null) {
+            return;
+        }
+        for (UUID id : ids) {
+            root.set("parties." + id, null);
+        }
+        try {
+            YamlFiles.save(file, root.asMap());
+        } catch (java.io.IOException exception) {
+            messages.warning(null, "console.migrate_disband_failed", Map.of("error", String.valueOf(exception)));
         }
     }
 

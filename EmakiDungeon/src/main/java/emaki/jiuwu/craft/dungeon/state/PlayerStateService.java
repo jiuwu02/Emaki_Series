@@ -39,8 +39,7 @@ import emaki.jiuwu.craft.dungeon.instance.WorldCommand;
 import emaki.jiuwu.craft.dungeon.instance.WorldCommandTarget;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceCoordinator;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
-import emaki.jiuwu.craft.dungeon.party.Party;
-import emaki.jiuwu.craft.dungeon.party.PartyService;
+import emaki.jiuwu.craft.dungeon.team.TeamAccess;
 import emaki.jiuwu.craft.dungeon.recovery.RecoveryService;
 import emaki.jiuwu.craft.dungeon.script.ScriptRuntimeManager;
 import emaki.jiuwu.craft.dungeon.settlement.SettlementService;
@@ -60,7 +59,6 @@ public final class PlayerStateService {
     private final ExecutionDispatcher dispatcher;
     private final InstanceCoordinator coordinator;
     private final InstanceRegistry registry;
-    private final PartyService parties;
     private final RecoveryService recovery;
     private final MessageService messages;
     private final DebugLogger debug;
@@ -96,7 +94,6 @@ public final class PlayerStateService {
             ExecutionDispatcher dispatcher,
             InstanceCoordinator coordinator,
             InstanceRegistry registry,
-            PartyService parties,
             RecoveryService recovery,
             MessageService messages,
             DebugLogger debug,
@@ -106,7 +103,6 @@ public final class PlayerStateService {
         this.dispatcher = dispatcher;
         this.coordinator = coordinator;
         this.registry = registry;
-        this.parties = parties;
         this.recovery = recovery;
         this.messages = messages;
         this.debug = debug;
@@ -137,9 +133,8 @@ public final class PlayerStateService {
                 : config.respawnCounts().getOrDefault(instance.difficulty(), 3);
         long timeoutSeconds = config == null ? 1800L : config.timeoutSeconds();
         state.deadline = System.currentTimeMillis() + timeoutSeconds * 1000L;
-        Party party = instance.partyId() == null ? null : parties.partyById(instance.partyId());
-        if (party != null) {
-            for (UUID memberId : party.members()) {
+        if (instance.partyId() != null) {
+            for (UUID memberId : TeamAccess.memberIds(TeamAccess.byId(instance.partyId()))) {
                 state.lives.put(memberId, respawnCount);
             }
         }
@@ -329,12 +324,12 @@ public final class PlayerStateService {
         if (state == null || state.failed) {
             return;
         }
-        Party party = instance.partyId() == null ? null : parties.partyById(instance.partyId());
-        if (party == null) {
+        var team = instance.partyId() == null ? null : TeamAccess.byId(instance.partyId());
+        if (team == null || team.isEmpty()) {
             return;
         }
         boolean anyMemberInside = false;
-        for (UUID memberId : party.members()) {
+        for (UUID memberId : TeamAccess.memberIds(team)) {
             Player member = Bukkit.getPlayer(memberId);
             if (member == null) {
                 continue;
@@ -379,9 +374,9 @@ public final class PlayerStateService {
                         instance.instanceId(), instance.dungeonId(),
                         mapFailReason(reason), reason));
         dispatcher.runGlobal(plugin, () -> {
-            Party party = instance.partyId() == null ? null : parties.partyById(instance.partyId());
-            if (party != null) {
-                for (UUID memberId : party.members()) {
+            var team = instance.partyId() == null ? null : TeamAccess.byId(instance.partyId());
+            if (team != null && !team.isEmpty()) {
+                for (UUID memberId : TeamAccess.memberIds(team)) {
                     Player member = Bukkit.getPlayer(memberId);
                     if (member == null) {
                         continue;
@@ -394,8 +389,8 @@ public final class PlayerStateService {
             if (settlement != null && settlement.beginFail(instance, reason)) {
                 return;
             }
-            if (party != null) {
-                for (UUID memberId : party.members()) {
+            if (team != null && !team.isEmpty()) {
+                for (UUID memberId : TeamAccess.memberIds(team)) {
                     Player member = Bukkit.getPlayer(memberId);
                     if (member == null) {
                         continue;

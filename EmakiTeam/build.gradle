@@ -1,5 +1,5 @@
 // EmakiTeam (队伍模块)
-version = '1.0.3'
+version = '1.0.4'
 
 dependencies {
     shadeBundle project(':EmakiTeamApi')
@@ -9,6 +9,7 @@ dependencies {
     provided project(':EmakiCoreLib')
     provided project(':EmakiAttributeApi')
     provided project(':EmakiLevelApi')
+    provided project(':EmakiMobsApi')
 
     provided libs.paper.api
     provided libs.placeholderapi

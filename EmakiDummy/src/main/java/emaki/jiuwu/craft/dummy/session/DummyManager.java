@@ -10,6 +10,16 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.ExperienceOrb;
+import org.bukkit.entity.Item;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import emaki.jiuwu.craft.corelib.api.async.AsyncFailures;
@@ -46,6 +56,7 @@ public final class DummyManager {
 
     private static final double ARRIVAL_EPSILON = 0.15D;
     private static final double ATTACK_RANGE = 4.0D;
+    private static final double PICKUP_RADIUS = 2.0D;
     private static final int MOVE_LOG_EVERY_STEPS = 10;
 
     private final JavaPlugin plugin;
@@ -249,11 +260,33 @@ public final class DummyManager {
         if (session == null) {
             return -2;
         }
-        int entityId = session.link().sendAttackNearest(ATTACK_RANGE);
-        if (entityId >= 0) {
-            logger.log(LogLevel.ACTION, session.name(), "attack -> entity=" + entityId);
+        Player player = Bukkit.getPlayerExact(session.name());
+        if (player == null || !player.isOnline()) {
+            int protocolTarget = session.link().sendAttackNearest(ATTACK_RANGE);
+            if (protocolTarget >= 0) {
+                logger.log(LogLevel.ACTION, session.name(), "attack -> entity=" + protocolTarget);
+            }
+            return protocolTarget;
         }
-        return entityId;
+        LivingEntity target = nearestAttackTarget(player);
+        if (target == null) {
+            return -1;
+        }
+        Location targetLocation = target.getLocation();
+        Location eyeLocation = player.getEyeLocation();
+        double deltaX = targetLocation.getX() - eyeLocation.getX();
+        double deltaY = targetLocation.getY() + target.getHeight() * 0.5D - eyeLocation.getY();
+        double deltaZ = targetLocation.getZ() - eyeLocation.getZ();
+        float yaw = (float) Math.toDegrees(Math.atan2(-deltaX, deltaZ));
+        float pitch = (float) Math.toDegrees(-Math.atan2(deltaY,
+                Math.sqrt(deltaX * deltaX + deltaZ * deltaZ)));
+        session.link().sendLook(yaw, pitch);
+        double damage = attackDamage(player);
+        player.swingMainHand();
+        target.damage(damage, player);
+        logger.log(LogLevel.ACTION, session.name(), "attack -> entity=" + target.getEntityId()
+                + " damage=" + String.format(Locale.ROOT, "%.2f", damage));
+        return target.getEntityId();
     }
 
     public int click(String name, int slot) {
@@ -316,6 +349,84 @@ public final class DummyManager {
                         + session.protocolJoined() + " bukkit_joined=" + session.bukkitJoined());
             }
         }
+    }
+
+    public void tickPickup() {
+        for (DummySession session : sessions.values()) {
+            if (session.state() != DummyState.JOINED) {
+                continue;
+            }
+            Player player = Bukkit.getPlayerExact(session.name());
+            if (player == null || !player.isOnline()) {
+                continue;
+            }
+            int itemCount = 0;
+            int expCount = 0;
+            for (Entity entity : player.getNearbyEntities(PICKUP_RADIUS, PICKUP_RADIUS, PICKUP_RADIUS)) {
+                if (entity instanceof Item item) {
+                    if (item.isDead() || item.getPickupDelay() != 0 || !item.canPlayerPickup()) {
+                        continue;
+                    }
+                    UUID owner = item.getOwner();
+                    if (owner != null && !owner.equals(player.getUniqueId())) {
+                        continue;
+                    }
+                    ItemStack stack = item.getItemStack();
+                    if (stack.getAmount() <= 0) {
+                        continue;
+                    }
+                    Map<Integer, ItemStack> leftover = player.getInventory().addItem(stack.clone());
+                    if (leftover.isEmpty()) {
+                        itemCount += stack.getAmount();
+                        item.remove();
+                    } else {
+                        ItemStack rest = leftover.get(0);
+                        itemCount += stack.getAmount() - rest.getAmount();
+                        item.setItemStack(rest);
+                    }
+                } else if (entity instanceof ExperienceOrb orb) {
+                    if (orb.isDead()) {
+                        continue;
+                    }
+                    int value = orb.getExperience();
+                    if (value <= 0) {
+                        continue;
+                    }
+                    expCount += value;
+                    orb.remove();
+                    player.giveExp(value, true);
+                }
+            }
+            if (itemCount > 0 || expCount > 0) {
+                logger.log(LogLevel.EVENT, session.name(),
+                        "pickup -> items=" + itemCount + " exp=" + expCount);
+            }
+        }
+    }
+
+    private static LivingEntity nearestAttackTarget(Player player) {
+        LivingEntity nearest = null;
+        double nearestDistance = ATTACK_RANGE;
+        for (Entity entity : player.getNearbyEntities(ATTACK_RANGE, ATTACK_RANGE, ATTACK_RANGE)) {
+            if (!(entity instanceof LivingEntity target) || entity instanceof Player
+                    || entity instanceof ArmorStand) {
+                continue;
+            }
+            if (target.isDead() || !target.isValid()) {
+                continue;
+            }
+            double distance = player.getLocation().distance(target.getLocation());
+            if (distance <= nearestDistance) {
+                nearestDistance = distance;
+                nearest = target;
+            }
+        }
+        return nearest;
+    }
+
+    private static double attackDamage(Player player) {
+        AttributeInstance instance = player.getAttribute(Attribute.ATTACK_DAMAGE);
+        return instance == null ? 1.0D : instance.getValue();
     }
 
     public void markBukkitJoin(String name, UUID uniqueId) {

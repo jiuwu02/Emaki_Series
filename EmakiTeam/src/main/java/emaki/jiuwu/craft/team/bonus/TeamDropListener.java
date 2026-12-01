@@ -75,7 +75,7 @@ public final class TeamDropListener implements Listener {
         if ("mythic".equals(source) && !view.applyToMythic()) {
             return;
         }
-        if ("emakimobs".equals(source) && !view.applyToEmakiMobs()) {
+        if ("emakimobs".equals(source) && (view.emakimobsTakeover() || !view.applyToEmakiMobs())) {
             return;
         }
         double multiplier = view.dropQuantityMultiplier()

@@ -2,7 +2,7 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "5.0.18"
+version: "5.0.19"
 
 # tags: log/message category head texts; defined centrally by CoreLib, composed by the tagged send interface
 tags:
@@ -384,6 +384,13 @@ action:
     party:
       no_permission: "<red>party requires a permission node</red>"
       no_match: "<gray>party found no online player with that permission node</gray>"
+    team_members:
+      no_caster: "<gray>The team_members source has no caster</gray>"
+      no_team: "<gray>The team_members caster is not in a team</gray>"
+      no_match: "<gray>team_members found no online member in the team</gray>"
+    team_members_all:
+      no_caster: "<gray>The team_members_all source has no caster</gray>"
+      no_team: "<gray>The team_members_all caster is not in a team</gray>"
     dropped_items:
       no_origin: "<gray>The dropped_items source has no usable origin</gray>"
       no_match: "<gray>dropped_items found no item entity</gray>"

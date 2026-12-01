@@ -33,16 +33,18 @@ import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.instance.InstanceState;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceCoordinator;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
-import emaki.jiuwu.craft.dungeon.party.Party;
-import emaki.jiuwu.craft.dungeon.party.PartyService;
 import emaki.jiuwu.craft.dungeon.script.ScriptRuntimeManager;
+import emaki.jiuwu.craft.dungeon.team.TeamAccess;
+import emaki.jiuwu.craft.team.api.EmakiTeamApi;
+import emaki.jiuwu.craft.team.api.TeamApi;
+import emaki.jiuwu.craft.team.api.TeamErrorCodes;
+import emaki.jiuwu.craft.team.api.TeamSnapshot;
 import java.util.function.Function;
 
 public final class ServiceBackedDungeonBridge implements EmakiDungeonApi.Bridge {
 
     private final ApiStatus status;
     private final ChallengeService challenge;
-    private final PartyService parties;
     private final InstanceRegistry registry;
     private final InstanceCoordinator coordinator;
     private final Function<String, DungeonConfig> configOf;
@@ -50,14 +52,12 @@ public final class ServiceBackedDungeonBridge implements EmakiDungeonApi.Bridge 
 
     public ServiceBackedDungeonBridge(ApiStatus status,
             ChallengeService challenge,
-            PartyService parties,
             InstanceRegistry registry,
             InstanceCoordinator coordinator,
             Function<String, DungeonConfig> configOf,
             ScriptRuntimeManager scriptManager) {
         this.status = status;
         this.challenge = challenge;
-        this.parties = parties;
         this.registry = registry;
         this.coordinator = coordinator;
         this.configOf = configOf;
@@ -103,13 +103,15 @@ public final class ServiceBackedDungeonBridge implements EmakiDungeonApi.Bridge 
                 if (online == null) {
                     return Result.err(ErrorCodes.TARGET_OFFLINE, "api.target_offline");
                 }
-                PartyService.InviteResult result = parties.create(online);
-                if (result != PartyService.InviteResult.OK) {
-                    return Result.err(mapInvite(result), "api.party_failed",
-                            Map.of("code", result.name()));
+                if (!EmakiTeamApi.available()) {
+                    return Result.err(ErrorCodes.DENY_PARTY_INVALID, "api.team_unavailable");
                 }
-                Party party = parties.partyOf(player);
-                return Result.ok(new PartyId(party == null ? "" : String.valueOf(party.id())));
+                var created = TeamAccess.createTeam(player, online.getName());
+                if (!created.isSuccess()) {
+                    return Result.err(mapTeamError(created.code()), "api.party_failed",
+                            Map.of("code", String.valueOf(created.code())));
+                }
+                return Result.ok(new PartyId(String.valueOf(created.value().teamId())));
             }
 
             @Override
@@ -121,28 +123,36 @@ public final class ServiceBackedDungeonBridge implements EmakiDungeonApi.Bridge 
                 if (Bukkit.getPlayer(target) == null) {
                     return Result.err(ErrorCodes.TARGET_OFFLINE, "api.target_offline");
                 }
-                PartyService.InviteResult result = parties.invite(actor, target);
-                if (result != PartyService.InviteResult.OK) {
-                    return Result.err(mapInvite(result), "api.party_failed",
-                            Map.of("code", result.name()));
+                TeamApi teams = EmakiTeamApi.bridge();
+                if (teams == null) {
+                    return Result.err(ErrorCodes.DENY_PARTY_INVALID, "api.team_unavailable");
+                }
+                var invited = teams.invite(player, target);
+                if (!invited.isSuccess()) {
+                    return Result.err(mapTeamError(invited.code()), "api.party_failed",
+                            Map.of("code", String.valueOf(invited.code())));
                 }
                 return Result.ok(new InviteToken(target.toString()));
             }
 
             @Override
             public @NotNull Result<Void> kick(@NotNull UUID member) {
-                Party party = parties.partyOf(member);
-                if (party == null) {
+                TeamSnapshot team = TeamAccess.of(member);
+                if (team.isEmpty()) {
                     return Result.err(ErrorCodes.MEMBER_NOT_FOUND, "api.member_not_found");
                 }
-                Player leader = Bukkit.getPlayer(party.leaderId());
+                Player leader = Bukkit.getPlayer(team.leaderId());
                 if (leader == null) {
                     return Result.err(ErrorCodes.NOT_LEADER, "api.not_leader");
                 }
-                PartyService.InviteResult result = parties.kick(leader, member);
-                if (result != PartyService.InviteResult.OK) {
-                    return Result.err(mapInvite(result), "api.party_failed",
-                            Map.of("code", result.name()));
+                TeamApi teams = EmakiTeamApi.bridge();
+                if (teams == null) {
+                    return Result.err(ErrorCodes.DENY_PARTY_INVALID, "api.team_unavailable");
+                }
+                var kicked = teams.kick(team.leaderId(), member);
+                if (!kicked.isSuccess()) {
+                    return Result.err(mapTeamError(kicked.code()), "api.party_failed",
+                            Map.of("code", String.valueOf(kicked.code())));
                 }
                 return Result.ok(null);
             }
@@ -153,8 +163,8 @@ public final class ServiceBackedDungeonBridge implements EmakiDungeonApi.Bridge 
                 if (online == null) {
                     return Result.err(ErrorCodes.TARGET_OFFLINE, "api.target_offline");
                 }
-                Party party = parties.partyOf(player);
-                if (party == null || !challenge.hasActiveSession(party.id())) {
+                TeamSnapshot team = TeamAccess.of(player);
+                if (team.isEmpty() || !challenge.hasActiveSession(team.teamId())) {
                     return Result.err(ErrorCodes.CHALLENGE_NOT_ACTIVE, "api.challenge_not_active");
                 }
                 challenge.readyBy(online);
@@ -220,19 +230,23 @@ public final class ServiceBackedDungeonBridge implements EmakiDungeonApi.Bridge 
     private InstanceView viewOf(DungeonInstance instance) {
         int members = 0;
         if (instance.partyId() != null) {
-            Party party = parties.partyById(instance.partyId());
-            members = party == null ? 0 : party.size();
+            members = TeamAccess.byId(instance.partyId()).members().size();
         }
         return new InstanceView(instance.instanceId(), instance.dungeonId(),
                 instance.state().name(), members, instance.instanceId());
     }
 
-    private static String mapInvite(PartyService.InviteResult result) {
-        return switch (result) {
-            case ALREADY_IN_PARTY -> ErrorCodes.PARTY_ALREADY_EXISTS;
-            case PARTY_FULL -> ErrorCodes.PARTY_FULL;
-            case NOT_LEADER -> ErrorCodes.NOT_LEADER;
-            case INVALID_TARGET -> ErrorCodes.TARGET_OFFLINE;
+    private static String mapTeamError(String code) {
+        return switch (code) {
+            case TeamErrorCodes.ALREADY_IN_TEAM -> ErrorCodes.PARTY_ALREADY_EXISTS;
+            case TeamErrorCodes.TEAM_FULL -> ErrorCodes.PARTY_FULL;
+            case TeamErrorCodes.NOT_LEADER, TeamErrorCodes.ROLE_DENIED -> ErrorCodes.NOT_LEADER;
+            case TeamErrorCodes.NO_PERMISSION -> ErrorCodes.DENY_PERMISSION;
+            case TeamErrorCodes.TARGET_OFFLINE, TeamErrorCodes.TARGET_NOT_FOUND,
+                    TeamErrorCodes.TARGET_IS_SELF -> ErrorCodes.TARGET_OFFLINE;
+            case TeamErrorCodes.NOT_IN_TEAM, TeamErrorCodes.TEAM_NOT_FOUND,
+                    TeamErrorCodes.TARGET_NOT_TEAMMATE -> ErrorCodes.MEMBER_NOT_FOUND;
+            case TeamErrorCodes.INVITE_PENDING -> ErrorCodes.INVITE_PENDING;
             default -> ErrorCodes.DENY_PARTY_INVALID;
         };
     }

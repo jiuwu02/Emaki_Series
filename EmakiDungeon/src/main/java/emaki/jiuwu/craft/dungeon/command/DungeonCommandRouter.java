@@ -32,12 +32,11 @@ import emaki.jiuwu.craft.dungeon.match.MatchmakingService;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceCoordinator;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceSlotAllocator;
-import emaki.jiuwu.craft.dungeon.party.Party;
-import emaki.jiuwu.craft.dungeon.party.PartyService;
 import emaki.jiuwu.craft.dungeon.recovery.RecoveryService;
 import emaki.jiuwu.craft.dungeon.rewardbox.RewardBoxGui;
 import emaki.jiuwu.craft.dungeon.snapshot.SnapshotManager;
 import emaki.jiuwu.craft.dungeon.state.PlayerStateService;
+import emaki.jiuwu.craft.dungeon.team.TeamAccess;
 import emaki.jiuwu.craft.dungeon.world.TemplateRepository;
 import emaki.jiuwu.craft.dungeon.world.WorldPool;
 import emaki.jiuwu.craft.corelib.api.command.CommandKeys;
@@ -48,16 +47,12 @@ public final class DungeonCommandRouter {
 
     private static final List<String> ROOT_SUBS = List.of(
             "help", "list", "enter", "leave", "cancel", "ready", "rewards",
-            "party", "stats", "rank", "globalchat", "editor", "admin", "debug", "recruit", "match", "spectate", "random"
-    );
-    private static final List<String> PARTY_SUBS = List.of(
-            "create", "invite", "accept", "deny", "kick", "leave", "disband", "chat"
+            "stats", "rank", "globalchat", "editor", "admin", "debug", "match", "spectate", "random"
     );
     private static final List<String> EDITOR_SUBS = List.of("menu", "save", "exit", "pos1", "pos2", "clearpos", "door", "status", "mark", "marks", "test");
 
     private static final List<String> EDITOR_SUBS_RANDOM_ONLY =
             List.of("menu", "pos1", "pos2", "clearpos", "door", "status");
-    private static final List<String> RECRUIT_SUBS = List.of("open", "close", "list", "join");
     private static final List<String> MATCH_SUBS = List.of("join", "leave");
     private static final List<String> SPECTATE_SUBS = List.of("next", "prev");
     private static final List<String> ADMIN_SUBS = List.of(
@@ -67,7 +62,6 @@ public final class DungeonCommandRouter {
     private final Plugin plugin;
     final MessageService messages;
     final ChallengeService challenge;
-    final PartyService parties;
     private final RecoveryService recovery;
     final SnapshotManager snapshots;
     private final ChatInputService chatInput;
@@ -365,7 +359,6 @@ public final class DungeonCommandRouter {
     public DungeonCommandRouter(Plugin plugin,
             MessageService messages,
             ChallengeService challenge,
-            PartyService parties,
             RecoveryService recovery,
             SnapshotManager snapshots,
             ChatInputService chatInput,
@@ -376,7 +369,6 @@ public final class DungeonCommandRouter {
         this.plugin = plugin;
         this.messages = messages;
         this.challenge = challenge;
-        this.parties = parties;
         this.recovery = recovery;
         this.snapshots = snapshots;
         this.chatInput = chatInput;
@@ -414,7 +406,7 @@ public final class DungeonCommandRouter {
             case "leave" -> routeLeave(player);
             case "cancel" -> challenge.cancelBy(player, "member_cancel");
             case "ready" -> challenge.readyBy(player);
-            case "party" -> routeParty(player, args);
+            case "party" -> messages.send(player, "command.party.disabled");
             case "stats" -> routeStats(player, args);
             case "rank" -> routeRank(player, args);
             case "rewards" -> {
@@ -428,7 +420,7 @@ public final class DungeonCommandRouter {
             }
             case "globalchat" -> routeGlobalChat(player, args);
             case "editor" -> routeEditor(player, args);
-            case "recruit" -> routeRecruit(player, args);
+            case "recruit" -> messages.send(player, "command.recruit.disabled");
             case "match" -> routeMatch(player, args);
             case "spectate" -> routeSpectate(player, args);
             case "random" -> routeRandom(player, args);
@@ -439,43 +431,6 @@ public final class DungeonCommandRouter {
     private void routeList(CommandSender sender) { new DungeonCommandRouterDelegate(this).routeList(sender); }
 
     private void routeEnter(Player player, String[] args) { new DungeonCommandRouterDelegate(this).routeEnter(player, args); }
-
-    private void routeRecruit(Player player, String[] args) {
-        if (matchmaking == null) {
-            messages.send(player, "match.disabled", Map.of());
-            return;
-        }
-        if (args.length < 2) {
-            messages.send(player, "command.recruit.usage");
-            return;
-        }
-        switch (Texts.lower(args[1])) {
-            case "open" -> {
-                if (args.length < 3 || Texts.isBlank(args[2])) {
-                    messages.send(player, "command.recruit.usage");
-                    return;
-                }
-                matchmaking.openRecruit(player, args[2], args.length >= 4 ? args[3] : null);
-            }
-            case "close" -> matchmaking.closeRecruit(player);
-            case "list" -> matchmaking.listRecruits(player);
-            case "join" -> {
-                if (args.length < 3 || Texts.isBlank(args[2])) {
-                    messages.send(player, "command.recruit.usage");
-                    return;
-                }
-                int id;
-                try {
-                    id = Integer.parseInt(args[2]);
-                } catch (NumberFormatException exception) {
-                    messages.send(player, "command.recruit.usage");
-                    return;
-                }
-                matchmaking.joinRecruit(player, id);
-            }
-            default -> messages.send(player, "command.recruit.usage");
-        }
-    }
 
     private void routeMatch(Player player, String[] args) {
         if (matchmaking == null) {
@@ -528,16 +483,9 @@ public final class DungeonCommandRouter {
             return;
         }
         UUID playerId = player.getUniqueId();
-        Party party = parties.partyOf(playerId);
-        boolean soleMember = party != null && party.size() == 1;
-        UUID partyId = party == null ? null : party.id();
+        var team = TeamAccess.of(playerId);
+        boolean soleMember = !team.isEmpty() && team.members().size() == 1;
         recovery.onExit(player, "voluntary");
-        if (party != null) {
-            parties.leave(player);
-        }
-        if (partyId != null) {
-            challenge.onPartyChanged(partyId);
-        }
         DungeonInstance instance = registry.get(instanceId);
         if (instance != null && instance.flowRuntime() != null) {
             instance.flowRuntime().clearHintBossBar(playerId);
@@ -749,43 +697,6 @@ public final class DungeonCommandRouter {
         }
     }
 
-    private void routeParty(Player player, String[] args) {
-        if (args.length < 2) {
-            messages.send(player, "command.party.usage");
-            return;
-        }
-        String sub = Texts.lower(args[1]);
-        switch (sub) {
-            case "create" -> sendPartyResult(player, parties.create(player));
-            case "invite" -> routePartyInvite(player, args);
-            case "accept" -> sendPartyResult(player, parties.accept(player));
-            case "deny" -> sendPartyResult(player, parties.deny(player));
-            case "kick" -> routePartyKick(player, args);
-            case "leave" -> {
-                Party party = parties.partyOf(player.getUniqueId());
-                UUID partyId = party == null ? null : party.id();
-                sendPartyResult(player, parties.leave(player));
-                if (partyId != null) {
-                    challenge.onPartyChanged(partyId);
-                }
-            }
-            case "disband" -> sendPartyResult(player, parties.disband(player));
-            case "chat" -> {
-                boolean enabled = parties.toggleChatChannel(player);
-                messages.send(player, enabled ? "party.chat_enabled" : "party.chat_disabled");
-            }
-            default -> messages.send(player, "command.party.usage");
-        }
-    }
-
-    private void routePartyInvite(Player player, String[] args) { new DungeonCommandRouterDelegate(this).routePartyInvite(player, args); }
-
-    private void routePartyKick(Player player, String[] args) { new DungeonCommandRouterDelegate(this).routePartyKick(player, args); }
-
-    UUID parseUuid(String raw) { return new DungeonCommandRouterDelegate(this).parseUuid(raw); }
-
-    void sendPartyResult(Player player, PartyService.InviteResult result) { new DungeonCommandRouterDelegate(this).sendPartyResult(player, result); }
-
     private void routeSpectate(Player player, String[] args) {
         if (stateService == null || !stateService.isSpectator(player.getUniqueId())) {
             messages.send(player, "command.spectate.not_spectator", Map.of());
@@ -849,28 +760,6 @@ public final class DungeonCommandRouter {
                 return randomCommands == null ? List.of() : randomCommands.structureIds(player);
             }
         }
-        if ("recruit".equals(root)) {
-            if (args.length == 2) {
-                return RECRUIT_SUBS;
-            }
-            String recruitSub = Texts.lower(args[1]);
-            if ("open".equals(recruitSub) && args.length == 3) {
-                return templates.discoverDungeons();
-            }
-            if ("open".equals(recruitSub) && args.length == 4) {
-                return difficultiesFor(args[2], Texts.lower(args[3]));
-            }
-            if ("join".equals(recruitSub) && args.length == 3 && matchmaking != null) {
-                String prefix = Texts.lower(args[2]);
-                List<String> ids = new ArrayList<>();
-                for (int id : matchmaking.recruitIds()) {
-                    if (String.valueOf(id).startsWith(prefix)) {
-                        ids.add(String.valueOf(id));
-                    }
-                }
-                return ids;
-            }
-        }
         if ("match".equals(root)) {
             if (args.length == 2) {
                 return MATCH_SUBS;
@@ -906,19 +795,6 @@ public final class DungeonCommandRouter {
             }
             if ("poolreset".equals(adminSub) && args.length == 3) {
                 return templates.discoverDungeons();
-            }
-        }
-        if ("party".equals(root)) {
-            if (args.length == 2) {
-                return PARTY_SUBS;
-            }
-            String partySub = Texts.lower(args[1]);
-            if (("invite".equals(partySub) || "kick".equals(partySub)) && args.length == 3) {
-                List<String> names = new ArrayList<>();
-                for (Player online : Bukkit.getOnlinePlayers()) {
-                    names.add(online.getName());
-                }
-                return names;
             }
         }
         if ("stats".equals(root)) {
@@ -991,7 +867,7 @@ public final class DungeonCommandRouter {
             sendHelpLines(sender, root, "command.help_header",
                     "command.help_entry_list", "command.help_entry_enter", "command.help_entry_leave",
                     "command.help_entry_cancel", "command.help_entry_ready", "command.help_entry_rewards",
-                    "command.help_entry_party", "command.help_entry_stats", "command.help_entry_rank",
+                    "command.help_entry_stats", "command.help_entry_rank",
                     "command.help_entry_globalchat");
             if (sender.hasPermission("emakidungeon.editor")) {
                 sendHelpLines(sender, root, "command.help_entry_editor");
@@ -999,7 +875,7 @@ public final class DungeonCommandRouter {
             if (sender.hasPermission("emakidungeon.admin")) {
                 sendHelpLines(sender, root, "command.help_entry_admin", "command.help_entry_debug");
             }
-            sendHelpLines(sender, root, "command.help_entry_recruit", "command.help_entry_match",
+            sendHelpLines(sender, root, "command.help_entry_match",
                     "command.help_entry_spectate", "command.help_entry_random", "command.help_entry_help");
             sendHelpFooter(sender);
             return;
@@ -1024,39 +900,15 @@ public final class DungeonCommandRouter {
                     "command.help_value_desc_rank", "rank", templates.discoverDungeons());
             case "stats" -> sendValueHelp(sender, root, "command.help_stats_header",
                     "command.help_value_desc_stats", "stats", onlinePlayerNames());
-            case "party" -> sendPartyHelp(sender, root, path);
             case "globalchat" -> sendGlobalChatHelp(sender, root);
             case "editor" -> sendEditorHelp(sender, root, path);
             case "admin" -> sendAdminHelp(sender, root, path);
             case "debug" -> sendDebugHelp(sender, root, path);
-            case "recruit" -> sendRecruitHelp(sender, root, path);
             case "match" -> sendMatchHelp(sender, root, path);
             case "spectate" -> sendSpectateHelp(sender, root);
             case "random" -> sendRandomHelp(sender, root, path);
             default -> sendHelpPage(sender, root, List.of());
         }
-    }
-
-    private void sendPartyHelp(CommandSender sender, String root, List<String> path) {
-        if (path.size() >= 2) {
-            String tail = Texts.lower(path.get(1));
-            if ("invite".equals(tail)) {
-                sendValueHelp(sender, root, "command.help_party_invite_header",
-                        "command.help_value_desc_party_invite", "party invite", onlinePlayerNames());
-                return;
-            }
-            if ("kick".equals(tail)) {
-                sendValueHelp(sender, root, "command.help_party_kick_header",
-                        "command.help_value_desc_party_kick", "party kick", onlinePlayerNames());
-                return;
-            }
-        }
-        sendHelpLines(sender, root, "command.help_party_header",
-                "command.help_party_entry_create", "command.help_party_entry_invite",
-                "command.help_party_entry_accept", "command.help_party_entry_deny",
-                "command.help_party_entry_kick", "command.help_party_entry_leave",
-                "command.help_party_entry_disband", "command.help_party_entry_chat");
-        sendHelpFooter(sender);
     }
 
     private void sendGlobalChatHelp(CommandSender sender, String root) {
@@ -1158,26 +1010,6 @@ public final class DungeonCommandRouter {
         sendHelpFooter(sender);
     }
 
-    private void sendRecruitHelp(CommandSender sender, String root, List<String> path) {
-        if (path.size() >= 2) {
-            String tail = Texts.lower(path.get(1));
-            if ("open".equals(tail)) {
-                sendValueHelp(sender, root, "command.help_recruit_open_header",
-                        "command.help_value_desc_recruit_open", "recruit open", templates.discoverDungeons());
-                return;
-            }
-            if ("join".equals(tail)) {
-                sendValueHelp(sender, root, "command.help_recruit_join_header",
-                        "command.help_value_desc_recruit_join", "recruit join", recruitIds());
-                return;
-            }
-        }
-        sendHelpLines(sender, root, "command.help_recruit_header",
-                "command.help_recruit_entry_open", "command.help_recruit_entry_close",
-                "command.help_recruit_entry_list", "command.help_recruit_entry_join");
-        sendHelpFooter(sender);
-    }
-
     private void sendMatchHelp(CommandSender sender, String root, List<String> path) {
         if (path.size() >= 2 && "join".equals(Texts.lower(path.get(1)))) {
             sendValueHelp(sender, root, "command.help_match_join_header",
@@ -1253,16 +1085,6 @@ public final class DungeonCommandRouter {
         List<String> ids = new ArrayList<>();
         for (DungeonInstance instance : registry.all()) {
             ids.add(instance.instanceId());
-        }
-        return ids;
-    }
-
-    private List<String> recruitIds() {
-        List<String> ids = new ArrayList<>();
-        if (matchmaking != null) {
-            for (int id : matchmaking.recruitIds()) {
-                ids.add(String.valueOf(id));
-            }
         }
         return ids;
     }

@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "1.0.67"
+version: "1.0.68"
 
 tags:
   challenge: "[ 挑战 ]"
@@ -153,8 +153,10 @@ command:
     aborted: "<gray>已取消退出</gray>"
   party:
     usage: "<red>用法: /edungeon party <create|invite|accept|deny|kick|leave|disband|chat></red>"
+    disabled: "<yellow>组队功能已由 EmakiTeam 接管, 请改用 /eteam 系列命令</yellow>"
   recruit:
     usage: "<red>用法: /edungeon recruit open <副本ID> [难度] | /edungeon recruit <close|list> | /edungeon recruit join <编号></red>"
+    disabled: "<yellow>组队招募已停用, 自动匹配请使用 /edungeon match join</yellow>"
   match:
     usage: "<red>用法: /edungeon match join <副本ID> [难度] | /edungeon match leave</red>"
   spectate:
@@ -224,6 +226,7 @@ challenge:
     dungeon_missing: "<red>副本不存在或配置无效: <dungeon></red>"
     no_dungeon_permission: "<red>你没有进入副本 <dungeon> 的权限</red>"
     party_error: "<red>队伍创建失败: <code></red>"
+    team_unavailable: "<red>队伍服务 (EmakiTeam) 不可用, 无法发起副本挑战</red>"
     not_leader: "<red>仅队长可发起挑战</red>"
     already_started: "<yellow>本队伍已有进行中的挑战流程</yellow>"
     party_busy: "<yellow>本队伍已有进行中的副本挑战</yellow>"
@@ -311,6 +314,10 @@ match:
   queue_left: "<yellow>已离开匹配队列</yellow>"
   queue_none: "<yellow>你当前不在匹配队列中</yellow>"
   matched: "<green>匹配成功 | 副本=<dungeon> | 难度=<difficulty> | 队伍人数=<size>, 队长可用 /edungeon enter <dungeon> 发起挑战</green>"
+  team_unavailable: "<red>队伍服务 (EmakiTeam) 不可用, 匹配功能无法使用</red>"
+  merge_failed: "<red>本轮匹配合并失败 (<code>), 请重新排队</red>"
+  merge_partial: "<yellow>本轮匹配合并部分完成, 尚未并入队长队伍的玩家请继续排队</yellow>"
+  merge_dropped: "<yellow>本轮匹配人数已满, 你的队伍未并入 (<dungeon>), 已继续排队</yellow>"
 
 recovery:
   reconnected: "<green>重连成功, 已回到副本实例 (<instance>)</green>"

@@ -11,14 +11,12 @@ import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.chat.ChatInputService;
 import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
 import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.dungeon.challenge.ChallengeService;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceCoordinator;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
-import emaki.jiuwu.craft.dungeon.party.Party;
-import emaki.jiuwu.craft.dungeon.party.PartyService;
 import emaki.jiuwu.craft.dungeon.recovery.RecoveryService;
 import emaki.jiuwu.craft.dungeon.snapshot.SnapshotManager;
+import emaki.jiuwu.craft.dungeon.team.TeamAccess;
 
 import org.bukkit.plugin.Plugin;
 
@@ -30,8 +28,6 @@ public final class InstanceExitService {
     private final ExecutionDispatcher dispatcher;
     private final MessageService messages;
     private final ChatInputService chatInput;
-    private final ChallengeService challenge;
-    private final PartyService parties;
     private final RecoveryService recovery;
     private final SnapshotManager snapshots;
     private final InstanceCoordinator coordinator;
@@ -41,8 +37,6 @@ public final class InstanceExitService {
             ExecutionDispatcher dispatcher,
             MessageService messages,
             ChatInputService chatInput,
-            ChallengeService challenge,
-            PartyService parties,
             RecoveryService recovery,
             SnapshotManager snapshots,
             InstanceCoordinator coordinator,
@@ -51,8 +45,6 @@ public final class InstanceExitService {
         this.dispatcher = dispatcher;
         this.messages = messages;
         this.chatInput = chatInput;
-        this.challenge = challenge;
-        this.parties = parties;
         this.recovery = recovery;
         this.snapshots = snapshots;
         this.coordinator = coordinator;
@@ -98,16 +90,9 @@ public final class InstanceExitService {
 
     private void awaitConfirmThenLeave(Player player, String instanceId, String reason) {
         UUID playerId = player.getUniqueId();
-        Party party = parties.partyOf(playerId);
-        boolean soleMember = party != null && party.size() == 1;
-        UUID partyId = party == null ? null : party.id();
+        var team = TeamAccess.of(playerId);
+        boolean soleMember = !team.isEmpty() && team.members().size() == 1;
         recovery.onExit(player, reason);
-        if (party != null) {
-            parties.leave(player);
-        }
-        if (partyId != null) {
-            challenge.onPartyChanged(partyId);
-        }
         DungeonInstance instance = registry.get(instanceId);
         if (instance != null && instance.flowRuntime() != null) {
             instance.flowRuntime().clearHintBossBar(playerId);
@@ -127,11 +112,11 @@ public final class InstanceExitService {
         if (partyId == null) {
             return true;
         }
-        Party party = parties.partyById(partyId);
-        if (party == null) {
+        var team = TeamAccess.byId(partyId);
+        if (team.isEmpty()) {
             return true;
         }
-        for (UUID memberId : party.members()) {
+        for (UUID memberId : TeamAccess.memberIds(team)) {
             if (plugin.getServer().getPlayer(memberId) == null) {
                 continue;
             }

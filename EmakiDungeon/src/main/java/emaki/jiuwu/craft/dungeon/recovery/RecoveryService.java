@@ -17,10 +17,9 @@ import emaki.jiuwu.craft.dungeon.audit.AuditService;
 import emaki.jiuwu.craft.dungeon.config.AppConfig;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
-import emaki.jiuwu.craft.dungeon.party.Party;
-import emaki.jiuwu.craft.dungeon.party.PartyService;
 import emaki.jiuwu.craft.dungeon.script.ScriptRuntimeManager;
 import emaki.jiuwu.craft.dungeon.snapshot.SnapshotManager;
+import emaki.jiuwu.craft.dungeon.team.TeamAccess;
 import emaki.jiuwu.craft.dungeon.tempitem.TempItemManager;
 import emaki.jiuwu.craft.dungeon.trigger.TriggerType;
 
@@ -28,7 +27,6 @@ public final class RecoveryService {
 
     private final SnapshotManager snapshots;
     private final InstanceRegistry registry;
-    private final PartyService parties;
     private final MessageService messages;
     private final DebugLogger debug;
     private final Consumer<UUID> teleportPermit;
@@ -69,14 +67,12 @@ public final class RecoveryService {
 
     public RecoveryService(SnapshotManager snapshots,
             InstanceRegistry registry,
-            PartyService parties,
             MessageService messages,
             DebugLogger debug,
             Consumer<UUID> teleportPermit,
             Supplier<AppConfig> appConfigSupplier) {
         this.snapshots = snapshots;
         this.registry = registry;
-        this.parties = parties;
         this.messages = messages;
         this.debug = debug;
         this.teleportPermit = teleportPermit;
@@ -189,11 +185,11 @@ public final class RecoveryService {
         if (partyId == null) {
             return;
         }
-        Party party = parties.partyById(partyId);
-        if (party == null) {
+        var team = TeamAccess.byId(partyId);
+        if (team.isEmpty()) {
             return;
         }
-        for (UUID memberId : party.members()) {
+        for (UUID memberId : TeamAccess.memberIds(team)) {
             disconnectedAt.remove(memberId);
             Player member = Bukkit.getPlayer(memberId);
             if (member == null) {
@@ -230,7 +226,7 @@ public final class RecoveryService {
         if (partyId == null) {
             return false;
         }
-        Party party = partyId == null ? null : parties.partyById(partyId);
-        return party != null && party.contains(playerId);
+        var team = TeamAccess.byId(partyId);
+        return !team.isEmpty() && TeamAccess.contains(team, playerId);
     }
 }

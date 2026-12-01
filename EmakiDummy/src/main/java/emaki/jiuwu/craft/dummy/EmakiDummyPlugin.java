@@ -41,6 +41,7 @@ public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
 
     private static final String ROOT_COMMAND = "edummy";
     private static final int RECONCILE_PERIOD_TICKS = 100;
+    private static final int PICKUP_PERIOD_TICKS = 10;
 
     private final AtomicBoolean shutdownStarted = new AtomicBoolean(false);
 
@@ -57,6 +58,7 @@ public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
     private ScheduledTask movementTask;
     private ScheduledTask scenarioTask;
     private ScheduledTask reconcileTask;
+    private ScheduledTask pickupTask;
 
     public EmakiDummyPlugin() {
         super(AppConfig::defaults);
@@ -134,9 +136,11 @@ public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         cancelTask(movementTask);
         cancelTask(scenarioTask);
         cancelTask(reconcileTask);
+        cancelTask(pickupTask);
         movementTask = null;
         scenarioTask = null;
         reconcileTask = null;
+        pickupTask = null;
         AsyncFileService.FileScope scope = fileScope;
         fileScope = null;
         if (scope != null) {
@@ -203,6 +207,8 @@ public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         long scenarioPeriod = Math.max(1, appConfig.scenarioPollIntervalTicks());
         movementTask = Bukkit.getGlobalRegionScheduler().runAtFixedRate(this,
                 task -> manager.tickWalks(), movementPeriod, movementPeriod);
+        pickupTask = Bukkit.getGlobalRegionScheduler().runAtFixedRate(this,
+                task -> manager.tickPickup(), PICKUP_PERIOD_TICKS, PICKUP_PERIOD_TICKS);
         scenarioTask = Bukkit.getGlobalRegionScheduler().runAtFixedRate(this,
                 task -> tickScenario(), scenarioPeriod, scenarioPeriod);
         reconcileTask = Bukkit.getGlobalRegionScheduler().runAtFixedRate(this,

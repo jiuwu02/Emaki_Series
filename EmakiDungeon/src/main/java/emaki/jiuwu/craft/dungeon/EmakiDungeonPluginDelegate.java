@@ -69,8 +69,6 @@ import emaki.jiuwu.craft.dungeon.orchestration.DestroyArbiter;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceCoordinator;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceSlotAllocator;
-import emaki.jiuwu.craft.dungeon.party.PartyService;
-import emaki.jiuwu.craft.dungeon.party.PartiesStore;
 import emaki.jiuwu.craft.dungeon.placeholder.DungeonPlaceholderExpansion;
 import emaki.jiuwu.craft.dungeon.placeholder.DungeonRecordStore;
 import emaki.jiuwu.craft.dungeon.recovery.RecoveryService;
@@ -139,10 +137,6 @@ final class EmakiDungeonPluginDelegate {
 
     ChallengeService challengeService() {
         return ownerRef.challenge;
-    }
-
-    PartyService partyService() {
-        return ownerRef.parties;
     }
 
     RecoveryService recoveryService() {

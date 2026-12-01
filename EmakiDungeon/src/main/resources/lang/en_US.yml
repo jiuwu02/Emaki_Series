@@ -2,7 +2,7 @@
 # Messages use MiniMessage; keep the placeholders noted next to each group
 # version is maintained by the resource sync flow for merging new default keys
 
-version: "1.0.67"
+version: "1.0.68"
 
 tags:
   challenge: "[ challenge ]"
@@ -153,8 +153,10 @@ command:
     aborted: "<gray>Leave cancelled</gray>"
   party:
     usage: "<red>Usage: /edungeon party <create|invite|accept|deny|kick|leave|disband|chat></red>"
+    disabled: "<yellow>Party features are now handled by EmakiTeam; use the /eteam commands instead</yellow>"
   recruit:
     usage: "<red>Usage: /edungeon recruit open <dungeonId> [difficulty] | /edungeon recruit <close|list> | /edungeon recruit join <id></red>"
+    disabled: "<yellow>Party recruit is retired; use /edungeon match join for matchmaking</yellow>"
   match:
     usage: "<red>Usage: /edungeon match join <dungeonId> [difficulty] | /edungeon match leave</red>"
   spectate:
@@ -224,6 +226,7 @@ challenge:
     dungeon_missing: "<red>Dungeon does not exist or config is invalid: <dungeon></red>"
     no_dungeon_permission: "<red>You lack permission to enter dungeon <dungeon></red>"
     party_error: "<red>Failed to create party: <code></red>"
+    team_unavailable: "<red>The team service (EmakiTeam) is unavailable; dungeon challenges cannot be started</red>"
     not_leader: "<red>Only the leader can start a challenge</red>"
     already_started: "<yellow>Your party already has a challenge in progress</yellow>"
     party_busy: "<yellow>Your party already has an active dungeon challenge</yellow>"
@@ -311,6 +314,10 @@ match:
   queue_left: "<yellow>Left the match queue</yellow>"
   queue_none: "<yellow>You are not in the match queue</yellow>"
   matched: "<green>Match found | dungeon=<dungeon> | difficulty=<difficulty> | party size=<size>, leader can start with /edungeon enter <dungeon></green>"
+  team_unavailable: "<red>The team service (EmakiTeam) is unavailable; matchmaking cannot be used</red>"
+  merge_failed: "<red>This match merge failed (<code>); please re-queue</red>"
+  merge_partial: "<yellow>This match merge only partially completed; players not merged remain in queue</yellow>"
+  merge_dropped: "<yellow>The match is full and your team was not merged (<dungeon>); you remain in queue</yellow>"
 
 recovery:
   reconnected: "<green>Reconnected, returned to dungeon instance (<instance>)</green>"

@@ -285,6 +285,10 @@ public final class TeleportService {
     }
 
     public void cancelWarmup(UUID player) {
+        cancelWarmup(player, "teleport.warmup_cancelled");
+    }
+
+    public void cancelWarmup(UUID player, String messageKey) {
         Warmup warmup = warmups.remove(player);
         if (warmup == null) {
             return;
@@ -294,7 +298,7 @@ public final class TeleportService {
         if (request != null && request.transition(TeleportRequestState.CONFIRMED, TeleportRequestState.CANCELLED)) {
             clearCooldown(request.from);
         }
-        msg(player, "teleport.warmup_cancelled", Map.of());
+        msg(player, messageKey, Map.of());
     }
 
     public void expireSweep() {

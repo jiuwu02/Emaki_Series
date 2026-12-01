@@ -3,6 +3,8 @@ package emaki.jiuwu.craft.mobs.listener;
 import emaki.jiuwu.craft.corelib.random.WeightedPool;
 import emaki.jiuwu.craft.item.api.EmakiItemApi;
 import emaki.jiuwu.craft.mobs.api.event.EmakiMobDeathEvent;
+import emaki.jiuwu.craft.mobs.api.event.EmakiMobLootExtractEvent;
+import emaki.jiuwu.craft.mobs.api.loot.LootRoll;
 import emaki.jiuwu.craft.mobs.loader.MobSpec;
 import emaki.jiuwu.craft.mobs.loot.LootEntryDefinition;
 import emaki.jiuwu.craft.mobs.loot.LootFunctionDefinition;
@@ -86,24 +88,38 @@ public final class MobDropHandler implements Listener {
         if (pools != null) {
             event.getDrops().clear();
             int lootingLevel = getLootingLevel(event.getEntity().getKiller());
+            List<LootRoll> rolls = new ArrayList<>();
             for (PreparedPool pool : pools) {
-                applyPool(event, pool, lootingLevel);
+                collectPool(pool, lootingLevel, rolls);
+            }
+            if (!rolls.isEmpty()) {
+                Bukkit.getPluginManager().callEvent(new EmakiMobLootExtractEvent(entity, mobId,
+                        event.getEntity().getKiller(), rolls));
+            }
+            for (LootRoll roll : rolls) {
+                ItemStack item = roll.getItem();
+                if (roll.getAmount() <= 0 || item == null || item.getType() == Material.AIR) {
+                    continue;
+                }
+                double chance = Math.min(1.0D, Math.max(0.0D, roll.getChance()));
+                if (chance < 1.0 && ThreadLocalRandom.current().nextDouble() >= chance) {
+                    continue;
+                }
+                item.setAmount(Math.min(roll.getAmount(), item.getMaxStackSize()));
+                event.getDrops().add(item);
             }
         }
         Bukkit.getPluginManager().callEvent(
                 new EmakiMobDeathEvent(entity, mobId, event.getEntity().getKiller()));
     }
 
-    private void applyPool(EntityDeathEvent event, PreparedPool pool, int lootingLevel) {
+    private void collectPool(PreparedPool pool, int lootingLevel, List<LootRoll> rolls) {
         for (int i = 0; i < pool.rolls(); i++) {
-            pool.entries().roll().ifPresent(entry -> tryDropEntry(event, entry, lootingLevel));
+            pool.entries().roll().ifPresent(entry -> collectRoll(entry, lootingLevel, rolls));
         }
     }
 
-    private void tryDropEntry(EntityDeathEvent event, LootEntryDefinition entry, int lootingLevel) {
-        if (entry.chance() < 1.0 && ThreadLocalRandom.current().nextDouble() >= entry.chance()) {
-            return;
-        }
+    private void collectRoll(LootEntryDefinition entry, int lootingLevel, List<LootRoll> rolls) {
         int count = resolveCount(entry, lootingLevel);
         if (count <= 0) {
             return;
@@ -112,8 +128,7 @@ public final class MobDropHandler implements Listener {
         if (item == null || item.getType() == Material.AIR) {
             return;
         }
-        item.setAmount(Math.min(count, item.getMaxStackSize()));
-        event.getDrops().add(item);
+        rolls.add(new LootRoll(item, count, entry.chance()));
     }
 
     private ItemStack resolveItem(LootEntryDefinition entry) {

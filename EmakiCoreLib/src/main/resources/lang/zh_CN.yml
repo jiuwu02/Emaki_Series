@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "5.0.18"
+version: "5.0.19"
 
 # tags: 日志/消息分类头文案; 由 CoreLib 统一定义, 各模块消息发送接口按枚举拼接
 tags:
@@ -335,6 +335,13 @@ action:
     party:
       no_permission: "<red>party 必须给出 permission 节点</red>"
       no_match: "<gray>party 未找到拥有该权限节点的在线玩家</gray>"
+    team_members:
+      no_caster: "<gray>team_members 源段没有施法者</gray>"
+      no_team: "<gray>team_members 施法者不在任何队伍中</gray>"
+      no_match: "<gray>team_members 队伍中没有在线成员</gray>"
+    team_members_all:
+      no_caster: "<gray>team_members_all 源段没有施法者</gray>"
+      no_team: "<gray>team_members_all 施法者不在任何队伍中</gray>"
     dropped_items:
       no_origin: "<gray>dropped_items 源段没有可用的原点</gray>"
       no_match: "<gray>dropped_items 未找到掉落物</gray>"

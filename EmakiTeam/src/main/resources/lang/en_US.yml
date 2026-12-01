@@ -1,6 +1,6 @@
 # EmakiTeam English language file
 # The version field is written by the emaki_manager.py resource version sync; do not edit by hand
-version: "1.0.3"
+version: "1.0.4"
 
 # General: plugin prefix and shared texts
 general:
@@ -75,6 +75,7 @@ teleport:
   expired: "<gray>The teleport request from <white>%player%</white> has expired"
   warmup_started: "<gray>Teleport warmup (<white>%seconds%</white>s); moving will interrupt it"
   warmup_cancelled: "<red>You moved; the teleport warmup was interrupted"
+  warmup_teleport: "<red>You were teleported; the teleport warmup was interrupted"
   done: "<green>Teleport complete"
   batch_invited: "<green>Invited <white>%count%</white> online member(s) (skipped %vetoed%)"
   world_blocked: "<red>Teleport is blocked in your area; this invite was skipped"
@@ -149,6 +150,9 @@ console:
   lease_degraded: "<yellow>Player %player% failed to acquire the data lease; degraded to read-only on this server"
   sync_refresh_error: "<red>Cross-server sync refresh failed (error: %error%)"
   unknown_scene_region: "<yellow>Scene references an unknown region key; treated as all-regions: %region%"
+  migrate_over_limit: "<yellow>Team %team% exceeds the member limit (%members% > %max%); disbanded on the Dungeon side and not migrated"
+  migrate_over_limit_dry: "<gray>[dry-run] Team %team% exceeds the member limit (%members% > %max%); a real run will disband it on the Dungeon side and skip migration"
+  migrate_disband_failed: "<red>Failed to write the Dungeon-side disband: %error%"
   loader_config_load_error: "<red>Failed to load config.yml; using defaults"
 
 # GUI: titles, buttons, entries and hints for the six screens

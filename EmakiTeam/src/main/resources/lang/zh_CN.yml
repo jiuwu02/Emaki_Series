@@ -1,6 +1,6 @@
 # EmakiTeam 中文语言文件
 # version 由 emaki_manager.py 的「同步 config/lang 资源版本号」统一写入, 请勿手工修改
-version: "1.0.3"
+version: "1.0.4"
 
 # 通用: 插件前缀与公共文本
 general:
@@ -75,6 +75,7 @@ teleport:
   expired: "<gray>来自 <white>%player%</white> 的传送请求已过期"
   warmup_started: "<gray>传送热身中 (<white>%seconds%</white> 秒), 移动将打断"
   warmup_cancelled: "<red>你移动了, 传送热身已打断"
+  warmup_teleport: "<red>你被传送了, 传送热身已打断"
   done: "<green>传送完成"
   batch_invited: "<green>已向 <white>%count%</white> 名在线成员发出传送邀请 (跳过 %vetoed% 人)"
   world_blocked: "<red>你所在的区域禁止传送, 已跳过本次邀请"
@@ -149,6 +150,9 @@ console:
   lease_degraded: "<yellow>玩家 %player% 未取得数据租约, 本服对其降级为只读"
   sync_refresh_error: "<red>跨服同步刷新失败 (错误: %error%)"
   unknown_scene_region: "<yellow>场景绑定的区域键不存在, 已按全区域生效处理: %region%"
+  migrate_over_limit: "<yellow>队伍 %team% 超过人数上限 (%members% > %max%), 已在 Dungeon 侧解散且不再迁移"
+  migrate_over_limit_dry: "<gray>[试运行] 队伍 %team% 超过人数上限 (%members% > %max%), 实跑时将在 Dungeon 侧解散且不迁移"
+  migrate_disband_failed: "<red>Dungeon 侧解散写回失败: %error%"
   loader_config_load_error: "<red>config.yml 加载失败, 已使用默认配置"
 
 # GUI: 六界面标题、按钮、条目与提示
