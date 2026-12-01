@@ -25,16 +25,21 @@ import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.team.api.Result;
 import emaki.jiuwu.craft.team.api.TeamErrorCodes;
 import emaki.jiuwu.craft.team.api.TeamJoinMode;
+import emaki.jiuwu.craft.team.api.TeamSettingsView;
 import emaki.jiuwu.craft.team.api.TeamSnapshot;
 import emaki.jiuwu.craft.team.api.event.TeamCreateEvent;
 import emaki.jiuwu.craft.team.api.event.TeamDisbandEvent;
 import emaki.jiuwu.craft.team.api.event.TeamJoinEvent;
 import emaki.jiuwu.craft.team.api.event.TeamKickEvent;
 import emaki.jiuwu.craft.team.api.event.TeamLeaveEvent;
+import emaki.jiuwu.craft.team.api.event.TeamRoleChangeEvent;
+import emaki.jiuwu.craft.team.api.event.TeamSnapshotChangedEvent;
 import emaki.jiuwu.craft.team.api.event.TeamTransferEvent;
 import emaki.jiuwu.craft.team.config.AppConfig;
 import emaki.jiuwu.craft.team.domain.Limits;
 import emaki.jiuwu.craft.team.domain.NameRules;
+import emaki.jiuwu.craft.team.domain.RoleDef;
+import emaki.jiuwu.craft.team.domain.RoleMatrix;
 import emaki.jiuwu.craft.team.domain.TeamInvite;
 import emaki.jiuwu.craft.team.domain.TeamMember;
 import emaki.jiuwu.craft.team.domain.TeamRecord;
@@ -91,6 +96,138 @@ public final class TeamService {
         return registry.snapshot(team, this::isOnline);
     }
 
+    public TeamSettingsView settingsOf(UUID teamId) {
+        TeamRecord team = registry.team(teamId);
+        if (team == null) {
+            return null;
+        }
+        return new TeamSettingsView(team.id(), team.displayName(), team.chatEnabled(), team.bonusEnabled(),
+                team.joinMode(), team.inviteAll(), team.teleportAll());
+    }
+
+    public String roleOf(UUID player) {
+        TeamRecord team = registry.teamOf(player);
+        if (team == null) {
+            return "";
+        }
+        TeamMember member = team.member(player);
+        return member == null ? "" : member.roleId();
+    }
+
+    public java.util.List<String> roleIds() {
+        return config.get().team().roles().ids();
+    }
+
+    private RoleDef roleOfMember(TeamRecord team, UUID player) {
+        TeamMember member = team.member(player);
+        return member == null ? null : config.get().team().roles().byId(member.roleId());
+    }
+
+    private boolean canAct(TeamRecord team, UUID actor, String... actions) {
+        RoleDef role = roleOfMember(team, actor);
+        for (String action : actions) {
+            if (RoleMatrix.can(role, action)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public Result<Void> setRole(UUID caller, UUID target, String roleId) {
+        TeamRecord team = registry.teamOf(caller);
+        if (team == null) {
+            return err(TeamErrorCodes.NOT_IN_TEAM);
+        }
+        if (!team.isLeader(caller) || !canAct(team, caller, RoleMatrix.ACTION_ROLE_ASSIGN)) {
+            return err(TeamErrorCodes.NOT_LEADER);
+        }
+        if (caller.equals(target)) {
+            return err(TeamErrorCodes.TARGET_IS_SELF);
+        }
+        if (!team.contains(target)) {
+            return err(TeamErrorCodes.TARGET_NOT_TEAMMATE);
+        }
+        RoleDef newRole = config.get().team().roles().byId(roleId);
+        if (newRole == null) {
+            return err(TeamErrorCodes.ROLE_NOT_FOUND);
+        }
+        if (!RoleMatrix.canManage(roleOfMember(team, caller), newRole)) {
+            return err(TeamErrorCodes.ROLE_DENIED);
+        }
+        TeamMember member = team.member(target);
+        String oldRole = member.roleId();
+        if (oldRole.equals(roleId)) {
+            return Result.ok(null);
+        }
+        team.addMember(member.withRole(roleId));
+        team.bumpVersion();
+        requestSave();
+        callEvent(new TeamRoleChangeEvent(team.id(), target, oldRole, roleId));
+        fireChanged(team);
+        msg(target, "role.changed_self", Map.of("role", newRole.display(), "team", team.name()));
+        broadcastTeam(team, "role.changed_notify", Map.of("player", nameOf(target), "role", newRole.display()), target);
+        return Result.ok(null);
+    }
+
+    public Result<Void> setChatEnabled(UUID caller, boolean enabled) {
+        TeamRecord team = registry.teamOf(caller);
+        if (team == null) {
+            return err(TeamErrorCodes.NOT_IN_TEAM);
+        }
+        if (!canAct(team, caller, RoleMatrix.ACTION_SETTINGS)) {
+            return err(TeamErrorCodes.NOT_LEADER);
+        }
+        team.setChatEnabled(enabled);
+        team.bumpVersion();
+        requestSave();
+        fireChanged(team);
+        broadcastTeam(team, "team.settings_changed",
+                Map.of("key", "chat_enabled", "value", String.valueOf(enabled)), null);
+        return Result.ok(null);
+    }
+
+    public Result<Void> setBonusEnabled(UUID caller, boolean enabled) {
+        TeamRecord team = registry.teamOf(caller);
+        if (team == null) {
+            return err(TeamErrorCodes.NOT_IN_TEAM);
+        }
+        if (!canAct(team, caller, RoleMatrix.ACTION_SETTINGS)) {
+            return err(TeamErrorCodes.NOT_LEADER);
+        }
+        team.setBonusEnabled(enabled);
+        team.bumpVersion();
+        requestSave();
+        fireChanged(team);
+        broadcastTeam(team, "team.settings_changed",
+                Map.of("key", "bonus_enabled", "value", String.valueOf(enabled)), null);
+        return Result.ok(null);
+    }
+
+    public Result<Void> setDisplayName(UUID caller, String rawName) {
+        TeamRecord team = registry.teamOf(caller);
+        if (team == null) {
+            return err(TeamErrorCodes.NOT_IN_TEAM);
+        }
+        if (!canAct(team, caller, RoleMatrix.ACTION_SETTINGS)) {
+            return err(TeamErrorCodes.NOT_LEADER);
+        }
+        String stripped = NameRules.stripMarkup(rawName);
+        if (stripped.length() > 32) {
+            return err(TeamErrorCodes.DISPLAY_NAME_INVALID);
+        }
+        team.setDisplayName(stripped);
+        team.bumpVersion();
+        requestSave();
+        fireChanged(team);
+        broadcastTeam(team, "team.settings_changed",
+                Map.of("key", "display_name", "value", stripped), null);
+        return Result.ok(null);
+    }
+
+    private void fireChanged(TeamRecord team) {
+        callEvent(new TeamSnapshotChangedEvent(snapshot(team)));
+    }
+
     public boolean isOnline(UUID playerId) {
         Player player = Bukkit.getPlayer(playerId);
         return player != null && player.isOnline();
@@ -141,12 +278,13 @@ public final class TeamService {
         int effectiveLimit = effectiveLimit(cfg, caller);
         TeamRecord team = new TeamRecord(UUID.randomUUID(), stripped, NameRules.normalize(stripped), now,
                 caller, effectiveLimit, joinMode);
-        team.addMember(new TeamMember(caller, nameOf(caller), cfg.team().leaderRole(), now));
+        team.addMember(new TeamMember(caller, nameOf(caller), cfg.team().roles().leaderId(), now));
         team.bumpVersion();
         registry.register(team);
         createCooldownUntil.put(caller, now + TimeUnit.SECONDS.toMillis(cfg.team().createCooldownSeconds()));
         requestSave();
         callEvent(new TeamCreateEvent(team.id(), caller));
+        fireChanged(team);
         msg(caller, "team.created", Map.of("name", team.name()));
         return Result.ok(snapshot(team));
     }
@@ -156,7 +294,7 @@ public final class TeamService {
         if (team == null) {
             return err(TeamErrorCodes.NOT_IN_TEAM);
         }
-        if (!team.isLeader(caller) && !team.inviteAll()) {
+        if (!team.inviteAll() && !canAct(team, caller, RoleMatrix.ACTION_INVITE, RoleMatrix.ACTION_APPROVE)) {
             return err(TeamErrorCodes.ROLE_DENIED);
         }
         if (caller.equals(target)) {
@@ -263,7 +401,7 @@ public final class TeamService {
         if (team == null) {
             return err(TeamErrorCodes.NOT_IN_TEAM);
         }
-        if (!team.isLeader(caller) && !team.inviteAll()) {
+        if (!team.inviteAll() && !canAct(team, caller, RoleMatrix.ACTION_INVITE, RoleMatrix.ACTION_APPROVE)) {
             return err(TeamErrorCodes.ROLE_DENIED);
         }
         long now = System.currentTimeMillis();
@@ -294,7 +432,7 @@ public final class TeamService {
         if (team == null) {
             return err(TeamErrorCodes.NOT_IN_TEAM);
         }
-        if (!team.isLeader(caller) && !team.inviteAll()) {
+        if (!team.inviteAll() && !canAct(team, caller, RoleMatrix.ACTION_INVITE, RoleMatrix.ACTION_APPROVE)) {
             return err(TeamErrorCodes.ROLE_DENIED);
         }
         for (TeamInvite pending : registry.pendingForTeam(team.id(), TeamInvite.Type.APPLY)) {
@@ -340,7 +478,7 @@ public final class TeamService {
         if (team == null) {
             return err(TeamErrorCodes.NOT_IN_TEAM);
         }
-        if (!team.isLeader(caller)) {
+        if (!canAct(team, caller, RoleMatrix.ACTION_KICK)) {
             return err(TeamErrorCodes.NOT_LEADER);
         }
         if (caller.equals(target)) {
@@ -352,12 +490,16 @@ public final class TeamService {
         if (team.isLeader(target)) {
             return err(TeamErrorCodes.NOT_LEADER);
         }
+        if (!RoleMatrix.canManage(roleOfMember(team, caller), roleOfMember(team, target))) {
+            return err(TeamErrorCodes.ROLE_DENIED);
+        }
         team.removeMember(target);
         registry.unbind(target, team.id());
         team.bumpVersion();
         registry.clearInvitesFor(target, TeamInvite.Type.INVITE);
         requestSave();
         callEvent(new TeamKickEvent(team.id(), caller, target, team.size()));
+        fireChanged(team);
         msg(target, "team.kicked_self", Map.of("team", team.name()));
         broadcastTeam(team, "team.kick_notify", Map.of("player", nameOf(target)), target);
         return Result.ok(null);
@@ -368,7 +510,7 @@ public final class TeamService {
         if (team == null) {
             return err(TeamErrorCodes.NOT_IN_TEAM);
         }
-        if (!team.isLeader(caller)) {
+        if (!canAct(team, caller, RoleMatrix.ACTION_TRANSFER)) {
             return err(TeamErrorCodes.NOT_LEADER);
         }
         if (caller.equals(target)) {
@@ -386,7 +528,7 @@ public final class TeamService {
         if (team == null) {
             return err(TeamErrorCodes.NOT_IN_TEAM);
         }
-        if (!team.isLeader(caller)) {
+        if (!canAct(team, caller, RoleMatrix.ACTION_DISBAND)) {
             return err(TeamErrorCodes.NOT_LEADER);
         }
         if (!confirmed) {
@@ -410,7 +552,7 @@ public final class TeamService {
         if (team == null) {
             return err(TeamErrorCodes.NOT_IN_TEAM);
         }
-        if (!team.isLeader(caller)) {
+        if (!canAct(team, caller, RoleMatrix.ACTION_SETTINGS)) {
             return err(TeamErrorCodes.NOT_LEADER);
         }
         if (mode == null) {
@@ -419,6 +561,7 @@ public final class TeamService {
         team.setJoinMode(mode);
         team.bumpVersion();
         requestSave();
+        fireChanged(team);
         broadcastTeam(team, "team.settings_changed", Map.of("key", "join_mode", "value", mode.id()), null);
         return Result.ok(null);
     }
@@ -428,12 +571,13 @@ public final class TeamService {
         if (team == null) {
             return err(TeamErrorCodes.NOT_IN_TEAM);
         }
-        if (!team.isLeader(caller)) {
+        if (!canAct(team, caller, RoleMatrix.ACTION_SETTINGS)) {
             return err(TeamErrorCodes.NOT_LEADER);
         }
         team.setInviteAll(allMembers);
         team.bumpVersion();
         requestSave();
+        fireChanged(team);
         broadcastTeam(team, "team.settings_changed",
                 Map.of("key", "invite_permission", "value", allMembers ? "all" : "leader"), null);
         return Result.ok(null);
@@ -444,12 +588,13 @@ public final class TeamService {
         if (team == null) {
             return err(TeamErrorCodes.NOT_IN_TEAM);
         }
-        if (!team.isLeader(caller)) {
+        if (!canAct(team, caller, RoleMatrix.ACTION_SETTINGS)) {
             return err(TeamErrorCodes.NOT_LEADER);
         }
         team.setTeleportAll(allMembers);
         team.bumpVersion();
         requestSave();
+        fireChanged(team);
         broadcastTeam(team, "team.settings_changed",
                 Map.of("key", "teleport_permission", "value", allMembers ? "all" : "leader"), null);
         return Result.ok(null);
@@ -517,13 +662,14 @@ public final class TeamService {
 
     private void joinInternal(TeamRecord team, UUID player, String name) {
         long now = System.currentTimeMillis();
-        team.addMember(new TeamMember(player, name, config.get().team().memberRole(), now));
+        team.addMember(new TeamMember(player, name, config.get().team().roles().memberId(), now));
         team.bumpVersion();
         registry.bind(player, team.id());
         registry.clearInvitesFor(player, TeamInvite.Type.INVITE);
         registry.clearInvitesFor(player, TeamInvite.Type.APPLY);
         requestSave();
         callEvent(new TeamJoinEvent(team.id(), player, team.size()));
+        fireChanged(team);
         msg(player, "team.join_self", Map.of("team", team.name()));
         broadcastTeam(team, "team.join_notify", Map.of("player", name), player);
     }
@@ -545,6 +691,7 @@ public final class TeamService {
         }
         requestSave();
         callEvent(new TeamLeaveEvent(team.id(), player, team.size()));
+        fireChanged(team);
         if (announce) {
             msg(player, "team.leave_self", Map.of("team", team.name()));
         }
@@ -552,8 +699,8 @@ public final class TeamService {
     }
 
     private void transferInternal(TeamRecord team, UUID oldLeader, UUID newLeader, boolean automatic) {
-        String memberRole = config.get().team().memberRole();
-        String leaderRole = config.get().team().leaderRole();
+        String memberRole = config.get().team().roles().memberId();
+        String leaderRole = config.get().team().roles().leaderId();
         TeamMember oldMember = team.member(oldLeader);
         TeamMember newMember = team.member(newLeader);
         if (oldMember != null) {
@@ -566,6 +713,7 @@ public final class TeamService {
         team.bumpVersion();
         requestSave();
         callEvent(new TeamTransferEvent(team.id(), oldLeader, newLeader));
+        fireChanged(team);
         if (!automatic) {
             msg(oldLeader, "team.transfer_done", Map.of("target", nameOf(newLeader)));
             msg(newLeader, "team.transfer_self", Map.of("team", team.name()));

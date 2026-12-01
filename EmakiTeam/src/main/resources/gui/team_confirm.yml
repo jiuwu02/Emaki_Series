@@ -1,0 +1,22 @@
+# 危险操作确认页
+# 文案由 lang gui.* 键驱动; 本文件只定义布局与占位, 服主可自行改图标配色
+id: "team_confirm"
+gui_type: CHEST
+title: "%gui_confirm_title%"
+rows: 3
+
+slots:
+  cancel:
+    type: "cancel"
+    slots: [11]
+    item: "barrier"
+
+  info:
+    type: "info"
+    slots: [13]
+    item: "paper"
+
+  confirm:
+    type: "confirm"
+    slots: [15]
+    item: "emerald"

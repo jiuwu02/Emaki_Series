@@ -15,6 +15,10 @@ dependencies:
       load: BEFORE
       required: false
       join-classpath: true
+    MythicMobs:
+      load: BEFORE
+      required: false
+      join-classpath: true
 permissions:
   emakiteam.use:
     description: Allows opening the team base interface
@@ -58,6 +62,9 @@ permissions:
   emakiteam.settings:
     description: Allows changing team settings
     default: op
+  emakiteam.role.assign:
+    description: Allows assigning team roles to members
+    default: op
   emakiteam.info:
     description: Allows viewing team information
     default: true
@@ -97,6 +104,7 @@ permissions:
       emakiteam.disband: true
       emakiteam.chat: true
       emakiteam.settings: true
+      emakiteam.role.assign: true
       emakiteam.info: true
       emakiteam.tp.tpa: true
       emakiteam.tp.tpahere: true
@@ -106,9 +114,13 @@ permissions:
       emakiteam.reload: true
       emakiteam.admin.disband: true
       emakiteam.admin.convert: true
+      emakiteam.admin.migrate: true
   emakiteam.admin.disband:
     description: Allows force-disbanding teams
     default: op
   emakiteam.admin.convert:
     description: Allows converting team data between YAML and database backends
+    default: op
+  emakiteam.admin.migrate:
+    description: Allows migrating legacy Dungeon party data into EmakiTeam
     default: op

@@ -26,7 +26,7 @@ public final class TeamCommandRouter {
 
     private static final List<String> ROOT_SUBCOMMANDS = List.of(
             "help", "create", "invite", "invite-permission", "accept", "deny", "join", "apply",
-            "leave", "kick", "transfer", "disband", "chat", "info", "settings", "tp", "tphere",
+            "leave", "kick", "transfer", "disband", "chat", "info", "settings", "role", "tp", "tphere",
             "tp-permission", "tpaccept", "tpdeny", "reload", "admin");
 
     private final TeamService teams;
@@ -36,10 +36,13 @@ public final class TeamCommandRouter {
     private final Supplier<AppConfig> config;
     private final Runnable reloadAction;
     private final BiFunction<String, String, StoreConverter.Report> convertAction;
+    private final java.util.function.Function<Boolean, Result<emaki.jiuwu.craft.team.service.DungeonMigrateService.Report>> migrateAction;
+    private emaki.jiuwu.craft.team.gui.TeamGuiService gui;
 
     public TeamCommandRouter(TeamService teams, TeleportService teleports, TeamChatService chat,
             MessageService messages, Supplier<AppConfig> config, Runnable reloadAction,
-            BiFunction<String, String, StoreConverter.Report> convertAction) {
+            BiFunction<String, String, StoreConverter.Report> convertAction,
+            java.util.function.Function<Boolean, Result<emaki.jiuwu.craft.team.service.DungeonMigrateService.Report>> migrateAction) {
         this.teams = teams;
         this.teleports = teleports;
         this.chat = chat;
@@ -47,12 +50,23 @@ public final class TeamCommandRouter {
         this.config = config;
         this.reloadAction = reloadAction;
         this.convertAction = convertAction;
+        this.migrateAction = migrateAction;
+    }
+
+    public void attachGui(emaki.jiuwu.craft.team.gui.TeamGuiService gui) {
+        this.gui = gui;
     }
 
     public void route(CommandSender sender, String[] args) {
         String sub = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
         switch (sub) {
-            case "" -> sendInfo(sender, sender instanceof Player player ? player.getUniqueId() : null);
+            case "" -> {
+                if (gui != null && sender instanceof Player player) {
+                    gui.openMain(player);
+                } else {
+                    sendInfo(sender, sender instanceof Player player ? player.getUniqueId() : null);
+                }
+            }
             case "help" -> sendHelp(sender);
             case "create" -> create(sender, args);
             case "invite" -> invite(sender, args);
@@ -68,6 +82,7 @@ public final class TeamCommandRouter {
             case "chat" -> chat(sender);
             case "info" -> info(sender, args);
             case "settings" -> settings(sender, args);
+            case "role" -> role(sender, args);
             case "tp" -> tp(sender, args);
             case "tphere" -> tphere(sender);
             case "tp-permission" -> tpPermission(sender, args);
@@ -288,7 +303,7 @@ public final class TeamCommandRouter {
             return;
         }
         if (args.length < 3) {
-            usage(sender, "settings <join_mode|invite_permission|tp_permission> <value>");
+            usage(sender, "settings <join_mode|invite_permission|tp_permission|chat_enabled|bonus_enabled|display_name> <value>");
             return;
         }
         String key = args[1].toLowerCase(Locale.ROOT);
@@ -314,6 +329,10 @@ public final class TeamCommandRouter {
                     sendResult(sender, teams.setTeleportPermission(player.getUniqueId(), all));
                 }
             }
+            case "chat_enabled" -> sendResult(sender, teams.setChatEnabled(player.getUniqueId(), parseOnOff(args[2])));
+            case "bonus_enabled" -> sendResult(sender, teams.setBonusEnabled(player.getUniqueId(), parseOnOff(args[2])));
+            case "display_name" -> sendResult(sender,
+                    teams.setDisplayName(player.getUniqueId(), String.join(" ", java.util.Arrays.copyOfRange(args, 2, args.length))));
             default -> messages.send(sender, "command.bad_argument", Map.of("value", args[1]));
         }
     }
@@ -370,6 +389,28 @@ public final class TeamCommandRouter {
         sendResult(sender, teleports.reject(player.getUniqueId(), requester));
     }
 
+    private void role(CommandSender sender, String[] args) {
+        Player player = requirePlayer(sender, "emakiteam.role.assign");
+        if (player == null) {
+            return;
+        }
+        if (args.length < 4 || !args[1].equalsIgnoreCase("set")) {
+            usage(sender, "role set <player> <role>");
+            return;
+        }
+        UUID target = resolvePlayer(sender, args[2]);
+        if (target == null) {
+            return;
+        }
+        sendResult(sender, teams.setRole(player.getUniqueId(), target, args[3]));
+    }
+
+    private boolean parseOnOff(String value) {
+        String normalized = value.toLowerCase(Locale.ROOT);
+        return normalized.equals("on") || normalized.equals("true") || normalized.equals("yes")
+                || normalized.equals("\u5f00");
+    }
+
     private void reload(CommandSender sender) {
         if (!sender.hasPermission("emakiteam.reload")) {
             messages.send(sender, "command.no_permission", Map.of());
@@ -394,6 +435,27 @@ public final class TeamCommandRouter {
                     return;
                 }
                 sendResult(sender, teams.adminDisband(args[2]));
+            }
+            case "migrate" -> {
+                if (!sender.hasPermission("emakiteam.admin.migrate")) {
+                    messages.send(sender, "command.no_permission", Map.of());
+                    return;
+                }
+                if (args.length < 3 || !args[2].equalsIgnoreCase("dungeon")) {
+                    usage(sender, "admin migrate dungeon [dry-run]");
+                    return;
+                }
+                boolean dryRun = args.length >= 4 && args[3].equalsIgnoreCase("dry-run");
+                Result<emaki.jiuwu.craft.team.service.DungeonMigrateService.Report> result = migrateAction.apply(dryRun);
+                if (result.isSuccess()) {
+                    var report = result.value();
+                    messages.send(sender, dryRun ? "console.migrate_dry_run" : "console.migrate_done",
+                            Map.of("migrated", report.migrated(), "skipped", report.skipped(),
+                                    "conflicts", report.conflicts(), "warnings", report.warnings(),
+                                    "notMigrated", report.notMigrated()));
+                } else {
+                    sendResult(sender, result);
+                }
             }
             case "convert" -> {
                 if (!sender.hasPermission("emakiteam.admin.convert")) {
@@ -533,10 +595,12 @@ public final class TeamCommandRouter {
             return switch (sub) {
                 case "invite", "accept", "deny", "kick", "transfer", "tp", "tpaccept", "tpdeny" -> onlineNames(args[1]);
                 case "invite-permission", "tp-permission" -> filter(List.of("leader", "all"), args[1]);
-                case "settings" -> filter(List.of("join_mode", "invite_permission", "tp_permission"), args[1]);
+                case "settings" -> filter(List.of("join_mode", "invite_permission", "tp_permission",
+                        "chat_enabled", "bonus_enabled", "display_name"), args[1]);
                 case "join", "apply", "info" -> filter(teamNames(), args[1]);
+                case "role" -> filter(List.of("set"), args[1]);
                 case "disband" -> filter(List.of("confirm"), args[1]);
-                case "admin" -> filter(List.of("disband", "convert"), args[1]);
+                case "admin" -> filter(List.of("disband", "convert", "migrate"), args[1]);
                 default -> List.of();
             };
         }
@@ -545,15 +609,25 @@ public final class TeamCommandRouter {
                 case "settings" -> switch (args[1].toLowerCase(Locale.ROOT)) {
                     case "join_mode" -> filter(List.of("open", "apply", "invite_only"), args[2]);
                     case "invite_permission", "tp_permission" -> filter(List.of("leader", "all"), args[2]);
+                    case "chat_enabled", "bonus_enabled" -> filter(List.of("on", "off"), args[2]);
                     default -> List.of();
                 };
-                case "admin" -> args[1].equalsIgnoreCase("convert")
-                        ? filter(List.of("file", "database"), args[2]) : List.of();
+                case "role" -> args[1].equalsIgnoreCase("set") ? onlineNames(args[2]) : List.of();
+                case "admin" -> switch (args[1].toLowerCase(Locale.ROOT)) {
+                    case "convert" -> filter(List.of("file", "database"), args[2]);
+                    case "migrate" -> filter(List.of("dungeon"), args[2]);
+                    default -> List.of();
+                };
                 default -> List.of();
             };
         }
-        if (args.length == 4 && sub.equals("admin") && args[1].equalsIgnoreCase("convert")) {
-            return filter(List.of("database", "file"), args[3]);
+        if (args.length == 4) {
+            return switch (sub) {
+                case "role" -> args[1].equalsIgnoreCase("set") ? filter(teams.roleIds(), args[3]) : List.of();
+                case "admin" -> args[1].equalsIgnoreCase("convert")
+                        ? filter(List.of("database", "file"), args[3]) : List.of();
+                default -> List.of();
+            };
         }
         return List.of();
     }

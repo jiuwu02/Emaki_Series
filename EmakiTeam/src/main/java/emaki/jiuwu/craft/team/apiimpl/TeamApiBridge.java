@@ -8,6 +8,7 @@ import emaki.jiuwu.craft.team.api.EmakiTeamApi;
 import emaki.jiuwu.craft.team.api.Result;
 import emaki.jiuwu.craft.team.api.TeamJoinMode;
 import emaki.jiuwu.craft.team.api.TeamMemberView;
+import emaki.jiuwu.craft.team.api.TeamSettingsView;
 import emaki.jiuwu.craft.team.api.TeamSnapshot;
 import emaki.jiuwu.craft.team.api.TeleportRequestView;
 import emaki.jiuwu.craft.team.service.TeamService;
@@ -138,6 +139,36 @@ public final class TeamApiBridge implements EmakiTeamApi.Bridge {
     @Override
     public Result<Void> setTeleportPermission(UUID caller, boolean allMembers) {
         return teams.setTeleportPermission(caller, allMembers);
+    }
+
+    @Override
+    public Result<Void> setRole(UUID caller, UUID target, String roleId) {
+        return teams.setRole(caller, target, roleId);
+    }
+
+    @Override
+    public Result<Void> setChatEnabled(UUID caller, boolean enabled) {
+        return teams.setChatEnabled(caller, enabled);
+    }
+
+    @Override
+    public Result<Void> setBonusEnabled(UUID caller, boolean enabled) {
+        return teams.setBonusEnabled(caller, enabled);
+    }
+
+    @Override
+    public Result<Void> setDisplayName(UUID caller, String displayName) {
+        return teams.setDisplayName(caller, displayName);
+    }
+
+    @Override
+    public TeamSettingsView settingsOf(UUID teamId) {
+        return teams.settingsOf(teamId);
+    }
+
+    @Override
+    public String roleOf(UUID player) {
+        return teams.roleOf(player);
     }
 
     @Override

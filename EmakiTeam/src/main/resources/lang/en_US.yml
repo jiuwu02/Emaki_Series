@@ -1,125 +1,259 @@
 # EmakiTeam English language file
 # The version field is written by the emaki_manager.py resource version sync; do not edit by hand
-version: "1.0.0"
+version: "1.0.1"
 
 # General: plugin prefix and shared texts
 general:
-  prefix: '<gray>[ <gradient:#FF80FF:#00FFFF>EmakiTeam</gradient> ]</gray>'
+  prefix: "<gray>[ <gradient:#FF80FF:#00FFFF>EmakiTeam</gradient> ]</gray>"
 
 # Command: usage, help and argument errors
 command:
-  unknown: '<red>Unknown subcommand: %command% (run /eteam help for help)'
-  player_only: '<red>This command can only be used by players'
-  no_permission: '<red>You do not have permission for this action'
-  usage: '<red>Usage: /eteam %usage%'
-  bad_argument: '<red>Invalid argument: %value%'
-  help_header: '<gray>===== EmakiTeam Commands ====='
-  help_line: '<gray>/eteam %command%'
+  unknown: "<red>Unknown subcommand: %command% (run /eteam help for help)"
+  player_only: "<red>This command can only be used by players"
+  no_permission: "<red>You do not have permission for this action"
+  usage: "<red>Usage: /eteam %usage%"
+  bad_argument: "<red>Invalid argument: %value%"
+  help_header: "<gray>===== EmakiTeam Commands ====="
+  help_line: "<gray>/eteam %command%"
 
 # Team: create, join, leave, kick, transfer, disband and settings
 team:
-  created: '<green>Team <white>%team%</white> created; you are now the leader'
-  info: '<gray>Team <white>%team%</white> | Leader: <white>%leader%</white> | Members: <white>%members%</white>/<white>%max%</white> | Mode: <white>%mode%</white>'
-  join_self: '<green>You joined team <white>%team%</white>'
-  join_notify: '<gray><white>%player%</white> joined the team'
-  leave_self: '<green>You left team <white>%team%</white>'
-  leave_notify: '<gray><white>%player%</white> left the team'
-  kicked_self: '<red>You were removed from team <white>%team%</white>'
-  kick_notify: '<gray><white>%player%</white> was removed from the team'
-  transfer_done: '<green>Leadership transferred to <white>%target%</white>'
-  transfer_self: '<green>You are now the leader of team <white>%team%</white>'
-  transfer_notify: '<gray>The leader is now <white>%player%</white>'
-  disband_self: '<red>Team <white>%team%</white> has been disbanded'
-  disband_notify: '<gray>Team <white>%team%</white> has been disbanded'
-  disband_notify_admin: '<gray>Team <white>%team%</white> was force-disbanded by an admin'
-  settings_changed: '<gray>Team setting updated: %key% = %value%'
+  created: "<green>Team <white>%team%</white> created; you are now the leader"
+  info: "<gray>Team <white>%team%</white> | Leader: <white>%leader%</white> | Members: <white>%members%</white>/<white>%max%</white> | Mode: <white>%mode%</white>"
+  join_self: "<green>You joined team <white>%team%</white>"
+  join_notify: "<gray><white>%player%</white> joined the team"
+  leave_self: "<green>You left team <white>%team%</white>"
+  leave_notify: "<gray><white>%player%</white> left the team"
+  kicked_self: "<red>You were removed from team <white>%team%</white>"
+  kick_notify: "<gray><white>%player%</white> was removed from the team"
+  transfer_done: "<green>Leadership transferred to <white>%target%</white>"
+  transfer_self: "<green>You are now the leader of team <white>%team%</white>"
+  transfer_notify: "<gray>The leader is now <white>%player%</white>"
+  disband_self: "<red>Team <white>%team%</white> has been disbanded"
+  disband_notify: "<gray>Team <white>%team%</white> has been disbanded"
+  disband_notify_admin: "<gray>Team <white>%team%</white> was force-disbanded by an admin"
+  settings_changed: "<gray>Team setting updated: %key% = %value%"
 
 # Invite: send, receive, accept, deny and expiry
 invite:
-  sent: '<green>Invitation sent to <white>%target%</white>'
-  received: '<gray><white>%inviter%</white> invited you to join team <white>%team%</white>; use /eteam accept to join'
-  accepted_by: '<gray><white>%target%</white> accepted the invite and joined team <white>%team%</white>'
-  denied_by: '<gray><white>%target%</white> declined your team invite'
-  denied_self: '<gray>You declined the invite from team <white>%team%</white>'
-  expired: '<gray>The invite from team <white>%team%</white> has expired'
+  sent: "<green>Invitation sent to <white>%target%</white>"
+  received: "<gray><white>%inviter%</white> invited you to join team <white>%team%</white>; use /eteam accept to join"
+  accepted_by: "<gray><white>%target%</white> accepted the invite and joined team <white>%team%</white>"
+  denied_by: "<gray><white>%target%</white> declined your team invite"
+  denied_self: "<gray>You declined the invite from team <white>%team%</white>"
+  expired: "<gray>The invite from team <white>%team%</white> has expired"
 
 # Apply: submit, receive and approve
 apply:
-  submitted: '<green>Application to join team <white>%team%</white> submitted; waiting for the leader'
-  received: '<gray><white>%player%</white> applied to join team <white>%team%</white>; use /eteam accept %player% to approve'
-  rejected: '<gray>Your application to join team <white>%team%</white> was rejected'
+  submitted: "<green>Application to join team <white>%team%</white> submitted; waiting for the leader"
+  received: "<gray><white>%player%</white> applied to join team <white>%team%</white>; use /eteam accept %player% to approve"
+  rejected: "<gray>Your application to join team <white>%team%</white> was rejected"
+
+# Role: assignment and changes
+role:
+  changed_self: "<gray>Your role in team <white>%team%</white> is now <white>%role%</white>"
+  changed_notify: "<gray><white>%player%</white> is now <white>%role%</white>"
 
 # Chat: team channel
 chat:
-  toggled_on: '<green>Team chat enabled; messages are only visible to your team'
-  toggled_off: '<gray>Team chat disabled'
-  cooldown: '<red>Team chat is on cooldown'
-  format: '<gray>[Team] <white>%player%</white>: <gray>%message%'
+  toggled_on: "<green>Team chat enabled; messages are only visible to your team"
+  toggled_off: "<gray>Team chat disabled"
+  cooldown: "<red>Team chat is on cooldown"
+  format: "<gray>[Team] <white>%player%</white>: <gray>%message%"
 
 # Teleport: forward and reverse team teleports
 teleport:
-  request_sent: '<green>Teleport request sent to <white>%target%</white>'
-  request_received: '<gray><white>%player%</white> wants to teleport to you; use /eteam tpaccept to confirm'
-  accepted: '<gray><white>%player%</white> confirmed the teleport request'
-  denied: '<gray><white>%player%</white> declined your teleport request'
-  denied_self: '<gray>You declined the teleport request'
-  cancelled: '<gray><white>%player%</white> cancelled the teleport request'
-  expired: '<gray>The teleport request from <white>%player%</white> has expired'
-  warmup_started: '<gray>Teleport warmup (<white>%seconds%</white>s); moving will interrupt it'
-  warmup_cancelled: '<red>You moved; the teleport warmup was interrupted'
-  done: '<green>Teleport complete'
-  batch_invited: '<green>Invited <white>%count%</white> online member(s) (skipped %vetoed%)'
-  world_blocked: '<red>Teleport is blocked in your area; this invite was skipped'
+  request_sent: "<green>Teleport request sent to <white>%target%</white>"
+  request_received: "<gray><white>%player%</white> wants to teleport to you; use /eteam tpaccept to confirm"
+  accepted: "<gray><white>%player%</white> confirmed the teleport request"
+  denied: "<gray><white>%player%</white> declined your teleport request"
+  denied_self: "<gray>You declined the teleport request"
+  cancelled: "<gray><white>%player%</white> cancelled the teleport request"
+  expired: "<gray>The teleport request from <white>%player%</white> has expired"
+  warmup_started: "<gray>Teleport warmup (<white>%seconds%</white>s); moving will interrupt it"
+  warmup_cancelled: "<red>You moved; the teleport warmup was interrupted"
+  done: "<green>Teleport complete"
+  batch_invited: "<green>Invited <white>%count%</white> online member(s) (skipped %vetoed%)"
+  world_blocked: "<red>Teleport is blocked in your area; this invite was skipped"
 
 # Error codes: one entry per TeamErrorCodes constant
 errors:
-  not_in_team: '<red>You are not in a team'
-  already_in_team: '<red>You are already in a team'
-  team_not_found: '<red>Team not found'
-  team_full: '<red>The team is full'
-  team_name_invalid: '<red>Team names may only contain letters, digits and underscores'
-  team_name_length: '<red>Team name length is out of the allowed range'
-  team_name_taken: '<red>That team name is already taken'
-  team_create_cooldown: '<red>Team creation is on cooldown; try again later'
-  insufficient_funds: '<red>You cannot afford the team creation fee'
-  create_condition_unmet: '<red>You do not meet the team creation conditions'
-  no_permission: '<red>You do not have permission for this action'
-  role_denied: '<red>Your team role cannot perform this action'
-  not_leader: '<red>Only the leader can perform this action'
-  target_offline: '<red>The target player is offline'
-  target_not_found: '<red>Player not found: %player%'
-  target_not_teammate: '<red>The target player is not your teammate'
-  target_in_team: '<red>The target player is already in a team'
-  target_is_self: '<red>You cannot target yourself'
-  invite_pending: '<red>A pending invite or application already exists'
-  invite_not_found: '<red>No pending invite or application found'
-  invite_expired: '<red>That invite has expired'
-  mode_forbidden: '<red>The team join mode forbids this action'
-  apply_limit: '<red>You have too many pending applications; try again later'
-  team_busy: '<red>Team state conflict; please retry'
-  stale_snapshot: '<red>Team data changed; please retry'
-  teleport_disabled: '<red>That teleport feature is disabled'
-  teleport_cooldown: '<red>Teleport is on cooldown; try again later'
-  cross_world_disabled: '<red>Cross-world teleport is disabled'
-  world_blocked: '<red>Teleport is blocked for the involved world'
-  warmup_cancelled: '<red>The teleport warmup was interrupted'
-  no_other_online_member: '<red>No other online team member'
-  request_not_found: '<red>No pending teleport request found'
-  request_finished: '<red>That teleport request has already finished'
-  request_declined: '<red>The teleport request was vetoed'
-  player_only: '<red>This command can only be used by players'
-  confirm_required: '<red>Dangerous action requires confirmation: append confirm to the command'
+  not_in_team: "<red>You are not in a team"
+  already_in_team: "<red>You are already in a team"
+  team_not_found: "<red>Team not found"
+  team_full: "<red>The team is full"
+  team_name_invalid: "<red>Team names may only contain letters, digits and underscores"
+  team_name_length: "<red>Team name length is out of the allowed range"
+  team_name_taken: "<red>That team name is already taken"
+  team_create_cooldown: "<red>Team creation is on cooldown; try again later"
+  insufficient_funds: "<red>You cannot afford the team creation fee"
+  create_condition_unmet: "<red>You do not meet the team creation conditions"
+  no_permission: "<red>You do not have permission for this action"
+  role_denied: "<red>Your team role cannot perform this action"
+  not_leader: "<red>Only the leader can perform this action"
+  target_offline: "<red>The target player is offline"
+  target_not_found: "<red>Player not found: %player%"
+  target_not_teammate: "<red>The target player is not your teammate"
+  target_in_team: "<red>The target player is already in a team"
+  target_is_self: "<red>You cannot target yourself"
+  invite_pending: "<red>A pending invite or application already exists"
+  invite_not_found: "<red>No pending invite or application found"
+  invite_expired: "<red>That invite has expired"
+  mode_forbidden: "<red>The team join mode forbids this action"
+  apply_limit: "<red>You have too many pending applications; try again later"
+  team_busy: "<red>Team state conflict; please retry"
+  stale_snapshot: "<red>Team data changed; please retry"
+  teleport_disabled: "<red>That teleport feature is disabled"
+  teleport_cooldown: "<red>Teleport is on cooldown; try again later"
+  cross_world_disabled: "<red>Cross-world teleport is disabled"
+  world_blocked: "<red>Teleport is blocked for the involved world"
+  warmup_cancelled: "<red>The teleport warmup was interrupted"
+  no_other_online_member: "<red>No other online team member"
+  request_not_found: "<red>No pending teleport request found"
+  request_finished: "<red>That teleport request has already finished"
+  request_declined: "<red>The teleport request was vetoed"
+  player_only: "<red>This command can only be used by players"
+  confirm_required: "<red>Dangerous action requires confirmation: append confirm to the command"
+  role_not_found: "<red>Unknown role: %value%"
+  display_name_invalid: "<red>Display name is too long or invalid"
+  migrate_disabled: "<red>Migration is disabled (team.migrate.enabled)"
+  migrate_source_missing: "<red>No Dungeon party data source found"
+  migrate_version_mismatch: "<red>Dungeon party data version mismatch; migration refused"
+  already_migrated: "<gray>That team was migrated before; skipped"
 
 # Console: startup, reload and storage
 console:
-  started: '<gray>EmakiTeam started (backend: %backend%, teams: %teams%)'
-  reloaded: '<gray>EmakiTeam configuration and language reloaded'
-  save_failed: '<red>Failed to save team data (backend: %backend%, error: %error%)'
-  load_error: '<red>Failed to load team data (backend: %backend%, error: %error%)'
-  load_version_mismatch: '<red>Team data version mismatch, skipped %file% (version: %version%)'
-  record_isolated: '<yellow>Corrupt team record isolated: %record%'
-  database_unavailable: '<yellow>Database unavailable; falling back to the file backend'
-  convert_done: '<green>Data conversion complete (teams: %teams%, invites: %invites%, detail: %detail%)'
-  convert_failed: '<red>Data conversion failed (detail: %detail%)'
-  convert_mismatch: '<yellow>Data conversion verification found %count% mismatch(es)'
-  loader_config_load_error: '<red>Failed to load config.yml; using defaults'
+  started: "<gray>EmakiTeam started (backend: %backend%, teams: %teams%)"
+  reloaded: "<gray>EmakiTeam configuration and language reloaded"
+  save_failed: "<red>Failed to save team data (backend: %backend%, error: %error%)"
+  load_error: "<red>Failed to load team data (backend: %backend%, error: %error%)"
+  load_version_mismatch: "<red>Team data version mismatch, skipped %file% (version: %version%)"
+  record_isolated: "<yellow>Corrupt team record isolated: %record%"
+  database_unavailable: "<yellow>Database unavailable; falling back to the file backend"
+  convert_done: "<green>Data conversion complete (teams: %teams%, invites: %invites%, detail: %detail%)"
+  convert_failed: "<red>Data conversion failed (detail: %detail%)"
+  convert_mismatch: "<yellow>Data conversion verification found %count% mismatch(es)"
+  migrate_done: "<green>Migration complete (migrated %migrated%, skipped %skipped%, conflicts %conflicts%, warnings %warnings%, not migrated %notMigrated%)"
+  migrate_dry_run: "<gray>[Dry run] would migrate %migrated%, would skip %skipped%, conflicts %conflicts%, warnings %warnings%, not migrated %notMigrated%"
+  migrate_report: "<gray>Migration report: migrated %migrated%, skipped %skipped%, conflicts %conflicts%, not migrated %notMigrated%"
+  mythic_missing: "<yellow>MythicMobs not detected; team targeter not registered"
+  dungeon_bridge_enabled: "<gray>Dungeon bridge switch enabled (EmakiTeam only exposes its API; Dungeon calls in)"
+  corelib_register_failed: "<red>CoreLib registration failed (%id%): %reason%"
+  loader_config_load_error: "<red>Failed to load config.yml; using defaults"
+
+# GUI: titles, buttons, entries and hints for the six screens
+gui:
+  main_title: "Team Lobby"
+  members_title: "Members"
+  invites_title: "Invites & Applications"
+  settings_title: "Team Settings"
+  teleport_title: "Team Teleport"
+  confirm_title: "Dangerous Action"
+  close_name: "Close"
+  back_name: "Back"
+  back_lore: "Back to the team lobby"
+  prev_name: "Previous"
+  prev_lore: "Click to go to the previous page"
+  next_name: "Next"
+  next_lore: "Click to go to the next page"
+  page_info_name: "Page %page%/%total_pages%"
+  page_info_lore: "%count% entries"
+  state_on: "<green>On"
+  state_off: "<red>Off"
+  value_leader: "Leader only"
+  value_all: "All members"
+  mode_open: "Open join"
+  mode_apply: "Approval join"
+  mode_invite_only: "Invite only"
+  main_info_name: "%team%"
+  main_info_lore_leader: "Leader: %leader%"
+  main_info_lore_members: "Members: %members%/%max%"
+  main_info_lore_mode: "Join mode: %mode%"
+  main_info_lore_display: "Display name: %display%"
+  main_member_name: "%player%"
+  main_member_lore_online: "\u25cf Online"
+  main_member_lore_offline: "\u25cf Offline"
+  main_members_name: "Members"
+  main_members_lore: "View and manage team members"
+  main_invites_name: "Invites"
+  main_invites_lore: "Handle invites and applications"
+  main_settings_name: "Settings"
+  main_settings_lore: "Adjust join mode and team switches"
+  main_chat_name: "Team chat: %state%"
+  main_chat_lore: "Click to toggle your team chat channel"
+  main_teleport_name: "Teleport"
+  main_teleport_lore: "Open the teleport panel"
+  main_leave_name: "Leave team"
+  main_leave_lore: "Click to leave the team (confirmation required)"
+  member_name: "%player%"
+  member_lore_role: "Role: %role%"
+  member_lore_joined: "Joined: %joined%"
+  member_lore_online: "Status: %online%"
+  member_lore_actions: "Left click kick / Right click transfer leader"
+  invite_name: "%player%"
+  invite_lore_team: "Team: %team%"
+  invite_lore_kind: "Type: %kind%"
+  invite_lore_remain: "Expires in %remain%s"
+  invite_lore_actions_inbox: "Left click accept / Right click decline"
+  invite_lore_actions_apply: "Left click approve / Right click reject"
+  invite_lore_actions_outbox: "Left click revoke (confirmation required)"
+  kind_invite: "Team invite"
+  kind_apply: "Join application"
+  kind_outbox_invite: "Sent invite"
+  kind_outbox_apply: "Sent application"
+  settings_join_mode_name: "Join mode: %mode%"
+  settings_join_mode_lore: "Click to switch to: %next%"
+  settings_chat_name: "Team chat: %state%"
+  settings_bonus_name: "Team bonus: %state%"
+  settings_display_name_name: "Display name: %display%"
+  settings_display_name_lore: "Click to see how to change it"
+  settings_display_name_hint: "Change the display name with: %command%"
+  settings_invite_permission_name: "Invite permission: %value%"
+  settings_tp_permission_name: "Teleport permission: %value%"
+  settings_toggle_lore: "Left click to toggle (confirmation required)"
+  settings_invalid: "Invalid setting value: %value%; previous value kept"
+  teleport_info_name: "Teleport panel"
+  teleport_info_lore_tpa: "Forward teleport: %state%"
+  teleport_info_lore_tpahere: "Reverse teleport: %state%"
+  teleport_to_name: "%player%"
+  teleport_to_lore: "Left click to request teleporting to this member"
+  teleport_here_name: "%player%"
+  teleport_here_lore: "Reverse teleport invites this member to you"
+  teleport_here_button_name: "Start reverse teleport"
+  teleport_here_button_lore: "Invite all other online members (confirmation required)"
+  teleport_request_name: "%player%"
+  teleport_request_lore_kind: "Type: %kind%"
+  teleport_request_lore_remain: "Expires in %remain%s"
+  teleport_request_lore_actions: "Left click accept / Right click decline"
+  teleport_outgoing_name: "%player%"
+  teleport_outgoing_lore_remain: "Expires in %remain%s"
+  teleport_outgoing_lore_actions: "Left click to cancel this request"
+  teleport_permission_name: "Teleport permission: %value%"
+  teleport_permission_lore: "Left click to toggle (confirmation required, leader only)"
+  tp_kind_to: "The sender wants to teleport to you"
+  tp_kind_here: "The sender invites you to teleport to them"
+  confirm_info_name: "%action%"
+  confirm_lore_action: "Action: %action%"
+  confirm_lore_target: "Target: %target%"
+  confirm_lore_count: "Members affected: %count%"
+  confirm_lore_warning: "This action cannot be undone!"
+  confirm_lore_confirm: "Left click to confirm"
+  confirm_button_confirm_name: "Confirm"
+  confirm_button_confirm_lore: "Executes immediately on click"
+  confirm_button_cancel_name: "Cancel"
+  confirm_button_cancel_lore: "Click to go back"
+  action:
+    leave: "Leave team"
+    kick: "Kick member"
+    transfer: "Transfer leader"
+    disband: "Disband team"
+    join_mode: "Change join mode"
+    revoke_invite: "Revoke invite or application"
+    tpahere_batch: "Start reverse teleport"
+    tp_permission: "Change teleport permission"
+    invite_permission: "Change invite permission"
+    chat_enabled: "Toggle team chat"
+    bonus_enabled: "Toggle team bonus"
+  open_failed: "Failed to open GUI: template %id% missing or invalid"
+  confirm_invalid: "Invalid confirmation request: %action%"
+  revoke_done: "Request revoked"

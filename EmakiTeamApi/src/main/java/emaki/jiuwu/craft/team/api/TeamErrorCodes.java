@@ -82,6 +82,18 @@ public final class TeamErrorCodes {
     public static final String PLAYER_ONLY = "PLAYER_ONLY";
     /** A dangerous action requires an explicit confirmation argument. */
     public static final String CONFIRM_REQUIRED = "CONFIRM_REQUIRED";
+    /** The requested role id is not defined in the configuration. */
+    public static final String ROLE_NOT_FOUND = "ROLE_NOT_FOUND";
+    /** The display name violates the configured character or length rules. */
+    public static final String DISPLAY_NAME_INVALID = "DISPLAY_NAME_INVALID";
+    /** Migration is disabled by configuration. */
+    public static final String MIGRATE_DISABLED = "MIGRATE_DISABLED";
+    /** The migration source data does not exist. */
+    public static final String MIGRATE_SOURCE_MISSING = "MIGRATE_SOURCE_MISSING";
+    /** The migration source data version does not match. */
+    public static final String MIGRATE_VERSION_MISMATCH = "MIGRATE_VERSION_MISMATCH";
+    /** The source team was already migrated before. */
+    public static final String ALREADY_MIGRATED = "ALREADY_MIGRATED";
 
     private TeamErrorCodes() {
     }

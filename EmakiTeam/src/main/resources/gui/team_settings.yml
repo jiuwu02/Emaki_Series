@@ -1,0 +1,48 @@
+# 队伍设置界面
+# 文案由 lang gui.* 键驱动; 本文件只定义布局与占位, 服主可自行改图标配色
+# invite_permission 与 tp_permission 仅队长可见, 非队长不渲染
+id: "team_settings"
+gui_type: CHEST
+title: "%gui_settings_title%"
+rows: 3
+
+slots:
+  join_mode:
+    type: "join_mode"
+    slots: [10]
+    item: "compass"
+
+  chat_toggle:
+    type: "chat_toggle"
+    slots: [12]
+    item: "oak_sign"
+
+  bonus_toggle:
+    type: "bonus_toggle"
+    slots: [14]
+    item: "experience_bottle"
+
+  display_name:
+    type: "display_name"
+    slots: [16]
+    item: "name_tag"
+
+  invite_permission:
+    type: "invite_permission"
+    slots: [19]
+    item: "writable_book"
+
+  tp_permission:
+    type: "tp_permission"
+    slots: [21]
+    item: "ender_pearl"
+
+  back:
+    type: "back"
+    slots: [22]
+    item: "arrow"
+
+  close:
+    type: "close"
+    slots: [24]
+    item: "barrier"

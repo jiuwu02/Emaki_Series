@@ -1,125 +1,259 @@
 # EmakiTeam 中文语言文件
 # version 由 emaki_manager.py 的「同步 config/lang 资源版本号」统一写入, 请勿手工修改
-version: "1.0.0"
+version: "1.0.1"
 
 # 通用: 插件前缀与公共文本
 general:
-  prefix: '<gray>[ <gradient:#FF80FF:#00FFFF>EmakiTeam</gradient> ]</gray>'
+  prefix: "<gray>[ <gradient:#FF80FF:#00FFFF>EmakiTeam</gradient> ]</gray>"
 
 # 命令: 用法、帮助与参数错误
 command:
-  unknown: '<red>未知子命令: %command% (输入 /eteam help 查看帮助)'
-  player_only: '<red>该命令只能由玩家执行'
-  no_permission: '<red>你没有执行该操作的权限'
-  usage: '<red>用法: /eteam %usage%'
-  bad_argument: '<red>非法参数: %value%'
-  help_header: '<gray>===== EmakiTeam 命令 ====='
-  help_line: '<gray>/eteam %command%'
+  unknown: "<red>未知子命令: %command% (输入 /eteam help 查看帮助)"
+  player_only: "<red>该命令只能由玩家执行"
+  no_permission: "<red>你没有执行该操作的权限"
+  usage: "<red>用法: /eteam %usage%"
+  bad_argument: "<red>非法参数: %value%"
+  help_header: "<gray>===== EmakiTeam 命令 ====="
+  help_line: "<gray>/eteam %command%"
 
 # 队伍: 创建、加入、退出、踢出、转让、解散与设置
 team:
-  created: '<green>队伍 <white>%team%</white> 创建成功, 你已成为队长'
-  info: '<gray>队伍 <white>%team%</white> | 队长: <white>%leader%</white> | 成员: <white>%members%</white>/<white>%max%</white> | 模式: <white>%mode%</white>'
-  join_self: '<green>你已加入队伍 <white>%team%</white>'
-  join_notify: '<gray><white>%player%</white> 加入了队伍'
-  leave_self: '<green>你已离开队伍 <white>%team%</white>'
-  leave_notify: '<gray><white>%player%</white> 离开了队伍'
-  kicked_self: '<red>你已被移出队伍 <white>%team%</white>'
-  kick_notify: '<gray><white>%player%</white> 被移出队伍'
-  transfer_done: '<green>已将队长转让给 <white>%target%</white>'
-  transfer_self: '<green>你已成为队伍 <white>%team%</white> 的新队长'
-  transfer_notify: '<gray>队长已变更为 <white>%player%</white>'
-  disband_self: '<red>队伍 <white>%team%</white> 已解散'
-  disband_notify: '<gray>队伍 <white>%team%</white> 已解散'
-  disband_notify_admin: '<gray>队伍 <white>%team%</white> 已被管理员强制解散'
-  settings_changed: '<gray>队伍设置已更新: %key% = %value%'
+  created: "<green>队伍 <white>%team%</white> 创建成功, 你已成为队长"
+  info: "<gray>队伍 <white>%team%</white> | 队长: <white>%leader%</white> | 成员: <white>%members%</white>/<white>%max%</white> | 模式: <white>%mode%</white>"
+  join_self: "<green>你已加入队伍 <white>%team%</white>"
+  join_notify: "<gray><white>%player%</white> 加入了队伍"
+  leave_self: "<green>你已离开队伍 <white>%team%</white>"
+  leave_notify: "<gray><white>%player%</white> 离开了队伍"
+  kicked_self: "<red>你已被移出队伍 <white>%team%</white>"
+  kick_notify: "<gray><white>%player%</white> 被移出队伍"
+  transfer_done: "<green>已将队长转让给 <white>%target%</white>"
+  transfer_self: "<green>你已成为队伍 <white>%team%</white> 的新队长"
+  transfer_notify: "<gray>队长已变更为 <white>%player%</white>"
+  disband_self: "<red>队伍 <white>%team%</white> 已解散"
+  disband_notify: "<gray>队伍 <white>%team%</white> 已解散"
+  disband_notify_admin: "<gray>队伍 <white>%team%</white> 已被管理员强制解散"
+  settings_changed: "<gray>队伍设置已更新: %key% = %value%"
 
 # 邀请: 发出、收到、接受、拒绝与过期
 invite:
-  sent: '<green>已向 <white>%target%</white> 发出入队邀请'
-  received: '<gray><white>%inviter%</white> 邀请你加入队伍 <white>%team%</white>, 使用 /eteam accept 接受'
-  accepted_by: '<gray><white>%target%</white> 已接受邀请并加入队伍 <white>%team%</white>'
-  denied_by: '<gray><white>%target%</white> 拒绝了你的入队邀请'
-  denied_self: '<gray>你已拒绝队伍 <white>%team%</white> 的邀请'
-  expired: '<gray>队伍 <white>%team%</white> 的邀请已过期'
+  sent: "<green>已向 <white>%target%</white> 发出入队邀请"
+  received: "<gray><white>%inviter%</white> 邀请你加入队伍 <white>%team%</white>, 使用 /eteam accept 接受"
+  accepted_by: "<gray><white>%target%</white> 已接受邀请并加入队伍 <white>%team%</white>"
+  denied_by: "<gray><white>%target%</white> 拒绝了你的入队邀请"
+  denied_self: "<gray>你已拒绝队伍 <white>%team%</white> 的邀请"
+  expired: "<gray>队伍 <white>%team%</white> 的邀请已过期"
 
 # 申请: 提交、收到与审批
 apply:
-  submitted: '<green>已提交加入队伍 <white>%team%</white> 的申请, 等待队长审批'
-  received: '<gray><white>%player%</white> 申请加入队伍 <white>%team%</white>, 使用 /eteam accept %player% 通过审批'
-  rejected: '<gray>你加入队伍 <white>%team%</white> 的申请被拒绝'
+  submitted: "<green>已提交加入队伍 <white>%team%</white> 的申请, 等待队长审批"
+  received: "<gray><white>%player%</white> 申请加入队伍 <white>%team%</white>, 使用 /eteam accept %player% 通过审批"
+  rejected: "<gray>你加入队伍 <white>%team%</white> 的申请被拒绝"
+
+# 角色: 任命与变更
+role:
+  changed_self: "<gray>你在队伍 <white>%team%</white> 中的角色变更为 <white>%role%</white>"
+  changed_notify: "<gray><white>%player%</white> 的角色变更为 <white>%role%</white>"
 
 # 聊天: 队伍频道
 chat:
-  toggled_on: '<green>已开启队伍频道, 发言仅队伍成员可见'
-  toggled_off: '<gray>已退出队伍频道'
-  cooldown: '<red>队伍频道发言冷却中'
-  format: '<gray>[队伍] <white>%player%</white>: <gray>%message%'
+  toggled_on: "<green>已开启队伍频道, 发言仅队伍成员可见"
+  toggled_off: "<gray>已退出队伍频道"
+  cooldown: "<red>队伍频道发言冷却中"
+  format: "<gray>[队伍] <white>%player%</white>: <gray>%message%"
 
 # 传送: 正向与反向传送
 teleport:
-  request_sent: '<green>已向 <white>%target%</white> 发出传送请求'
-  request_received: '<gray><white>%player%</white> 想传送到你身边, 使用 /eteam tpaccept 确认'
-  accepted: '<gray><white>%player%</white> 已确认传送请求'
-  denied: '<gray><white>%player%</white> 拒绝了你的传送请求'
-  denied_self: '<gray>你已拒绝传送请求'
-  cancelled: '<gray><white>%player%</white> 撤销了传送请求'
-  expired: '<gray>来自 <white>%player%</white> 的传送请求已过期'
-  warmup_started: '<gray>传送热身中 (<white>%seconds%</white> 秒), 移动将打断'
-  warmup_cancelled: '<red>你移动了, 传送热身已打断'
-  done: '<green>传送完成'
-  batch_invited: '<green>已向 <white>%count%</white> 名在线成员发出传送邀请 (跳过 %vetoed% 人)'
-  world_blocked: '<red>你所在的区域禁止传送, 已跳过本次邀请'
+  request_sent: "<green>已向 <white>%target%</white> 发出传送请求"
+  request_received: "<gray><white>%player%</white> 想传送到你身边, 使用 /eteam tpaccept 确认"
+  accepted: "<gray><white>%player%</white> 已确认传送请求"
+  denied: "<gray><white>%player%</white> 拒绝了你的传送请求"
+  denied_self: "<gray>你已拒绝传送请求"
+  cancelled: "<gray><white>%player%</white> 撤销了传送请求"
+  expired: "<gray>来自 <white>%player%</white> 的传送请求已过期"
+  warmup_started: "<gray>传送热身中 (<white>%seconds%</white> 秒), 移动将打断"
+  warmup_cancelled: "<red>你移动了, 传送热身已打断"
+  done: "<green>传送完成"
+  batch_invited: "<green>已向 <white>%count%</white> 名在线成员发出传送邀请 (跳过 %vetoed% 人)"
+  world_blocked: "<red>你所在的区域禁止传送, 已跳过本次邀请"
 
 # 失败码: 与 TeamErrorCodes 一一对应
 errors:
-  not_in_team: '<red>你不在任何队伍中'
-  already_in_team: '<red>你已经在一个队伍中'
-  team_not_found: '<red>队伍不存在'
-  team_full: '<red>队伍人数已达上限'
-  team_name_invalid: '<red>队伍名只能包含字母、数字与下划线'
-  team_name_length: '<red>队伍名长度需在允许范围内'
-  team_name_taken: '<red>该队伍名已被使用'
-  team_create_cooldown: '<red>创建队伍冷却中, 请稍后再试'
-  insufficient_funds: '<red>创建队伍所需费用不足'
-  create_condition_unmet: '<red>你不满足创建队伍的条件'
-  no_permission: '<red>你没有执行该操作的权限'
-  role_denied: '<red>你的队伍角色无权执行该操作'
-  not_leader: '<red>只有队长可以执行该操作'
-  target_offline: '<red>目标玩家不在线'
-  target_not_found: '<red>找不到玩家: %player%'
-  target_not_teammate: '<red>目标玩家不是你的队友'
-  target_in_team: '<red>目标玩家已在其他队伍中'
-  target_is_self: '<red>不能以自己为目标'
-  invite_pending: '<red>已有待处理的邀请或申请'
-  invite_not_found: '<red>没有找到待处理的邀请或申请'
-  invite_expired: '<red>该邀请已过期'
-  mode_forbidden: '<red>该队伍的加入模式不允许此操作'
-  apply_limit: '<red>你的待处理申请过多, 请稍后再试'
-  team_busy: '<red>队伍状态冲突, 请重试'
-  stale_snapshot: '<red>队伍数据已变更, 请重试'
-  teleport_disabled: '<red>该传送功能未启用'
-  teleport_cooldown: '<red>传送冷却中, 请稍后再试'
-  cross_world_disabled: '<red>当前配置禁止跨世界传送'
-  world_blocked: '<red>相关世界禁止传送'
-  warmup_cancelled: '<red>传送热身被打断'
-  no_other_online_member: '<red>队伍中没有其他在线成员'
-  request_not_found: '<red>没有找到待处理的传送请求'
-  request_finished: '<red>该传送请求已结束'
-  request_declined: '<red>传送请求被拦截'
-  player_only: '<red>该命令只能由玩家执行'
-  confirm_required: '<red>危险操作需要确认: 在命令后追加 confirm'
+  not_in_team: "<red>你不在任何队伍中"
+  already_in_team: "<red>你已经在一个队伍中"
+  team_not_found: "<red>队伍不存在"
+  team_full: "<red>队伍人数已达上限"
+  team_name_invalid: "<red>队伍名只能包含字母、数字与下划线"
+  team_name_length: "<red>队伍名长度需在允许范围内"
+  team_name_taken: "<red>该队伍名已被使用"
+  team_create_cooldown: "<red>创建队伍冷却中, 请稍后再试"
+  insufficient_funds: "<red>创建队伍所需费用不足"
+  create_condition_unmet: "<red>你不满足创建队伍的条件"
+  no_permission: "<red>你没有执行该操作的权限"
+  role_denied: "<red>你的队伍角色无权执行该操作"
+  not_leader: "<red>只有队长可以执行该操作"
+  target_offline: "<red>目标玩家不在线"
+  target_not_found: "<red>找不到玩家: %player%"
+  target_not_teammate: "<red>目标玩家不是你的队友"
+  target_in_team: "<red>目标玩家已在其他队伍中"
+  target_is_self: "<red>不能以自己为目标"
+  invite_pending: "<red>已有待处理的邀请或申请"
+  invite_not_found: "<red>没有找到待处理的邀请或申请"
+  invite_expired: "<red>该邀请已过期"
+  mode_forbidden: "<red>该队伍的加入模式不允许此操作"
+  apply_limit: "<red>你的待处理申请过多, 请稍后再试"
+  team_busy: "<red>队伍状态冲突, 请重试"
+  stale_snapshot: "<red>队伍数据已变更, 请重试"
+  teleport_disabled: "<red>该传送功能未启用"
+  teleport_cooldown: "<red>传送冷却中, 请稍后再试"
+  cross_world_disabled: "<red>当前配置禁止跨世界传送"
+  world_blocked: "<red>相关世界禁止传送"
+  warmup_cancelled: "<red>传送热身被打断"
+  no_other_online_member: "<red>队伍中没有其他在线成员"
+  request_not_found: "<red>没有找到待处理的传送请求"
+  request_finished: "<red>该传送请求已结束"
+  request_declined: "<red>传送请求被拦截"
+  player_only: "<red>该命令只能由玩家执行"
+  confirm_required: "<red>危险操作需要确认: 在命令后追加 confirm"
+  role_not_found: "<red>角色不存在: %value%"
+  display_name_invalid: "<red>显示名过长或非法"
+  migrate_disabled: "<red>迁移功能未启用 (team.migrate.enabled)"
+  migrate_source_missing: "<red>未找到 Dungeon 队伍数据源"
+  migrate_version_mismatch: "<red>Dungeon 队伍数据版本不匹配, 已拒绝迁移"
+  already_migrated: "<gray>该队伍已迁移过, 已跳过"
 
 # 控制台: 启动、重载与存储
 console:
-  started: '<gray>EmakiTeam 已启动 (后端: %backend%, 队伍数: %teams%)'
-  reloaded: '<gray>EmakiTeam 配置与语言已重载'
-  save_failed: '<red>队伍数据保存失败 (后端: %backend%, 错误: %error%)'
-  load_error: '<red>队伍数据加载失败 (后端: %backend%, 错误: %error%)'
-  load_version_mismatch: '<red>队伍数据版本不匹配, 已跳过 %file% (version: %version%)'
-  record_isolated: '<yellow>队伍数据记录损坏, 已隔离: %record%'
-  database_unavailable: '<yellow>数据库不可用, 已回退到文件后端'
-  convert_done: '<green>数据转换完成 (队伍: %teams%, 邀请: %invites%, 详情: %detail%)'
-  convert_failed: '<red>数据转换失败 (详情: %detail%)'
-  convert_mismatch: '<yellow>数据转换校验发现 %count% 处不一致'
-  loader_config_load_error: '<red>config.yml 加载失败, 已使用默认配置'
+  started: "<gray>EmakiTeam 已启动 (后端: %backend%, 队伍数: %teams%)"
+  reloaded: "<gray>EmakiTeam 配置与语言已重载"
+  save_failed: "<red>队伍数据保存失败 (后端: %backend%, 错误: %error%)"
+  load_error: "<red>队伍数据加载失败 (后端: %backend%, 错误: %error%)"
+  load_version_mismatch: "<red>队伍数据版本不匹配, 已跳过 %file% (version: %version%)"
+  record_isolated: "<yellow>队伍数据记录损坏, 已隔离: %record%"
+  database_unavailable: "<yellow>数据库不可用, 已回退到文件后端"
+  convert_done: "<green>数据转换完成 (队伍: %teams%, 邀请: %invites%, 详情: %detail%)"
+  convert_failed: "<red>数据转换失败 (详情: %detail%)"
+  convert_mismatch: "<yellow>数据转换校验发现 %count% 处不一致"
+  migrate_done: "<green>迁移完成 (成功 %migrated%, 跳过 %skipped%, 冲突 %conflicts%, 告警 %warnings%, 未迁移 %notMigrated%)"
+  migrate_dry_run: "<gray>[试运行] 拟迁移 %migrated%, 将跳过 %skipped%, 冲突 %conflicts%, 告警 %warnings%, 未迁移 %notMigrated%"
+  migrate_report: "<gray>迁移报告: 成功 %migrated%, 跳过 %skipped%, 冲突 %conflicts%, 未迁移 %notMigrated%"
+  mythic_missing: "<yellow>未检测到 MythicMobs, 队伍目标器未注册"
+  dungeon_bridge_enabled: "<gray>Dungeon 桥接开关已开启 (EmakiTeam 仅开放 API, 等待 Dungeon 主动调用)"
+  corelib_register_failed: "<red>CoreLib 注册失败 (%id%): %reason%"
+  loader_config_load_error: "<red>config.yml 加载失败, 已使用默认配置"
+
+# GUI: 六界面标题、按钮、条目与提示
+gui:
+  main_title: "队伍大厅"
+  members_title: "成员管理"
+  invites_title: "邀请与申请"
+  settings_title: "队伍设置"
+  teleport_title: "队伍传送"
+  confirm_title: "危险操作确认"
+  close_name: "关闭"
+  back_name: "返回"
+  back_lore: "返回队伍主界面"
+  prev_name: "上一页"
+  prev_lore: "点击切换到上一页"
+  next_name: "下一页"
+  next_lore: "点击切换到下一页"
+  page_info_name: "第 %page%/%total_pages% 页"
+  page_info_lore: "共 %count% 条"
+  state_on: "<green>开启"
+  state_off: "<red>关闭"
+  value_leader: "仅队长"
+  value_all: "全员"
+  mode_open: "公开加入"
+  mode_apply: "审批加入"
+  mode_invite_only: "仅邀请"
+  main_info_name: "%team%"
+  main_info_lore_leader: "队长: %leader%"
+  main_info_lore_members: "成员: %members%/%max%"
+  main_info_lore_mode: "加入模式: %mode%"
+  main_info_lore_display: "显示名: %display%"
+  main_member_name: "%player%"
+  main_member_lore_online: "\u25cf 在线"
+  main_member_lore_offline: "\u25cf 离线"
+  main_members_name: "成员管理"
+  main_members_lore: "点击查看与管理队伍成员"
+  main_invites_name: "邀请管理"
+  main_invites_lore: "处理入队邀请与申请"
+  main_settings_name: "队伍设置"
+  main_settings_lore: "调整加入模式与队伍开关"
+  main_chat_name: "队伍频道: %state%"
+  main_chat_lore: "点击切换个人队伍频道"
+  main_teleport_name: "队伍传送"
+  main_teleport_lore: "打开传送面板"
+  main_leave_name: "离开队伍"
+  main_leave_lore: "点击离开当前队伍 (需确认)"
+  member_name: "%player%"
+  member_lore_role: "角色: %role%"
+  member_lore_joined: "加入时间: %joined%"
+  member_lore_online: "在线状态: %online%"
+  member_lore_actions: "左键踢出 / 右键转让队长"
+  invite_name: "%player%"
+  invite_lore_team: "队伍: %team%"
+  invite_lore_kind: "类型: %kind%"
+  invite_lore_remain: "剩余有效期: %remain% 秒"
+  invite_lore_actions_inbox: "左键接受 / 右键拒绝"
+  invite_lore_actions_apply: "左键通过 / 右键拒绝"
+  invite_lore_actions_outbox: "左键撤销该请求 (需确认)"
+  kind_invite: "入队邀请"
+  kind_apply: "入队申请"
+  kind_outbox_invite: "已发出的邀请"
+  kind_outbox_apply: "已提交的申请"
+  settings_join_mode_name: "加入模式: %mode%"
+  settings_join_mode_lore: "点击切换为: %next%"
+  settings_chat_name: "队伍聊天: %state%"
+  settings_bonus_name: "队伍加成: %state%"
+  settings_display_name_name: "显示名: %display%"
+  settings_display_name_lore: "点击查看修改方式"
+  settings_display_name_hint: "使用命令修改显示名: %command%"
+  settings_invite_permission_name: "邀请权限: %value%"
+  settings_tp_permission_name: "传送权限: %value%"
+  settings_toggle_lore: "左键切换 (需确认)"
+  settings_invalid: "非法的设置值: %value%, 已保持原设置"
+  teleport_info_name: "传送面板"
+  teleport_info_lore_tpa: "正向传送: %state%"
+  teleport_info_lore_tpahere: "反向传送: %state%"
+  teleport_to_name: "%player%"
+  teleport_to_lore: "左键请求传送到该成员身边"
+  teleport_here_name: "%player%"
+  teleport_here_lore: "反向传送将邀请该成员传送到你身边"
+  teleport_here_button_name: "发起反向传送"
+  teleport_here_button_lore: "向所有其他在线成员发出邀请 (需确认)"
+  teleport_request_name: "%player%"
+  teleport_request_lore_kind: "类型: %kind%"
+  teleport_request_lore_remain: "剩余有效期: %remain% 秒"
+  teleport_request_lore_actions: "左键确认 / 右键拒绝"
+  teleport_outgoing_name: "%player%"
+  teleport_outgoing_lore_remain: "剩余有效期: %remain% 秒"
+  teleport_outgoing_lore_actions: "左键撤销该请求"
+  teleport_permission_name: "传送权限: %value%"
+  teleport_permission_lore: "左键切换 (需确认, 仅队长)"
+  tp_kind_to: "对方请求传送到你身边"
+  tp_kind_here: "对方向你发出传送邀请"
+  confirm_info_name: "%action%"
+  confirm_lore_action: "操作: %action%"
+  confirm_lore_target: "目标: %target%"
+  confirm_lore_count: "影响成员数: %count%"
+  confirm_lore_warning: "该操作不可撤销!"
+  confirm_lore_confirm: "左键确认执行"
+  confirm_button_confirm_name: "确认执行"
+  confirm_button_confirm_lore: "点击后立即执行"
+  confirm_button_cancel_name: "取消"
+  confirm_button_cancel_lore: "点击返回"
+  action:
+    leave: "离开队伍"
+    kick: "踢出成员"
+    transfer: "转让队长"
+    disband: "解散队伍"
+    join_mode: "修改加入模式"
+    revoke_invite: "撤销邀请或申请"
+    tpahere_batch: "发起反向传送"
+    tp_permission: "修改传送权限"
+    invite_permission: "修改邀请权限"
+    chat_enabled: "切换队伍聊天"
+    bonus_enabled: "切换队伍加成"
+  open_failed: "界面打开失败: 模板 %id% 缺失或解析失败"
+  confirm_invalid: "无效的确认请求: %action%"
+  revoke_done: "已撤销该请求"

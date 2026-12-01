@@ -12,12 +12,16 @@ public final class TeamRecord {
     private final UUID id;
     private String name;
     private String normalizedName;
+    private String displayName;
     private final long createdAt;
     private UUID leaderId;
     private int maxMembers;
     private TeamJoinMode joinMode;
     private boolean inviteAll;
     private boolean teleportAll;
+    private boolean chatEnabled;
+    private boolean bonusEnabled;
+    private String sourceRef;
     private long version;
     private final Map<UUID, TeamMember> members = new LinkedHashMap<>();
 
@@ -30,6 +34,42 @@ public final class TeamRecord {
         this.leaderId = leaderId;
         this.maxMembers = maxMembers;
         this.joinMode = joinMode;
+        this.displayName = "";
+        this.chatEnabled = true;
+        this.bonusEnabled = true;
+        this.sourceRef = "";
+    }
+
+    public String displayName() {
+        return displayName;
+    }
+
+    public void setDisplayName(String displayName) {
+        this.displayName = displayName == null ? "" : displayName;
+    }
+
+    public boolean chatEnabled() {
+        return chatEnabled;
+    }
+
+    public void setChatEnabled(boolean chatEnabled) {
+        this.chatEnabled = chatEnabled;
+    }
+
+    public boolean bonusEnabled() {
+        return bonusEnabled;
+    }
+
+    public void setBonusEnabled(boolean bonusEnabled) {
+        this.bonusEnabled = bonusEnabled;
+    }
+
+    public String sourceRef() {
+        return sourceRef;
+    }
+
+    public void setSourceRef(String sourceRef) {
+        this.sourceRef = sourceRef == null ? "" : sourceRef;
     }
 
     public UUID id() {

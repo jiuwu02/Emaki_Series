@@ -13,8 +13,16 @@ import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
 import emaki.jiuwu.craft.corelib.plugin.AbstractConfigurableEmakiPlugin;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.attribute.api.EmakiAttributeApi;
+import emaki.jiuwu.craft.attribute.api.extension.ContributionProviderRegistration;
 import emaki.jiuwu.craft.team.api.EmakiTeamApi;
 import emaki.jiuwu.craft.team.apiimpl.TeamApiBridge;
+import emaki.jiuwu.craft.team.bonus.BonusService;
+import emaki.jiuwu.craft.team.bonus.OneShotMarks;
+import emaki.jiuwu.craft.team.bonus.TeamAttributeProvider;
+import emaki.jiuwu.craft.team.bonus.TeamDropListener;
+import emaki.jiuwu.craft.team.bonus.TeamExpListener;
+import emaki.jiuwu.craft.team.bonus.TeamLevelExpListener;
 import emaki.jiuwu.craft.team.command.TeamCommandAdapter;
 import emaki.jiuwu.craft.team.command.TeamCommandRouter;
 import emaki.jiuwu.craft.team.config.AppConfig;
@@ -22,6 +30,7 @@ import emaki.jiuwu.craft.team.listener.ConnectionListener;
 import emaki.jiuwu.craft.team.listener.TeamChatListener;
 import emaki.jiuwu.craft.team.listener.WarmupListener;
 import emaki.jiuwu.craft.team.registry.TeamRegistry;
+import emaki.jiuwu.craft.team.service.DungeonMigrateService;
 import emaki.jiuwu.craft.team.service.TeamChatService;
 import emaki.jiuwu.craft.team.service.TeamService;
 import emaki.jiuwu.craft.team.service.TeleportService;
@@ -45,6 +54,11 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
     private TeamService teamService;
     private TeleportService teleportService;
     private TeamChatService chatService;
+    private BonusService bonusService;
+    private DungeonMigrateService migrateService;
+    private ContributionProviderRegistration attributeRegistration;
+    private emaki.jiuwu.craft.team.gui.TeamGuiService guiService;
+    private emaki.jiuwu.craft.team.integration.TeamIntegrations integrations;
     private TeamApiBridge bridge;
     private TaskToken sweepTimer;
 
@@ -73,8 +87,14 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         teamService = new TeamService(this, registry, store, this::appConfig, messageService, economy, scheduling);
         teleportService = new TeleportService(this, registry, this::appConfig, messageService, scheduling);
         chatService = new TeamChatService(this::appConfig);
+        bonusService = new BonusService(this::appConfig, registry);
+        migrateService = new DungeonMigrateService(this, registry, this::appConfig, messageService);
+        OneShotMarks expMarks = new OneShotMarks();
         TeamCommandRouter router = new TeamCommandRouter(teamService, teleportService, chatService,
-                messageService, this::appConfig, this::reload, this::convertStores);
+                messageService, this::appConfig, this::reload, this::convertStores, migrateService::migrate);
+        guiService = new emaki.jiuwu.craft.team.gui.TeamGuiService(this, teamService, teleportService,
+                chatService, messageService, this::appConfig);
+        router.attachGui(guiService);
         registerCommand(ROOT_COMMAND, "EmakiTeam 命令", ROOT_ALIASES,
                 new TeamCommandAdapter(router, "emakiteam.use"));
         getServer().getPluginManager().registerEvents(
@@ -82,6 +102,15 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         getServer().getPluginManager().registerEvents(
                 new TeamChatListener(teamService, chatService, messageService), this);
         getServer().getPluginManager().registerEvents(new WarmupListener(teleportService), this);
+        getServer().getPluginManager().registerEvents(new TeamDropListener(this, bonusService), this);
+        getServer().getPluginManager().registerEvents(new TeamExpListener(bonusService, expMarks), this);
+        if (getServer().getPluginManager().isPluginEnabled("EmakiLevel")) {
+            getServer().getPluginManager().registerEvents(new TeamLevelExpListener(bonusService, expMarks), this);
+        }
+        attributeRegistration = EmakiAttributeApi.extensions()
+                .registerContributionProvider(this, new TeamAttributeProvider(bonusService));
+        integrations = new emaki.jiuwu.craft.team.integration.TeamIntegrations(this, messageService);
+        integrations.registerAll();
         bridge = new TeamApiBridge(getPluginMeta().getVersion(), teamService, teleportService);
         EmakiTeamApi.install(bridge);
         sweepTimer = scheduling.runGlobalTimer(this, () -> {
@@ -90,6 +119,9 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         }, 100L, 100L);
         messageService.info(null, "console.started",
                 Map.of("backend", store.backendId(), "teams", registry.teams().size()));
+        if (appConfig().integration().dungeonBridge()) {
+            messageService.info(null, "console.dungeon_bridge_enabled", Map.of());
+        }
     }
 
     @Override
@@ -97,6 +129,21 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         if (sweepTimer != null) {
             sweepTimer.cancel();
             sweepTimer = null;
+        }
+        if (attributeRegistration != null) {
+            attributeRegistration.close();
+            attributeRegistration = null;
+        }
+        if (bonusService != null) {
+            bonusService.clearCache();
+        }
+        if (integrations != null) {
+            integrations.close();
+            integrations = null;
+        }
+        if (guiService != null) {
+            guiService.shutdown();
+            guiService = null;
         }
         if (teleportService != null) {
             teleportService.shutdown();

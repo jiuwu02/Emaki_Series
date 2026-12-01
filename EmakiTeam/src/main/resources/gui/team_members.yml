@@ -1,0 +1,84 @@
+# 成员管理界面
+# 文案由 lang gui.* 键驱动; 本文件只定义布局与占位, 服主可自行改图标配色
+id: "team_members"
+gui_type: CHEST
+title: "%gui_members_title%"
+rows: 6
+
+slots:
+  member_entry:
+    type: "member_entry"
+    slots:
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+      ]
+    item: "player_head"
+
+  prev_page:
+    type: "prev_page"
+    slots: [45]
+    item: "arrow"
+
+  close:
+    type: "close"
+    slots: [48]
+    item: "barrier"
+
+  page_info:
+    type: "page_info"
+    slots: [49]
+    item: "book"
+
+  back:
+    type: "back"
+    slots: [50]
+    item: "arrow"
+
+  next_page:
+    type: "next_page"
+    slots: [53]
+    item: "arrow"

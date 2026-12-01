@@ -151,6 +151,43 @@ public interface TeamApi {
     Result<Void> setTeleportPermission(UUID caller, boolean allMembers);
 
     /**
+     * Reassigns a member's configured role.
+     *
+     * @param caller the acting leader
+     * @param target the member receiving the role
+     * @param roleId a role id defined in the configuration
+     * @return success, or a failure code
+     */
+    Result<Void> setRole(UUID caller, UUID target, String roleId);
+
+    /**
+     * Enables or disables the built-in team chat channel for the team.
+     *
+     * @param caller the acting leader
+     * @param enabled the new switch state
+     * @return success, or a failure code
+     */
+    Result<Void> setChatEnabled(UUID caller, boolean enabled);
+
+    /**
+     * Enables or disables team bonuses for the team.
+     *
+     * @param caller the acting leader
+     * @param enabled the new switch state
+     * @return success, or a failure code
+     */
+    Result<Void> setBonusEnabled(UUID caller, boolean enabled);
+
+    /**
+     * Changes the leader-chosen team display name.
+     *
+     * @param caller the acting leader
+     * @param displayName the new display name; plain text, tags are stripped
+     * @return success, or a failure code
+     */
+    Result<Void> setDisplayName(UUID caller, String displayName);
+
+    /**
      * System-level join used by integrations such as dungeon matchmaking: adds
      * a player to a team without an invite or confirmation flow. The call is
      * idempotent for a player already in that team.

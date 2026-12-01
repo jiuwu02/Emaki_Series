@@ -30,6 +30,10 @@ public final class TeamCodec {
         fields.put("invite_all", String.valueOf(team.inviteAll()));
         fields.put("teleport_all", String.valueOf(team.teleportAll()));
         fields.put("team_version", String.valueOf(team.version()));
+        fields.put("display_name", team.displayName());
+        fields.put("chat_enabled", String.valueOf(team.chatEnabled()));
+        fields.put("bonus_enabled", String.valueOf(team.bonusEnabled()));
+        fields.put("source_ref", team.sourceRef());
         List<String> members = new ArrayList<>(team.size());
         for (TeamMember member : team.members()) {
             members.add(member.playerId() + "|" + member.name() + "|" + member.roleId() + "|" + member.joinedAt());
@@ -63,6 +67,10 @@ public final class TeamCodec {
             team.setInviteAll(Boolean.parseBoolean(entry.getString("invite_all", "false")));
             team.setTeleportAll(Boolean.parseBoolean(entry.getString("teleport_all", "false")));
             team.setVersion(parseLong(entry.getString("team_version", "0"), 0L));
+            team.setDisplayName(entry.getString("display_name", ""));
+            team.setChatEnabled(Boolean.parseBoolean(entry.getString("chat_enabled", "true")));
+            team.setBonusEnabled(Boolean.parseBoolean(entry.getString("bonus_enabled", "true")));
+            team.setSourceRef(entry.getString("source_ref", ""));
             List<String> rows = entry.getStringList("members");
             boolean leaderSeen = false;
             for (String row : rows) {
