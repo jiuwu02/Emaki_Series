@@ -285,7 +285,7 @@ public final class TeamService {
         requestSave();
         callEvent(new TeamCreateEvent(team.id(), caller));
         fireChanged(team);
-        msg(caller, "team.created", Map.of("name", team.name()));
+        msg(caller, "team.created", Map.of("team", team.name()));
         return Result.ok(snapshot(team));
     }
 

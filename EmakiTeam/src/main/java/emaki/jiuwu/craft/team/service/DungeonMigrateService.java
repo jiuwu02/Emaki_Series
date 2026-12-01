@@ -38,13 +38,15 @@ public final class DungeonMigrateService {
     private final TeamRegistry registry;
     private final Supplier<AppConfig> config;
     private final MessageService messages;
+    private final Runnable saveAction;
 
     public DungeonMigrateService(Plugin plugin, TeamRegistry registry, Supplier<AppConfig> config,
-            MessageService messages) {
+            MessageService messages, Runnable saveAction) {
         this.plugin = plugin;
         this.registry = registry;
         this.config = config;
         this.messages = messages;
+        this.saveAction = saveAction;
     }
 
     public record Report(int migrated, int skipped, int conflicts, int warnings, int notMigrated,
@@ -119,6 +121,9 @@ public final class DungeonMigrateService {
         Report report = new Report(migrated, skipped, conflicts, warnings, sources.size() - migrated - skipped,
                 List.copyOf(conflictPlayers));
         if (!dryRun) {
+            if (migrated > 0) {
+                saveAction.run();
+            }
             messages.warning(null, "console.migrate_report", Map.of(
                     "migrated", report.migrated(), "skipped", report.skipped(),
                     "conflicts", report.conflicts(), "notMigrated", report.notMigrated()));

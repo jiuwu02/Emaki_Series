@@ -7,7 +7,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 
 import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.dummy.scenario.ScenarioDefinition;
@@ -23,7 +28,7 @@ public final class DummyCommandRouter {
 
     private static final List<String> SUB_COMMANDS = List.of(
             "help", "join", "leave", "say", "cmd", "walk", "look", "interact", "attack",
-            "click", "list", "scenario", "stop-all");
+            "click", "teleport", "exp", "inv", "list", "scenario", "stop-all");
     private static final List<String> SCENARIO_ACTIONS = List.of("run", "stop");
     private static final String PERMISSION_ADMIN = "emakidummy.admin";
 
@@ -53,6 +58,9 @@ public final class DummyCommandRouter {
             case "interact" -> routeInteract(sender, args);
             case "attack" -> routeAttack(sender, args);
             case "click" -> routeClick(sender, args);
+            case "teleport" -> routeTeleport(sender, args);
+            case "exp" -> routeExp(sender, args);
+            case "inv" -> routeInv(sender, args);
             case "list" -> routeList(sender);
             case "scenario" -> routeScenario(sender, args);
             case "stop-all" -> routeStopAll(sender);
@@ -73,8 +81,11 @@ public final class DummyCommandRouter {
         if ("click".equals(sub) && args.length == 3) {
             return CommandTabHelper.completeIntRange(args[2], 0, 53);
         }
-        if (List.of("leave", "say", "cmd", "walk", "look", "interact", "attack", "click")
-                .contains(sub)) {
+        if ("inv".equals(sub) && args.length == 3) {
+            return prefixFilter(materialNames(), args[2]);
+        }
+        if (List.of("leave", "say", "cmd", "walk", "look", "interact", "attack", "click",
+                "teleport", "exp", "inv").contains(sub)) {
             return dummyNames(args);
         }
         if ("scenario".equals(sub) && sender.hasPermission(PERMISSION_ADMIN)) {
@@ -262,6 +273,97 @@ public final class DummyCommandRouter {
                 "name", args[1], "slot", slot));
     }
 
+    private void routeTeleport(CommandSender sender, String[] args) {
+        if (args.length != 2 && args.length != 5) {
+            messages.send(sender, "command.teleport.usage");
+            return;
+        }
+        double x = 0;
+        double y = 0;
+        double z = 0;
+        if (args.length == 5) {
+            try {
+                x = Double.parseDouble(args[2]);
+                y = Double.parseDouble(args[3]);
+                z = Double.parseDouble(args[4]);
+            } catch (NumberFormatException failure) {
+                messages.send(sender, "general.invalid_args");
+                return;
+            }
+        }
+        Player player = resolveDummyPlayer(args[1]);
+        if (player == null) {
+            messages.send(sender, "command.teleport.not_found", Map.of("name", args[1]));
+            return;
+        }
+        if (args.length == 5) {
+            Location current = player.getLocation();
+            player.teleport(new Location(current.getWorld(), x, y, z, current.getYaw(), current.getPitch()));
+        }
+        Location location = player.getLocation();
+        messages.send(sender, args.length == 5 ? "command.teleport.done" : "command.teleport.position", Map.of(
+                "name", args[1],
+                "x", formatNumber(location.getX()),
+                "y", formatNumber(location.getY()),
+                "z", formatNumber(location.getZ())));
+    }
+
+    private void routeExp(CommandSender sender, String[] args) {
+        if (args.length != 2) {
+            messages.send(sender, "command.exp.usage");
+            return;
+        }
+        Player player = resolveDummyPlayer(args[1]);
+        if (player == null) {
+            messages.send(sender, "command.exp.not_found", Map.of("name", args[1]));
+            return;
+        }
+        messages.send(sender, "command.exp.done", Map.of(
+                "name", args[1],
+                "level", player.getLevel(),
+                "exp", formatNumber(player.getExp() * 100.0D) + "%",
+                "total", player.getTotalExperience()));
+    }
+
+    private void routeInv(CommandSender sender, String[] args) {
+        if (args.length < 2 || args.length > 3) {
+            messages.send(sender, "command.inv.usage");
+            return;
+        }
+        Player player = resolveDummyPlayer(args[1]);
+        if (player == null) {
+            messages.send(sender, "command.inv.not_found", Map.of("name", args[1]));
+            return;
+        }
+        Material material = null;
+        if (args.length == 3) {
+            material = Material.matchMaterial(args[2]);
+            if (material == null) {
+                messages.send(sender, "general.invalid_args");
+                return;
+            }
+        }
+        int slots = 0;
+        int count = 0;
+        for (ItemStack stack : player.getInventory().getStorageContents()) {
+            if (stack == null) {
+                continue;
+            }
+            if (material != null && stack.getType() != material) {
+                continue;
+            }
+            slots++;
+            count += stack.getAmount();
+        }
+        if (material != null) {
+            messages.send(sender, "command.inv.item", Map.of(
+                    "name", args[1], "item", material.name(), "count", count));
+            return;
+        }
+        messages.send(sender, "command.inv.done", Map.of(
+                "name", args[1], "slots", slots, "count", count));
+    }
+
     private void routeList(CommandSender sender) {
         List<DummySession> sessions = new ArrayList<>(manager.all());
         if (sessions.isEmpty()) {
@@ -342,6 +444,7 @@ public final class DummyCommandRouter {
                     "command.help_entry_join", "command.help_entry_leave", "command.help_entry_say",
                     "command.help_entry_cmd", "command.help_entry_walk", "command.help_entry_look",
                     "command.help_entry_interact", "command.help_entry_attack", "command.help_entry_click",
+                    "command.help_entry_teleport", "command.help_entry_exp", "command.help_entry_inv",
                     "command.help_entry_list");
             if (sender.hasPermission(PERMISSION_ADMIN)) {
                 sendHelpLines(sender, root, "command.help_entry_scenario", "command.help_entry_stop_all");
@@ -463,6 +566,25 @@ public final class DummyCommandRouter {
 
     private static Collection<String> prefixFilter(Collection<String> options, String prefix) {
         return CommandTabHelper.filterByPrefix(options, prefix);
+    }
+
+    private Player resolveDummyPlayer(String name) {
+        if (manager.find(name) == null) {
+            return null;
+        }
+        return Bukkit.getPlayerExact(name);
+    }
+
+    private static Collection<String> materialNames() {
+        List<String> names = new ArrayList<>();
+        for (Material material : Material.values()) {
+            names.add(material.name());
+        }
+        return names;
+    }
+
+    private static String formatNumber(double value) {
+        return String.format(Locale.ROOT, "%.2f", value);
     }
 
     private Collection<String> dummyNames(String[] args) {

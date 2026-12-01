@@ -2,7 +2,7 @@
 # Messages use MiniMessage; placeholder syntax is %key%
 # version is maintained by the resource sync flow to merge new default keys
 
-version: "1.0.7"
+version: "1.0.8"
 
 general:
   prefix: "<gray>[ <gradient:#22D3EE:#14B8A6>EmakiDummy</gradient> ]</gray>"
@@ -21,6 +21,9 @@ command:
   help_entry_interact: "- <hover:show_text:'<gray>interact</gray> <dark_gray>·</dark_gray> <gray>Right click the block in front or at given coordinates</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Argument: name - click to see available values</gray><newline><dark_gray>▸</dark_gray> <gray>Omit [x] [y] [z] to right click the block in front</gray><newline><dark_gray>▸</dark_gray> <gray>Usage </gray><white>%root% interact [name] [x] [y] [z]</white>'><gray>interact</gray></hover> <click:run_command:'%root% help interact name'><yellow>[ ✦ Show values ]</yellow></click> <hover:show_text:'<gray>Argument: x y z</gray><newline><gray>optional coordinates of the block to right click</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Must be typed by you</gray><newline><dark_gray>▸</dark_gray> <gray>No click-to-run button</gray>'><gray>[ x ] [ y ] [ z ]</gray></hover>"
   help_entry_attack: "- <hover:show_text:'<gray>attack</gray> <dark_gray>·</dark_gray> <gray>Attack the nearest non-player entity</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Argument: name - click to see available values</gray><newline><dark_gray>▸</dark_gray> <gray>A message is shown when no entity is in range</gray>'><gray>attack</gray></hover> <click:run_command:'%root% help attack name'><yellow>[ ✦ Show values ]</yellow></click>"
   help_entry_click: "- <hover:show_text:'<gray>click</gray> <dark_gray>·</dark_gray> <gray>Left click a slot of the currently open window</gray><newline><newline><dark_gray>▸</dark_gray> <gray>A message is shown when the dummy has no open window</gray><newline><dark_gray>▸</dark_gray> <gray>Usage </gray><white>%root% click [name] [slot]</white>'><gray>click</gray></hover> <hover:show_text:'<gray>Argument: name</gray><newline><gray>the dummy whose window is clicked</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Must be typed by you</gray><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests online dummies</gray><newline><dark_gray>▸</dark_gray> <gray>No click-to-run button</gray>'><gray>[ name ]</gray></hover> <hover:show_text:'<gray>Argument: slot</gray><newline><gray>window slot index, from 0 to 53</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Must be typed by you</gray><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests 0 to 53</gray><newline><dark_gray>▸</dark_gray> <gray>No click-to-run button</gray>'><gray>[ slot ]</gray></hover>"
+  help_entry_teleport: "- <hover:show_text:'<gray>teleport</gray> <dark_gray>·</dark_gray> <gray>Teleport the dummy to coordinates, or query its current position</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Omit coordinates to query position only</gray><newline><dark_gray>▸</dark_gray> <gray>Usage </gray><white>%root% teleport [name] [x] [y] [z]</white>'><gray>teleport</gray></hover> <hover:show_text:'<gray>Argument: name</gray><newline><gray>the dummy to teleport or query</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Must be typed by you</gray><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests online dummies</gray>'><gray>[ name ]</gray></hover> <hover:show_text:'<gray>Argument: x y z</gray><newline><gray>target coordinates, omit to query current position</gray>'><gray>[ x ] [ y ] [ z ]</gray></hover>"
+  help_entry_exp: "- <hover:show_text:'<gray>exp</gray> <dark_gray>·</dark_gray> <gray>Show the dummy level and experience</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Usage </gray><white>%root% exp [name]</white>'><gray>exp</gray></hover> <hover:show_text:'<gray>Argument: name</gray><newline><gray>the dummy to query</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Must be typed by you</gray><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests online dummies</gray>'><gray>[ name ]</gray></hover>"
+  help_entry_inv: "- <hover:show_text:'<gray>inv</gray> <dark_gray>·</dark_gray> <gray>Show item counts of the dummy inventory</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Give an item ID to count that item only</gray><newline><dark_gray>▸</dark_gray> <gray>Usage </gray><white>%root% inv [name] [item]</white>'><gray>inv</gray></hover> <hover:show_text:'<gray>Argument: name</gray><newline><gray>the dummy to query</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Must be typed by you</gray><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests online dummies</gray>'><gray>[ name ]</gray></hover> <hover:show_text:'<gray>Argument: item</gray><newline><gray>optional material name like DIAMOND_SWORD</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests item IDs</gray>'><gray>[ item ]</gray></hover>"
   help_entry_list: "- <hover:show_text:'<gray>list</gray> <dark_gray>·</dark_gray> <gray>List online dummies with state and position</gray>'><gray>list</gray></hover> <click:run_command:'%root% list'><green>[ ✦ Run ]</green></click>"
   help_entry_scenario: "- <hover:show_text:'<gray>scenario</gray> <dark_gray>·</dark_gray> <gray>Run or stop a test scenario</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakidummy.admin</white><newline><dark_gray>▸</dark_gray> <gray>Scenario files live in </gray><white>plugins/EmakiDummy/scenarios/</white><newline><dark_gray>▸</dark_gray> <gray>Only one scenario can run at a time</gray>'><gray>scenario</gray></hover> <click:run_command:'%root% help scenario'><hover:show_text:'<gray>Optional arguments</gray><newline><gray>run</gray> <dark_gray>·</dark_gray> <gray>run the given scenario</gray><newline><gray>stop</gray> <dark_gray>·</dark_gray> <gray>stop the given scenario</gray>'><gray>[ ✦ Args ]</gray></click>"
   help_entry_stop_all: "- <hover:show_text:'<gray>stop-all</gray> <dark_gray>·</dark_gray> <gray>Disconnect all dummies and stop the running scenario</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakidummy.admin</white>'><gray>stop-all</gray></hover> <click:run_command:'%root% stop-all'><green>[ ✦ Run ]</green></click>"
@@ -80,6 +83,20 @@ command:
     not_found: "<yellow>Dummy %name% does not exist or has not joined</yellow>"
     no_window: "<yellow>Dummy %name% has no open window right now</yellow>"
     done: "<gray>Dummy %name% clicked slot %slot%</gray>"
+  teleport:
+    usage: "<red>Usage: /edummy teleport <name> [x] [y] [z]</red>"
+    not_found: "<yellow>Dummy %name% does not exist or has not joined</yellow>"
+    done: "<gray>Dummy %name% teleported to %x%, %y%, %z%</gray>"
+    position: "<gray>Dummy %name% is at %x%, %y%, %z%</gray>"
+  exp:
+    usage: "<red>Usage: /edummy exp <name></red>"
+    not_found: "<yellow>Dummy %name% does not exist or has not joined</yellow>"
+    done: "<gray>Dummy %name% level %level%, progress %exp%, total experience %total%</gray>"
+  inv:
+    usage: "<red>Usage: /edummy inv <name> [item]</red>"
+    not_found: "<yellow>Dummy %name% does not exist or has not joined</yellow>"
+    done: "<gray>Dummy %name% inventory: %slots% stacks, %count% items in total</gray>"
+    item: "<gray>Dummy %name% carries %count% x %item%</gray>"
   list:
     header: "<gray>Online dummies (%count%):</gray>"
     entry: "<gray>- </gray><white>%name%</white><gray> [</gray><yellow>%state%</yellow><gray>] </gray><gray>@ %position%</gray>"

@@ -88,7 +88,8 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         teleportService = new TeleportService(this, registry, this::appConfig, messageService, scheduling);
         chatService = new TeamChatService(this::appConfig);
         bonusService = new BonusService(this::appConfig, registry);
-        migrateService = new DungeonMigrateService(this, registry, this::appConfig, messageService);
+        migrateService = new DungeonMigrateService(this, registry, this::appConfig, messageService,
+                teamService::requestSave);
         OneShotMarks expMarks = new OneShotMarks();
         TeamCommandRouter router = new TeamCommandRouter(teamService, teleportService, chatService,
                 messageService, this::appConfig, this::reload, this::convertStores, migrateService::migrate);

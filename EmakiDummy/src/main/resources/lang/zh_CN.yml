@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 占位符语法为 %key%
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "1.0.7"
+version: "1.0.8"
 
 general:
   prefix: "<gray>[ <gradient:#22D3EE:#14B8A6>EmakiDummy</gradient> ]</gray>"
@@ -21,6 +21,9 @@ command:
   help_entry_interact: "- <hover:show_text:'<gray>interact</gray> <dark_gray>·</dark_gray> <gray>让假人右键面前方块或指定坐标</gray><newline><newline><dark_gray>▸</dark_gray> <gray>参数:假人名 - 点击查看当前可选值</gray><newline><dark_gray>▸</dark_gray> <gray>省略 [x] [y] [z] 时右键面前的方块</gray><newline><dark_gray>▸</dark_gray> <gray>用法 </gray><white>%root% interact [假人名] [x] [y] [z]</white>'><gray>interact</gray></hover> <click:run_command:'%root% help interact name'><yellow>[ ✦ 查看可选值 ]</yellow></click> <hover:show_text:'<gray>参数:x y z</gray><newline><gray>可选, 指定要右键的方块坐标</gray><newline><newline><dark_gray>▸</dark_gray> <gray>需要自己填写</gray><newline><dark_gray>▸</dark_gray> <gray>没有可点击的执行按钮</gray>'><gray>[ x ] [ y ] [ z ]</gray></hover>"
   help_entry_attack: "- <hover:show_text:'<gray>attack</gray> <dark_gray>·</dark_gray> <gray>让假人攻击最近的非玩家实体</gray><newline><newline><dark_gray>▸</dark_gray> <gray>参数:假人名 - 点击查看当前可选值</gray><newline><dark_gray>▸</dark_gray> <gray>附近没有可攻击实体时会提示</gray>'><gray>attack</gray></hover> <click:run_command:'%root% help attack name'><yellow>[ ✦ 查看可选值 ]</yellow></click>"
   help_entry_click: "- <hover:show_text:'<gray>click</gray> <dark_gray>·</dark_gray> <gray>让假人左键点击当前打开窗口的槽位</gray><newline><newline><dark_gray>▸</dark_gray> <gray>假人当前没有打开的窗口时会提示</gray><newline><dark_gray>▸</dark_gray> <gray>用法 </gray><white>%root% click [假人名] [槽位]</white>'><gray>click</gray></hover> <hover:show_text:'<gray>参数:假人名</gray><newline><gray>要点击窗口的假人名</gray><newline><newline><dark_gray>▸</dark_gray> <gray>需要自己填写</gray><newline><dark_gray>▸</dark_gray> <gray>支持 Tab 补全在线假人</gray><newline><dark_gray>▸</dark_gray> <gray>没有可点击的执行按钮</gray>'><gray>[ 假人名 ]</gray></hover> <hover:show_text:'<gray>参数:槽位</gray><newline><gray>窗口槽位编号, 取 0 到 53</gray><newline><newline><dark_gray>▸</dark_gray> <gray>需要自己填写</gray><newline><dark_gray>▸</dark_gray> <gray>支持 Tab 补全 0 到 53</gray><newline><dark_gray>▸</dark_gray> <gray>没有可点击的执行按钮</gray>'><gray>[ 槽位 ]</gray></hover>"
+  help_entry_teleport: "- <hover:show_text:'<gray>teleport</gray> <dark_gray>·</dark_gray> <gray>瞬移假人到指定坐标, 或查询当前位置</gray><newline><newline><dark_gray>▸</dark_gray> <gray>省略坐标时只查询位置</gray><newline><dark_gray>▸</dark_gray> <gray>用法 </gray><white>%root% teleport [假人名] [x] [y] [z]</white>'><gray>teleport</gray></hover> <hover:show_text:'<gray>参数:假人名</gray><newline><gray>要瞬移或查询的假人名</gray><newline><newline><dark_gray>▸</dark_gray> <gray>需要自己填写</gray><newline><dark_gray>▸</dark_gray> <gray>支持 Tab 补全在线假人</gray>'><gray>[ 假人名 ]</gray></hover> <hover:show_text:'<gray>参数:x y z</gray><newline><gray>目标坐标, 省略则查询当前位置</gray>'><gray>[ x ] [ y ] [ z ]</gray></hover>"
+  help_entry_exp: "- <hover:show_text:'<gray>exp</gray> <dark_gray>·</dark_gray> <gray>查看假人的等级与经验值</gray><newline><newline><dark_gray>▸</dark_gray> <gray>用法 </gray><white>%root% exp [假人名]</white>'><gray>exp</gray></hover> <hover:show_text:'<gray>参数:假人名</gray><newline><gray>要查询的假人名</gray><newline><newline><dark_gray>▸</dark_gray> <gray>需要自己填写</gray><newline><dark_gray>▸</dark_gray> <gray>支持 Tab 补全在线假人</gray>'><gray>[ 假人名 ]</gray></hover>"
+  help_entry_inv: "- <hover:show_text:'<gray>inv</gray> <dark_gray>·</dark_gray> <gray>查看假人背包的物品数量</gray><newline><newline><dark_gray>▸</dark_gray> <gray>指定物品ID时只统计该物品</gray><newline><dark_gray>▸</dark_gray> <gray>用法 </gray><white>%root% inv [假人名] [物品ID]</white>'><gray>inv</gray></hover> <hover:show_text:'<gray>参数:假人名</gray><newline><gray>要查询的假人名</gray><newline><newline><dark_gray>▸</dark_gray> <gray>需要自己填写</gray><newline><dark_gray>▸</dark_gray> <gray>支持 Tab 补全在线假人</gray>'><gray>[ 假人名 ]</gray></hover> <hover:show_text:'<gray>参数:物品ID</gray><newline><gray>可选, 物品枚举名如 DIAMOND_SWORD</gray><newline><newline><dark_gray>▸</dark_gray> <gray>支持 Tab 补全物品ID</gray>'><gray>[ 物品ID ]</gray></hover>"
   help_entry_list: "- <hover:show_text:'<gray>list</gray> <dark_gray>·</dark_gray> <gray>查看在线假人与它们的状态和位置</gray>'><gray>list</gray></hover> <click:run_command:'%root% list'><green>[ ✦ 点击执行 ]</green></click>"
   help_entry_scenario: "- <hover:show_text:'<gray>scenario</gray> <dark_gray>·</dark_gray> <gray>运行或停止测试场景</gray><newline><newline><dark_gray>▸</dark_gray> <gray>需要权限 </gray><white>emakidummy.admin</white><newline><dark_gray>▸</dark_gray> <gray>场景文件位于 </gray><white>plugins/EmakiDummy/scenarios/</white><newline><dark_gray>▸</dark_gray> <gray>同一时间只能运行一个场景</gray>'><gray>scenario</gray></hover> <click:run_command:'%root% help scenario'><hover:show_text:'<gray>可选参数</gray><newline><gray>run</gray> <dark_gray>·</dark_gray> <gray>运行指定场景</gray><newline><gray>stop</gray> <dark_gray>·</dark_gray> <gray>停止指定场景</gray>'><gray>[ ✦ 参数 ]</gray></click>"
   help_entry_stop_all: "- <hover:show_text:'<gray>stop-all</gray> <dark_gray>·</dark_gray> <gray>断开全部假人并停止正在执行的场景</gray><newline><newline><dark_gray>▸</dark_gray> <gray>需要权限 </gray><white>emakidummy.admin</white>'><gray>stop-all</gray></hover> <click:run_command:'%root% stop-all'><green>[ ✦ 点击执行 ]</green></click>"
@@ -80,6 +83,20 @@ command:
     not_found: "<yellow>假人 %name% 不存在或未进服</yellow>"
     no_window: "<yellow>假人 %name% 当前没有打开的窗口</yellow>"
     done: "<gray>假人 %name% 已点击槽位 %slot%</gray>"
+  teleport:
+    usage: "<red>用法: /edummy teleport <名字> [x] [y] [z]</red>"
+    not_found: "<yellow>假人 %name% 不存在或未进服</yellow>"
+    done: "<gray>假人 %name% 已瞬移至 %x%, %y%, %z%</gray>"
+    position: "<gray>假人 %name% 当前位置 %x%, %y%, %z%</gray>"
+  exp:
+    usage: "<red>用法: /edummy exp <名字></red>"
+    not_found: "<yellow>假人 %name% 不存在或未进服</yellow>"
+    done: "<gray>假人 %name% 等级 %level% 升级进度 %exp% 总经验 %total%</gray>"
+  inv:
+    usage: "<red>用法: /edummy inv <名字> [物品ID]</red>"
+    not_found: "<yellow>假人 %name% 不存在或未进服</yellow>"
+    done: "<gray>假人 %name% 背包 %slots% 格有物品, 共 %count% 个</gray>"
+    item: "<gray>假人 %name% 背包中 %item% 共 %count% 个</gray>"
   list:
     header: "<gray>在线假人 (%count%):</gray>"
     entry: "<gray>- </gray><white>%name%</white><gray> [</gray><yellow>%state%</yellow><gray>] </gray><gray>@ %position%</gray>"
