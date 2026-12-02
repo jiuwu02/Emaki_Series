@@ -94,7 +94,8 @@ public final class YamlFiles {
 
     private static void rememberStartupCache(File target, VersionedYamlFile value) {
         if (target != null && value != null && value.root() != null) {
-            STARTUP_HANDOFF.put(normalizeKey(target), value);
+            STARTUP_HANDOFF.put(normalizeKey(target),
+                    new VersionedYamlFile(value.file(), value.resourcePath(), value.document()));
         }
     }
 

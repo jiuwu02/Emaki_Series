@@ -9,7 +9,6 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.logging.Level;
 
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -22,7 +21,7 @@ import emaki.jiuwu.craft.corelib.api.yaml.VersionedYamlFile;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.log.PendingStartupLogs;
 
 public final class LanguageLoader {
 
@@ -148,17 +147,16 @@ public final class LanguageLoader {
         }
         String path = languageDirectory + "/" + target.getName();
         String oldVersion = versionedFile.previousVersion().isBlank() ? "未知" : versionedFile.previousVersion();
+        Map<String, Object> replacements = Map.of(
+                "path", path,
+                "old_version", oldVersion,
+                "new_version", versionedFile.updatedVersion());
         LogMessages messages = messages();
         if (messages != null) {
-            messages.info(LogTag.LOADER, "console.versioned_file_updated", Map.of(
-                    "path", path,
-                    "old_version", oldVersion,
-                    "new_version", versionedFile.updatedVersion()
-            ));
+            messages.info(LogTag.LOADER, "console.versioned_file_updated", replacements);
             return;
         }
-        LogTags.sendRaw(plugin.getLogger(), LogTag.LOADER, Level.INFO,
-                "已自动更新默认文件版本: " + path + " (" + oldVersion + " -> " + versionedFile.updatedVersion() + ")");
+        PendingStartupLogs.offer(plugin.getName(), LogTag.LOADER, "console.versioned_file_updated", replacements);
     }
 
     public synchronized boolean setLanguage(String language) {
