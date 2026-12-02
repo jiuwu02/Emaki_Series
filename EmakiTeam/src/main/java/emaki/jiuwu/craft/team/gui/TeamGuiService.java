@@ -35,6 +35,7 @@ import emaki.jiuwu.craft.team.domain.RoleDef;
 import emaki.jiuwu.craft.team.domain.RoleMatrix;
 import emaki.jiuwu.craft.team.domain.TeamInvite;
 import emaki.jiuwu.craft.team.domain.TeamRecord;
+import emaki.jiuwu.craft.team.service.RenameInputService;
 import emaki.jiuwu.craft.team.service.TeamChatService;
 import emaki.jiuwu.craft.team.service.TeamService;
 import emaki.jiuwu.craft.team.service.TeleportService;
@@ -81,6 +82,7 @@ public final class TeamGuiService {
     private final TeamChatService chat;
     private final MessageService messages;
     private final Supplier<AppConfig> config;
+    private final RenameInputService renameInputs;
     private final GuiService guiService;
     private final GuiTemplateLoader templates;
     private final TeamGuiRenderer renderer;
@@ -90,13 +92,15 @@ public final class TeamGuiService {
     private final Map<UUID, TeleportView> teleportSnapshots = new ConcurrentHashMap<>();
 
     public TeamGuiService(JavaPlugin plugin, TeamService teams, TeleportService teleports,
-            TeamChatService chat, MessageService messages, Supplier<AppConfig> config) {
+            TeamChatService chat, MessageService messages, Supplier<AppConfig> config,
+            RenameInputService renameInputs) {
         this.plugin = plugin;
         this.teams = teams;
         this.teleports = teleports;
         this.chat = chat;
         this.messages = messages;
         this.config = config;
+        this.renameInputs = renameInputs;
         EmakiCoreLibPlugin coreLib = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
         ExecutionDispatcher dispatcher = EmakiCoreLibApi.requireService(ExecutionDispatcher.class);
         releaseTemplates();
@@ -558,6 +562,10 @@ public final class TeamGuiService {
 
     TeamChatService chat() {
         return chat;
+    }
+
+    RenameInputService renameInputs() {
+        return renameInputs;
     }
 
     MessageService messages() {

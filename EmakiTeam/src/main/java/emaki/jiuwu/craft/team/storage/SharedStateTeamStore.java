@@ -18,6 +18,7 @@ import emaki.jiuwu.craft.corelib.api.data.SharedEntry;
 import emaki.jiuwu.craft.corelib.api.data.SharedStateRepository;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
+import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.team.domain.TeamInvite;
 import emaki.jiuwu.craft.team.domain.TeamRecord;
@@ -55,7 +56,7 @@ public final class SharedStateTeamStore implements TeamStore {
         CompletableFuture<List<SharedEntry>> rows = shared.list(namespace);
         Throwable failure = failureOf(rows);
         if (failure != null) {
-            messages.warning(null, "console.load_error",
+            messages.warning(LogTag.PERSISTENCE, "console.load_error",
                     Map.of("backend", backendId(), "error", String.valueOf(failure)));
             return;
         }
@@ -63,13 +64,13 @@ public final class SharedStateTeamStore implements TeamStore {
         for (SharedEntry row : rows.getNow(List.of())) {
             YamlSection entry = YamlFiles.load(row.value());
             if (entry == null || entry.isEmpty()) {
-                messages.warning(null, "console.record_isolated", Map.of("record", row.key()));
+                messages.warning(LogTag.PERSISTENCE, "console.record_isolated", Map.of("record", row.key()));
                 continue;
             }
             if (teams) {
                 TeamRecord team = TeamCodec.teamFromMap(row.key(), entry);
                 if (team == null) {
-                    messages.warning(null, "console.record_isolated", Map.of("record", row.key()));
+                    messages.warning(LogTag.PERSISTENCE, "console.record_isolated", Map.of("record", row.key()));
                     continue;
                 }
                 knownTeamVersions.put(team.id(), team.version());
@@ -77,7 +78,7 @@ public final class SharedStateTeamStore implements TeamStore {
             } else {
                 TeamInvite invite = TeamCodec.inviteFromMap(row.key(), entry);
                 if (invite == null) {
-                    messages.warning(null, "console.record_isolated", Map.of("record", row.key()));
+                    messages.warning(LogTag.PERSISTENCE, "console.record_isolated", Map.of("record", row.key()));
                     continue;
                 }
                 knownInvites.add(invite.id());
@@ -147,7 +148,7 @@ public final class SharedStateTeamStore implements TeamStore {
             }
         }
         if (!failureText.isEmpty()) {
-            messages.warning(null, "console.save_failed",
+            messages.warning(LogTag.PERSISTENCE, "console.save_failed",
                     Map.of("backend", backendId(), "error", failureText));
             return false;
         }
@@ -158,7 +159,7 @@ public final class SharedStateTeamStore implements TeamStore {
         CompletableFuture<List<SharedEntry>> rows = shared.list(TEAM_NAMESPACE);
         Throwable failure = failureOf(rows);
         if (failure != null) {
-            messages.warning(null, "console.sync_refresh_error", Map.of("error", String.valueOf(failure)));
+            messages.warning(LogTag.PERSISTENCE, "console.sync_refresh_error", Map.of("error", String.valueOf(failure)));
             return;
         }
         Set<UUID> seen = new HashSet<>();

@@ -1,10 +1,17 @@
 # EmakiTeam English language file
 # The version field is written by the emaki_manager.py resource version sync; do not edit by hand
-version: "1.0.5"
+version: "1.0.6"
+
+# Tags: log category heads
+tags:
+  team: "[ Team ]"
+  audit: "[ Audit ]"
+  bonus: "[ Bonus ]"
+  migrate: "[ Migrate ]"
 
 # General: plugin prefix and shared texts
 general:
-  prefix: "<gray>[ <gradient:#FF80FF:#00FFFF>EmakiTeam</gradient> ]</gray>"
+  prefix: "<gray>[ <gradient:#64748B:#E2E8F0>EmakiTeam</gradient> ]</gray>"
 
 # Command: usage, help and argument errors
 command:
@@ -36,6 +43,10 @@ team:
   disband_notify: "<gray>Team <white>%team%</white> has been disbanded"
   disband_notify_admin: "<gray>Team <white>%team%</white> was force-disbanded by an admin"
   settings_changed: "<gray>Team setting updated: %key% = %value%"
+  rename_prompt: "<gray>Type the new team display name in chat (valid for <yellow>%seconds%</yellow> s; send <red>cancel</red> to abort)"
+  rename_cancelled: "<yellow>Renaming cancelled</yellow>"
+  rename_expired: "<yellow>Renaming input timed out and was cancelled</yellow>"
+  rename_done: "<green>Team display name changed to <yellow>%name%</yellow></green>"
 
 # Invite: send, receive, accept, deny and expiry
 invite:
@@ -129,6 +140,10 @@ errors:
 
 # Console: startup, reload and storage
 console:
+  plugin_starting: "<gray>Starting...</gray>"
+  plugin_started: "<green>Started</green>"
+  plugin_stopping: "Stopping..."
+  plugin_stopped: "<yellow>Stopped</yellow>"
   started: "<gray>EmakiTeam started (backend: %backend%, teams: %teams%)"
   reloaded: "<gray>EmakiTeam configuration and language reloaded"
   save_failed: "<red>Failed to save team data (backend: %backend%, error: %error%)"
@@ -153,7 +168,48 @@ console:
   migrate_over_limit: "<yellow>Team %team% exceeds the member limit (%members% > %max%); disbanded on the Dungeon side and not migrated"
   migrate_over_limit_dry: "<gray>[dry-run] Team %team% exceeds the member limit (%members% > %max%); a real run will disband it on the Dungeon side and skip migration"
   migrate_disband_failed: "<red>Failed to write the Dungeon-side disband: %error%"
+  config_precheck_passed: "<gray>Config precheck passed: <yellow>%issues%</yellow> hint(s)</gray>"
+  config_precheck_failed: "<red>Config precheck failed: <yellow>%issues%</yellow> issue(s)</red>"
+  config_precheck_issue: "<gray>[<aqua>%severity%</aqua>] <yellow>%module%</yellow>:<white>%path%</white> -> %message%%hint%</gray>"
+  config_precheck_issue_warn: "<yellow>[%severity%] %module%:%path% -> %message%%hint%</yellow>"
+  config_precheck_issue_error: "<red>[%severity%] %module%:%path% -> %message%%hint%</red>"
+  config_precheck:
+    severity:
+      fatal: "fatal"
+      error: "error"
+      warn: "warn"
+      info: "info"
+    hint: " <dark_gray> (%hint%)</dark_gray>"
+    messages:
+      passed: "Team config precheck passed"
+      required_file_missing: "Required file missing"
+      path_not_file: "Path is not a file"
+      file_not_readable: "File is not readable"
+      required_directory_missing: "Required directory missing"
+      path_not_directory: "Path is not a directory"
+      directory_not_readable: "Directory is not readable"
   loader_config_load_error: "<red>Failed to load config.yml; using defaults"
+
+# DEBUG: debug anchor output, printed only when the debug switch is on; format is "action | field=value"
+debug:
+  operation: "Operation request | action=%action% | player=%player% | target=%target%"
+  operation_result: "Operation result | action=%action% | player=%player% | result=%result%"
+  team_created: "Team created | team=%team% | leader=%leader% | limit=%limit%"
+  team_disbanded: "Team disbanded | team=%team% | trigger=%trigger%"
+  team_renamed: "Team display name changed | team=%team% | name=%name%"
+  member_joined: "Member joined | team=%team% | player=%player%"
+  member_left: "Member left | team=%team% | player=%player% | announce=%announce%"
+  leader_transferred: "Leader transferred | team=%team% | from=%from% | to=%to% | automatic=%automatic%"
+  contribution_added: "Contribution added | team=%team% | player=%player% | amount=%amount%"
+  store_loaded: "Team data loaded | backend=%backend% | teams=%teams%"
+  store_saved: "Team data saved | backend=%backend% | teams=%teams% | saved=%saved%"
+  teleport_executed: "Teleport executed | player=%player% | type=%type%"
+  teleport_warmup_cancelled: "Teleport warmup cancelled | player=%player% | reason=%reason%"
+  teleport_expired: "Teleport request expired | player=%player% | type=%type%"
+  chat_channel: "Team chat message | player=%player% | team=%team% | length=%length%"
+  chat_suppressed: "Team chat suppressed | player=%player% | reason=%reason%"
+  rename_input_captured: "Rename input captured | player=%player% | input=%input%"
+  rename_input_expired: "Rename input expired | player=%player%"
 
 # GUI: titles, buttons, entries and hints for the six screens
 gui:
@@ -221,8 +277,7 @@ gui:
   settings_chat_name: "Team chat: %state%"
   settings_bonus_name: "Team bonus: %state%"
   settings_display_name_name: "Display name: %display%"
-  settings_display_name_lore: "Click to see how to change it"
-  settings_display_name_hint: "Change the display name with: %command%"
+  settings_display_name_lore: "Click, then type the new name in chat"
   settings_invite_permission_name: "Invite permission: %value%"
   settings_tp_permission_name: "Teleport permission: %value%"
   settings_toggle_lore: "Left click to toggle (confirmation required)"

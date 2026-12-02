@@ -22,6 +22,7 @@ import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.team.log.TeamLogTag;
 
 public final class AuditStore {
 
@@ -89,7 +90,7 @@ public final class AuditStore {
             YamlFiles.save(file, values);
             return true;
         } catch (IOException exception) {
-            messages.warning(null, "console.audit_save_failed",
+            messages.warning(TeamLogTag.AUDIT, "console.audit_save_failed",
                     Map.of("team", "*", "error", String.valueOf(exception.getMessage())));
             return false;
         }
@@ -100,14 +101,14 @@ public final class AuditStore {
         CompletableFuture<List<UUID>> owners = repository.listPlayers(DOMAIN);
         Throwable failure = failureOf(owners);
         if (failure != null) {
-            messages.warning(null, "console.audit_load_error", Map.of("error", String.valueOf(failure)));
+            messages.warning(TeamLogTag.AUDIT, "console.audit_load_error", Map.of("error", String.valueOf(failure)));
             return result;
         }
         for (UUID teamId : owners.getNow(List.of())) {
             CompletableFuture<DomainSnapshot> load = repository.load(teamId, DOMAIN);
             failure = failureOf(load);
             if (failure != null) {
-                messages.warning(null, "console.audit_load_error", Map.of("error", String.valueOf(failure)));
+                messages.warning(TeamLogTag.AUDIT, "console.audit_load_error", Map.of("error", String.valueOf(failure)));
                 continue;
             }
             DomainSnapshot snapshot = load.getNow(null);
@@ -152,7 +153,7 @@ public final class AuditStore {
             revisions.put(teamId, result.revision());
             return true;
         }
-        messages.warning(null, "console.audit_save_failed",
+        messages.warning(TeamLogTag.AUDIT, "console.audit_save_failed",
                 Map.of("team", String.valueOf(teamId), "error", result == null ? "unknown" : String.valueOf(result.outcome())));
         return false;
     }

@@ -13,6 +13,7 @@ import emaki.jiuwu.craft.corelib.api.action.CoreStageRegistration;
 import emaki.jiuwu.craft.corelib.api.action.CoreTargetCondition;
 import emaki.jiuwu.craft.corelib.api.action.CoreTargetRegistration;
 import emaki.jiuwu.craft.corelib.api.diagnostics.CoreDiagnosticRegistration;
+import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 
 final class TeamCoreLibRegistrar {
@@ -86,6 +87,6 @@ final class TeamCoreLibRegistrar {
     }
 
     private void warn(String id, String reason) {
-        messages.warning(null, "console.corelib_register_failed", Map.of("id", id, "reason", reason));
+        messages.warning(LogTag.INTEGRATION, "console.corelib_register_failed", Map.of("id", id, "reason", reason));
     }
 }

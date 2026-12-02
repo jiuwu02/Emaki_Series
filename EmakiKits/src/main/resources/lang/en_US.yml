@@ -2,14 +2,14 @@
 # Messages use MiniMessage, placeholders are noted beside each group
 # version is maintained by the resource sync flow
 
-version: "1.0.7"
+version: "1.0.8"
 
 tags:
   kits: "[ kits ]"
   limit: "[ limit ]"
 
 general:
-  prefix: "<gray>[ <gradient:#F59E0B:#F97316>EmakiKits</gradient> ]</gray> "
+  prefix: "<gray>[ <gradient:#EA580C:#FED7AA>EmakiKits</gradient> ]</gray> "
   usage: "<yellow>Usage: /ekits help</yellow>"
   usage_claim: "<yellow>Usage: /ekits claim <kit></yellow>"
   usage_choose: "<yellow>Usage: /ekits choose <kit> [option...]</yellow>"
@@ -23,7 +23,7 @@ general:
   usage_cdk: "<yellow>Usage: /ekits cdk list|disable <code></yellow>"
   unknown_command: "<red>Unknown command, use /ekits help</red>"
   player_only: "<red>This command is player-only</red>"
-  help_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiKits Command Help</gradient> <gray><st>        </st></gray>"
+  help_header: "<gray><st>        </st></gray> <gradient:#EA580C:#FED7AA>EmakiKits Command Help</gradient> <gray><st>        </st></gray>"
   help_entry_list: "- <hover:show_text:'<gray>list</gray> <dark_gray>·</dark_gray> <gray>List all loaded kits</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.use</white>'><gray>list</gray></hover> <click:run_command:'%root% list'><green>[ ✦ Run ]</green></click>"
   help_entry_claim: "- <hover:show_text:'<gray>claim</gray> <dark_gray>·</dark_gray> <gray>Argument: kit ID - claim that kit</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Optional argument </gray><white>[makeup]</white><gray> claims the previous period, needs makeup enabled on the kit</gray><newline><dark_gray>▸</dark_gray> <gray>Only usable by players</gray><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.claim</white><newline><dark_gray>▸</dark_gray> <gray>Click to see the currently available kit IDs</gray>'><gray>claim</gray></hover> <click:run_command:'%root% help claim'><yellow>[ ✦ Show values ]</yellow></click>"
   help_entry_choose: "- <hover:show_text:'<gray>choose</gray> <dark_gray>·</dark_gray> <gray>Argument: kit ID - open the choice GUI of that kit</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Optional arguments </gray><white>[option...]</white><gray> claim with option IDs directly</gray><newline><dark_gray>▸</dark_gray> <gray>Only usable by players</gray><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.open</white><newline><dark_gray>▸</dark_gray> <gray>Click to see the currently available kit IDs</gray>'><gray>choose</gray></hover> <click:run_command:'%root% help choose'><yellow>[ ✦ Show values ]</yellow></click>"
@@ -40,16 +40,16 @@ general:
   help_entry_edit: "- <hover:show_text:'<gray>edit</gray> <dark_gray>·</dark_gray> <gray>Open the kit editor</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Optional argument </gray><white>[kit ID]</white><gray> opens that kit editor page</gray><newline><dark_gray>▸</dark_gray> <gray>Without arguments it opens the editor browser</gray><newline><dark_gray>▸</dark_gray> <gray>Only usable by players</gray><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.edit</white><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests kit IDs</gray>'><gray>edit</gray></hover> <click:run_command:'%root% edit'><green>[ ✦ Run ]</green></click>"
   help_entry_top: "- <hover:show_text:'<gray>top</gray> <dark_gray>·</dark_gray> <gray>Open the invite top GUI</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Optional argument </gray><white>[page]</white><newline><dark_gray>▸</dark_gray> <gray>Only usable by players</gray><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.top</white>'><gray>top</gray></hover> <click:run_command:'%root% top'><green>[ ✦ Run ]</green></click>"
   help_entry_help: "- <hover:show_text:'<gray>help</gray> <dark_gray>·</dark_gray> <gray>Show this help page</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.use</white>'><gray>help</gray></hover> <click:run_command:'%root% help'><green>[ ✦ Run ]</green></click>"
-  help_cdk_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiKits cdk Command Help</gradient> <gray><st>        </st></gray>"
+  help_cdk_header: "<gray><st>        </st></gray> <gradient:#EA580C:#FED7AA>EmakiKits cdk Command Help</gradient> <gray><st>        </st></gray>"
   help_cdk_entry_list: "- <hover:show_text:'<gray>list</gray> <dark_gray>·</dark_gray> <gray>List CDK kits, modes and code counts</gray>'><gray>list</gray></hover> <click:run_command:'%root% cdk list'><green>[ ✦ Run ]</green></click>"
   help_cdk_entry_disable: "- <hover:show_text:'<gray>disable</gray> <dark_gray>·</dark_gray> <gray>Disable one redeem code so it cannot be used again</gray>'><gray>disable</gray></hover> <hover:show_text:'<gray>Argument: code</gray><newline><gray>the code to disable, must be typed by you</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Code case handling follows the config</gray><newline><dark_gray>▸</dark_gray> <gray>No click-to-run button</gray>'><gray>[ code ]</gray></hover>"
-  help_claim_kit_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiKits claim [kit ID] values</gradient> <gray><st>        </st></gray>"
-  help_choose_kit_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiKits choose [kit ID] values</gradient> <gray><st>        </st></gray>"
-  help_buy_kit_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiKits buy [kit ID] values</gradient> <gray><st>        </st></gray>"
-  help_open_kit_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiKits open [kit ID] values</gradient> <gray><st>        </st></gray>"
-  help_preview_kit_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiKits preview [kit ID] values</gradient> <gray><st>        </st></gray>"
-  help_invite_player_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiKits invite [player] values</gradient> <gray><st>        </st></gray>"
-  help_inspect_player_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiKits inspect [player] values</gradient> <gray><st>        </st></gray>"
+  help_claim_kit_header: "<gray><st>        </st></gray> <gradient:#EA580C:#FED7AA>EmakiKits claim [kit ID] values</gradient> <gray><st>        </st></gray>"
+  help_choose_kit_header: "<gray><st>        </st></gray> <gradient:#EA580C:#FED7AA>EmakiKits choose [kit ID] values</gradient> <gray><st>        </st></gray>"
+  help_buy_kit_header: "<gray><st>        </st></gray> <gradient:#EA580C:#FED7AA>EmakiKits buy [kit ID] values</gradient> <gray><st>        </st></gray>"
+  help_open_kit_header: "<gray><st>        </st></gray> <gradient:#EA580C:#FED7AA>EmakiKits open [kit ID] values</gradient> <gray><st>        </st></gray>"
+  help_preview_kit_header: "<gray><st>        </st></gray> <gradient:#EA580C:#FED7AA>EmakiKits preview [kit ID] values</gradient> <gray><st>        </st></gray>"
+  help_invite_player_header: "<gray><st>        </st></gray> <gradient:#EA580C:#FED7AA>EmakiKits invite [player] values</gradient> <gray><st>        </st></gray>"
+  help_inspect_player_header: "<gray><st>        </st></gray> <gradient:#EA580C:#FED7AA>EmakiKits inspect [player] values</gradient> <gray><st>        </st></gray>"
   help_value_entry: "- <hover:show_text:'<gray>%value%</gray> <dark_gray>·</dark_gray> <gray>%desc%</gray>'><gray>%value%</gray></hover> <click:run_command:'%run%'><green>[ ✦ Run ]</green></click>"
   help_value_desc_claim_kit: "Claim kit %value%"
   help_value_desc_choose_kit: "Open the choice GUI of %value%"
@@ -80,7 +80,7 @@ cdk:
   disabled: "<yellow>Code %code% disabled</yellow>"
 
 top:
-  title: "<gradient:#F59E0B:#F97316>Invite Leaderboard</gradient>"
+  title: "<gradient:#EA580C:#FED7AA>Invite Leaderboard</gradient>"
   open_failed: "<red>Failed to open the invite leaderboard.</red>"
   entry_name: "<gold>#%rank%</gold> <white>%player%</white>"
   entry_lore: "<gray>Invited players: <aqua>%count%</aqua></gray>"

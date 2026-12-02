@@ -10,6 +10,7 @@ import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
+import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.team.domain.TeamInvite;
 import emaki.jiuwu.craft.team.domain.TeamRecord;
@@ -47,7 +48,7 @@ public final class YamlTeamStore implements TeamStore {
         }
         String version = root.getString("version", "");
         if (!TeamCodec.DATA_VERSION.equals(version)) {
-            messages.warning(null, "console.load_version_mismatch",
+            messages.warning(LogTag.PERSISTENCE, "console.load_version_mismatch",
                     Map.of("file", file.getName(), "version", version));
             return;
         }
@@ -57,7 +58,7 @@ public final class YamlTeamStore implements TeamStore {
                 YamlSection entry = teamsSection.getSection(key);
                 TeamRecord team = entry == null ? null : TeamCodec.teamFromMap(key, entry);
                 if (team == null) {
-                    messages.warning(null, "console.record_isolated", Map.of("record", key));
+                    messages.warning(LogTag.PERSISTENCE, "console.record_isolated", Map.of("record", key));
                     continue;
                 }
                 registry.register(team);
@@ -70,7 +71,7 @@ public final class YamlTeamStore implements TeamStore {
                 YamlSection entry = invitesSection.getSection(key);
                 TeamInvite invite = entry == null ? null : TeamCodec.inviteFromMap(key, entry);
                 if (invite == null) {
-                    messages.warning(null, "console.record_isolated", Map.of("record", key));
+                    messages.warning(LogTag.PERSISTENCE, "console.record_isolated", Map.of("record", key));
                     continue;
                 }
                 if (invite.isExpired(now)) {
@@ -99,7 +100,7 @@ public final class YamlTeamStore implements TeamStore {
             YamlFiles.save(file, values);
             return true;
         } catch (IOException exception) {
-            messages.warning(null, "console.save_failed",
+            messages.warning(LogTag.PERSISTENCE, "console.save_failed",
                     Map.of("backend", backendId(), "error", String.valueOf(exception.getMessage())));
             return false;
         }

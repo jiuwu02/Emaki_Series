@@ -19,8 +19,10 @@ import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.condition.ConditionContext;
 import emaki.jiuwu.craft.corelib.condition.ConditionEvaluator;
+import emaki.jiuwu.craft.corelib.debug.DebugLogger;
 import emaki.jiuwu.craft.corelib.economy.EconomyManager;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.team.api.Result;
 import emaki.jiuwu.craft.team.api.TeamErrorCodes;
@@ -58,13 +60,14 @@ public final class TeamService {
     private final EmakiScheduling scheduling;
     private final AuditService audit;
     private final WriteLeaseGate gate;
+    private final DebugLogger debug;
     private final Map<UUID, Long> createCooldownUntil = new ConcurrentHashMap<>();
     private final AtomicBoolean saveScheduled = new AtomicBoolean();
     private volatile boolean dirty;
 
     public TeamService(Plugin plugin, TeamRegistry registry, TeamStore store, Supplier<AppConfig> config,
             MessageService messages, EconomyManager economy, EmakiScheduling scheduling, AuditService audit,
-            WriteLeaseGate gate) {
+            WriteLeaseGate gate, DebugLogger debug) {
         this.plugin = plugin;
         this.registry = registry;
         this.store = store;
@@ -74,6 +77,7 @@ public final class TeamService {
         this.scheduling = scheduling;
         this.audit = audit;
         this.gate = gate;
+        this.debug = debug;
     }
 
     public AuditService auditService() {
@@ -254,6 +258,7 @@ public final class TeamService {
         team.setDisplayName(stripped);
         team.bumpVersion();
         requestSave();
+        debug.log("team", caller, "team_renamed", Map.of("team", team.name(), "name", stripped));
         fireChanged(team);
         broadcastTeam(team, "team.settings_changed",
                 Map.of("key", "display_name", "value", stripped), null);
@@ -330,6 +335,8 @@ public final class TeamService {
         registry.register(team);
         createCooldownUntil.put(caller, now + TimeUnit.SECONDS.toMillis(cfg.team().createCooldownSeconds()));
         requestSave();
+        debug.log("team", caller, "team_created", Map.of("team", team.name(), "leader", nameOf(caller),
+                "limit", String.valueOf(effectiveLimit)));
         callEvent(new TeamCreateEvent(team.id(), caller));
         fireChanged(team);
         msg(caller, "team.created", Map.of("team", team.name()));
@@ -814,6 +821,8 @@ public final class TeamService {
         team.addMember(member.withContribution(Math.max(0L, member.contribution() + amount)));
         team.bumpVersion();
         requestSave();
+        debug.log("team", player, "contribution_added", Map.of("team", team.name(), "player", nameOf(player),
+                "amount", String.valueOf(amount)));
         fireChanged(team);
     }
 
@@ -859,6 +868,7 @@ public final class TeamService {
         registry.clearInvitesFor(player, TeamInvite.Type.INVITE);
         registry.clearInvitesFor(player, TeamInvite.Type.APPLY);
         requestSave();
+        debug.log("team", player, "member_joined", Map.of("team", team.name(), "player", name));
         callEvent(new TeamJoinEvent(team.id(), player, team.size()));
         fireChanged(team);
         msg(player, "team.join_self", Map.of("team", team.name()));
@@ -868,6 +878,8 @@ public final class TeamService {
     private void leaveInternal(TeamRecord team, UUID player, boolean announce) {
         boolean wasLeader = team.isLeader(player);
         team.removeMember(player);
+        debug.log("team", player, "member_left", Map.of("team", team.name(), "player", nameOf(player),
+                "announce", String.valueOf(announce)));
         registry.unbind(player, team.id());
         team.bumpVersion();
         if (team.size() == 0) {
@@ -905,6 +917,8 @@ public final class TeamService {
         team.bumpVersion();
         effectiveLimit(team);
         requestSave();
+        debug.log("team", newLeader, "leader_transferred", Map.of("team", team.name(),
+                "from", nameOf(oldLeader), "to", nameOf(newLeader), "automatic", String.valueOf(automatic)));
         callEvent(new TeamTransferEvent(team.id(), oldLeader, newLeader));
         fireChanged(team);
         if (!automatic) {
@@ -918,6 +932,7 @@ public final class TeamService {
         List<UUID> members = memberIds(team);
         registry.unregister(team.id());
         requestSave();
+        debug.log("team", (UUID) null, "team_disbanded", Map.of("team", team.name(), "trigger", selfKey));
         callEvent(new TeamDisbandEvent(team.id(), members));
         Map<String, Object> args = Map.of("team", team.name());
         for (UUID member : members) {
@@ -1031,8 +1046,10 @@ public final class TeamService {
         }
         dirty = false;
         boolean saved = store.saveAll(registry);
+        debug.log("team", (UUID) null, "store_saved", Map.of("backend", store.backendId(),
+                "teams", String.valueOf(registry.teams().size()), "saved", String.valueOf(saved)));
         if (!saved) {
-            messages.warning(null, "console.save_failed", Map.of("backend", store.backendId()));
+            messages.warning(LogTag.PERSISTENCE, "console.save_failed", Map.of("backend", store.backendId()));
         }
         return saved;
     }
@@ -1093,10 +1110,18 @@ public final class TeamService {
     private <T> Result<T> audited(TeamRecord team, UUID operator, String action, String target, String detail,
             Supplier<Result<T>> op) {
         String operatorName = operator == null ? "" : nameOf(operator);
+        debug.log("team", operator, "operation", Map.of(
+                "action", action,
+                "player", operatorName,
+                "target", target == null ? "" : target));
         Result<T> result = operator != null && !gate.canWrite(operator)
                 ? err(TeamErrorCodes.LEASE_UNAVAILABLE) : op.get();
         audit.record(team == null ? null : team.id(), operator, operatorName, action, target, detail,
                 result.isSuccess() ? "ok" : result.code());
+        debug.log("team", operator, "operation_result", Map.of(
+                "action", action,
+                "player", operatorName,
+                "result", result.isSuccess() ? "ok" : result.code()));
         return result;
     }
 

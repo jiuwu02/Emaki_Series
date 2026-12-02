@@ -3,6 +3,7 @@ package emaki.jiuwu.craft.team.storage;
 import java.util.Map;
 
 import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.team.log.TeamLogTag;
 import emaki.jiuwu.craft.team.domain.TeamInvite;
 import emaki.jiuwu.craft.team.domain.TeamMember;
 import emaki.jiuwu.craft.team.domain.TeamRecord;
@@ -28,7 +29,7 @@ public final class StoreConverter {
         Report report = new Report(mismatches == 0, staged.teams().size(), staged.invitesSnapshot().size(),
                 mismatches, mismatches == 0 ? "ok" : "mismatch");
         if (mismatches != 0) {
-            messages.warning(null, "console.convert_mismatch", Map.of("count", mismatches));
+            messages.warning(TeamLogTag.MIGRATE, "console.convert_mismatch", Map.of("count", mismatches));
         }
         return report;
     }

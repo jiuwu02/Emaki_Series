@@ -2,6 +2,7 @@ package emaki.jiuwu.craft.team;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
@@ -10,15 +11,24 @@ import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
 import emaki.jiuwu.craft.corelib.api.data.SharedStateRepository;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
+import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.text.LogMessages;
+import emaki.jiuwu.craft.corelib.text.LogMessagesProvider;
 import emaki.jiuwu.craft.corelib.economy.EconomyManager;
 import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
 import emaki.jiuwu.craft.corelib.plugin.AbstractConfigurableEmakiPlugin;
 import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.ConsoleOutputs;
+import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckLifecycleSupport;
 import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.attribute.api.EmakiAttributeApi;
 import emaki.jiuwu.craft.attribute.api.extension.ContributionProviderRegistration;
 import emaki.jiuwu.craft.team.api.EmakiTeamApi;
 import emaki.jiuwu.craft.team.apiimpl.TeamApiBridge;
+import emaki.jiuwu.craft.team.config.TeamConfigPrecheckContributor;
+import emaki.jiuwu.craft.team.log.TeamLogTag;
 import emaki.jiuwu.craft.team.audit.AuditService;
 import emaki.jiuwu.craft.team.audit.AuditStore;
 import emaki.jiuwu.craft.team.bonus.BonusService;
@@ -36,6 +46,7 @@ import emaki.jiuwu.craft.team.listener.TeamChatListener;
 import emaki.jiuwu.craft.team.listener.WarmupListener;
 import emaki.jiuwu.craft.team.registry.TeamRegistry;
 import emaki.jiuwu.craft.team.service.DungeonMigrateService;
+import emaki.jiuwu.craft.team.service.RenameInputService;
 import emaki.jiuwu.craft.team.service.TeamChatService;
 import emaki.jiuwu.craft.team.service.TeamService;
 import emaki.jiuwu.craft.team.service.TeleportService;
@@ -45,12 +56,21 @@ import emaki.jiuwu.craft.team.storage.StoreConverter;
 import emaki.jiuwu.craft.team.storage.TeamStore;
 import emaki.jiuwu.craft.team.storage.YamlTeamStore;
 
-public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> {
+public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements LogMessagesProvider {
 
     private static final String ROOT_COMMAND = "eteam";
     private static final List<String> ROOT_ALIASES = List.of("et");
     private static final String DEFAULT_PREFIX =
-            "<gray>[ <gradient:#FF80FF:#00FFFF>EmakiTeam</gradient> ]</gray>";
+            "<gray>[ <gradient:#64748B:#E2E8F0>EmakiTeam</gradient> ]</gray>";
+    private static final String STARTUP_ASCII = """
+             ______  __    __  ______  __  __   __  ______  ______  ______  __    __
+            /\\  ___\\/\\ "-./  \\/\\  __ \\/\\ \\/ /  /\\ \\/\\/__  _\\/\\  ___\\/\\  __ \\/\\ "-./  \\
+            \\ \\  __\\\\ \\ \\-./\\ \\ \\  __ \\ \\  _"-.\\ \\ \\/_/\\ \\/\\ \\  __\\\\ \\  __ \\ \\ \\-./\\ \\
+             \\ \\_____\\ \\_\\ \\ \\_\\ \\_\\ \\_\\ \\_\\ \\_\\\\ \\_\\ \\ \\_\\ \\ \\_____\\ \\_\\ \\ \\_\\ \\_\\
+              \\/_____/\\/_/  \\/_/\\/_/\\/_/\\/_/\\/_/ \\/_/  \\/_/  \\/_____/\\/_/\\/_/\\/_/  \\/_/
+            """;
+    private static final int STARTUP_ASCII_START_COLOR = 0x64748B;
+    private static final int STARTUP_ASCII_END_COLOR = 0xE2E8F0;
 
     private LanguageLoader languageLoader;
     private MessageService messageService;
@@ -63,6 +83,7 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
     private TeamService teamService;
     private TeleportService teleportService;
     private TeamChatService chatService;
+    private RenameInputService renameInputs;
     private BonusService bonusService;
     private DungeonMigrateService migrateService;
     private ContributionProviderRegistration attributeRegistration;
@@ -82,16 +103,32 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
     }
 
     @Override
+    public LogMessages messageService() {
+        return messageService;
+    }
+
+    private void registerConfigPrecheckContributor() {
+        ConfigPrecheckLifecycleSupport.register(new TeamConfigPrecheckContributor(this));
+    }
+
+    @Override
     public void onEnable() {
+        ConsoleOutputs.sendGradientAscii(this, STARTUP_ASCII, STARTUP_ASCII_START_COLOR, STARTUP_ASCII_END_COLOR);
+        LogTags.registerTags(this, TeamLogTag.values());
         languageLoader = new LanguageLoader(this);
         languageLoader.load();
         messageService = new MessageService(this, languageLoader, DEFAULT_PREFIX, true);
+        setDebugLogger(new DebugLogger(this, languageLoader));
+        messageService.info(LogTag.STARTUP, "console.plugin_starting");
+        registerConfigPrecheckContributor();
         appConfigLoader = new YamlConfigLoader<>(this, "config.yml", "config.yml",
                 AppConfig::defaults, AppConfig::parse, "console.loader_config_load_error", "version");
         appConfigLoader.load();
         registry = new TeamRegistry();
         store = createStore();
         store.loadInto(registry);
+        debugLogger().log("team", (UUID) null, "store_loaded", Map.of("backend", store.backendId(),
+                "teams", String.valueOf(registry.teams().size())));
         EmakiScheduling scheduling = EmakiCoreLibApi.scheduling();
         EconomyManager economy = new EconomyManager(this);
         PlayerDataLease dataLease = "database".equalsIgnoreCase(appConfig().storage().backend())
@@ -102,9 +139,10 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
                 new AuditStore(messageService, getDataFolder(), databaseRepository()));
         auditService.load();
         teamService = new TeamService(this, registry, store, this::appConfig, messageService, economy,
-                scheduling, auditService, writeGate);
+                scheduling, auditService, writeGate, debugLogger());
         teleportService = new TeleportService(this, registry, this::appConfig, messageService, scheduling,
-                auditService);
+                auditService, debugLogger());
+        renameInputs = new RenameInputService(this, teamService, messageService, scheduling, debugLogger());
         chatService = new TeamChatService(this::appConfig);
         CombatTracker combatTracker = new CombatTracker(this::appConfig);
         bonusService = new BonusService(this::appConfig, registry, combatTracker, messageService);
@@ -113,16 +151,17 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
                 teamService::requestSave, auditService);
         OneShotMarks expMarks = new OneShotMarks();
         TeamCommandRouter router = new TeamCommandRouter(teamService, teleportService, chatService,
-                messageService, this::appConfig, this::reload, this::convertStores, migrateService::migrate);
+                messageService, this::appConfig, this::reload, this::convertStores, migrateService::migrate,
+                renameInputs);
         guiService = new emaki.jiuwu.craft.team.gui.TeamGuiService(this, teamService, teleportService,
-                chatService, messageService, this::appConfig);
+                chatService, messageService, this::appConfig, renameInputs);
         router.attachGui(guiService);
         registerCommand(ROOT_COMMAND, "EmakiTeam 命令", ROOT_ALIASES,
                 new TeamCommandAdapter(router, "emakiteam.use"));
         getServer().getPluginManager().registerEvents(
                 new ConnectionListener(teamService, teleportService, chatService, writeGate, messageService), this);
         getServer().getPluginManager().registerEvents(
-                new TeamChatListener(teamService, chatService, messageService), this);
+                new TeamChatListener(teamService, chatService, messageService, debugLogger(), renameInputs), this);
         getServer().getPluginManager().registerEvents(new WarmupListener(teleportService), this);
         getServer().getPluginManager().registerEvents(new TeamDropListener(this, bonusService, teamService), this);
         getServer().getPluginManager().registerEvents(new TeamExpListener(bonusService, expMarks), this);
@@ -143,6 +182,7 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         sweepTimer = scheduling.runGlobalTimer(this, () -> {
             teamService.expireSweep();
             teleportService.expireSweep();
+            renameInputs.expireSweep();
         }, 100L, 100L);
         int syncSeconds = appConfig().storage().syncIntervalSeconds();
         if (syncSeconds > 0 && store instanceof SharedStateTeamStore sharedStore) {
@@ -151,15 +191,19 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
                     () -> scheduling.runAsync(this, () -> sharedStore.refreshFromRemote(registry)),
                     period, period);
         }
-        messageService.info(null, "console.started",
+        messageService.info(TeamLogTag.TEAM, "console.started",
                 Map.of("backend", store.backendId(), "teams", registry.teams().size()));
         if (appConfig().integration().dungeonBridge()) {
-            messageService.info(null, "console.dungeon_bridge_enabled", Map.of());
+            messageService.info(LogTag.INTEGRATION, "console.dungeon_bridge_enabled", Map.of());
         }
+        messageService.info(LogTag.STARTUP, "console.plugin_started");
     }
 
     @Override
     public void onDisable() {
+        if (messageService != null) {
+            messageService.info(LogTag.SHUTDOWN, "console.plugin_stopping");
+        }
         if (sweepTimer != null) {
             sweepTimer.cancel();
             sweepTimer = null;
@@ -200,6 +244,9 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
             EmakiTeamApi.uninstall(bridge);
             bridge = null;
         }
+        if (messageService != null) {
+            messageService.info(LogTag.SHUTDOWN, "console.plugin_stopped");
+        }
     }
 
     private TeamStore createStore() {
@@ -208,7 +255,7 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
             if (database != null) {
                 return database;
             }
-            messageService.warning(null, "console.database_unavailable", Map.of());
+            messageService.warning(LogTag.PERSISTENCE, "console.database_unavailable", Map.of());
         }
         return new YamlTeamStore(this, messageService, getDataFolder());
     }
@@ -229,7 +276,7 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
     private void reload() {
         appConfigLoader.load();
         languageLoader.load();
-        messageService.info(null, "console.reloaded", Map.of());
+        messageService.info(LogTag.RELOAD, "console.reloaded", Map.of());
     }
 
     private StoreConverter.Report convertStores(String from, String to) {

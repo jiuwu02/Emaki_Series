@@ -8,6 +8,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.plugin.AbstractConfigurableEmakiPlugin;
+import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.team.bonus.BonusService;
 import emaki.jiuwu.craft.team.config.AppConfig;
@@ -80,7 +81,7 @@ public final class TeamIntegrations {
         if (!Bukkit.getPluginManager().isPluginEnabled("MythicMobs")) {
             if (!mythicMissingLogged) {
                 mythicMissingLogged = true;
-                messages.warning(null, "console.mythic_missing", Map.of());
+                messages.warning(LogTag.INTEGRATION, "console.mythic_missing", Map.of());
             }
             return;
         }

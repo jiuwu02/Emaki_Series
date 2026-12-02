@@ -17,6 +17,7 @@ import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
+import emaki.jiuwu.craft.corelib.debug.DebugLogger;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.team.api.Result;
 import emaki.jiuwu.craft.team.audit.AuditService;
@@ -38,6 +39,7 @@ public final class TeleportService {
     private final MessageService messages;
     private final EmakiScheduling scheduling;
     private final AuditService audit;
+    private final DebugLogger debug;
 
     private final Map<UUID, Request> requests = new ConcurrentHashMap<>();
     private final Map<UUID, Set<UUID>> requestsByReceiver = new ConcurrentHashMap<>();
@@ -46,13 +48,14 @@ public final class TeleportService {
     private final Map<UUID, Warmup> warmups = new ConcurrentHashMap<>();
 
     public TeleportService(Plugin plugin, TeamRegistry registry, Supplier<AppConfig> config,
-            MessageService messages, EmakiScheduling scheduling, AuditService audit) {
+            MessageService messages, EmakiScheduling scheduling, AuditService audit, DebugLogger debug) {
         this.plugin = plugin;
         this.registry = registry;
         this.config = config;
         this.messages = messages;
         this.scheduling = scheduling;
         this.audit = audit;
+        this.debug = debug;
     }
 
     public Result<TeleportRequestView> requestTo(UUID from, UUID target) {
@@ -298,6 +301,8 @@ public final class TeleportService {
         if (request != null && request.transition(TeleportRequestState.CONFIRMED, TeleportRequestState.CANCELLED)) {
             clearCooldown(request.from);
         }
+        debug.log("team", player, "teleport_warmup_cancelled", Map.of("player", nameOf(player),
+                "reason", messageKey));
         msg(player, messageKey, Map.of());
     }
 
@@ -307,6 +312,8 @@ public final class TeleportService {
             if (request.state == TeleportRequestState.PENDING && now >= request.expiresAt) {
                 request.state = TeleportRequestState.EXPIRED;
                 clearCooldown(request.from);
+                debug.log("team", request.from, "teleport_expired", Map.of("player", nameOf(request.from),
+                        "type", request.direction.name()));
                 msg(request.to, "teleport.expired", Map.of("player", nameOf(request.from)));
             }
         }
@@ -347,6 +354,8 @@ public final class TeleportService {
             return;
         }
         Location finalDestination = destination.clone();
+        debug.log("team", travelerId, "teleport_executed", Map.of("player", nameOf(travelerId),
+                "type", request.direction.name()));
         scheduling.runForEntity(plugin, traveler, () -> {
             traveler.teleport(finalDestination);
             msg(travelerId, "teleport.done", Map.of());
@@ -437,9 +446,17 @@ public final class TeleportService {
     private <T> Result<T> audited(TeamRecord team, UUID operator, String action, String target, String detail,
             Supplier<Result<T>> op) {
         String operatorName = operator == null ? "" : nameOf(operator);
+        debug.log("team", operator, "operation", Map.of(
+                "action", action,
+                "player", operatorName,
+                "target", target == null ? "" : target));
         Result<T> result = op.get();
         audit.record(team == null ? null : team.id(), operator, operatorName, action, target, detail,
                 result.isSuccess() ? "ok" : result.code());
+        debug.log("team", operator, "operation_result", Map.of(
+                "action", action,
+                "player", operatorName,
+                "result", result.isSuccess() ? "ok" : result.code()));
         return result;
     }
 

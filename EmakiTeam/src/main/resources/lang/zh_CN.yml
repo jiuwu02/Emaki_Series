@@ -1,10 +1,17 @@
 # EmakiTeam 中文语言文件
 # version 由 emaki_manager.py 的「同步 config/lang 资源版本号」统一写入, 请勿手工修改
-version: "1.0.5"
+version: "1.0.6"
+
+# 标签: 日志分类头
+tags:
+  team: "[ 队伍 ]"
+  audit: "[ 审计 ]"
+  bonus: "[ 加成 ]"
+  migrate: "[ 迁移 ]"
 
 # 通用: 插件前缀与公共文本
 general:
-  prefix: "<gray>[ <gradient:#FF80FF:#00FFFF>EmakiTeam</gradient> ]</gray>"
+  prefix: "<gray>[ <gradient:#64748B:#E2E8F0>EmakiTeam</gradient> ]</gray>"
 
 # 命令: 用法、帮助与参数错误
 command:
@@ -36,6 +43,10 @@ team:
   disband_notify: "<gray>队伍 <white>%team%</white> 已解散"
   disband_notify_admin: "<gray>队伍 <white>%team%</white> 已被管理员强制解散"
   settings_changed: "<gray>队伍设置已更新: %key% = %value%"
+  rename_prompt: "<gray>请在聊天栏输入新的队伍显示名 (<yellow>%seconds%</yellow> 秒内有效, 发送 <red>cancel</red> 或 <red>取消</red> 可放弃)"
+  rename_cancelled: "<yellow>已取消改名</yellow>"
+  rename_expired: "<yellow>改名输入已超时, 已自动取消</yellow>"
+  rename_done: "<green>队伍显示名已改为 <yellow>%name%</yellow></green>"
 
 # 邀请: 发出、收到、接受、拒绝与过期
 invite:
@@ -129,6 +140,10 @@ errors:
 
 # 控制台: 启动、重载与存储
 console:
+  plugin_starting: "<gray>正在启动...</gray>"
+  plugin_started: "<green>启动完成</green>"
+  plugin_stopping: "正在关闭..."
+  plugin_stopped: "<yellow>已关闭</yellow>"
   started: "<gray>EmakiTeam 已启动 (后端: %backend%, 队伍数: %teams%)"
   reloaded: "<gray>EmakiTeam 配置与语言已重载"
   save_failed: "<red>队伍数据保存失败 (后端: %backend%, 错误: %error%)"
@@ -153,7 +168,48 @@ console:
   migrate_over_limit: "<yellow>队伍 %team% 超过人数上限 (%members% > %max%), 已在 Dungeon 侧解散且不再迁移"
   migrate_over_limit_dry: "<gray>[试运行] 队伍 %team% 超过人数上限 (%members% > %max%), 实跑时将在 Dungeon 侧解散且不迁移"
   migrate_disband_failed: "<red>Dungeon 侧解散写回失败: %error%"
+  config_precheck_passed: "<gray>配置预检通过: <yellow>%issues%</yellow> 个提示</gray>"
+  config_precheck_failed: "<red>配置预检失败: <yellow>%issues%</yellow> 个问题</red>"
+  config_precheck_issue: "<gray>[<aqua>%severity%</aqua>] <yellow>%module%</yellow>:<white>%path%</white> -> %message%%hint%</gray>"
+  config_precheck_issue_warn: "<yellow>[%severity%] %module%:%path% -> %message%%hint%</yellow>"
+  config_precheck_issue_error: "<red>[%severity%] %module%:%path% -> %message%%hint%</red>"
+  config_precheck:
+    severity:
+      fatal: "致命"
+      error: "错误"
+      warn: "警告"
+      info: "信息"
+    hint: " <dark_gray> (%hint%)</dark_gray>"
+    messages:
+      passed: "队伍配置预检通过"
+      required_file_missing: "缺少必需文件"
+      path_not_file: "路径不是文件"
+      file_not_readable: "文件不可读"
+      required_directory_missing: "缺少必需目录"
+      path_not_directory: "路径不是目录"
+      directory_not_readable: "目录不可读"
   loader_config_load_error: "<red>config.yml 加载失败, 已使用默认配置"
+
+# DEBUG: 调试锚点输出, 仅在调试开关开启时打印; 格式为「动作 | 字段=值」
+debug:
+  operation: "操作请求 | 操作=%action% | 玩家=%player% | 目标=%target%"
+  operation_result: "操作结果 | 操作=%action% | 玩家=%player% | 结果=%result%"
+  team_created: "队伍已创建 | 队伍=%team% | 队长=%leader% | 人数上限=%limit%"
+  team_disbanded: "队伍已解散 | 队伍=%team% | 触发=%trigger%"
+  team_renamed: "队伍显示名已修改 | 队伍=%team% | 新名=%name%"
+  member_joined: "成员入队 | 队伍=%team% | 玩家=%player%"
+  member_left: "成员离队 | 队伍=%team% | 玩家=%player% | 公告=%announce%"
+  leader_transferred: "队长转让 | 队伍=%team% | 原队长=%from% | 新队长=%to% | 自动=%automatic%"
+  contribution_added: "贡献值累积 | 队伍=%team% | 玩家=%player% | 增量=%amount%"
+  store_loaded: "队伍数据已加载 | 后端=%backend% | 队伍数=%teams%"
+  store_saved: "队伍数据已保存 | 后端=%backend% | 队伍数=%teams% | 成功=%saved%"
+  teleport_executed: "传送已执行 | 玩家=%player% | 类型=%type%"
+  teleport_warmup_cancelled: "传送热身被打断 | 玩家=%player% | 原因=%reason%"
+  teleport_expired: "传送请求过期 | 玩家=%player% | 类型=%type%"
+  chat_channel: "队伍频道发言 | 玩家=%player% | 队伍=%team% | 长度=%length%"
+  chat_suppressed: "队伍频道发言被拦截 | 玩家=%player% | 原因=%reason%"
+  rename_input_captured: "改名输入已捕获 | 玩家=%player% | 输入=%input%"
+  rename_input_expired: "改名输入超时 | 玩家=%player%"
 
 # GUI: 六界面标题、按钮、条目与提示
 gui:
@@ -221,8 +277,7 @@ gui:
   settings_chat_name: "队伍聊天: %state%"
   settings_bonus_name: "队伍加成: %state%"
   settings_display_name_name: "显示名: %display%"
-  settings_display_name_lore: "点击查看修改方式"
-  settings_display_name_hint: "使用命令修改显示名: %command%"
+  settings_display_name_lore: "点击后在聊天栏输入新名称"
   settings_invite_permission_name: "邀请权限: %value%"
   settings_tp_permission_name: "传送权限: %value%"
   settings_toggle_lore: "左键切换 (需确认)"

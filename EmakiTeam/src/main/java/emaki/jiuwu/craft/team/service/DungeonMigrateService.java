@@ -20,6 +20,7 @@ import emaki.jiuwu.craft.corelib.api.data.SharedStateRepository;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.team.log.TeamLogTag;
 import emaki.jiuwu.craft.team.api.Result;
 import emaki.jiuwu.craft.team.api.TeamErrorCodes;
 import emaki.jiuwu.craft.team.api.TeamJoinMode;
@@ -104,7 +105,7 @@ public final class DungeonMigrateService {
                 warnings++;
                 skipped++;
                 overLimit.add(source.id());
-                messages.warning(null, dryRun ? "console.migrate_over_limit_dry" : "console.migrate_over_limit",
+                messages.warning(TeamLogTag.MIGRATE, dryRun ? "console.migrate_over_limit_dry" : "console.migrate_over_limit",
                         Map.of("team", name, "members", members.size(), "max", maxMembers));
                 continue;
             }
@@ -139,7 +140,7 @@ public final class DungeonMigrateService {
             if (migrated > 0) {
                 saveAction.run();
             }
-            messages.warning(null, "console.migrate_report", Map.of(
+            messages.warning(TeamLogTag.MIGRATE, "console.migrate_report", Map.of(
                     "migrated", report.migrated(), "skipped", report.skipped(),
                     "conflicts", report.conflicts(), "notMigrated", report.notMigrated()));
         }
@@ -232,7 +233,7 @@ public final class DungeonMigrateService {
                     }
                 }
             } catch (RuntimeException exception) {
-                messages.warning(null, "console.migrate_disband_failed", Map.of("error", String.valueOf(exception)));
+                messages.warning(TeamLogTag.MIGRATE, "console.migrate_disband_failed", Map.of("error", String.valueOf(exception)));
             }
             return;
         }
@@ -250,7 +251,7 @@ public final class DungeonMigrateService {
         try {
             YamlFiles.save(file, root.asMap());
         } catch (java.io.IOException exception) {
-            messages.warning(null, "console.migrate_disband_failed", Map.of("error", String.valueOf(exception)));
+            messages.warning(TeamLogTag.MIGRATE, "console.migrate_disband_failed", Map.of("error", String.valueOf(exception)));
         }
     }
 

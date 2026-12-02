@@ -7,6 +7,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
+import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.team.service.TeamChatService;
 import emaki.jiuwu.craft.team.service.TeamService;
@@ -33,7 +34,7 @@ public final class ConnectionListener implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         gate.acquire(event.getPlayer().getUniqueId(),
-                () -> messages.warning(null, "console.lease_degraded",
+                () -> messages.warning(LogTag.PERSISTENCE, "console.lease_degraded",
                         Map.of("player", event.getPlayer().getName())));
     }
 

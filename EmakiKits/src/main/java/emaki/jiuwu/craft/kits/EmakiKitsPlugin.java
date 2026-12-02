@@ -48,9 +48,9 @@ public final class EmakiKitsPlugin extends JavaPlugin {
 
     private static final String ROOT_COMMAND = "ekits";
     private static final String DEFAULT_PREFIX =
-            "<gray>[ <gradient:#F59E0B:#F97316>EmakiKits</gradient> ]</gray> ";
-    private static final int STARTUP_ASCII_START_COLOR = 0xF59E0B;
-    private static final int STARTUP_ASCII_END_COLOR = 0xF97316;
+            "<gray>[ <gradient:#EA580C:#FED7AA>EmakiKits</gradient> ]</gray> ";
+    private static final int STARTUP_ASCII_START_COLOR = 0xEA580C;
+    private static final int STARTUP_ASCII_END_COLOR = 0xFED7AA;
     private static final List<String> VERSIONED_FILES = List.of("config.yml");
     private static final List<String> STATIC_FILES = List.of("lang/zh_CN.yml", "lang/en_US.yml");
     private static final List<String> DEFAULT_DATA_FILES = List.of(

@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.logging.Level;
 
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -17,6 +18,7 @@ import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.VersionedYamlFile;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.log.LogTags;
 
 public final class YamlConfigLoader<T> {
 
@@ -124,15 +126,18 @@ public final class YamlConfigLoader<T> {
 
     /** 版本更新时在控制台留一行记录, 便于确认配置已自动补齐。 */
     private void logVersionUpdate(VersionedYamlFile versionedFile) {
+        String oldVersion = versionedFile.previousVersion().isBlank() ? "未知" : versionedFile.previousVersion();
         LogMessages messages = messages();
-        if (messages == null) {
+        if (messages != null) {
+            messages.info(LogTag.LOADER, "console.versioned_file_updated", Map.of(
+                    "path", relativePath,
+                    "old_version", oldVersion,
+                    "new_version", versionedFile.updatedVersion()
+            ));
             return;
         }
-        messages.info(LogTag.LOADER, "console.versioned_file_updated", Map.of(
-                "path", relativePath,
-                "old_version", versionedFile.previousVersion().isBlank() ? "未知" : versionedFile.previousVersion(),
-                "new_version", versionedFile.updatedVersion()
-        ));
+        LogTags.sendRaw(plugin.getLogger(), LogTag.LOADER, Level.INFO,
+                "已自动更新默认文件版本: " + relativePath + " (" + oldVersion + " -> " + versionedFile.updatedVersion() + ")");
     }
 
     public T current() {

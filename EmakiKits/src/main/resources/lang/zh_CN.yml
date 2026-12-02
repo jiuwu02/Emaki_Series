@@ -2,14 +2,14 @@
 # 消息使用 MiniMessage, 占位符见各分组旁注释
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "1.0.7"
+version: "1.0.8"
 
 tags:
   kits: "[ 礼包 ]"
   limit: "[ 限制 ]"
 
 general:
-  prefix: "<gray>[ <gradient:#F59E0B:#F97316>EmakiKits</gradient> ]</gray> "
+  prefix: "<gray>[ <gradient:#EA580C:#FED7AA>EmakiKits</gradient> ]</gray> "
   usage: "<yellow>用法: /ekits help</yellow>"
   usage_claim: "<yellow>用法: /ekits claim <kit></yellow>"
   usage_choose: "<yellow>用法: /ekits choose <kit> [option...]</yellow>"
@@ -23,7 +23,7 @@ general:
   usage_cdk: "<yellow>用法: /ekits cdk list|disable <code></yellow>"
   unknown_command: "<red>未知命令, 请使用 /ekits help</red>"
   player_only: "<red>此命令只能由玩家执行</red>"
-  help_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiKits 命令帮助</gradient> <gray><st>        </st></gray>"
+  help_header: "<gray><st>        </st></gray> <gradient:#EA580C:#FED7AA>EmakiKits 命令帮助</gradient> <gray><st>        </st></gray>"
   help_entry_list: "- <hover:show_text:'<gray>list</gray> <dark_gray>·</dark_gray> <gray>列出全部已加载的礼包</gray><newline><newline><dark_gray>▸</dark_gray> <gray>需要权限 </gray><white>emakikits.use</white>'><gray>list</gray></hover> <click:run_command:'%root% list'><green>[ ✦ 点击执行 ]</green></click>"
   help_entry_claim: "- <hover:show_text:'<gray>claim</gray> <dark_gray>·</dark_gray> <gray>参数:礼包ID - 领取该礼包</gray><newline><newline><dark_gray>▸</dark_gray> <gray>可选参数 </gray><white>[makeup]</white><gray> 补领上一个周期, 需要礼包开启补领</gray><newline><dark_gray>▸</dark_gray> <gray>仅限玩家使用</gray><newline><dark_gray>▸</dark_gray> <gray>需要权限 </gray><white>emakikits.claim</white><newline><dark_gray>▸</dark_gray> <gray>点击查看当前可选的礼包ID清单</gray>'><gray>claim</gray></hover> <click:run_command:'%root% help claim'><yellow>[ ✦ 查看可选值 ]</yellow></click>"
   help_entry_choose: "- <hover:show_text:'<gray>choose</gray> <dark_gray>·</dark_gray> <gray>参数:礼包ID - 打开该自选礼包的选择界面</gray><newline><newline><dark_gray>▸</dark_gray> <gray>可选参数 </gray><white>[选项...]</white><gray> 直接给出选项 ID 领取</gray><newline><dark_gray>▸</dark_gray> <gray>仅限玩家使用</gray><newline><dark_gray>▸</dark_gray> <gray>需要权限 </gray><white>emakikits.open</white><newline><dark_gray>▸</dark_gray> <gray>点击查看当前可选的礼包ID清单</gray>'><gray>choose</gray></hover> <click:run_command:'%root% help choose'><yellow>[ ✦ 查看可选值 ]</yellow></click>"
@@ -40,16 +40,16 @@ general:
   help_entry_edit: "- <hover:show_text:'<gray>edit</gray> <dark_gray>·</dark_gray> <gray>打开礼包编辑器</gray><newline><newline><dark_gray>▸</dark_gray> <gray>可选参数 </gray><white>[礼包ID]</white><gray> 直接打开该礼包的编辑页</gray><newline><dark_gray>▸</dark_gray> <gray>不带参数打开编辑器浏览器</gray><newline><dark_gray>▸</dark_gray> <gray>仅限玩家使用</gray><newline><dark_gray>▸</dark_gray> <gray>需要权限 </gray><white>emakikits.edit</white><newline><dark_gray>▸</dark_gray> <gray>礼包 ID 支持 Tab 补全</gray>'><gray>edit</gray></hover> <click:run_command:'%root% edit'><green>[ ✦ 点击执行 ]</green></click>"
   help_entry_top: "- <hover:show_text:'<gray>top</gray> <dark_gray>·</dark_gray> <gray>打开邀请排行榜界面</gray><newline><newline><dark_gray>▸</dark_gray> <gray>可选参数 </gray><white>[页码]</white><newline><dark_gray>▸</dark_gray> <gray>仅限玩家使用</gray><newline><dark_gray>▸</dark_gray> <gray>需要权限 </gray><white>emakikits.top</white>'><gray>top</gray></hover> <click:run_command:'%root% top'><green>[ ✦ 点击执行 ]</green></click>"
   help_entry_help: "- <hover:show_text:'<gray>help</gray> <dark_gray>·</dark_gray> <gray>显示本帮助页</gray><newline><newline><dark_gray>▸</dark_gray> <gray>需要权限 </gray><white>emakikits.use</white>'><gray>help</gray></hover> <click:run_command:'%root% help'><green>[ ✦ 点击执行 ]</green></click>"
-  help_cdk_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiKits cdk 命令帮助</gradient> <gray><st>        </st></gray>"
+  help_cdk_header: "<gray><st>        </st></gray> <gradient:#EA580C:#FED7AA>EmakiKits cdk 命令帮助</gradient> <gray><st>        </st></gray>"
   help_cdk_entry_list: "- <hover:show_text:'<gray>list</gray> <dark_gray>·</dark_gray> <gray>列出 CDK 礼包、模式与兑换码数量</gray>'><gray>list</gray></hover> <click:run_command:'%root% cdk list'><green>[ ✦ 点击执行 ]</green></click>"
   help_cdk_entry_disable: "- <hover:show_text:'<gray>disable</gray> <dark_gray>·</dark_gray> <gray>停用一个兑换码, 之后无法再使用</gray>'><gray>disable</gray></hover> <hover:show_text:'<gray>参数:兑换码</gray><newline><gray>需要自己填写要停用的兑换码</gray><newline><newline><dark_gray>▸</dark_gray> <gray>兑换码按配置决定大小写</gray><newline><dark_gray>▸</dark_gray> <gray>没有可点击的执行按钮</gray>'><gray>[ 兑换码 ]</gray></hover>"
-  help_claim_kit_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiKits claim [礼包ID] 可选值</gradient> <gray><st>        </st></gray>"
-  help_choose_kit_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiKits choose [礼包ID] 可选值</gradient> <gray><st>        </st></gray>"
-  help_buy_kit_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiKits buy [礼包ID] 可选值</gradient> <gray><st>        </st></gray>"
-  help_open_kit_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiKits open [礼包ID] 可选值</gradient> <gray><st>        </st></gray>"
-  help_preview_kit_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiKits preview [礼包ID] 可选值</gradient> <gray><st>        </st></gray>"
-  help_invite_player_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiKits invite [玩家] 可选值</gradient> <gray><st>        </st></gray>"
-  help_inspect_player_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiKits inspect [玩家] 可选值</gradient> <gray><st>        </st></gray>"
+  help_claim_kit_header: "<gray><st>        </st></gray> <gradient:#EA580C:#FED7AA>EmakiKits claim [礼包ID] 可选值</gradient> <gray><st>        </st></gray>"
+  help_choose_kit_header: "<gray><st>        </st></gray> <gradient:#EA580C:#FED7AA>EmakiKits choose [礼包ID] 可选值</gradient> <gray><st>        </st></gray>"
+  help_buy_kit_header: "<gray><st>        </st></gray> <gradient:#EA580C:#FED7AA>EmakiKits buy [礼包ID] 可选值</gradient> <gray><st>        </st></gray>"
+  help_open_kit_header: "<gray><st>        </st></gray> <gradient:#EA580C:#FED7AA>EmakiKits open [礼包ID] 可选值</gradient> <gray><st>        </st></gray>"
+  help_preview_kit_header: "<gray><st>        </st></gray> <gradient:#EA580C:#FED7AA>EmakiKits preview [礼包ID] 可选值</gradient> <gray><st>        </st></gray>"
+  help_invite_player_header: "<gray><st>        </st></gray> <gradient:#EA580C:#FED7AA>EmakiKits invite [玩家] 可选值</gradient> <gray><st>        </st></gray>"
+  help_inspect_player_header: "<gray><st>        </st></gray> <gradient:#EA580C:#FED7AA>EmakiKits inspect [玩家] 可选值</gradient> <gray><st>        </st></gray>"
   help_value_entry: "- <hover:show_text:'<gray>%value%</gray> <dark_gray>·</dark_gray> <gray>%desc%</gray>'><gray>%value%</gray></hover> <click:run_command:'%run%'><green>[ ✦ 点击执行 ]</green></click>"
   help_value_desc_claim_kit: "领取 %value% 礼包"
   help_value_desc_choose_kit: "打开 %value% 的选择界面"
@@ -80,7 +80,7 @@ cdk:
   disabled: "<yellow>兑换码 %code% 已停用</yellow>"
 
 top:
-  title: "<gradient:#F59E0B:#F97316>邀请排行榜</gradient>"
+  title: "<gradient:#EA580C:#FED7AA>邀请排行榜</gradient>"
   open_failed: "<red>邀请排行榜打开失败.</red>"
   entry_name: "<gold>#%rank%</gold> <white>%player%</white>"
   entry_lore: "<gray>已邀请玩家: <aqua>%count%</aqua></gray>"

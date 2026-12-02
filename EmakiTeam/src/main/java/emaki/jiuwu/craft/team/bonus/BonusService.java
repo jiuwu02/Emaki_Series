@@ -14,6 +14,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.team.log.TeamLogTag;
 import emaki.jiuwu.craft.team.config.AppConfig;
 import emaki.jiuwu.craft.team.domain.TeamRecord;
 import emaki.jiuwu.craft.team.registry.TeamRegistry;
@@ -105,7 +106,7 @@ public final class BonusService {
             AppConfig.RegionBox box = regions.get(key);
             if (box == null) {
                 if (unknownRegionWarned.add(key)) {
-                    messages.warning(null, "console.unknown_scene_region", Map.of("region", key));
+                    messages.warning(TeamLogTag.BONUS, "console.unknown_scene_region", Map.of("region", key));
                 }
                 return true;
             }

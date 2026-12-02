@@ -17,6 +17,7 @@ import emaki.jiuwu.craft.team.api.Result;
 import emaki.jiuwu.craft.team.api.TeamJoinMode;
 import emaki.jiuwu.craft.team.api.TeamSnapshot;
 import emaki.jiuwu.craft.team.config.AppConfig;
+import emaki.jiuwu.craft.team.service.RenameInputService;
 import emaki.jiuwu.craft.team.service.TeamChatService;
 import emaki.jiuwu.craft.team.service.TeamService;
 import emaki.jiuwu.craft.team.service.TeleportService;
@@ -42,12 +43,14 @@ public final class TeamCommandRouter {
     private final Runnable reloadAction;
     private final BiFunction<String, String, StoreConverter.Report> convertAction;
     private final java.util.function.Function<Boolean, Result<emaki.jiuwu.craft.team.service.DungeonMigrateService.Report>> migrateAction;
+    private final RenameInputService renameInputs;
     private emaki.jiuwu.craft.team.gui.TeamGuiService gui;
 
     public TeamCommandRouter(TeamService teams, TeleportService teleports, TeamChatService chat,
             MessageService messages, Supplier<AppConfig> config, Runnable reloadAction,
             BiFunction<String, String, StoreConverter.Report> convertAction,
-            java.util.function.Function<Boolean, Result<emaki.jiuwu.craft.team.service.DungeonMigrateService.Report>> migrateAction) {
+            java.util.function.Function<Boolean, Result<emaki.jiuwu.craft.team.service.DungeonMigrateService.Report>> migrateAction,
+            RenameInputService renameInputs) {
         this.teams = teams;
         this.teleports = teleports;
         this.chat = chat;
@@ -56,6 +59,7 @@ public final class TeamCommandRouter {
         this.reloadAction = reloadAction;
         this.convertAction = convertAction;
         this.migrateAction = migrateAction;
+        this.renameInputs = renameInputs;
     }
 
     public void attachGui(emaki.jiuwu.craft.team.gui.TeamGuiService gui) {
@@ -315,7 +319,11 @@ public final class TeamCommandRouter {
             return;
         }
         if (args.length < 3) {
-            usage(sender, "settings <join_mode|invite_permission|tp_permission|chat_enabled|bonus_enabled|display_name> <value>");
+            if (args.length == 2 && "display_name".equalsIgnoreCase(args[1])) {
+                renameInputs.capture(player.getUniqueId());
+                return;
+            }
+            usage(sender, "settings <join_mode|invite_permission|tp_permission|chat_enabled|bonus_enabled> <value> | settings display_name [value]");
             return;
         }
         String key = args[1].toLowerCase(Locale.ROOT);

@@ -18,6 +18,7 @@ import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.team.log.TeamLogTag;
 import emaki.jiuwu.craft.team.config.AppConfig;
 
 public final class AuditService {
@@ -114,7 +115,7 @@ public final class AuditService {
         if (store.saveAll(all, pending)) {
             dirty.removeAll(pending);
         } else {
-            messages.warning(null, "console.audit_save_failed", Map.of("team", "*", "error", "flush"));
+            messages.warning(TeamLogTag.AUDIT, "console.audit_save_failed", Map.of("team", "*", "error", "flush"));
         }
     }
 

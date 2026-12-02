@@ -1,5 +1,5 @@
 // EmakiAttributeApi (原 EmakiAttributeApi/pom.xml)
-version = '5.0.4'
+version = '5.0.15'
 
 dependencies {
     provided libs.paper.api

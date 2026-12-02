@@ -169,8 +169,10 @@ final class TeamGuiHandler implements GuiSessionHandler {
                     List.of(String.valueOf(!settings.chatEnabled())));
             case "bonus_toggle" -> service.openConfirm(player, TeamGuiService.ACTION_BONUS_ENABLED,
                     List.of(String.valueOf(!settings.bonusEnabled())));
-            case "display_name" -> service.messages().send(player, "gui.settings_display_name_hint",
-                    Map.of("command", "/eteam settings display_name <名称>"));
+            case "display_name" -> {
+                service.renameInputs().capture(player.getUniqueId());
+                player.closeInventory();
+            }
             case "invite_permission" -> service.openConfirm(player, TeamGuiService.ACTION_INVITE_PERMISSION,
                     List.of(String.valueOf(!settings.inviteAll())));
             case "tp_permission" -> service.openConfirm(player, TeamGuiService.ACTION_TP_PERMISSION,
