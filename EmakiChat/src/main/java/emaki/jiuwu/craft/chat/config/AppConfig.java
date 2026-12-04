@@ -23,6 +23,7 @@ public record AppConfig(
         MuteSection mute,
         FilterSection filter,
         NotifySection notifySection,
+        MsgSection msgSection,
         AuditSection audit,
         List<String> issues) {
 
@@ -39,6 +40,7 @@ public record AppConfig(
         mute = mute == null ? MuteSection.defaults() : mute;
         filter = filter == null ? FilterSection.defaults() : filter;
         notifySection = notifySection == null ? NotifySection.defaults() : notifySection;
+        msgSection = msgSection == null ? MsgSection.defaults() : msgSection;
         audit = audit == null ? AuditSection.defaults() : audit;
         issues = issues == null ? List.of() : List.copyOf(issues);
     }
@@ -136,6 +138,23 @@ public record AppConfig(
         }
     }
 
+    /** 私聊域: 双方与窥视格式模板、原版派发拦截开关 (FR-33/FR-34/FR-39)。 */
+    public record MsgSection(String formatTo, String formatFrom, String formatSocialspy, boolean interceptVanilla) {
+
+        public MsgSection {
+            formatTo = formatTo == null || formatTo.isBlank()
+                    ? "<gray>[<white>你</white> -> <white>%to%</white>] %message%</gray>" : formatTo;
+            formatFrom = formatFrom == null || formatFrom.isBlank()
+                    ? "<gray>[<white>%from%</white> -> <white>你</white>] %message%</gray>" : formatFrom;
+            formatSocialspy = formatSocialspy == null || formatSocialspy.isBlank()
+                    ? "<gray>[窥视] %from% -> %to%: %message%</gray>" : formatSocialspy;
+        }
+
+        public static MsgSection defaults() {
+            return new MsgSection(null, null, null, true);
+        }
+    }
+
     /** 审计域: 断盘缓冲容量、刷盘节奏与四层留存天数 (FR-27; 留存清理属 M4)。 */
     public record AuditSection(int bufferCapacity, int flushIntervalMs, int batchSize,
             Map<String, Integer> retention) {
@@ -159,7 +178,7 @@ public record AppConfig(
                 "<gray>[<white>本地</white>] <white>%player%</white>: %message%", 0, "", false, false, true));
         return new AppConfig("zh_CN", channels, new RoutingSection(Map.of(), 256),
                 MuteSection.defaults(), FilterSection.defaults(), NotifySection.defaults(),
-                AuditSection.defaults(), List.of());
+                MsgSection.defaults(), AuditSection.defaults(), List.of());
     }
 
     /**
@@ -180,8 +199,9 @@ public record AppConfig(
         MuteSection mute = parseMute(section, defaults.mute(), issues);
         FilterSection filter = parseFilter(section, defaults.filter(), issues);
         NotifySection notify = parseNotify(section, defaults.notifySection(), issues);
+        MsgSection msg = parseMsg(section, defaults.msgSection(), issues);
         AuditSection audit = parseAudit(section, defaults.audit(), issues);
-        return new AppConfig(language, channels, routing, mute, filter, notify, audit, issues);
+        return new AppConfig(language, channels, routing, mute, filter, notify, msg, audit, issues);
     }
 
     private static Map<String, ChannelDefinition> parseChannels(YamlSection section, List<String> issues) {
@@ -311,6 +331,14 @@ public record AppConfig(
         boolean mention = !Boolean.FALSE.equals(section.getBoolean("notify.mention", defaults.mention()));
         boolean moderation = !Boolean.FALSE.equals(section.getBoolean("notify.moderation", defaults.moderation()));
         return new NotifySection(mention, moderation);
+    }
+
+    private static MsgSection parseMsg(YamlSection section, MsgSection defaults, List<String> issues) {
+        String formatTo = section.getString("msg.format_to", defaults.formatTo());
+        String formatFrom = section.getString("msg.format_from", defaults.formatFrom());
+        String formatSpy = section.getString("msg.format_socialspy", defaults.formatSocialspy());
+        boolean intercept = !Boolean.FALSE.equals(section.getBoolean("msg.intercept_vanilla", defaults.interceptVanilla()));
+        return new MsgSection(formatTo, formatFrom, formatSpy, intercept);
     }
 
     private static AuditSection parseAudit(YamlSection section, AuditSection defaults, List<String> issues) {

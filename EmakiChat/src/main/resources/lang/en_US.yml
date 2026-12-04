@@ -1,6 +1,6 @@
 # EmakiChat English language file
 # version is written by the emaki_manager.py "sync config/lang resource version" step; do not edit by hand
-version: "1.0.2"
+version: "1.0.3"
 
 # Tags: log category headers
 tags:
@@ -35,6 +35,8 @@ console:
   audit_ready: "<gray>Audit writing started (buffer %capacity%, flush %flush%ms)</gray>"
   audit_flush_error: "<yellow>Audit flush failed, <white>%pending%</white> record(s) buffered for retry: %error%</yellow>"
   audit_overflow: "<red>Audit buffer full, dropped <white>%dropped%</white> record(s)</red>"
+  command_conflict: "<yellow>Command <white>%command%</white> was already owned by <white>%owner%</white> before registration; EmakiChat will override it</yellow>"
+  commands_registered: "<gray>Private chat commands taken over: msg / tell / w / r</gray>"
 
 # Chat: routing, switching, receive toggle
 chat:
@@ -97,3 +99,20 @@ filter:
 # Notify: mentions
 notify:
   mention_received: "<gray>[<white>%channel%</white>] <white>%player%</white> mentioned you: <white>%message%</white></gray>"
+
+# Private messages: delivery, ignore, privacy toggle, social spy (FR-33 to FR-39)
+msg:
+  player_only: "<red>This command can only be run by a player</red>"
+  no_permission: "<red>You cannot use private messages</red>"
+  target_offline: "<red>Player <white>%target%</white> is not online</red>"
+  reply_no_target: "<gray>Nobody to reply to</gray>"
+  you_ignored: "<red>You are ignoring <white>%target%</white>; un-ignore them first</red>"
+  target_ignored: "<red><white>%target%</white> cannot receive your private messages right now</red>"
+  target_off: "<red><white>%target%</white> has disabled private messages</red>"
+  ignore_self: "<red>You cannot ignore yourself</red>"
+  ignore_added: "<green>Now ignoring <white>%target%</white> (blocked both ways)</green>"
+  ignore_removed: "<green>No longer ignoring <white>%target%</white></green>"
+  toggle_on: "<green>Private messages enabled</green>"
+  toggle_off: "<gray>Private messages disabled (emakichat.msg.bypass holders can still reach you)</gray>"
+  spy_on: "<green>Social spy enabled</green>"
+  spy_off: "<gray>Social spy disabled</gray>"

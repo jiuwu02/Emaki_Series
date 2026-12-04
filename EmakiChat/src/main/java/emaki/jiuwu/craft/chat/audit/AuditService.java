@@ -27,6 +27,14 @@ public final class AuditService {
     }
 
     /**
+     * L3 私聊: 投递、回复、忽略变更 (FR-38: 只记事件元数据, 原文不进审计正文)。
+     */
+    public void logL3(String type, String actor, String target, String detail) {
+        sink.offer(new AuditRecord(sequence.incrementAndGet(), "L3", type,
+                System.currentTimeMillis(), actor, target, detail, ""));
+    }
+
+    /**
      * L4 公屏原文: 频道消息正文 (含被拦截消息, 见 3.6 核心区分)。
      *
      * @return 本次分配的序列号, 供 L2 记录以 contentRef 引用

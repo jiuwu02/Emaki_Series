@@ -46,6 +46,24 @@ permissions:
   emakichat.notify.mention:
     description: Receives mention notifications when someone mentions you
     default: true
+  emakichat.msg:
+    description: Allows sending private messages
+    default: true
+  emakichat.msg.reply:
+    description: Allows replying to the last private message partner
+    default: true
+  emakichat.msg.ignore:
+    description: Allows managing the private message ignore list
+    default: true
+  emakichat.msg.receive:
+    description: Allows toggling private message reception
+    default: true
+  emakichat.msg.bypass:
+    description: Bypasses private message ignore lists and privacy toggles
+    default: false
+  emakichat.mod.spy:
+    description: Toggles social spy (watches private messages)
+    default: op
   emakichat.bypass.filter:
     description: Bypasses prohibited-term filtering
     default: false

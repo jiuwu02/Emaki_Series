@@ -1,6 +1,6 @@
 # EmakiChat 中文语言文件
 # version 由 emaki_manager.py 的「同步 config/lang 资源版本号」统一写入, 请勿手工修改
-version: "1.0.2"
+version: "1.0.3"
 
 # 标签: 日志分类头
 tags:
@@ -35,6 +35,8 @@ console:
   audit_ready: "<gray>审计写入已启动 (缓冲 %capacity%, 刷盘 %flush%ms)</gray>"
   audit_flush_error: "<yellow>审计写盘失败, 已缓冲 <white>%pending%</white> 条待重试: %error%</yellow>"
   audit_overflow: "<red>审计断盘缓冲已满, 本次丢弃 <white>%dropped%</white> 条记录</red>"
+  command_conflict: "<yellow>命令 <white>%command%</white> 注册前已被 <white>%owner%</white> 占用, 本插件将覆盖该命令 (M3-A1 三入口一致性)</yellow>"
+  commands_registered: "<gray>私聊命令已接管: msg / tell / w / r</gray>"
 
 # 聊天: 路由、切换、接收开关
 chat:
@@ -97,3 +99,20 @@ filter:
 # 通知: 被提及
 notify:
   mention_received: "<gray>[<white>%channel%</white>] <white>%player%</white> 在消息中提到了你: <white>%message%</white></gray>"
+
+# 私聊: 投递、忽略、隐私开关、社会窥视 (FR-33 至 FR-39)
+msg:
+  player_only: "<red>该命令只能由玩家执行</red>"
+  no_permission: "<red>你没有使用私聊的权限</red>"
+  target_offline: "<red>玩家 <white>%target%</white> 不在线</red>"
+  reply_no_target: "<gray>没有可回复的对象</gray>"
+  you_ignored: "<red>你已忽略 <white>%target%</white>, 请先取消忽略</red>"
+  target_ignored: "<red><white>%target%</white> 暂时无法接收你的私聊</red>"
+  target_off: "<red><white>%target%</white> 已关闭私聊接收</red>"
+  ignore_self: "<red>不能忽略自己</red>"
+  ignore_added: "<green>已忽略 <white>%target%</white> (双向不可达)</green>"
+  ignore_removed: "<green>已取消忽略 <white>%target%</white></green>"
+  toggle_on: "<green>已开启私聊接收</green>"
+  toggle_off: "<gray>已关闭私聊接收 (拥有 emakichat.msg.bypass 权限者仍可发送)</gray>"
+  spy_on: "<green>已开启社会窥视</green>"
+  spy_off: "<gray>已关闭社会窥视</gray>"

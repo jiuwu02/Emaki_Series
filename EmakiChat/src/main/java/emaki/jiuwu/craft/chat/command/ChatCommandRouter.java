@@ -17,6 +17,7 @@ import emaki.jiuwu.craft.chat.config.AppConfig.ChannelDefinition;
 import emaki.jiuwu.craft.chat.config.DurationParser;
 import emaki.jiuwu.craft.chat.filter.FilterEntry;
 import emaki.jiuwu.craft.chat.filter.FilterService;
+import emaki.jiuwu.craft.chat.msg.MsgService;
 import emaki.jiuwu.craft.chat.mute.MuteRecord;
 import emaki.jiuwu.craft.chat.mute.MuteService;
 import emaki.jiuwu.craft.corelib.log.LogTag;
@@ -35,18 +36,20 @@ public final class ChatCommandRouter {
     private final ChannelRegistry registry;
     private final MuteService muteService;
     private final FilterService filterService;
+    private final MsgService msgService;
     private final AuditService audit;
     private final MessageService messages;
     private final Runnable reload;
     private final String version;
 
     public ChatCommandRouter(ChatService chatService, ChannelRegistry registry,
-            MuteService muteService, FilterService filterService, AuditService audit,
-            MessageService messages, Runnable reload, String version) {
+            MuteService muteService, FilterService filterService, MsgService msgService,
+            AuditService audit, MessageService messages, Runnable reload, String version) {
         this.chatService = chatService;
         this.registry = registry;
         this.muteService = muteService;
         this.filterService = filterService;
+        this.msgService = msgService;
         this.audit = audit;
         this.messages = messages;
         this.reload = reload;
@@ -64,6 +67,16 @@ public final class ChatCommandRouter {
             case "mute" -> routeMute(sender, args);
             case "unmute" -> routeUnmute(sender, args);
             case "filter" -> routeFilter(sender, args);
+            case "msg" -> routeMsg(sender, args);
+            case "socialspy" -> {
+                if (!sender.hasPermission("emakichat.mod.spy")) {
+                    deny(sender);
+                    return;
+                }
+                Player player = requirePlayer(sender);
+                if (player == null) return;
+                msgService.toggleSpy(player);
+            }
             case "reload" -> {
                 if (sender.hasPermission("emakichat.admin.reload")) {
                     reload.run();
@@ -146,6 +159,27 @@ public final class ChatCommandRouter {
                         });
             }
             default -> messages.send(sender, LogTag.COMMAND, "command.unknown", Map.of("command", action));
+        }
+    }
+
+    // ---- msg (FR-36 忽略名单 / FR-37 隐私开关) ----
+
+    private void routeMsg(CommandSender sender, String[] args) {
+        if (args.length < 2) {
+            usage(sender, "msg <ignore <player>|toggle>");
+            return;
+        }
+        switch (args[1].toLowerCase()) {
+            case "ignore" -> {
+                if (!sender.hasPermission("emakichat.msg.ignore")) { deny(sender); return; }
+                if (args.length < 3) { usage(sender, "msg ignore <player>"); return; }
+                msgService.toggleIgnore(sender, args[2]);
+            }
+            case "toggle" -> {
+                if (!sender.hasPermission("emakichat.msg.receive")) { deny(sender); return; }
+                msgService.toggleReceive(sender);
+            }
+            default -> messages.send(sender, LogTag.COMMAND, "command.unknown", Map.of("command", args[1]));
         }
     }
 
@@ -407,7 +441,8 @@ public final class ChatCommandRouter {
 
     public List<String> suggest(CommandSender sender, String[] args) {
         if (args.length <= 1) {
-            return filter(List.of("channel", "mute", "unmute", "filter", "reload"), args.length == 0 ? "" : args[0]);
+            return filter(List.of("channel", "mute", "unmute", "filter", "msg", "socialspy", "reload"),
+                    args.length == 0 ? "" : args[0]);
         }
         if (args[0].equalsIgnoreCase("channel") && args.length == 2) {
             return filter(List.of("list", "switch", "send", "toggle", "create", "delete", "set"), args[1]);
@@ -417,6 +452,9 @@ public final class ChatCommandRouter {
         }
         if (args[0].equalsIgnoreCase("filter") && args.length == 2) {
             return filter(List.of("list", "add", "remove", "reload"), args[1]);
+        }
+        if (args[0].equalsIgnoreCase("msg") && args.length == 2) {
+            return filter(List.of("ignore", "toggle"), args[1]);
         }
         return List.of();
     }
