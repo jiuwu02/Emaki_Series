@@ -3,31 +3,51 @@ package emaki.jiuwu.craft.chat.command;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
+import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import emaki.jiuwu.craft.chat.ChatService;
+import emaki.jiuwu.craft.chat.audit.AuditService;
 import emaki.jiuwu.craft.chat.channel.ChannelRegistry;
 import emaki.jiuwu.craft.chat.config.AppConfig.ChannelDefinition;
+import emaki.jiuwu.craft.chat.config.DurationParser;
+import emaki.jiuwu.craft.chat.filter.FilterEntry;
+import emaki.jiuwu.craft.chat.filter.FilterService;
+import emaki.jiuwu.craft.chat.mute.MuteRecord;
+import emaki.jiuwu.craft.chat.mute.MuteService;
 import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 
 /**
- * /emakichat 子命令分发（5.1）：channel list|switch|send|toggle|create|delete|set、reload、状态摘要。
+ * /emakichat 子命令分发（5.1）：channel list|switch|send|toggle|create|delete|set、
+ * mute|unmute|mute list、filter list|add|remove|reload、reload、状态摘要。
  */
 public final class ChatCommandRouter {
 
+    private static final int MUTE_LIST_PAGE = 8;
+    private static final int FILTER_LIST_PAGE = 8;
+
     private final ChatService chatService;
     private final ChannelRegistry registry;
+    private final MuteService muteService;
+    private final FilterService filterService;
+    private final AuditService audit;
     private final MessageService messages;
     private final Runnable reload;
     private final String version;
 
-    public ChatCommandRouter(ChatService chatService, ChannelRegistry registry, MessageService messages,
-            Runnable reload, String version) {
+    public ChatCommandRouter(ChatService chatService, ChannelRegistry registry,
+            MuteService muteService, FilterService filterService, AuditService audit,
+            MessageService messages, Runnable reload, String version) {
         this.chatService = chatService;
         this.registry = registry;
+        this.muteService = muteService;
+        this.filterService = filterService;
+        this.audit = audit;
         this.messages = messages;
         this.reload = reload;
         this.version = version;
@@ -41,6 +61,9 @@ public final class ChatCommandRouter {
         }
         switch (args[0].toLowerCase()) {
             case "channel" -> routeChannel(sender, args);
+            case "mute" -> routeMute(sender, args);
+            case "unmute" -> routeUnmute(sender, args);
+            case "filter" -> routeFilter(sender, args);
             case "reload" -> {
                 if (sender.hasPermission("emakichat.admin.reload")) {
                     reload.run();
@@ -97,32 +120,303 @@ public final class ChatCommandRouter {
                         "<white>%player%</white>: %message%", 0, "", false, false, true);
                 registry.create(definition).ifPresentOrElse(
                         error -> messages.send(sender, LogTag.COMMAND, "command.channel_error", Map.of("error", error)),
-                        () -> messages.send(sender, LogTag.COMMAND, "command.channel_created", Map.of("channel", id)));
+                        () -> {
+                            messages.send(sender, LogTag.COMMAND, "command.channel_created", Map.of("channel", id));
+                            audit.logL1("channel.create", actor(sender), id, "新建频道");
+                        });
             }
             case "delete" -> {
                 if (!sender.hasPermission("emakichat.admin.channel")) { deny(sender); return; }
                 if (args.length < 3) { usage(sender, "channel delete <id>"); return; }
                 registry.delete(args[2]).ifPresentOrElse(
                         error -> messages.send(sender, LogTag.COMMAND, "command.channel_error", Map.of("error", error)),
-                        () -> messages.send(sender, LogTag.COMMAND, "command.channel_deleted", Map.of("channel", args[2])));
+                        () -> {
+                            messages.send(sender, LogTag.COMMAND, "command.channel_deleted", Map.of("channel", args[2]));
+                            audit.logL1("channel.delete", actor(sender), args[2], "删除频道 (FR-05 审计可追溯)");
+                        });
             }
             case "set" -> {
                 if (!sender.hasPermission("emakichat.admin.channel")) { deny(sender); return; }
                 if (args.length < 5) { usage(sender, "channel set <id> <field> <value>"); return; }
                 registry.setField(args[2], args[3], args[4]).ifPresentOrElse(
                         error -> messages.send(sender, LogTag.COMMAND, "command.channel_error", Map.of("error", error)),
-                        () -> messages.send(sender, LogTag.COMMAND, "command.channel_set", Map.of("channel", args[2], "field", args[3])));
+                        () -> {
+                            messages.send(sender, LogTag.COMMAND, "command.channel_set", Map.of("channel", args[2], "field", args[3]));
+                            audit.logL1("channel.set", actor(sender), args[2], args[3] + " -> " + args[4]);
+                        });
             }
             default -> messages.send(sender, LogTag.COMMAND, "command.unknown", Map.of("command", action));
         }
     }
 
+    // ---- mute / unmute (FR-13 至 FR-17) ----
+
+    private void routeMute(CommandSender sender, String[] args) {
+        if (args.length < 2) {
+            usage(sender, "mute <player> [duration] [scope] [reason] | mute list [player] [scope]");
+            return;
+        }
+        if (args[1].equalsIgnoreCase("list")) {
+            routeMuteList(sender, args);
+            return;
+        }
+        if (!sender.hasPermission("emakichat.mod.mute")) {
+            deny(sender);
+            return;
+        }
+        String playerName = args[1];
+        UUID target = resolvePlayerUuid(playerName);
+        if (target == null) {
+            messages.send(sender, LogTag.COMMAND, "command.mute_error", Map.of("error", "玩家不存在或无记录: " + playerName));
+            return;
+        }
+        long durationSeconds = 0;
+        if (args.length >= 3) {
+            Long parsed = DurationParser.parseSeconds(args[2]).orElse(null);
+            if (parsed == null) {
+                messages.send(sender, LogTag.COMMAND, "command.mute_error",
+                        Map.of("error", "非法时长: " + args[2] + " (示例: 10m / 2h / 1d / perm)"));
+                return;
+            }
+            durationSeconds = parsed;
+        }
+        String scopeKey = "global";
+        if (args.length >= 4) {
+            String resolved = resolveScopeKey(args[3]);
+            if (resolved == null) {
+                messages.send(sender, LogTag.COMMAND, "command.mute_error",
+                        Map.of("error", "非法范围: " + args[3] + " (global 或频道 id)"));
+                return;
+            }
+            scopeKey = resolved;
+        }
+        String reason = args.length >= 5 ? join(args, 4) : "";
+        final String finalScopeKey = scopeKey;
+        final long finalDuration = durationSeconds;
+        final String finalReason = reason;
+        String scopeType = scopeKey.startsWith("channel:") ? "channel" : "global";
+        String scopeChannel = scopeKey.startsWith("channel:") ? scopeKey.substring("channel:".length()) : "";
+        muteService.mute(target, playerName, scopeType, scopeChannel, finalDuration, finalReason,
+                sender instanceof Player player ? player.getUniqueId() : null, sender.getName())
+                .ifPresentOrElse(
+                        error -> messages.send(sender, LogTag.COMMAND, "command.mute_error", Map.of("error", error)),
+                        () -> messages.send(sender, LogTag.COMMAND, "command.mute_applied", Map.of(
+                                "player", playerName,
+                                "scope", finalScopeKey,
+                                "duration", finalDuration <= 0 ? "perm" : DurationParser.format(finalDuration),
+                                "reason", finalReason.isBlank() ? "-" : finalReason)));
+    }
+
+    private void routeUnmute(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("emakichat.mod.mute")) {
+            deny(sender);
+            return;
+        }
+        if (args.length < 2) {
+            usage(sender, "unmute <player> [scope]");
+            return;
+        }
+        String playerName = args[1];
+        UUID target = resolvePlayerUuid(playerName);
+        if (target == null) {
+            messages.send(sender, LogTag.COMMAND, "command.mute_error", Map.of("error", "玩家不存在或无记录: " + playerName));
+            return;
+        }
+        String scopeKey = null;
+        if (args.length >= 3) {
+            scopeKey = resolveScopeKey(args[2]);
+            if (scopeKey == null) {
+                messages.send(sender, LogTag.COMMAND, "command.mute_error",
+                        Map.of("error", "非法范围: " + args[2] + " (global 或频道 id)"));
+                return;
+            }
+        }
+        final String finalScopeKey = scopeKey;
+        muteService.unmute(target, playerName, finalScopeKey,
+                sender instanceof Player player ? player.getUniqueId() : null, sender.getName())
+                .ifPresentOrElse(
+                        error -> messages.send(sender, LogTag.COMMAND, "command.mute_error", Map.of("error", error)),
+                        () -> messages.send(sender, LogTag.COMMAND, "command.mute_removed", Map.of(
+                                "player", playerName,
+                                "scope", finalScopeKey == null ? "全部" : finalScopeKey)));
+    }
+
+    private void routeMuteList(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("emakichat.mod.mute.list")) {
+            deny(sender);
+            return;
+        }
+        UUID target = args.length >= 3 ? resolvePlayerUuid(args[2]) : null;
+        if (args.length >= 3 && target == null) {
+            messages.send(sender, LogTag.COMMAND, "command.mute_error", Map.of("error", "玩家不存在或无记录: " + args[2]));
+            return;
+        }
+        String scopeType = null;
+        if (args.length >= 4) {
+            String scopeKey = resolveScopeKey(args[3]);
+            if (scopeKey == null) {
+                messages.send(sender, LogTag.COMMAND, "command.mute_error",
+                        Map.of("error", "非法范围: " + args[3]));
+                return;
+            }
+            scopeType = scopeKey.startsWith("channel:") ? "channel" : "global";
+        }
+        List<MuteRecord> records = muteService.query(target, scopeType);
+        if (records.isEmpty()) {
+            messages.send(sender, LogTag.COMMAND, "command.mute_none",
+                    Map.of("player", args.length >= 3 ? args[2] : "全部"));
+            return;
+        }
+        messages.send(sender, LogTag.COMMAND, "command.mute_list_header", Map.of("count", String.valueOf(records.size())));
+        long now = System.currentTimeMillis();
+        for (MuteRecord record : records) {
+            messages.send(sender, LogTag.COMMAND, "command.mute_list_entry", Map.of(
+                    "player", record.playerName(),
+                    "scope", record.scopeKey(),
+                    "duration", record.permanent() ? "永久" : "至 " + formatTime(record.expiresAt()),
+                    "reason", record.reason().isBlank() ? "-" : record.reason(),
+                    "issuer", record.issuedByName(),
+                    "time", formatTime(record.issuedAt())));
+        }
+    }
+
+    // ---- filter (FR-18 至 FR-22) ----
+
+    private void routeFilter(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("emakichat.admin.filter")) {
+            deny(sender);
+            return;
+        }
+        if (args.length < 2) {
+            usage(sender, "filter <list [page]|add <term> <action> [severity]|remove <term>|reload>");
+            return;
+        }
+        switch (args[1].toLowerCase()) {
+            case "list" -> routeFilterList(sender, args);
+            case "add" -> {
+                if (args.length < 4) { usage(sender, "filter add <term> <action> [severity]"); return; }
+                String action = args[3].toLowerCase();
+                if (!FilterEntry.ACTIONS.contains(action)) {
+                    messages.send(sender, LogTag.COMMAND, "command.mute_error",
+                            Map.of("error", "非法处置动作: " + args[3] + " (log/warn/block/mute)"));
+                    return;
+                }
+                String severity = args.length >= 5 ? args[4].toLowerCase() : "mid";
+                if (!FilterEntry.SEVERITIES.contains(severity)) {
+                    messages.send(sender, LogTag.COMMAND, "command.mute_error",
+                            Map.of("error", "非法处置级别: " + args[4] + " (low/mid/high)"));
+                    return;
+                }
+                FilterEntry entry = new FilterEntry(args[2], args[2], action, severity,
+                        java.util.Set.of("global"), false);
+                filterService.add(entry).ifPresentOrElse(
+                        error -> messages.send(sender, LogTag.COMMAND, "command.mute_error", Map.of("error", error)),
+                        () -> {
+                            messages.send(sender, LogTag.COMMAND, "command.filter_added", Map.of(
+                                    "term", args[2], "action", action, "severity", severity));
+                            audit.logL1("filter.add", actor(sender), args[2], action + " | " + severity);
+                        });
+            }
+            case "remove" -> {
+                if (args.length < 3) { usage(sender, "filter remove <term>"); return; }
+                java.util.Optional<String> error = filterService.remove(args[2]);
+                if (error.isPresent()) {
+                    if (error.get().startsWith("词条不存在")) {
+                        messages.send(sender, LogTag.COMMAND, "command.filter_missing", Map.of("term", args[2]));
+                    } else {
+                        messages.send(sender, LogTag.COMMAND, "command.mute_error", Map.of("error", error.get()));
+                    }
+                    return;
+                }
+                messages.send(sender, LogTag.COMMAND, "command.filter_removed", Map.of("term", args[2]));
+                audit.logL1("filter.remove", actor(sender), args[2], "删除词条");
+            }
+            case "reload" -> {
+                filterService.reload();
+                messages.send(sender, LogTag.COMMAND, "command.filter_reloaded",
+                        Map.of("count", String.valueOf(filterService.termCount())));
+                audit.logL1("filter.reload", actor(sender), "-", "词表重载 " + filterService.termCount() + " 条");
+            }
+            default -> messages.send(sender, LogTag.COMMAND, "command.unknown", Map.of("command", args[1]));
+        }
+    }
+
+    private void routeFilterList(CommandSender sender, String[] args) {
+        List<FilterEntry> entries = filterService.listEntries();
+        if (entries.isEmpty()) {
+            messages.send(sender, LogTag.COMMAND, "command.filter_empty", Map.of());
+            return;
+        }
+        int page = 1;
+        if (args.length >= 3) {
+            try {
+                page = Math.max(1, Integer.parseInt(args[2]));
+            } catch (NumberFormatException ignored) {
+                page = 1;
+            }
+        }
+        int pages = (entries.size() + FILTER_LIST_PAGE - 1) / FILTER_LIST_PAGE;
+        page = Math.min(page, pages);
+        messages.send(sender, LogTag.COMMAND, "command.filter_list_header",
+                Map.of("page", page + "/" + pages, "total", String.valueOf(entries.size())));
+        int from = (page - 1) * FILTER_LIST_PAGE;
+        int to = Math.min(from + FILTER_LIST_PAGE, entries.size());
+        for (FilterEntry entry : entries.subList(from, to)) {
+            messages.send(sender, LogTag.COMMAND, "command.filter_list_entry", Map.of(
+                    "term", entry.term(),
+                    "action", entry.action(),
+                    "severity", entry.severity(),
+                    "scopes", String.join(", ", entry.scopes())));
+        }
+    }
+
+    // ---- 辅助 ----
+
+    private static String actor(CommandSender sender) {
+        return sender instanceof Player player ? player.getUniqueId().toString() : "console";
+    }
+
+    private UUID resolvePlayerUuid(String name) {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (player.getName().equalsIgnoreCase(name)) {
+                return player.getUniqueId();
+            }
+        }
+        OfflinePlayer offline = Bukkit.getOfflinePlayerIfCached(name);
+        return offline == null ? null : offline.getUniqueId();
+    }
+
+    /** 解析范围参数: {@code global} 或频道 id (须存在); 非法返回 {@code null}。 */
+    private String resolveScopeKey(String arg) {
+        if (arg == null || arg.isBlank()) {
+            return null;
+        }
+        String value = arg.trim();
+        if (value.equalsIgnoreCase("global")) {
+            return "global";
+        }
+        String channelId = value.startsWith("channel:") ? value.substring("channel:".length()) : value;
+        return registry.byId(channelId).isPresent() ? "channel:" + channelId : null;
+    }
+
+    private static String formatTime(long epochMillis) {
+        return java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+                .withZone(java.time.ZoneId.systemDefault())
+                .format(java.time.Instant.ofEpochMilli(epochMillis));
+    }
+
     public List<String> suggest(CommandSender sender, String[] args) {
         if (args.length <= 1) {
-            return filter(List.of("channel", "reload"), args.length == 0 ? "" : args[0]);
+            return filter(List.of("channel", "mute", "unmute", "filter", "reload"), args.length == 0 ? "" : args[0]);
         }
         if (args[0].equalsIgnoreCase("channel") && args.length == 2) {
             return filter(List.of("list", "switch", "send", "toggle", "create", "delete", "set"), args[1]);
+        }
+        if (args[0].equalsIgnoreCase("mute") && args.length == 2) {
+            return filter(List.of("list"), args[1]);
+        }
+        if (args[0].equalsIgnoreCase("filter") && args.length == 2) {
+            return filter(List.of("list", "add", "remove", "reload"), args[1]);
         }
         return List.of();
     }

@@ -10,7 +10,7 @@ import java.util.Set;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 
 /**
- * EmakiChat 配置模型 (M0 骨架: 仅 channels 与 routing 两域)。
+ * EmakiChat 配置模型 (M0: channels/routing; M2: mute/filter/notify/audit)。
  *
  * <p>解析采用「宽松回退 + 全量收集问题」策略: 单个字段非法时回退默认值并把问题记入
  * {@link #issues}, 不抛出异常、不中断启动。调用方应一次性读出并打印 {@code issues} 中的
@@ -20,6 +20,10 @@ public record AppConfig(
         String language,
         Map<String, ChannelDefinition> channels,
         RoutingSection routing,
+        MuteSection mute,
+        FilterSection filter,
+        NotifySection notifySection,
+        AuditSection audit,
         List<String> issues) {
 
     /** 频道范围类型的合法取值。 */
@@ -32,6 +36,10 @@ public record AppConfig(
         language = language == null || language.isBlank() ? "zh_CN" : language;
         channels = channels == null ? Map.of() : Map.copyOf(channels);
         routing = routing == null ? new RoutingSection(Map.of(), 256) : routing;
+        mute = mute == null ? MuteSection.defaults() : mute;
+        filter = filter == null ? FilterSection.defaults() : filter;
+        notifySection = notifySection == null ? NotifySection.defaults() : notifySection;
+        audit = audit == null ? AuditSection.defaults() : audit;
         issues = issues == null ? List.of() : List.copyOf(issues);
     }
 
@@ -96,14 +104,62 @@ public record AppConfig(
         }
     }
 
-    /** 构造一份可直接使用的默认配置 (global 与 local 各一, 空前缀表, 长度上限 256)。 */
+    /** 禁言域: 时长上限、默认时长与到期扫描间隔 (FR-13/FR-14)。 */
+    public record MuteSection(long maxDurationSeconds, long defaultDurationSeconds, int expireScanSeconds) {
+
+        public static MuteSection defaults() {
+            return new MuteSection(365L * 24 * 3600, 10 * 60, 30);
+        }
+    }
+
+    /** 过滤域: 词表路径、归一化开关、白名单与分级禁言时长映射 (FR-18 至 FR-22)。 */
+    public record FilterSection(String wordlistPath, boolean normalize, List<String> whitelist,
+            Map<String, String> muteDurations) {
+
+        public FilterSection {
+            wordlistPath = wordlistPath == null || wordlistPath.isBlank() ? "filter/filters.yml" : wordlistPath;
+            whitelist = whitelist == null ? List.of() : List.copyOf(whitelist);
+            muteDurations = muteDurations == null ? Map.of() : Map.copyOf(muteDurations);
+        }
+
+        public static FilterSection defaults() {
+            return new FilterSection("filter/filters.yml", true, List.of(),
+                    Map.of("low", "10m", "mid", "1h", "high", "1d"));
+        }
+    }
+
+    /** 通知域: 被提及通知与处置通知开关 (FR-24/FR-25)。 */
+    public record NotifySection(boolean mention, boolean moderation) {
+
+        public static NotifySection defaults() {
+            return new NotifySection(true, true);
+        }
+    }
+
+    /** 审计域: 断盘缓冲容量、刷盘节奏与四层留存天数 (FR-27; 留存清理属 M4)。 */
+    public record AuditSection(int bufferCapacity, int flushIntervalMs, int batchSize,
+            Map<String, Integer> retention) {
+
+        public AuditSection {
+            retention = retention == null ? Map.of() : Map.copyOf(retention);
+        }
+
+        public static AuditSection defaults() {
+            return new AuditSection(8192, 1000, 256,
+                    Map.of("l1", 365, "l2", 365, "l3", 180, "l4", 30));
+        }
+    }
+
+    /** 构造一份可直接使用的默认配置 (global 与 local 各一, 空前缀表, 长度上限 256, M2 四域默认)。 */
     public static AppConfig defaults() {
         Map<String, ChannelDefinition> channels = new LinkedHashMap<>();
         channels.put("global", new ChannelDefinition("global", "全局", "global", "",
                 "<gray>[<white>全局</white>] <white>%player%</white>: %message%", 0, "", true, false, true));
         channels.put("local", new ChannelDefinition("local", "本地", "radius", "50",
                 "<gray>[<white>本地</white>] <white>%player%</white>: %message%", 0, "", false, false, true));
-        return new AppConfig("zh_CN", channels, new RoutingSection(Map.of(), 256), List.of());
+        return new AppConfig("zh_CN", channels, new RoutingSection(Map.of(), 256),
+                MuteSection.defaults(), FilterSection.defaults(), NotifySection.defaults(),
+                AuditSection.defaults(), List.of());
     }
 
     /**
@@ -121,7 +177,11 @@ public record AppConfig(
         String language = section.getString("language", defaults.language());
         Map<String, ChannelDefinition> channels = parseChannels(section, issues);
         RoutingSection routing = parseRouting(section, defaults.routing(), issues);
-        return new AppConfig(language, channels, routing, issues);
+        MuteSection mute = parseMute(section, defaults.mute(), issues);
+        FilterSection filter = parseFilter(section, defaults.filter(), issues);
+        NotifySection notify = parseNotify(section, defaults.notifySection(), issues);
+        AuditSection audit = parseAudit(section, defaults.audit(), issues);
+        return new AppConfig(language, channels, routing, mute, filter, notify, audit, issues);
     }
 
     private static Map<String, ChannelDefinition> parseChannels(YamlSection section, List<String> issues) {
@@ -197,6 +257,111 @@ public record AppConfig(
             maxLength = defaults.maxLength();
         }
         return new RoutingSection(prefixes, maxLength);
+    }
+
+    private static MuteSection parseMute(YamlSection section, MuteSection defaults, List<String> issues) {
+        long maxDuration = parseDurationField(section, "mute.max_duration", defaults.maxDurationSeconds(), issues);
+        long defaultDuration = parseDurationField(section, "mute.default_duration", defaults.defaultDurationSeconds(), issues);
+        Integer scan = section.getInt("mute.expire_scan_seconds", defaults.expireScanSeconds());
+        if (scan == null || scan <= 0) {
+            issues.add("mute.expire_scan_seconds: 到期扫描间隔必须为正整数, 当前 " + scan
+                    + ", 已回退默认 " + defaults.expireScanSeconds());
+            scan = defaults.expireScanSeconds();
+        }
+        return new MuteSection(maxDuration, defaultDuration, scan);
+    }
+
+    private static FilterSection parseFilter(YamlSection section, FilterSection defaults, List<String> issues) {
+        String wordlist = section.getString("filter.wordlist", defaults.wordlistPath());
+        if (wordlist == null || wordlist.isBlank()) {
+            issues.add("filter.wordlist: 词表路径不能为空, 已回退默认 " + defaults.wordlistPath());
+            wordlist = defaults.wordlistPath();
+        }
+        boolean normalize = !Boolean.FALSE.equals(section.getBoolean("filter.normalize", true));
+        List<String> whitelist = new ArrayList<>();
+        YamlSection whitelistSection = section.getSection("filter.whitelist");
+        if (whitelistSection != null) {
+            for (String key : whitelistSection.getKeys(false)) {
+                String value = whitelistSection.getString(key, null);
+                if (value != null && !value.isBlank()) {
+                    whitelist.add(value);
+                }
+            }
+        }
+        Map<String, String> muteDurations = new LinkedHashMap<>(defaults.muteDurations());
+        YamlSection durationsSection = section.getSection("filter.mute_durations");
+        if (durationsSection != null) {
+            for (String severity : List.of("low", "mid", "high")) {
+                String value = durationsSection.getString(severity, null);
+                if (value == null) {
+                    continue;
+                }
+                if (DurationParser.parseSeconds(value).isEmpty()) {
+                    issues.add("filter.mute_durations." + severity + ": 非法时长 '" + value
+                            + "', 已回退默认 " + defaults.muteDurations().get(severity));
+                    continue;
+                }
+                muteDurations.put(severity, value);
+            }
+        }
+        return new FilterSection(wordlist, normalize, whitelist, muteDurations);
+    }
+
+    private static NotifySection parseNotify(YamlSection section, NotifySection defaults, List<String> issues) {
+        boolean mention = !Boolean.FALSE.equals(section.getBoolean("notify.mention", defaults.mention()));
+        boolean moderation = !Boolean.FALSE.equals(section.getBoolean("notify.moderation", defaults.moderation()));
+        return new NotifySection(mention, moderation);
+    }
+
+    private static AuditSection parseAudit(YamlSection section, AuditSection defaults, List<String> issues) {
+        Integer capacity = section.getInt("audit.buffer_capacity", defaults.bufferCapacity());
+        if (capacity == null || capacity <= 0) {
+            issues.add("audit.buffer_capacity: 断盘缓冲容量必须为正整数, 当前 " + capacity
+                    + ", 已回退默认 " + defaults.bufferCapacity());
+            capacity = defaults.bufferCapacity();
+        }
+        Integer flush = section.getInt("audit.flush_interval_ms", defaults.flushIntervalMs());
+        if (flush == null || flush <= 0) {
+            issues.add("audit.flush_interval_ms: 刷盘间隔必须为正整数, 当前 " + flush
+                    + ", 已回退默认 " + defaults.flushIntervalMs());
+            flush = defaults.flushIntervalMs();
+        }
+        Integer batch = section.getInt("audit.batch_size", defaults.batchSize());
+        if (batch == null || batch <= 0) {
+            issues.add("audit.batch_size: 批量大小必须为正整数, 当前 " + batch
+                    + ", 已回退默认 " + defaults.batchSize());
+            batch = defaults.batchSize();
+        }
+        Map<String, Integer> retention = new LinkedHashMap<>(defaults.retention());
+        YamlSection retentionSection = section.getSection("audit.retention");
+        if (retentionSection != null) {
+            for (String layer : List.of("l1", "l2", "l3", "l4")) {
+                Integer days = retentionSection.getInt(layer, null);
+                if (days == null) {
+                    continue;
+                }
+                if (days <= 0) {
+                    issues.add("audit.retention." + layer + ": 留存天数必须为正整数, 当前 " + days
+                            + ", 已回退默认 " + defaults.retention().get(layer));
+                    continue;
+                }
+                retention.put(layer, days);
+            }
+        }
+        return new AuditSection(capacity, flush, batch, retention);
+    }
+
+    private static long parseDurationField(YamlSection section, String path, long fallback, List<String> issues) {
+        String value = section.getString(path, null);
+        if (value == null || value.isBlank()) {
+            return fallback;
+        }
+        Long parsed = DurationParser.parseSeconds(value).orElse(null);
+        if (parsed == null) {
+            issues.add(path + ": 非法时长 '" + value + "', 已回退默认 " + fallback + " 秒");
+            return fallback;
+        }
+        return parsed;
     }
 
     private static boolean isPositiveNumber(String value) {

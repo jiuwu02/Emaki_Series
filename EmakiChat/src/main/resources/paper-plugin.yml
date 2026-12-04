@@ -28,9 +28,30 @@ permissions:
   emakichat.admin.channel:
     description: Allows managing channels (create/delete/set)
     default: op
+  emakichat.admin.filter:
+    description: Allows managing the prohibited-term wordlist
+    default: op
   emakichat.admin.reload:
     description: Allows reloading EmakiChat configuration
     default: op
+  emakichat.mod.mute:
+    description: Allows muting and unmuting players
+    default: op
+  emakichat.mod.mute.list:
+    description: Allows listing mute records
+    default: op
+  emakichat.mod.notify:
+    description: Receives moderation action notifications
+    default: op
+  emakichat.notify.mention:
+    description: Receives mention notifications when someone mentions you
+    default: true
+  emakichat.bypass.filter:
+    description: Bypasses prohibited-term filtering
+    default: false
+  emakichat.bypass.mute:
+    description: Bypasses chat mutes
+    default: false
   emakichat.bypass.cooldown:
     description: Bypasses channel cooldowns
     default: false

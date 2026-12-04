@@ -3,21 +3,28 @@ package emaki.jiuwu.craft.chat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.bukkit.entity.Player;
 
+import emaki.jiuwu.craft.chat.audit.AuditService;
 import emaki.jiuwu.craft.chat.channel.ChannelRegistry;
 import emaki.jiuwu.craft.chat.config.AppConfig;
 import emaki.jiuwu.craft.chat.config.AppConfig.ChannelDefinition;
+import emaki.jiuwu.craft.chat.filter.FilterService;
+import emaki.jiuwu.craft.chat.mute.MuteRecord;
+import emaki.jiuwu.craft.chat.mute.MuteService;
+import emaki.jiuwu.craft.chat.notify.MentionService;
 import emaki.jiuwu.craft.chat.routing.RoutingEngine;
 import emaki.jiuwu.craft.chat.state.PlayerChannelStateStore;
 import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 
 /**
- * 聊天流程编排：快捷前缀解析、当前频道路由、单次发送、切换、接收开关与冷却。
+ * 聊天流程编排：快捷前缀解析、禁言拦截、违禁词过滤、当前频道路由、单次发送、切换、
+ * 接收开关、冷却与提及通知。
  *
  * <p>单次发送（FR-10）不改变当前频道；快捷前缀（FR-11）命中即投递到对应频道且不切换；
  * 接收开关（FR-12）落到 {@link PlayerChannelStateStore}（重启保持）。</p>
@@ -29,15 +36,25 @@ public final class ChatService {
     private final RoutingEngine routing;
     private final MessageService messages;
     private final java.util.function.Supplier<AppConfig> config;
+    private final MuteService muteService;
+    private final FilterService filterService;
+    private final MentionService mentionService;
+    private final AuditService audit;
     private final Map<String, Long> cooldowns = new ConcurrentHashMap<>();
 
     public ChatService(ChannelRegistry registry, PlayerChannelStateStore stateStore, RoutingEngine routing,
-            MessageService messages, java.util.function.Supplier<AppConfig> config) {
+            MessageService messages, java.util.function.Supplier<AppConfig> config,
+            MuteService muteService, FilterService filterService, MentionService mentionService,
+            AuditService audit) {
         this.registry = registry;
         this.stateStore = stateStore;
         this.routing = routing;
         this.messages = messages;
         this.config = config;
+        this.muteService = muteService;
+        this.filterService = filterService;
+        this.mentionService = mentionService;
+        this.audit = audit;
     }
 
     /** 聊天事件入口：解析目标频道（快捷前缀优先）并投递。 */
@@ -76,7 +93,44 @@ public final class ChatService {
             messages.send(sender, LogTag.CHAT, "chat.too_long", Map.of("max", config.get().routing().maxLength()));
             return;
         }
+        // 禁言拦截 (FR-15: 全局与频道作用域并集)
+        if (!sender.hasPermission("emakichat.bypass.mute")) {
+            Optional<MuteRecord> mute = muteService.activeMute(sender.getUniqueId(), channel.id());
+            if (mute.isPresent()) {
+                sendMuteNotice(sender, mute.get());
+                return;
+            }
+        }
+        // L4 公屏正文 (3.6: 被过滤拦截的消息同样记正文, L2 以 contentRef 引用)
+        long contentRef = audit.logL4("chat.message", sender.getUniqueId().toString(), channel.id(), target);
+        // 违禁词过滤 (FR-19: 处置合并后执行一次)
+        if (!sender.hasPermission("emakichat.bypass.filter")
+                && !filterService.process(sender, channel.id(), target, contentRef)) {
+            return;
+        }
         routing.deliver(sender, channel, target);
+        // 被提及通知 (FR-24)
+        mentionService.notifyMentions(sender, channel.id(), target);
+    }
+
+    private void sendMuteNotice(Player sender, MuteRecord record) {
+        if (record.permanent()) {
+            messages.send(sender, LogTag.CHAT, "mute.muted_permanent",
+                    Map.of("reason", displayReason(record.reason())));
+        } else if ("channel".equals(record.scopeType())) {
+            messages.send(sender, LogTag.CHAT, "mute.muted_channel", Map.of(
+                    "channel", record.scopeChannel(),
+                    "reason", displayReason(record.reason()),
+                    "duration", muteService.remaining(record)));
+        } else {
+            messages.send(sender, LogTag.CHAT, "mute.muted_global", Map.of(
+                    "reason", displayReason(record.reason()),
+                    "duration", muteService.remaining(record)));
+        }
+    }
+
+    private static String displayReason(String reason) {
+        return reason == null || reason.isBlank() ? "-" : reason;
     }
 
     /** 切换当前频道（FR-09）。 */

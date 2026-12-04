@@ -1,6 +1,6 @@
 # EmakiChat 中文语言文件
 # version 由 emaki_manager.py 的「同步 config/lang 资源版本号」统一写入, 请勿手工修改
-version: "1.0.1"
+version: "1.0.2"
 
 # 标签: 日志分类头
 tags:
@@ -27,6 +27,14 @@ console:
   channel_reject: "<red>频道定义存在错误, EmakiChat 拒绝启用 (请修正后重启)</red>"
   started: "<gray>已加载 <white>%channels%</white> 个频道</gray>"
   loader_config_load_error: "<red>配置 %path% 加载失败: %error%</red>"
+  mute_store_ready: "<gray>禁言存储已就绪 (数据库持久化)</gray>"
+  mute_store_degraded: "<yellow>数据库不可用, 禁言记录降级为本地文件持久化</yellow>"
+  wordlist_released: "<gray>词表文件不存在, 已释放默认词表: %path%</gray>"
+  wordlist_loaded: "<gray>词表加载完成, 共 <white>%count%</white> 条词条 (白名单 %whitelist% 条)</gray>"
+  wordlist_issues_header: "<yellow>词表校验发现 <white>%count%</white> 处问题, 非法词条已跳过:</yellow>"
+  audit_ready: "<gray>审计写入已启动 (缓冲 %capacity%, 刷盘 %flush%ms)</gray>"
+  audit_flush_error: "<yellow>审计写盘失败, 已缓冲 <white>%pending%</white> 条待重试: %error%</yellow>"
+  audit_overflow: "<red>审计断盘缓冲已满, 本次丢弃 <white>%dropped%</white> 条记录</red>"
 
 # 聊天: 路由、切换、接收开关
 chat:
@@ -55,3 +63,37 @@ command:
   channel_deleted: "<green>频道 <white>%channel%</white> 已删除</green>"
   channel_set: "<green>频道 <white>%channel%</white> 的 <white>%field%</white> 已更新</green>"
   channel_error: "<red>%error%</red>"
+  mute_applied: "<green>已禁言 <white>%player%</white> | 范围: <white>%scope%</white> | 时长: <white>%duration%</white> | 原因: %reason%</green>"
+  mute_removed: "<green>已解除 <white>%player%</white> 的禁言 | 范围: <white>%scope%</white></green>"
+  mute_none: "<gray><white>%player%</white> 没有生效中的禁言</gray>"
+  mute_error: "<red>%error%</red>"
+  mute_list_header: "<gray>禁言记录 (<white>%count%</white> 条):</gray>"
+  mute_list_entry: "<gray> - <white>%player%</white> | %scope% | %duration% | %reason% | 由 <white>%issuer%</white> 于 %time%</gray>"
+  filter_added: "<green>已添加词条 <white>%term%</white> | 处置: <white>%action%</white> | 级别: <white>%severity%</white></green>"
+  filter_removed: "<green>已删除词条 <white>%term%</white></green>"
+  filter_missing: "<red>词条不存在: %term%</red>"
+  filter_list_header: "<gray>词表第 <white>%page%</white> 页 (共 <white>%total%</white> 条):</gray>"
+  filter_list_entry: "<gray> - <white>%term%</white> | %action% | %severity% | %scopes%</gray>"
+  filter_reloaded: "<green>词表已重载, 共 <white>%count%</white> 条词条</green>"
+  filter_empty: "<gray>词表为空</gray>"
+
+# 禁言: 施加、解除、到期与拦截提示
+mute:
+  muted_global: "<red>你已被禁言: %reason% | 剩余 <white>%duration%</white></red>"
+  muted_channel: "<red>你已被禁言 (频道 %channel%): %reason% | 剩余 <white>%duration%</white></red>"
+  muted_permanent: "<red>你已被永久禁言: %reason%</red>"
+  notify_target: "<yellow>你被 <white>%issuer%</white> 禁言 | 范围: <white>%scope%</white> | 时长: <white>%duration%</white> | 原因: %reason%</yellow>"
+  notify_released: "<green>你的禁言已解除 | 范围: <white>%scope%</white></green>"
+  notify_expired: "<green>你的禁言已到期自动解除 | 范围: <white>%scope%</white></green>"
+  notify_mod_action: "<gray>[禁言] <white>%issuer%</white> %action% <white>%player%</white> | %scope% | %duration% | %reason%</gray>"
+
+# 过滤: 命中处置提示
+filter:
+  blocked: "<red>你的消息包含违禁内容, 已被拦截</red>"
+  warned: "<yellow>请注意言辞, 你的消息包含违禁内容</yellow>"
+  muted_notice: "<red>你的消息包含违禁内容, 已被拦截并禁言 <white>%duration%</white></red>"
+  notify_mod_action: "<gray>[过滤] <white>%player%</white> 命中词条 <white>%term%</white> | 处置: %action% | 频道: %channel%</gray>"
+
+# 通知: 被提及
+notify:
+  mention_received: "<gray>[<white>%channel%</white>] <white>%player%</white> 在消息中提到了你: <white>%message%</white></gray>"

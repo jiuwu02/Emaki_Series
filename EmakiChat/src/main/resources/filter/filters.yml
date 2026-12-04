@@ -1,0 +1,57 @@
+# EmakiChat 违禁词词表示例
+# 首次启动时释放到插件数据目录 filter/filters.yml 作为词表起点; 请按需替换为实际词表。
+# 修改本文件后执行 /emakichat filter reload 生效; 也可用 /emakichat filter add|remove 在线维护 (改动自动写回本文件)。
+#
+# 词条格式 (以词条文本为键):
+#   action:   处置动作
+#             log   仅写入审计, 不拦截
+#             warn  拦截并警告发送者
+#             block 拦截消息
+#             mute  拦截并自动禁言 (时长见 config.yml 的 filter.mute_durations)
+#   severity: 处置级别 low / mid / high; 多条命中只执行最高档的一次处置
+#   scopes:   作用域列表
+#             global          全部频道
+#             channel:<频道id> 仅该频道
+#             private         仅私聊
+#   regex:    true 时词条按正则表达式匹配原文; false 时按归一化文本包含匹配
+#
+# 归一化自动处理: 颜色码/零宽字符/全角转半角/符号插入/连续重复字符/大小写/常见繁异体字形。
+# 归一化可能误伤正常短语: 可在 config.yml 的 filter.whitelist 填入整句豁免文本,
+# 或授予玩家 emakichat.bypass.filter 权限跳过过滤。
+# 白名单词条与正则写法示例:
+#   filter.whitelist: ["这是一个安全短语"]
+#   "代练[0-9]+折":            # 正则词条要加引号, 防止 YAML 把特殊符号当结构
+
+terms:
+  # 示例一: 一般违禁词 (仅记录, 不影响聊天; 确认效果后把 action 改为 block)
+  示例违禁词:
+    action: log
+    severity: mid
+    scopes: [global]
+    regex: false
+
+  # 示例二: 含数字的正则拦截, 如 "示例广告1234"
+  "示例广告[0-9]+":
+    action: log
+    severity: high
+    scopes: [global]
+    regex: true
+
+  # 示例三: 仅在 global 频道生效的词条 (把 global 换成目标频道 id)
+  示例频道词条:
+    action: log
+    severity: low
+    scopes: [channel:global]
+    regex: false
+
+# 完整配置形态参考 (复制后去掉行首 # 即可启用):
+#  严重违禁语:
+#    action: mute          # 拦截并自动禁言
+#    severity: high        # 高档命中时长取 filter.mute_durations.high
+#    scopes: [global, private]
+#    regex: false
+#  "变体[0-9]{4,}":
+#    action: block
+#    severity: mid
+#    scopes: [global]
+#    regex: true

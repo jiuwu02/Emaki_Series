@@ -1,8 +1,8 @@
 # EmakiChat 聊天治理模块配置
-# 控制频道定义、消息路由与快捷前缀; 禁言、违禁词、私聊等治理域随里程碑逐步开放
+# 控制频道定义、消息路由、快捷前缀、禁言、违禁词过滤、通知与审计写入; 私聊等治理域随里程碑逐步开放
 
 # version 是配置结构标记, 由项目资源同步流程维护, 不是功能开关
-version: "1.0.1"
+version: "1.0.2"
 
 # 运行时语言 ID, 对应 lang/ 目录下的文件名 (zh_CN / en_US)
 language: "zh_CN"
@@ -38,3 +38,48 @@ routing:
   prefixes: {}
   # 单条消息长度上限 (按剔除 MiniMessage 标签后的纯文本计长)
   max_length: 256
+
+# 禁言治理
+mute:
+  # 临时禁言时长上限, 超出拒绝执行; 写 perm 表示不限制 (允许永久禁言)
+  max_duration: "365d"
+  # 未指定时长时的默认禁言时长
+  default_duration: "10m"
+  # 到期扫描间隔 (秒), 到点自动解除并写入审计
+  expire_scan_seconds: 30
+
+# 违禁词过滤
+filter:
+  # 词表文件路径 (相对插件数据目录); 首启释放内置示例词表, filter 命令的改动写回该文件
+  wordlist: "filter/filters.yml"
+  # 归一化开关: 去零宽/控制字符、全角转半角、剔除分隔符、连续重复字符压缩、大小写与字形归一
+  normalize: true
+  # 白名单: 归一化后仍命中的整句豁免词条列表 (防止正常词汇被误伤)
+  whitelist: []
+  # 分级自动禁言时长 (过滤命中 action 为 mute 时按词条级别取用)
+  mute_durations:
+    low: "10m"
+    mid: "1h"
+    high: "1d"
+
+# 通知
+notify:
+  # 被提及 (@玩家名) 通知
+  mention: true
+  # 处置通知 (禁言/拦截提示与管理员处置播报)
+  moderation: true
+
+# 审计写入 (只追加; 留存清理任务随后续里程碑落地)
+audit:
+  # 断盘缓冲容量 (条): 磁盘写入失败时暂存, 满则丢弃并告警
+  buffer_capacity: 8192
+  # 刷盘间隔 (毫秒)
+  flush_interval_ms: 1000
+  # 单批写入条数
+  batch_size: 256
+  # 四层留存天数 (l1 管理动作 / l2 审核拦截 / l3 私聊 / l4 公屏原文)
+  retention:
+    l1: 365
+    l2: 365
+    l3: 180
+    l4: 30

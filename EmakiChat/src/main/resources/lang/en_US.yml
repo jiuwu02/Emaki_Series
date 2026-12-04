@@ -1,6 +1,6 @@
 # EmakiChat English language file
 # version is written by the emaki_manager.py "sync config/lang resource version" step; do not edit by hand
-version: "1.0.1"
+version: "1.0.2"
 
 # Tags: log category headers
 tags:
@@ -27,6 +27,14 @@ console:
   channel_reject: "<red>Channel definitions have errors, EmakiChat refuses to enable (fix and restart).</red>"
   started: "<gray>Loaded <white>%channels%</white> channel(s)</gray>"
   loader_config_load_error: "<red>Failed to load config %path%: %error%</red>"
+  mute_store_ready: "<gray>Mute storage ready (database persistence)</gray>"
+  mute_store_degraded: "<yellow>Database unavailable, mute records fall back to local file persistence</yellow>"
+  wordlist_released: "<gray>Wordlist file not found, released default wordlist: %path%</gray>"
+  wordlist_loaded: "<gray>Wordlist loaded, <white>%count%</white> term(s) (whitelist: %whitelist%)</gray>"
+  wordlist_issues_header: "<yellow>Wordlist validation found <white>%count%</white> issue(s), invalid entries skipped:</yellow>"
+  audit_ready: "<gray>Audit writing started (buffer %capacity%, flush %flush%ms)</gray>"
+  audit_flush_error: "<yellow>Audit flush failed, <white>%pending%</white> record(s) buffered for retry: %error%</yellow>"
+  audit_overflow: "<red>Audit buffer full, dropped <white>%dropped%</white> record(s)</red>"
 
 # Chat: routing, switching, receive toggle
 chat:
@@ -55,3 +63,37 @@ command:
   channel_deleted: "<green>Channel <white>%channel%</white> deleted</green>"
   channel_set: "<green>Channel <white>%channel%</white> field <white>%field%</white> updated</green>"
   channel_error: "<red>%error%</red>"
+  mute_applied: "<green>Muted <white>%player%</white> | scope: <white>%scope%</white> | duration: <white>%duration%</white> | reason: %reason%</green>"
+  mute_removed: "<green>Unmuted <white>%player%</white> | scope: <white>%scope%</white></green>"
+  mute_none: "<gray><white>%player%</white> has no active mute</gray>"
+  mute_error: "<red>%error%</red>"
+  mute_list_header: "<gray>Mute records (<white>%count%</white>):</gray>"
+  mute_list_entry: "<gray> - <white>%player%</white> | %scope% | %duration% | %reason% | by <white>%issuer%</white> at %time%</gray>"
+  filter_added: "<green>Added term <white>%term%</white> | action: <white>%action%</white> | severity: <white>%severity%</white></green>"
+  filter_removed: "<green>Removed term <white>%term%</white></green>"
+  filter_missing: "<red>Term not found: %term%</red>"
+  filter_list_header: "<gray>Wordlist page <white>%page%</white> (<white>%total%</white> entries):</gray>"
+  filter_list_entry: "<gray> - <white>%term%</white> | %action% | %severity% | %scopes%</gray>"
+  filter_reloaded: "<green>Wordlist reloaded, <white>%count%</white> term(s)</green>"
+  filter_empty: "<gray>Wordlist is empty</gray>"
+
+# Mute: apply, release, expiry and intercept notices
+mute:
+  muted_global: "<red>You are muted: %reason% | <white>%duration%</white> remaining</red>"
+  muted_channel: "<red>You are muted (channel %channel%): %reason% | <white>%duration%</white> remaining</red>"
+  muted_permanent: "<red>You are permanently muted: %reason%</red>"
+  notify_target: "<yellow>You were muted by <white>%issuer%</white> | scope: <white>%scope%</white> | duration: <white>%duration%</white> | reason: %reason%</yellow>"
+  notify_released: "<green>Your mute was released | scope: <white>%scope%</white></green>"
+  notify_expired: "<green>Your mute expired and was auto-released | scope: <white>%scope%</white></green>"
+  notify_mod_action: "<gray>[Mute] <white>%issuer%</white> %action% <white>%player%</white> | %scope% | %duration% | %reason%</gray>"
+
+# Filter: disposition notices
+filter:
+  blocked: "<red>Your message contains prohibited content and was blocked</red>"
+  warned: "<yellow>Please watch your wording; your message contains prohibited content</yellow>"
+  muted_notice: "<red>Your message contains prohibited content; it was blocked and you were muted for <white>%duration%</white></red>"
+  notify_mod_action: "<gray>[Filter] <white>%player%</white> hit term <white>%term%</white> | action: %action% | channel: %channel%</gray>"
+
+# Notify: mentions
+notify:
+  mention_received: "<gray>[<white>%channel%</white>] <white>%player%</white> mentioned you: <white>%message%</white></gray>"

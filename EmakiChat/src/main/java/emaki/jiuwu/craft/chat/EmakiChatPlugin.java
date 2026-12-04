@@ -5,12 +5,20 @@ import java.util.Map;
 
 import org.bukkit.plugin.Plugin;
 
+import emaki.jiuwu.craft.chat.audit.AuditService;
+import emaki.jiuwu.craft.chat.audit.FileAuditSink;
 import emaki.jiuwu.craft.chat.channel.ChannelRegistry;
 import emaki.jiuwu.craft.chat.command.ChatCommandAdapter;
 import emaki.jiuwu.craft.chat.command.ChatCommandRouter;
 import emaki.jiuwu.craft.chat.config.AppConfig;
 import emaki.jiuwu.craft.chat.config.AppConfig.ChannelDefinition;
+import emaki.jiuwu.craft.chat.filter.FilterService;
+import emaki.jiuwu.craft.chat.filter.TextNormalizer;
+import emaki.jiuwu.craft.chat.filter.WordListStore;
 import emaki.jiuwu.craft.chat.listener.ChatListener;
+import emaki.jiuwu.craft.chat.mute.MuteService;
+import emaki.jiuwu.craft.chat.mute.MuteStore;
+import emaki.jiuwu.craft.chat.notify.MentionService;
 import emaki.jiuwu.craft.chat.routing.EmakiTeamTeamLookup;
 import emaki.jiuwu.craft.chat.routing.RoutingEngine;
 import emaki.jiuwu.craft.chat.routing.TeamLookup;
@@ -19,6 +27,7 @@ import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 import emaki.jiuwu.craft.corelib.debug.DebugLogger;
 import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
 import emaki.jiuwu.craft.corelib.log.LogTag;
@@ -32,7 +41,8 @@ import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
  * EmakiChat 聊天治理模块主类。
  *
  * <p>M0：CoreLib 依赖守卫、调度与配置接线。M1：频道注册表、五类路由引擎、频道切换、
- * 聊天接管与 channel 命令组，玩家频道状态落 CoreLib 数据库。</p>
+ * 聊天接管与 channel 命令组，玩家频道状态落 CoreLib 数据库。M2：禁言、违禁词过滤、
+ * 提及通知、审计写入与 mute/filter 命令组。</p>
  */
 public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements LogMessagesProvider {
 
@@ -48,6 +58,11 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
     private EmakiScheduling scheduling;
     private PlayerChannelStateStore stateStore;
     private ChannelRegistry registry;
+    private AuditService auditService;
+    private FileAuditSink auditSink;
+    private MuteService muteService;
+    private FilterService filterService;
+    private TaskToken muteSweepTask;
 
     public EmakiChatPlugin() {
         super(AppConfig::defaults);
@@ -101,23 +116,81 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         String defaultChannel = defaultChannelId();
         stateStore = new PlayerChannelStateStore(repository, defaultChannel);
 
+        // M2: 审计写入（异步队列 + 文件缓冲, 断盘不阻塞聊天）
+        auditSink = new FileAuditSink(new java.io.File(getDataFolder(), "audit").toPath(),
+                appConfig().audit().bufferCapacity(), appConfig().audit().flushIntervalMs(),
+                appConfig().audit().batchSize(),
+                detail -> messageService.warning(LogTag.CONFIG, "console.audit_flush_error",
+                        Map.of("pending", String.valueOf(auditSink.pendingCount()), "error", detail)));
+        auditSink.start();
+        auditService = new AuditService(auditSink);
+        messageService.info(LogTag.STARTUP, "console.audit_ready", Map.of(
+                "capacity", String.valueOf(appConfig().audit().bufferCapacity()),
+                "flush", String.valueOf(appConfig().audit().flushIntervalMs())));
+
+        // M2: 禁言存储（DB payload, 缺席降级 mutes.yml）
+        MuteStore muteStore = new MuteStore(repository, getDataFolder());
+        muteStore.loadAll();
+        messageService.info(LogTag.STARTUP,
+                muteStore.databaseBacked() ? "console.mute_store_ready" : "console.mute_store_degraded", Map.of());
+        muteService = new MuteService(muteStore, auditService, messageService, this::appConfig);
+
+        // M2: 违禁词词表与过滤流水线
+        WordListStore wordListStore = new WordListStore(getDataFolder(), appConfig().filter().wordlistPath());
+        releaseDefaultWordlist(wordListStore);
+        filterService = new FilterService(wordListStore,
+                new TextNormalizer(appConfig().filter().normalize()), muteService,
+                auditService, messageService, this::appConfig);
+        List<String> wordlistIssues = filterService.reload();
+        messageService.info(LogTag.STARTUP, "console.wordlist_loaded", Map.of(
+                "count", String.valueOf(filterService.termCount()),
+                "whitelist", String.valueOf(appConfig().filter().whitelist().size())));
+        if (!wordlistIssues.isEmpty()) {
+            messageService.warning(LogTag.CONFIG, "console.wordlist_issues_header",
+                    Map.of("count", wordlistIssues.size()));
+            for (String issue : wordlistIssues) {
+                messageService.warning(LogTag.CONFIG, "console.config_issue", Map.of("detail", issue));
+            }
+        }
+
+        // M2: 提及通知 + 禁言到期扫描
+        MentionService mentionService = new MentionService(messageService, this::appConfig);
+        long sweepTicks = Math.max(1, appConfig().mute().expireScanSeconds()) * 20L;
+        muteSweepTask = scheduling.runGlobalTimer(this, muteService::sweepExpired, sweepTicks, sweepTicks);
+
         // M1: 路由 + 聊天服务 + 队伍查找
         TeamLookup teamLookup = getServer().getPluginManager().isPluginEnabled("EmakiTeam")
                 ? new EmakiTeamTeamLookup()
                 : TeamLookup.NOOP;
         RoutingEngine routing = new RoutingEngine(stateStore, teamLookup, messageService);
-        ChatService chatService = new ChatService(registry, stateStore, routing, messageService, this::appConfig);
+        ChatService chatService = new ChatService(registry, stateStore, routing, messageService, this::appConfig,
+                muteService, filterService, mentionService, auditService);
 
         // M1: 聊天接管 + 命令组
         getServer().getPluginManager().registerEvents(new ChatListener(chatService, stateStore), this);
-        ChatCommandRouter router = new ChatCommandRouter(chatService, registry, messageService, this::reload,
-                getPluginMeta().getVersion());
+        ChatCommandRouter router = new ChatCommandRouter(chatService, registry, muteService, filterService,
+                auditService, messageService, this::reload, getPluginMeta().getVersion());
         registerCommand(ROOT_COMMAND, "EmakiChat 命令", ROOT_ALIASES,
                 new ChatCommandAdapter(router, "emakichat.use"));
 
         messageService.info(LogTag.SCHEDULER, "console.scheduling_wired", Map.of());
         messageService.info(LogTag.STARTUP, "console.started", Map.of("channels", registry.snapshot().size()));
         messageService.info(LogTag.STARTUP, "console.plugin_started", Map.of());
+    }
+
+    /** 首启从内置资源释放示例词表 (filter/filters.yml, filter 命令改动写回同一文件)。 */
+    private void releaseDefaultWordlist(WordListStore wordListStore) {
+        if (wordListStore.file().isFile()) {
+            return;
+        }
+        String path = appConfig().filter().wordlistPath().replace('\\', '/');
+        try {
+            saveResource(path, false);
+            messageService.info(LogTag.STARTUP, "console.wordlist_released", Map.of("path", path));
+        } catch (IllegalArgumentException exception) {
+            messageService.warning(LogTag.CONFIG, "console.config_issue",
+                    Map.of("detail", "词表 " + path + " 不是内置资源, 跳过释放 (空词表启动)"));
+        }
     }
 
     private PlayerDomainRepository playerDomainRepository() {
@@ -154,10 +227,21 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         if (registry != null) {
             registry.load();
         }
+        if (filterService != null) {
+            filterService.reload();
+        }
     }
 
     @Override
     public void onDisable() {
+        if (muteSweepTask != null) {
+            muteSweepTask.cancel();
+            muteSweepTask = null;
+        }
+        if (auditService != null) {
+            auditService.flush();
+            auditService.close();
+        }
         if (messageService != null) {
             messageService.info(LogTag.SHUTDOWN, "console.plugin_stopping", Map.of());
             messageService.info(LogTag.SHUTDOWN, "console.plugin_stopped", Map.of());
