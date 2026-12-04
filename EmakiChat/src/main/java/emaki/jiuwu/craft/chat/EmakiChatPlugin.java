@@ -45,6 +45,7 @@ import emaki.jiuwu.craft.corelib.api.data.SchemaMigrations;
 import emaki.jiuwu.craft.corelib.api.data.TableWriter;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
+import emaki.jiuwu.craft.corelib.api.text.ConsoleOutputs;
 import emaki.jiuwu.craft.corelib.debug.DebugLogger;
 import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
 import emaki.jiuwu.craft.corelib.log.LogTag;
@@ -69,6 +70,16 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
     private static final List<String> ROOT_ALIASES = List.of("echat");
     private static final String DEFAULT_PREFIX =
             "<gray>[ <gradient:#2DD4BF:#34D399>EmakiChat</gradient> ]</gray>";
+
+    private static final String STARTUP_ASCII = """
+ ______  __    __  ______  __  __   __  ______  __  __  ______  ______
+/\\  ___\\/\\ "-./  \\/\\  __ \\/\\ \\/ /  /\\ \\/\\  ___\\/\\ \\_\\ \\/\\  __ \\/\\__  _\\
+\\ \\  __\\\\ \\ \\-./\\ \\ \\  __ \\ \\  _"-.\\ \\ \\ \\ \\___\\ \\  __ \\ \\  __ \\/_/\\ \\/
+ \\ \\_____\\ \\_\\ \\ \\_\\ \\_\\ \\_\\ \\_\\ \\_\\\\ \\_\\ \\_____\\ \\_\\ \\_\\ \\_\\ \\_\\ \\ \\_\\
+  \\/_____/\\/_/  \\/_/\\/_/\\/_/\\/_/\\/_/ \\/_/\\/_____/\\/_/\\/_/\\/_/\\/_/  \\/_/
+""";
+    private static final int STARTUP_ASCII_START_COLOR = 0x2DD4BF;
+    private static final int STARTUP_ASCII_END_COLOR = 0x34D399;
 
     private LanguageLoader languageLoader;
     private MessageService messageService;
@@ -104,6 +115,7 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
 
     @Override
     public void onEnable() {
+        ConsoleOutputs.sendGradientAscii(this, STARTUP_ASCII, STARTUP_ASCII_START_COLOR, STARTUP_ASCII_END_COLOR);
         languageLoader = new LanguageLoader(this);
         languageLoader.load();
         messageService = new MessageService(this, languageLoader, DEFAULT_PREFIX, true);
