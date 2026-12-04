@@ -2,7 +2,7 @@
 # 控制频道定义、消息路由与快捷前缀; 禁言、违禁词、私聊等治理域随里程碑逐步开放
 
 # version 是配置结构标记, 由项目资源同步流程维护, 不是功能开关
-version: "1.0.0"
+version: "1.0.1"
 
 # 运行时语言 ID, 对应 lang/ 目录下的文件名 (zh_CN / en_US)
 language: "zh_CN"
@@ -19,6 +19,7 @@ channels:
     cooldown: 0
     permission: ""
     default: true
+    forced: false
     enabled: true
   local:
     display: "本地"
@@ -28,6 +29,7 @@ channels:
     cooldown: 0
     permission: ""
     default: false
+    forced: false
     enabled: true
 
 # 消息路由

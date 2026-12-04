@@ -5,7 +5,7 @@
 version: "2.0.8"
 
 tags:
-  leaderboard: '[ 排行榜 ]'
+  leaderboard: "[ 排行榜 ]"
 
 general:
   prefix: "<gray>[ <gradient:#A855F7:#F472B6>EmakiLevel</gradient> ]</gray>"

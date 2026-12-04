@@ -5,9 +5,9 @@
 version: "3.0.14"
 
 tags:
-  effect: '[ 效果 ]'
-  repair: '[ 修理 ]'
-  set: '[ 套装 ]'
+  effect: "[ 效果 ]"
+  repair: "[ 修理 ]"
+  set: "[ 套装 ]"
 
 general:
   prefix: "<gray>[ <gradient:#30F07D:#627DF5>EmakiItem</gradient> ]</gray>"

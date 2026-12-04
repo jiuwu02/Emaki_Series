@@ -1,6 +1,6 @@
 # EmakiChat 中文语言文件
 # version 由 emaki_manager.py 的「同步 config/lang 资源版本号」统一写入, 请勿手工修改
-version: "1.0.0"
+version: "1.0.1"
 
 # 标签: 日志分类头
 tags:
@@ -23,4 +23,35 @@ console:
   scheduling_wired: "<gray>已接入 CoreLib 调度与配置能力</gray>"
   config_issues_header: "<yellow>配置 config.yml 校验发现 <white>%count%</white> 处问题, 已逐条列出 (非法项回退默认值, 不影响启动):</yellow>"
   config_issue: "<yellow> - %detail%</yellow>"
+  channel_issues_header: "<red>频道定义校验发现 <white>%count%</white> 处错误:</red>"
+  channel_reject: "<red>频道定义存在错误, EmakiChat 拒绝启用 (请修正后重启)</red>"
+  started: "<gray>已加载 <white>%channels%</white> 个频道</gray>"
   loader_config_load_error: "<red>配置 %path% 加载失败: %error%</red>"
+
+# 聊天: 路由、切换、接收开关
+chat:
+  nearby_empty: "<gray>附近没有其他玩家</gray>"
+  team_degraded: "<yellow>未检测到队伍插件, 队伍频道已降级为世界范围</yellow>"
+  no_channel: "<red>当前无可用频道</red>"
+  channel_disabled: "<red>频道 <white>%channel%</white> 已停用</red>"
+  channel_unavailable: "<red>频道 <white>%channel%</white> 不可用</red>"
+  no_permission: "<red>你没有使用频道 <white>%channel%</white> 的权限</red>"
+  cooldown: "<red>频道 <white>%channel%</white> 冷却中, 请稍候</red>"
+  too_long: "<red>消息过长 (上限 %max% 字符)</red>"
+  switched: "<green>已切换到频道 <white>%channel%</white></green>"
+  receive_on: "<green>已开启频道 <white>%channel%</white> 的接收</green>"
+  receive_off: "<gray>已关闭频道 <white>%channel%</white> 的接收</gray>"
+
+# 命令: 用法、帮助与结果
+command:
+  status: "<gray>EmakiChat <white>%version%</white> | 频道数: <white>%channels%</white></gray>"
+  reloaded: "<green>配置已重载</green>"
+  unknown: "<red>未知子命令: %command%</red>"
+  usage: "<red>用法: /emakichat %usage%</red>"
+  player_only: "<red>该命令只能由玩家执行</red>"
+  no_permission: "<red>你没有执行该操作的权限</red>"
+  channel_list: "<gray>可见频道: <white>%channels%</white></gray>"
+  channel_created: "<green>频道 <white>%channel%</white> 已创建</green>"
+  channel_deleted: "<green>频道 <white>%channel%</white> 已删除</green>"
+  channel_set: "<green>频道 <white>%channel%</white> 的 <white>%field%</white> 已更新</green>"
+  channel_error: "<red>%error%</red>"

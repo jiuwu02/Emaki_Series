@@ -45,7 +45,47 @@ public record AppConfig(
             int cooldown,
             String permission,
             boolean isDefault,
+            boolean isForced,
             boolean enabled) {
+
+        /** 返回翻转启用状态后的新定义 (FR-02)。 */
+        public ChannelDefinition withEnabled(boolean value) {
+            return new ChannelDefinition(id, display, scopeType, scopeValue, format, cooldown, permission,
+                    isDefault, isForced, value);
+        }
+
+        /** 按字段名单值替换 (FR-04 channel set); 未识别字段原样返回, 由调用方先做取值校验。 */
+        public ChannelDefinition with(String field, String value) {
+            return switch (field.toLowerCase(Locale.ROOT)) {
+                case "display" -> new ChannelDefinition(id, value, scopeType, scopeValue, format, cooldown,
+                        permission, isDefault, isForced, enabled);
+                case "scope_type", "scopetype" -> new ChannelDefinition(id, display, value, scopeValue, format,
+                        cooldown, permission, isDefault, isForced, enabled);
+                case "scope_value", "scopevalue" -> new ChannelDefinition(id, display, scopeType, value, format,
+                        cooldown, permission, isDefault, isForced, enabled);
+                case "format" -> new ChannelDefinition(id, display, scopeType, scopeValue, value, cooldown,
+                        permission, isDefault, isForced, enabled);
+                case "cooldown" -> new ChannelDefinition(id, display, scopeType, scopeValue, format,
+                        parseCooldown(value, cooldown), permission, isDefault, isForced, enabled);
+                case "permission" -> new ChannelDefinition(id, display, scopeType, scopeValue, format, cooldown,
+                        value, isDefault, isForced, enabled);
+                case "default" -> new ChannelDefinition(id, display, scopeType, scopeValue, format, cooldown,
+                        permission, Boolean.parseBoolean(value), isForced, enabled);
+                case "forced" -> new ChannelDefinition(id, display, scopeType, scopeValue, format, cooldown,
+                        permission, isDefault, Boolean.parseBoolean(value), enabled);
+                case "enabled" -> new ChannelDefinition(id, display, scopeType, scopeValue, format, cooldown,
+                        permission, isDefault, isForced, Boolean.parseBoolean(value));
+                default -> this;
+            };
+        }
+
+        private static int parseCooldown(String value, int fallback) {
+            try {
+                return Integer.parseInt(value.trim());
+            } catch (NumberFormatException exception) {
+                return fallback;
+            }
+        }
     }
 
     /** 消息路由域: 快捷前缀表与消息长度上限。 */
@@ -60,9 +100,9 @@ public record AppConfig(
     public static AppConfig defaults() {
         Map<String, ChannelDefinition> channels = new LinkedHashMap<>();
         channels.put("global", new ChannelDefinition("global", "全局", "global", "",
-                "<gray>[<white>全局</white>] <white>%player%</white>: %message%", 0, "", true, true));
+                "<gray>[<white>全局</white>] <white>%player%</white>: %message%", 0, "", true, false, true));
         channels.put("local", new ChannelDefinition("local", "本地", "radius", "50",
-                "<gray>[<white>本地</white>] <white>%player%</white>: %message%", 0, "", false, true));
+                "<gray>[<white>本地</white>] <white>%player%</white>: %message%", 0, "", false, false, true));
         return new AppConfig("zh_CN", channels, new RoutingSection(Map.of(), 256), List.of());
     }
 
@@ -113,6 +153,7 @@ public record AppConfig(
                 cooldown = 0;
             }
             boolean isDefault = Boolean.TRUE.equals(entry.getBoolean("default", false));
+            boolean isForced = Boolean.TRUE.equals(entry.getBoolean("forced", false));
             boolean enabled = !Boolean.FALSE.equals(entry.getBoolean("enabled", true));
             if (isDefault) {
                 defaultCount++;
@@ -125,6 +166,7 @@ public record AppConfig(
                     cooldown,
                     entry.getString("permission", ""),
                     isDefault,
+                    isForced,
                     enabled));
         }
         if (channels.isEmpty()) {

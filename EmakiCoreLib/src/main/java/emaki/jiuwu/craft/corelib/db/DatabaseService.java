@@ -20,6 +20,9 @@ import com.zaxxer.hikari.HikariDataSource;
 
 import emaki.jiuwu.craft.corelib.api.data.PlayerDataLease;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
+import emaki.jiuwu.craft.corelib.api.data.ReadonlyQuery;
+import emaki.jiuwu.craft.corelib.api.data.SchemaDialect;
+import emaki.jiuwu.craft.corelib.api.data.SchemaMigrations;
 import emaki.jiuwu.craft.corelib.api.data.SharedStateRepository;
 import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.text.LogMessages;
@@ -38,11 +41,14 @@ public final class DatabaseService {
     private final SingleWriterGate writeGate;
     private final Set<UUID> heldLeases;
     private final LogMessages messages;
+    private final SchemaDialect schemaDialect;
+    private final ReadonlyQuery readonlyQuery;
+    private final SchemaMigrations schemaMigrations;
 
     private DatabaseService(DatabaseConfig config, HikariDataSource dataSource, ExecutorService executor,
             ScheduledExecutorService leaseScheduler, JdbcPlayerDomainRepository repository,
             JdbcPlayerDataLease lease, JdbcSharedStateRepository sharedState, DatabaseMaintenance maintenance,
-            SingleWriterGate writeGate, Set<UUID> heldLeases, LogMessages messages) {
+            SingleWriterGate writeGate, Set<UUID> heldLeases, LogMessages messages, DatabaseDialect dialect) {
         this.config = config;
         this.dataSource = dataSource;
         this.executor = executor;
@@ -54,6 +60,9 @@ public final class DatabaseService {
         this.writeGate = writeGate;
         this.heldLeases = heldLeases;
         this.messages = messages;
+        this.schemaDialect = new SchemaDialectBridge(dialect);
+        this.readonlyQuery = new JdbcReadonlyQuery(() -> dataSource);
+        this.schemaMigrations = new ModuleSchemaMigrator(() -> dataSource, this.schemaDialect, writeGate);
     }
 
     public static DatabaseService start(JavaPlugin plugin, DatabaseConfig config) throws Exception {
@@ -98,7 +107,7 @@ public final class DatabaseService {
             return thread;
         });
         DatabaseService service = new DatabaseService(config, dataSource, executor, leaseScheduler,
-                repository, lease, sharedState, maintenance, writeGate, heldLeases, messages);
+                repository, lease, sharedState, maintenance, writeGate, heldLeases, messages, dialect);
         leaseScheduler.scheduleAtFixedRate(service::renewHeldLeases,
                 config.leaseHeartbeatMillis(), config.leaseHeartbeatMillis(), TimeUnit.MILLISECONDS);
         return service;
@@ -122,6 +131,18 @@ public final class DatabaseService {
 
     public DatabaseConfig config() {
         return config;
+    }
+
+    public SchemaDialect schemaDialect() {
+        return schemaDialect;
+    }
+
+    public ReadonlyQuery readonlyQuery() {
+        return readonlyQuery;
+    }
+
+    public SchemaMigrations schemaMigrations() {
+        return schemaMigrations;
     }
 
     public void close() {

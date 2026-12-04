@@ -1,5 +1,5 @@
 // EmakiCoreLibApi (原 EmakiCoreLibApi/pom.xml)
-version = '5.0.21'
+version = '5.0.22'
 
 dependencies {
     provided libs.paper.api

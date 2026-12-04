@@ -11,3 +11,26 @@ dependencies:
       load: BEFORE
       required: true
       join-classpath: true
+    EmakiTeam:
+      load: BEFORE
+      required: false
+      join-classpath: true
+permissions:
+  emakichat.use:
+    description: Allows using the EmakiChat root command
+    default: true
+  emakichat.chat.list:
+    description: Allows listing visible channels
+    default: true
+  emakichat.chat.toggle:
+    description: Allows toggling channel receive
+    default: true
+  emakichat.admin.channel:
+    description: Allows managing channels (create/delete/set)
+    default: op
+  emakichat.admin.reload:
+    description: Allows reloading EmakiChat configuration
+    default: op
+  emakichat.bypass.cooldown:
+    description: Bypasses channel cooldowns
+    default: false
