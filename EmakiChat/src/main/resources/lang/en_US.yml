@@ -1,6 +1,6 @@
 # EmakiChat English language file
 # version is written by the emaki_manager.py "sync config/lang resource version" step; do not edit by hand
-version: "1.0.3"
+version: "1.0.4"
 
 # Tags: log category headers
 tags:
@@ -35,6 +35,10 @@ console:
   audit_ready: "<gray>Audit writing started (buffer %capacity%, flush %flush%ms)</gray>"
   audit_flush_error: "<yellow>Audit flush failed, <white>%pending%</white> record(s) buffered for retry: %error%</yellow>"
   audit_overflow: "<red>Audit buffer full, dropped <white>%dropped%</white> record(s)</red>"
+  audit_db_ready: "<gray>Audit writing attached to database (<white>%tables%</white> tables)</gray>"
+  audit_file_fallback: "<yellow>Database unavailable, audit writing falls back to local file buffer</yellow>"
+  cleaners_started: "<gray>Four retention cleaners started (independent clocks, hourly rounds)</gray>"
+  retention_reject: "<red>Audit retention settings out of range; EmakiChat refuses to enable (fix the named layers)</red>"
   command_conflict: "<yellow>Command <white>%command%</white> was already owned by <white>%owner%</white> before registration; EmakiChat will override it</yellow>"
   commands_registered: "<gray>Private chat commands taken over: msg / tell / w / r</gray>"
 
@@ -78,6 +82,14 @@ command:
   filter_list_entry: "<gray> - <white>%term%</white> | %action% | %severity% | %scopes%</gray>"
   filter_reloaded: "<green>Wordlist reloaded, <white>%count%</white> term(s)</green>"
   filter_empty: "<gray>Wordlist is empty</gray>"
+  audit_unavailable: "<red>Audit query unavailable (database not attached)</red>"
+  audit_empty: "<gray>No audit records for <white>%player%</white></gray>"
+  audit_header: "<gray>Audit records for <white>%player%</white> (latest <white>%count%</white>):</gray>"
+  audit_entry: "<gray> - [<white>%layer%</white>] %time% | %type% | %actor% -> %target%</gray>"
+
+# Moderator alerts (FR-26)
+alert:
+  message: "<red>[Alert] %detail%</red>"
 
 # Mute: apply, release, expiry and intercept notices
 mute:

@@ -31,6 +31,9 @@ permissions:
   emakichat.admin.filter:
     description: Allows managing the prohibited-term wordlist
     default: op
+  emakichat.admin.audit:
+    description: Allows querying the audit trail
+    default: op
   emakichat.admin.reload:
     description: Allows reloading EmakiChat configuration
     default: op
@@ -42,6 +45,9 @@ permissions:
     default: op
   emakichat.mod.notify:
     description: Receives moderation action notifications
+    default: op
+  emakichat.mod.alert:
+    description: Receives high-severity filter hit alerts
     default: op
   emakichat.notify.mention:
     description: Receives mention notifications when someone mentions you

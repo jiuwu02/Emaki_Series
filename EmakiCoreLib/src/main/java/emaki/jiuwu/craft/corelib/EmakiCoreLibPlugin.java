@@ -78,6 +78,7 @@ import emaki.jiuwu.craft.corelib.api.data.ReadonlyQuery;
 import emaki.jiuwu.craft.corelib.api.data.SchemaDialect;
 import emaki.jiuwu.craft.corelib.api.data.SchemaMigrations;
 import emaki.jiuwu.craft.corelib.api.data.SharedStateRepository;
+import emaki.jiuwu.craft.corelib.api.data.TableWriter;
 import emaki.jiuwu.craft.corelib.db.DatabaseConfig;
 import emaki.jiuwu.craft.corelib.db.DatabaseService;
 import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
@@ -855,6 +856,7 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
             registerService(SchemaDialect.class, databaseService.schemaDialect());
             registerService(ReadonlyQuery.class, databaseService.readonlyQuery());
             registerService(SchemaMigrations.class, databaseService.schemaMigrations());
+            registerService(TableWriter.class, databaseService.tableWriter());
         }
         registerService(EmakiCoreLibPlugin.class, this);
     }

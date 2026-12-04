@@ -11,6 +11,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import emaki.jiuwu.craft.chat.ChatService;
+import emaki.jiuwu.craft.chat.audit.AuditQueryService;
 import emaki.jiuwu.craft.chat.audit.AuditService;
 import emaki.jiuwu.craft.chat.channel.ChannelRegistry;
 import emaki.jiuwu.craft.chat.config.AppConfig.ChannelDefinition;
@@ -38,19 +39,22 @@ public final class ChatCommandRouter {
     private final FilterService filterService;
     private final MsgService msgService;
     private final AuditService audit;
+    private final AuditQueryService auditQueryService;
     private final MessageService messages;
     private final Runnable reload;
     private final String version;
 
     public ChatCommandRouter(ChatService chatService, ChannelRegistry registry,
             MuteService muteService, FilterService filterService, MsgService msgService,
-            AuditService audit, MessageService messages, Runnable reload, String version) {
+            AuditService audit, AuditQueryService auditQueryService,
+            MessageService messages, Runnable reload, String version) {
         this.chatService = chatService;
         this.registry = registry;
         this.muteService = muteService;
         this.filterService = filterService;
         this.msgService = msgService;
         this.audit = audit;
+        this.auditQueryService = auditQueryService;
         this.messages = messages;
         this.reload = reload;
         this.version = version;
@@ -68,6 +72,7 @@ public final class ChatCommandRouter {
             case "unmute" -> routeUnmute(sender, args);
             case "filter" -> routeFilter(sender, args);
             case "msg" -> routeMsg(sender, args);
+            case "audit" -> routeAudit(sender, args);
             case "socialspy" -> {
                 if (!sender.hasPermission("emakichat.mod.spy")) {
                     deny(sender);
@@ -159,6 +164,62 @@ public final class ChatCommandRouter {
                         });
             }
             default -> messages.send(sender, LogTag.COMMAND, "command.unknown", Map.of("command", action));
+        }
+    }
+
+    // ---- audit query (FR-28) ----
+
+    private void routeAudit(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("emakichat.admin.audit")) {
+            deny(sender);
+            return;
+        }
+        if (args.length < 3 || !args[1].equalsIgnoreCase("query")) {
+            usage(sender, "audit query <player> [from yyyy-MM-dd] [to yyyy-MM-dd]");
+            return;
+        }
+        if (auditQueryService == null) {
+            messages.send(sender, LogTag.COMMAND, "command.audit_unavailable", Map.of());
+            return;
+        }
+        UUID target = resolvePlayerUuid(args[2]);
+        if (target == null) {
+            messages.send(sender, LogTag.COMMAND, "command.mute_error", Map.of("error", "玩家不存在或无记录: " + args[2]));
+            return;
+        }
+        long from = args.length >= 4 ? parseDate(args[3], 0L) : 0L;
+        long to = args.length >= 5 ? parseDate(args[4], Long.MAX_VALUE) : Long.MAX_VALUE;
+        if (from < 0 || to < 0) {
+            messages.send(sender, LogTag.COMMAND, "command.mute_error",
+                    Map.of("error", "非法日期, 格式 yyyy-MM-dd"));
+            return;
+        }
+        List<AuditQueryService.AuditRow> rows = auditQueryService.query(target.toString(), from, to, 10);
+        if (rows.isEmpty()) {
+            messages.send(sender, LogTag.COMMAND, "command.audit_empty", Map.of("player", args[2]));
+            return;
+        }
+        messages.send(sender, LogTag.COMMAND, "command.audit_header",
+                Map.of("player", args[2], "count", String.valueOf(rows.size())));
+        for (AuditQueryService.AuditRow row : rows) {
+            messages.send(sender, LogTag.COMMAND, "command.audit_entry", Map.of(
+                    "layer", row.layer(),
+                    "time", formatTime(row.occurredAt()),
+                    "type", row.type(),
+                    "actor", row.actor(),
+                    "target", row.target()));
+        }
+    }
+
+    private static long parseDate(String text, long fallback) {
+        if (text == null || text.isBlank()) {
+            return fallback;
+        }
+        try {
+            return java.time.LocalDate.parse(text.trim())
+                    .atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
+        } catch (java.time.format.DateTimeParseException exception) {
+            return -1;
         }
     }
 
@@ -441,8 +502,11 @@ public final class ChatCommandRouter {
 
     public List<String> suggest(CommandSender sender, String[] args) {
         if (args.length <= 1) {
-            return filter(List.of("channel", "mute", "unmute", "filter", "msg", "socialspy", "reload"),
+            return filter(List.of("channel", "mute", "unmute", "filter", "msg", "audit", "socialspy", "reload"),
                     args.length == 0 ? "" : args[0]);
+        }
+        if (args[0].equalsIgnoreCase("audit") && args.length == 2) {
+            return filter(List.of("query"), args[1]);
         }
         if (args[0].equalsIgnoreCase("channel") && args.length == 2) {
             return filter(List.of("list", "switch", "send", "toggle", "create", "delete", "set"), args[1]);

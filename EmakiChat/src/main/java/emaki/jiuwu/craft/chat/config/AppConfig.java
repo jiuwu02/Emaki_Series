@@ -392,6 +392,34 @@ public record AppConfig(
         return parsed;
     }
 
+    /**
+     * 校验审计四层留存天数区间 (3.6 / M4-A4): 越界直接拒启并指出层名, 不做部分修正。
+     *
+     * <p>区间: L1/L2 管理与审核 180 至 730 天, L3 私聊 180 至 365 天, L4 公屏原文 7 至 90 天。
+     * 下界依据网络安全法第二十一条 (网络日志留存不少于六个月)。</p>
+     *
+     * @return 越界问题列表; 空表示全部合规
+     */
+    public List<String> retentionViolations() {
+        List<String> violations = new ArrayList<>();
+        checkRetention(violations, "l1", audit.retention().get("l1"), 180, 730);
+        checkRetention(violations, "l2", audit.retention().get("l2"), 180, 730);
+        checkRetention(violations, "l3", audit.retention().get("l3"), 180, 365);
+        checkRetention(violations, "l4", audit.retention().get("l4"), 7, 90);
+        return violations;
+    }
+
+    private static void checkRetention(List<String> violations, String layer, Integer days, int min, int max) {
+        if (days == null) {
+            violations.add("audit.retention." + layer + ": 留存天数缺失 (允许区间 " + min + " 至 " + max + ")");
+            return;
+        }
+        if (days < min || days > max) {
+            violations.add("audit.retention." + layer + ": 留存 " + days + " 天越界 (允许区间 "
+                    + min + " 至 " + max + ", 层名 " + layer + ")");
+        }
+    }
+
     private static boolean isPositiveNumber(String value) {
         if (value == null || value.isBlank()) {
             return false;

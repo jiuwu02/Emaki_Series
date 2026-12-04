@@ -1,6 +1,6 @@
 # EmakiChat 中文语言文件
 # version 由 emaki_manager.py 的「同步 config/lang 资源版本号」统一写入, 请勿手工修改
-version: "1.0.3"
+version: "1.0.4"
 
 # 标签: 日志分类头
 tags:
@@ -35,6 +35,10 @@ console:
   audit_ready: "<gray>审计写入已启动 (缓冲 %capacity%, 刷盘 %flush%ms)</gray>"
   audit_flush_error: "<yellow>审计写盘失败, 已缓冲 <white>%pending%</white> 条待重试: %error%</yellow>"
   audit_overflow: "<red>审计断盘缓冲已满, 本次丢弃 <white>%dropped%</white> 条记录</red>"
+  audit_db_ready: "<gray>审计写入已接入数据库 (<white>%tables%</white> 张表)</gray>"
+  audit_file_fallback: "<yellow>数据库不可用, 审计写入降级为本地文件缓冲</yellow>"
+  cleaners_started: "<gray>四层留存清理任务已启动 (独立时钟, 每小时一轮)</gray>"
+  retention_reject: "<red>审计留存配置越界, EmakiChat 拒绝启用 (请按提示修正层名对应配置)</red>"
   command_conflict: "<yellow>命令 <white>%command%</white> 注册前已被 <white>%owner%</white> 占用, 本插件将覆盖该命令 (M3-A1 三入口一致性)</yellow>"
   commands_registered: "<gray>私聊命令已接管: msg / tell / w / r</gray>"
 
@@ -78,6 +82,14 @@ command:
   filter_list_entry: "<gray> - <white>%term%</white> | %action% | %severity% | %scopes%</gray>"
   filter_reloaded: "<green>词表已重载, 共 <white>%count%</white> 条词条</green>"
   filter_empty: "<gray>词表为空</gray>"
+  audit_unavailable: "<red>审计查询不可用 (数据库未接入)</red>"
+  audit_empty: "<gray>玩家 <white>%player%</white> 没有匹配的审计记录</gray>"
+  audit_header: "<gray>玩家 <white>%player%</white> 的审计记录 (最近 <white>%count%</white> 条):</gray>"
+  audit_entry: "<gray> - [<white>%layer%</white>] %time% | %type% | %actor% -> %target%</gray>"
+
+# 审核员告警 (FR-26)
+alert:
+  message: "<red>[告警] %detail%</red>"
 
 # 禁言: 施加、解除、到期与拦截提示
 mute:

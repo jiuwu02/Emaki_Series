@@ -24,6 +24,7 @@ import emaki.jiuwu.craft.corelib.api.data.ReadonlyQuery;
 import emaki.jiuwu.craft.corelib.api.data.SchemaDialect;
 import emaki.jiuwu.craft.corelib.api.data.SchemaMigrations;
 import emaki.jiuwu.craft.corelib.api.data.SharedStateRepository;
+import emaki.jiuwu.craft.corelib.api.data.TableWriter;
 import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.text.LogMessages;
 import emaki.jiuwu.craft.corelib.text.LogMessagesProvider;
@@ -44,6 +45,7 @@ public final class DatabaseService {
     private final SchemaDialect schemaDialect;
     private final ReadonlyQuery readonlyQuery;
     private final SchemaMigrations schemaMigrations;
+    private final TableWriter tableWriter;
 
     private DatabaseService(DatabaseConfig config, HikariDataSource dataSource, ExecutorService executor,
             ScheduledExecutorService leaseScheduler, JdbcPlayerDomainRepository repository,
@@ -63,6 +65,7 @@ public final class DatabaseService {
         this.schemaDialect = new SchemaDialectBridge(dialect);
         this.readonlyQuery = new JdbcReadonlyQuery(() -> dataSource);
         this.schemaMigrations = new ModuleSchemaMigrator(() -> dataSource, this.schemaDialect, writeGate);
+        this.tableWriter = new JdbcTableWriter(() -> dataSource, executor, writeGate);
     }
 
     public static DatabaseService start(JavaPlugin plugin, DatabaseConfig config) throws Exception {
@@ -143,6 +146,10 @@ public final class DatabaseService {
 
     public SchemaMigrations schemaMigrations() {
         return schemaMigrations;
+    }
+
+    public TableWriter tableWriter() {
+        return tableWriter;
     }
 
     public void close() {

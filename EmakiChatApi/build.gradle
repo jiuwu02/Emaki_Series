@@ -1,5 +1,5 @@
 // EmakiChatApi (聊天治理模块公开契约)
-version = '1.0.3'
+version = '1.0.4'
 
 dependencies {
     provided project(':EmakiCoreLibApi')

@@ -38,25 +38,29 @@ public final class FilterService {
     private final AuditService audit;
     private final MessageService messages;
     private final Supplier<AppConfig> config;
+    private final emaki.jiuwu.craft.chat.notify.AlertService alertService;
     private volatile Snapshot snapshot = Snapshot.empty();
     private volatile List<String> lastIssues = List.of();
 
     public FilterService(WordListStore store, TextNormalizer normalizer, MuteService muteService,
-            AuditService audit, MessageService messages, Supplier<AppConfig> config) {
+            AuditService audit, MessageService messages, Supplier<AppConfig> config,
+            emaki.jiuwu.craft.chat.notify.AlertService alertService) {
         this.store = store;
         this.normalizer = normalizer;
         this.muteService = muteService;
         this.audit = audit;
         this.messages = messages;
         this.config = config;
+        this.alertService = alertService;
     }
 
     /**
-     * 加载词表并重建匹配快照 (写时复制, 聊天回调只读)。
+     * 加载词表并重建匹配快照 (写时复制, 聊天回调只读)。串行执行, 热更新期间消息
+     * 一律用旧快照判定, 不丢消息且无中间态全放行 (FR-23)。
      *
      * @return 全部校验问题 (可能为空)
      */
-    public List<String> reload() {
+    public synchronized List<String> reload() {
         WordListStore.LoadResult result = store.load();
         List<FilterEntry> entries = new ArrayList<>(result.entries().values());
         List<String> exactTerms = new ArrayList<>();
@@ -170,6 +174,11 @@ public final class FilterService {
                         + " | 命中 " + outcome.hits().size() + " 条",
                 contentRef);
         notifyModerators(sender, top, outcome, channelId);
+        // FR-26: 高危命中推送审核员告警 (保序队列)
+        if ("high".equals(outcome.severity()) && alertService != null) {
+            alertService.push(sender.getName() + " 命中高危词条 " + top.term()
+                    + " | 处置 " + outcome.action() + " | 频道 " + (channelId == null ? "私聊" : channelId));
+        }
         switch (outcome.action()) {
             case "log" -> { }
             case "warn" -> messages.send(sender, LogTag.CHAT, "filter.warned", Map.of());

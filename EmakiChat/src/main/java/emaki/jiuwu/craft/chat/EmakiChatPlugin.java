@@ -5,8 +5,13 @@ import java.util.Map;
 
 import org.bukkit.plugin.Plugin;
 
+import emaki.jiuwu.craft.chat.audit.AuditQueryService;
 import emaki.jiuwu.craft.chat.audit.AuditService;
+import emaki.jiuwu.craft.chat.audit.AuditSink;
+import emaki.jiuwu.craft.chat.audit.AuditTableContributor;
+import emaki.jiuwu.craft.chat.audit.DbAuditSink;
 import emaki.jiuwu.craft.chat.audit.FileAuditSink;
+import emaki.jiuwu.craft.chat.audit.RetentionCleaner;
 import emaki.jiuwu.craft.chat.channel.ChannelRegistry;
 import emaki.jiuwu.craft.chat.command.ChatCommandAdapter;
 import emaki.jiuwu.craft.chat.command.ChatCommandRouter;
@@ -23,6 +28,7 @@ import emaki.jiuwu.craft.chat.msg.MsgService;
 import emaki.jiuwu.craft.chat.msg.PlayerMsgStateStore;
 import emaki.jiuwu.craft.chat.mute.MuteService;
 import emaki.jiuwu.craft.chat.mute.MuteStore;
+import emaki.jiuwu.craft.chat.notify.AlertService;
 import emaki.jiuwu.craft.chat.notify.MentionService;
 import emaki.jiuwu.craft.chat.routing.EmakiTeamTeamLookup;
 import emaki.jiuwu.craft.chat.routing.RoutingEngine;
@@ -31,6 +37,10 @@ import emaki.jiuwu.craft.chat.state.PlayerChannelStateStore;
 import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
+import emaki.jiuwu.craft.corelib.api.data.ReadonlyQuery;
+import emaki.jiuwu.craft.corelib.api.data.SchemaDialect;
+import emaki.jiuwu.craft.corelib.api.data.SchemaMigrations;
+import emaki.jiuwu.craft.corelib.api.data.TableWriter;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 import emaki.jiuwu.craft.corelib.debug.DebugLogger;
@@ -65,11 +75,15 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
     private PlayerChannelStateStore stateStore;
     private ChannelRegistry registry;
     private AuditService auditService;
-    private FileAuditSink auditSink;
+    private AuditSink auditSink;
     private MuteService muteService;
     private FilterService filterService;
     private MsgService msgService;
     private MsgDispatchGuard msgDispatchGuard;
+    private AlertService alertService;
+    private RetentionCleaner retentionCleaner;
+    private AuditQueryService auditQueryService;
+    private final List<TaskToken> cleanerTasks = new java.util.ArrayList<>();
     private TaskToken muteSweepTask;
 
     public EmakiChatPlugin() {
@@ -124,17 +138,60 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         String defaultChannel = defaultChannelId();
         stateStore = new PlayerChannelStateStore(repository, defaultChannel);
 
-        // M2: 审计写入（异步队列 + 文件缓冲, 断盘不阻塞聊天）
-        auditSink = new FileAuditSink(new java.io.File(getDataFolder(), "audit").toPath(),
-                appConfig().audit().bufferCapacity(), appConfig().audit().flushIntervalMs(),
-                appConfig().audit().batchSize(),
-                detail -> messageService.warning(LogTag.CONFIG, "console.audit_flush_error",
-                        Map.of("pending", String.valueOf(auditSink.pendingCount()), "error", detail)));
-        auditSink.start();
+        // M4-A4: 审计留存区间校验, 越界拒启并指出层名 (3.6, 不做部分修正)
+        List<String> retentionViolations = appConfig().retentionViolations();
+        if (!retentionViolations.isEmpty()) {
+            for (String violation : retentionViolations) {
+                messageService.severe(LogTag.CONFIG, "console.config_issue", Map.of("detail", violation));
+            }
+            messageService.severe(LogTag.CONFIG, "console.retention_reject", Map.of());
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+
+        // M2/M4: 审计写入 (DB 四表优先, 缺席降级文件缓冲; 断盘均不阻塞聊天)
+        TableWriter tableWriter = coreLibService(TableWriter.class);
+        SchemaDialect schemaDialect = coreLibService(SchemaDialect.class);
+        SchemaMigrations schemaMigrations = coreLibService(SchemaMigrations.class);
+        ReadonlyQuery readonlyQuery = coreLibService(ReadonlyQuery.class);
+        java.util.function.Consumer<String> auditNotice = detail -> messageService.warning(
+                LogTag.CONFIG, "console.audit_flush_error",
+                Map.of("pending", String.valueOf(auditSink.pendingCount()), "error", detail));
+        if (tableWriter != null && schemaDialect != null && schemaMigrations != null) {
+            schemaMigrations.register(new AuditTableContributor());
+            auditSink = new DbAuditSink(tableWriter, schemaDialect, appConfig().audit().bufferCapacity(),
+                    appConfig().audit().flushIntervalMs(), appConfig().audit().batchSize(), auditNotice);
+            messageService.info(LogTag.STARTUP, "console.audit_db_ready", Map.of(
+                    "tables", String.valueOf(AuditTableContributor.TABLES.size())));
+        } else {
+            auditSink = new FileAuditSink(new java.io.File(getDataFolder(), "audit").toPath(),
+                    appConfig().audit().bufferCapacity(), appConfig().audit().flushIntervalMs(),
+                    appConfig().audit().batchSize(), auditNotice);
+            messageService.info(LogTag.STARTUP, "console.audit_file_fallback", Map.of());
+        }
+        startAuditSink();
         auditService = new AuditService(auditSink);
         messageService.info(LogTag.STARTUP, "console.audit_ready", Map.of(
                 "capacity", String.valueOf(appConfig().audit().bufferCapacity()),
                 "flush", String.valueOf(appConfig().audit().flushIntervalMs())));
+
+        // M4: 留存清理 (FR-29 四层独立时钟) 与审计查询 (FR-28)
+        if (tableWriter != null && readonlyQuery != null) {
+            retentionCleaner = new RetentionCleaner(readonlyQuery, tableWriter, auditService, this::appConfig);
+            long cleanTicks = 3600 * 20L;
+            for (int layer = 1; layer <= 4; layer++) {
+                final int tableLayer = layer;
+                cleanerTasks.add(scheduling.runGlobalTimer(this,
+                        () -> retentionCleaner.cleanLayer("l" + tableLayer, tableLayer),
+                        cleanTicks, cleanTicks));
+            }
+            auditQueryService = new AuditQueryService(readonlyQuery);
+            messageService.info(LogTag.STARTUP, "console.cleaners_started", Map.of());
+        }
+
+        // M2/M4: 高危审核告警 (FR-26 保序队列)
+        alertService = new AlertService(messageService);
+        alertService.start();
 
         // M2: 禁言存储（DB payload, 缺席降级 mutes.yml）
         MuteStore muteStore = new MuteStore(repository, getDataFolder());
@@ -148,7 +205,7 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         releaseDefaultWordlist(wordListStore);
         filterService = new FilterService(wordListStore,
                 new TextNormalizer(appConfig().filter().normalize()), muteService,
-                auditService, messageService, this::appConfig);
+                auditService, messageService, this::appConfig, alertService);
         List<String> wordlistIssues = filterService.reload();
         messageService.info(LogTag.STARTUP, "console.wordlist_loaded", Map.of(
                 "count", String.valueOf(filterService.termCount()),
@@ -181,7 +238,8 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         // M1: 聊天接管 + 命令组
         getServer().getPluginManager().registerEvents(new ChatListener(chatService, stateStore, msgService, msgStore), this);
         ChatCommandRouter router = new ChatCommandRouter(chatService, registry, muteService, filterService,
-                msgService, auditService, messageService, this::reload, getPluginMeta().getVersion());
+                msgService, auditService, auditQueryService, messageService, this::reload,
+                getPluginMeta().getVersion());
         registerCommand(ROOT_COMMAND, "EmakiChat 命令", ROOT_ALIASES,
                 new ChatCommandAdapter(router, "emakichat.use"));
 
@@ -240,10 +298,22 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
     }
 
     private PlayerDomainRepository playerDomainRepository() {
+        return coreLibService(PlayerDomainRepository.class);
+    }
+
+    private <T> T coreLibService(Class<T> type) {
         try {
-            return EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).getService(PlayerDomainRepository.class);
+            return EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).getService(type);
         } catch (Throwable ignored) {
             return null;
+        }
+    }
+
+    private void startAuditSink() {
+        if (auditSink instanceof DbAuditSink dbSink) {
+            dbSink.start();
+        } else if (auditSink instanceof FileAuditSink fileSink) {
+            fileSink.start();
         }
     }
 
@@ -284,9 +354,17 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
             muteSweepTask.cancel();
             muteSweepTask = null;
         }
+        for (TaskToken task : cleanerTasks) {
+            task.cancel();
+        }
+        cleanerTasks.clear();
         if (msgDispatchGuard != null) {
             msgDispatchGuard.close();
             msgDispatchGuard = null;
+        }
+        if (alertService != null) {
+            alertService.close();
+            alertService = null;
         }
         if (auditService != null) {
             auditService.flush();

@@ -77,9 +77,10 @@ public final class FileAuditSink implements AuditSink {
 
     @Override
     public void flush() {
-        while (true) {
-            boolean progressed = flushOnce();
-            if (!progressed) {
+        // 失败批次保留在重试缓冲即停, 避免持续断盘时死循环 (尽力刷盘语义)
+        boolean[] lastWriteFailed = new boolean[]{false};
+        while (flushOnce(lastWriteFailed)) {
+            if (lastWriteFailed[0]) {
                 return;
             }
         }
@@ -127,9 +128,10 @@ public final class FileAuditSink implements AuditSink {
     /**
      * 执行一轮刷盘。
      *
+     * @param writeFailed 输出参数: 本轮是否发生写失败 (失败批次保序留在重试缓冲)
      * @return 是否处理了一批记录 ({@code false} 表示队列与重试缓冲均为空)
      */
-    boolean flushOnce() {
+    boolean flushOnce(boolean[] writeFailed) {
         List<AuditRecord> batch = pollBatch();
         if (batch.isEmpty()) {
             reportDropped();
@@ -140,10 +142,17 @@ public final class FileAuditSink implements AuditSink {
             byLayer.computeIfAbsent(record.layer().toLowerCase(), key -> new ArrayList<>()).add(record);
         }
         for (Map.Entry<String, List<AuditRecord>> entry : byLayer.entrySet()) {
-            writeLayer(entry.getKey(), entry.getValue());
+            if (!writeLayer(entry.getKey(), entry.getValue()) && writeFailed != null) {
+                writeFailed[0] = true;
+            }
         }
         reportDropped();
         return true;
+    }
+
+    /** 无失败输出参数的单轮刷盘 (runLoop 用)。 */
+    boolean flushOnce() {
+        return flushOnce(null);
     }
 
     private List<AuditRecord> pollBatch() {
@@ -161,7 +170,7 @@ public final class FileAuditSink implements AuditSink {
         }
     }
 
-    private void writeLayer(String layer, List<AuditRecord> records) {
+    private boolean writeLayer(String layer, List<AuditRecord> records) {
         Path file = directory.resolve("audit-" + layer + ".jsonl");
         StringBuilder lines = new StringBuilder();
         for (AuditRecord record : records) {
@@ -180,12 +189,14 @@ public final class FileAuditSink implements AuditSink {
                 }
                 channel.force(false);
             }
+            return true;
         } catch (IOException exception) {
             rollback(file, sizeBefore);
             synchronized (flushLock) {
                 retry.addAll(records);
             }
             notice.accept("审计写盘失败, " + records.size() + " 条已保序保留待重试: " + exception.getMessage());
+            return false;
         }
     }
 

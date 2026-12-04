@@ -17,6 +17,9 @@ public interface AuditSink {
     /** 同步刷盘并等待完成 (停机收尾与探针验证用)。 */
     void flush();
 
+    /** {@return 待刷盘记录数 (含断盘重试), 供状态摘要与探针断言} */
+    int pendingCount();
+
     /** 停止后台刷盘并释放资源; 未写入的记录尽力落盘。 */
     void close();
 }
