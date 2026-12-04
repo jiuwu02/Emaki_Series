@@ -1,6 +1,6 @@
 # EmakiChat English language file
 # version is written by the emaki_manager.py "sync config/lang resource version" step; do not edit by hand
-version: "1.0.4"
+version: "1.1.0"
 
 # Tags: log category headers
 tags:

@@ -12,6 +12,8 @@ import emaki.jiuwu.craft.chat.audit.AuditTableContributor;
 import emaki.jiuwu.craft.chat.audit.DbAuditSink;
 import emaki.jiuwu.craft.chat.audit.FileAuditSink;
 import emaki.jiuwu.craft.chat.audit.RetentionCleaner;
+import emaki.jiuwu.craft.chat.api.EmakiChatApi;
+import emaki.jiuwu.craft.chat.apiimpl.ChatApiService;
 import emaki.jiuwu.craft.chat.channel.ChannelRegistry;
 import emaki.jiuwu.craft.chat.command.ChatCommandAdapter;
 import emaki.jiuwu.craft.chat.command.ChatCommandRouter;
@@ -232,6 +234,10 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
                 ? new EmakiTeamTeamLookup()
                 : TeamLookup.NOOP;
         RoutingEngine routing = new RoutingEngine(stateStore, teamLookup, messageService);
+        // API 事件总线 (会话查询/消息队列/订阅取消/资源释放)
+        ChatApiService chatApiService = new ChatApiService(registry, stateStore, scheduling, this);
+        routing.attachApiService(chatApiService);
+        EmakiChatApi.install(chatApiService);
         ChatService chatService = new ChatService(registry, stateStore, routing, messageService, this::appConfig,
                 muteService, filterService, mentionService, auditService);
 
@@ -240,6 +246,7 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         ChatCommandRouter router = new ChatCommandRouter(chatService, registry, muteService, filterService,
                 msgService, auditService, auditQueryService, messageService, this::reload,
                 getPluginMeta().getVersion());
+        router.attachApiService(chatApiService);
         registerCommand(ROOT_COMMAND, "EmakiChat 命令", ROOT_ALIASES,
                 new ChatCommandAdapter(router, "emakichat.use"));
 
@@ -350,6 +357,7 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
 
     @Override
     public void onDisable() {
+        EmakiChatApi.install(null);
         if (muteSweepTask != null) {
             muteSweepTask.cancel();
             muteSweepTask = null;

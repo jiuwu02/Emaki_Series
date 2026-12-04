@@ -30,12 +30,18 @@ public final class RoutingEngine {
     private final PlayerChannelStateStore stateStore;
     private final TeamLookup teamLookup;
     private final MessageService messages;
+    private emaki.jiuwu.craft.chat.apiimpl.ChatApiService apiService;
     private boolean teamWarned;
 
     public RoutingEngine(PlayerChannelStateStore stateStore, TeamLookup teamLookup, MessageService messages) {
         this.stateStore = stateStore;
         this.teamLookup = teamLookup;
         this.messages = messages;
+    }
+
+    /** 接入 API 事件派发 (可空; API 未启用时不影响路由)。 */
+    public void attachApiService(emaki.jiuwu.craft.chat.apiimpl.ChatApiService apiService) {
+        this.apiService = apiService;
     }
 
     /**
@@ -65,6 +71,12 @@ public final class RoutingEngine {
         }
         if ("global".equals(scopeType)) {
             messages.sendComponent(Bukkit.getConsoleSender(), component);
+        }
+        // API 事件: 投递完成后派发消息事件 (ChatMessageEvent)
+        if (apiService != null) {
+            apiService.fireMessage(new emaki.jiuwu.craft.chat.api.message.ChatMessage(
+                    String.valueOf(System.nanoTime()), channel.id(), sender.getUniqueId(),
+                    sender.getName(), message, System.currentTimeMillis(), System.currentTimeMillis()));
         }
     }
 

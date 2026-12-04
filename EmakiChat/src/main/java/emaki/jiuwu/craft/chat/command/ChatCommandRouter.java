@@ -43,6 +43,7 @@ public final class ChatCommandRouter {
     private final MessageService messages;
     private final Runnable reload;
     private final String version;
+    private emaki.jiuwu.craft.chat.apiimpl.ChatApiService apiService;
 
     public ChatCommandRouter(ChatService chatService, ChannelRegistry registry,
             MuteService muteService, FilterService filterService, MsgService msgService,
@@ -58,6 +59,11 @@ public final class ChatCommandRouter {
         this.messages = messages;
         this.reload = reload;
         this.version = version;
+    }
+
+    /** 接入 API 事件派发 (可空; 用于频道启停状态事件)。 */
+    public void attachApiService(emaki.jiuwu.craft.chat.apiimpl.ChatApiService apiService) {
+        this.apiService = apiService;
     }
 
     public void route(CommandSender sender, String[] args) {
@@ -161,6 +167,10 @@ public final class ChatCommandRouter {
                         () -> {
                             messages.send(sender, LogTag.COMMAND, "command.channel_set", Map.of("channel", args[2], "field", args[3]));
                             audit.logL1("channel.set", actor(sender), args[2], args[3] + " -> " + args[4]);
+                            // API 事件: 启停字段变更派发会话状态事件
+                            if (apiService != null && "enabled".equalsIgnoreCase(args[3])) {
+                                apiService.fireSessionState(args[2], Boolean.parseBoolean(args[4]));
+                            }
                         });
             }
             default -> messages.send(sender, LogTag.COMMAND, "command.unknown", Map.of("command", action));
