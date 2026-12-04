@@ -118,7 +118,6 @@ permissions:
       emakiteam.reload: true
       emakiteam.admin.disband: true
       emakiteam.admin.convert: true
-      emakiteam.admin.migrate: true
       emakiteam.audit: true
   emakiteam.audit:
     description: Allows querying team audit records
@@ -128,7 +127,4 @@ permissions:
     default: op
   emakiteam.admin.convert:
     description: Allows converting team data between YAML and database backends
-    default: op
-  emakiteam.admin.migrate:
-    description: Allows migrating legacy Dungeon party data into EmakiTeam
     default: op

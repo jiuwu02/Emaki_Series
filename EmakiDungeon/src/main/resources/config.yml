@@ -4,8 +4,15 @@
 # 重载不会中断运行中实例, 仅对新创建的副本生效
 # 文件位置: plugins/EmakiDungeon/config.yml
 
-version: "1.0.69"
+version: "1.0.70"
 language: "zh_CN"
+
+# 组队插件适配: Default(内置组队) / EmakiTeam / 其他组队插件名
+# 未接入或未安装的插件名会输出告警并回落内置组队
+TeamPlugin: Default
+# 聊天插件适配: Default(内置聊天) / EmakiChat / 其他聊天插件名
+# 未接入或未安装的插件名会输出告警并回落内置聊天
+ChatPlugin: Default
 
 # DEBUG 锚日志开关与审计保留天数 (按日切分)
 debug:

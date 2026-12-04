@@ -18,7 +18,6 @@ public record AppConfig(
         IntegrationSection integration,
         StorageSection storage,
         BonusSection bonus,
-        MigrateSection migrate,
         ContributionSection contribution) {
 
     public record TeamSection(
@@ -77,7 +76,7 @@ public record AppConfig(
             boolean fallbackSelf) {
     }
 
-    public record IntegrationSection(boolean delegateEmakiChat, boolean dungeonBridge,
+    public record IntegrationSection(boolean delegateEmakiChat,
             MythicTargeterSection mythicTargeter) {
     }
 
@@ -117,9 +116,6 @@ public record AppConfig(
             Map<String, AttributeBonus> attributes, ExpBonus exp, DropBonus drop) {
     }
 
-    public record MigrateSection(boolean enabled) {
-    }
-
     public record ContributionSection(boolean enabled, long mobKill) {
     }
 
@@ -142,12 +138,11 @@ public record AppConfig(
                 new TeleportSection(false, 30, 10, 3, true, List.of()),
                 new TeleportSection(false, 30, 30, 3, true, List.of()),
                 new ChatSection(3),
-                new IntegrationSection(true, false, new MythicTargeterSection("team", false, true, 0, false)),
+                new IntegrationSection(true, new MythicTargeterSection("team", false, true, 0, false)),
                 new StorageSection("file", 5, 100, 30),
                 new BonusSection(true, Map.copyOf(scenes), Map.of(), 15, Map.of(),
                         new ExpBonus(1.0D, 0, List.of()),
                         new DropBonus(1.0D, 0.0D, 0, 0, Map.copyOf(dropMultipliers), true, true, true, List.of())),
-                new MigrateSection(false),
                 new ContributionSection(true, 1L));
     }
 
@@ -194,7 +189,6 @@ public record AppConfig(
                 new ChatSection(section.getInt("chat.cooldown_seconds", defaults.chat().cooldownSeconds())),
                 new IntegrationSection(
                         section.getBoolean("integration.emakichat.delegate", defaults.integration().delegateEmakiChat()),
-                        section.getBoolean("integration.dungeon_bridge", defaults.integration().dungeonBridge()),
                         new MythicTargeterSection(
                                 section.getString("integration.mythic_targeter.id", "team"),
                                 section.getBoolean("integration.mythic_targeter.include_self", false),
@@ -207,7 +201,6 @@ public record AppConfig(
                         section.getInt("storage.audit_retain", defaults.storage().auditRetain()),
                         section.getInt("storage.sync_interval_seconds", defaults.storage().syncIntervalSeconds())),
                 parseBonus(section, defaults.bonus()),
-                new MigrateSection(section.getBoolean("team.migrate.enabled", false)),
                 new ContributionSection(
                         section.getBoolean("contribution.enabled", true),
                         section.getInt("contribution.mob_kill", 1)));

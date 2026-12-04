@@ -2,11 +2,14 @@ package emaki.jiuwu.craft.dungeon.team;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
+import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.text.LogMessages;
 import emaki.jiuwu.craft.dungeon.party.Party;
 import emaki.jiuwu.craft.dungeon.party.PartyError;
 import emaki.jiuwu.craft.dungeon.party.PartyResult;
@@ -19,6 +22,8 @@ public final class TeamAccess {
     private static final String TEAM_PLUGIN_NAME = "EmakiTeam";
 
     private static volatile PartyService parties;
+    private static volatile boolean useEmakiTeam;
+    private static volatile boolean chatExternal;
 
     private TeamAccess() {
     }
@@ -27,8 +32,44 @@ public final class TeamAccess {
         parties = service;
     }
 
+    public static void configure(String teamPlugin, String chatPlugin, LogMessages messages) {
+        useEmakiTeam = resolveTeamBackend(teamPlugin, messages);
+        chatExternal = resolveChatBackend(chatPlugin, messages);
+    }
+
+    private static boolean resolveTeamBackend(String choice, LogMessages messages) {
+        String normalized = choice == null ? "default" : choice.trim();
+        if (normalized.isEmpty() || "default".equalsIgnoreCase(normalized)) {
+            return false;
+        }
+        if (TEAM_PLUGIN_NAME.equalsIgnoreCase(normalized)) {
+            if (Bukkit.getPluginManager().getPlugin(TEAM_PLUGIN_NAME) != null) {
+                return true;
+            }
+            warnFallback(messages, "console.team_plugin_fallback", normalized);
+            return false;
+        }
+        warnFallback(messages, "console.team_plugin_fallback", normalized);
+        return false;
+    }
+
+    private static boolean resolveChatBackend(String choice, LogMessages messages) {
+        String normalized = choice == null ? "default" : choice.trim();
+        if (normalized.isEmpty() || "default".equalsIgnoreCase(normalized)) {
+            return false;
+        }
+        warnFallback(messages, "console.chat_plugin_fallback", normalized);
+        return false;
+    }
+
+    private static void warnFallback(LogMessages messages, String key, String name) {
+        if (messages != null) {
+            messages.warning(LogTag.INTEGRATION, key, Map.of("name", name));
+        }
+    }
+
     public static boolean available() {
-        return Bukkit.getPluginManager().getPlugin(TEAM_PLUGIN_NAME) != null;
+        return useEmakiTeam;
     }
 
     public static PartyView of(UUID playerId) {
@@ -151,7 +192,7 @@ public final class TeamAccess {
     }
 
     public static boolean inChatChannel(UUID playerId) {
-        if (available()) {
+        if (chatExternal) {
             return false;
         }
         PartyService service = parties;

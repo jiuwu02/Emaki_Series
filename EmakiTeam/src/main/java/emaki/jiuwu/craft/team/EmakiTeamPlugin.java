@@ -45,7 +45,6 @@ import emaki.jiuwu.craft.team.listener.ConnectionListener;
 import emaki.jiuwu.craft.team.listener.TeamChatListener;
 import emaki.jiuwu.craft.team.listener.WarmupListener;
 import emaki.jiuwu.craft.team.registry.TeamRegistry;
-import emaki.jiuwu.craft.team.service.DungeonMigrateService;
 import emaki.jiuwu.craft.team.service.RenameInputService;
 import emaki.jiuwu.craft.team.service.TeamChatService;
 import emaki.jiuwu.craft.team.service.TeamService;
@@ -85,7 +84,6 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
     private TeamChatService chatService;
     private RenameInputService renameInputs;
     private BonusService bonusService;
-    private DungeonMigrateService migrateService;
     private ContributionProviderRegistration attributeRegistration;
     private emaki.jiuwu.craft.team.gui.TeamGuiService guiService;
     private emaki.jiuwu.craft.team.integration.TeamIntegrations integrations;
@@ -147,12 +145,9 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         CombatTracker combatTracker = new CombatTracker(this::appConfig);
         bonusService = new BonusService(this::appConfig, registry, combatTracker, messageService);
         getServer().getPluginManager().registerEvents(combatTracker, this);
-        migrateService = new DungeonMigrateService(this, registry, this::appConfig, messageService,
-                teamService::requestSave, auditService);
         OneShotMarks expMarks = new OneShotMarks();
         TeamCommandRouter router = new TeamCommandRouter(teamService, teleportService, chatService,
-                messageService, this::appConfig, this::reload, this::convertStores, migrateService::migrate,
-                renameInputs);
+                messageService, this::appConfig, this::reload, this::convertStores, renameInputs);
         guiService = new emaki.jiuwu.craft.team.gui.TeamGuiService(this, teamService, teleportService,
                 chatService, messageService, this::appConfig, renameInputs);
         router.attachGui(guiService);
@@ -193,9 +188,6 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         }
         messageService.info(TeamLogTag.TEAM, "console.started",
                 Map.of("backend", store.backendId(), "teams", registry.teams().size()));
-        if (appConfig().integration().dungeonBridge()) {
-            messageService.info(LogTag.INTEGRATION, "console.dungeon_bridge_enabled", Map.of());
-        }
         messageService.info(LogTag.STARTUP, "console.plugin_started");
     }
 

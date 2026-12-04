@@ -2,7 +2,7 @@
 # 控制队伍创建、邀请与申请、传送、队伍频道与组队加成, 数据存储与跨服同步
 
 # version 是配置结构标记, 由项目资源同步流程维护, 不是功能开关
-version: "1.0.6"
+version: "1.0.7"
 
 # 运行时语言 ID, 对应 lang/ 目录下的文件名 (zh_CN / en_US)
 language: "zh_CN"
@@ -41,9 +41,6 @@ team:
           - chat
           - teleport
           - leave
-  # Dungeon 旧队伍可选迁移 (T-P1-10); 开启后由 /eteam admin migrate dungeon 显式触发
-  migrate:
-    enabled: false
   create:
     # 创建收费; 接入 CoreLib 经济系统
     fee:
@@ -80,8 +77,6 @@ integration:
   # 是否委托 EmakiChat 处理队伍聊天; EmakiChat 未安装时自动回落到内置实现
   emakichat:
     delegate: true
-  # 是否启用面向 EmakiDungeon 的桥接推送 (默认关闭, 由 Dungeon 主动调用 EmakiTeam API)
-  dungeon_bridge: false
   # MythicMobs 队伍目标器; id 为技能中使用的目标器名 (如 targeter@team), 可改名避免与其他插件注册竞争
   mythic_targeter:
     id: team

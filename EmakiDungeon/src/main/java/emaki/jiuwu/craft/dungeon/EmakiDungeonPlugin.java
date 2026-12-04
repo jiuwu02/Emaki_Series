@@ -572,6 +572,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         emaki.jiuwu.craft.dungeon.rewardbox.RewardBoxStore rewardBoxStore =
                 new emaki.jiuwu.craft.dungeon.rewardbox.RewardBoxStore(this, messageService, dispatcher, getDataFolder());
 
+        TeamAccess.configure(appConfig.teamPlugin(), appConfig.chatPlugin(), messageService);
         PartiesStore partiesStore = null;
         if (!TeamAccess.available()) {
             partiesStore = new PartiesStore(this, messageService, dispatcher, getDataFolder());

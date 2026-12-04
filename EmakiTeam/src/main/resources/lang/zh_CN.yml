@@ -1,6 +1,6 @@
 # EmakiTeam 中文语言文件
 # version 由 emaki_manager.py 的「同步 config/lang 资源版本号」统一写入, 请勿手工修改
-version: "1.0.6"
+version: "1.0.7"
 
 # 标签: 日志分类头
 tags:
@@ -131,10 +131,6 @@ errors:
   confirm_required: "<red>危险操作需要确认: 在命令后追加 confirm"
   role_not_found: "<red>角色不存在: %value%"
   display_name_invalid: "<red>显示名过长或非法"
-  migrate_disabled: "<red>迁移功能未启用 (team.migrate.enabled)"
-  migrate_source_missing: "<red>未找到 Dungeon 队伍数据源"
-  migrate_version_mismatch: "<red>Dungeon 队伍数据版本不匹配, 已拒绝迁移"
-  already_migrated: "<gray>该队伍已迁移过, 已跳过"
   invalid_amount: "<red>非法的贡献值变动"
   lease_unavailable: "<red>本服未取得你的跨服写入租约, 已按只读处理"
 
@@ -154,20 +150,13 @@ console:
   convert_done: "<green>数据转换完成 (队伍: %teams%, 邀请: %invites%, 详情: %detail%)"
   convert_failed: "<red>数据转换失败 (详情: %detail%)"
   convert_mismatch: "<yellow>数据转换校验发现 %count% 处不一致"
-  migrate_done: "<green>迁移完成 (成功 %migrated%, 跳过 %skipped%, 冲突 %conflicts%, 告警 %warnings%, 未迁移 %notMigrated%)"
-  migrate_dry_run: "<gray>[试运行] 拟迁移 %migrated%, 将跳过 %skipped%, 冲突 %conflicts%, 告警 %warnings%, 未迁移 %notMigrated%"
-  migrate_report: "<gray>迁移报告: 成功 %migrated%, 跳过 %skipped%, 冲突 %conflicts%, 未迁移 %notMigrated%"
   mythic_missing: "<yellow>未检测到 MythicMobs, 队伍目标器未注册"
-  dungeon_bridge_enabled: "<gray>Dungeon 桥接开关已开启 (EmakiTeam 仅开放 API, 等待 Dungeon 主动调用)"
   corelib_register_failed: "<red>CoreLib 注册失败 (%id%): %reason%"
   audit_save_failed: "<red>审计记录保存失败 (队伍: %team%, 错误: %error%)"
   audit_load_error: "<red>审计记录加载失败 (错误: %error%)"
   lease_degraded: "<yellow>玩家 %player% 未取得数据租约, 本服对其降级为只读"
   sync_refresh_error: "<red>跨服同步刷新失败 (错误: %error%)"
   unknown_scene_region: "<yellow>场景绑定的区域键不存在, 已按全区域生效处理: %region%"
-  migrate_over_limit: "<yellow>队伍 %team% 超过人数上限 (%members% > %max%), 已在 Dungeon 侧解散且不再迁移"
-  migrate_over_limit_dry: "<gray>[试运行] 队伍 %team% 超过人数上限 (%members% > %max%), 实跑时将在 Dungeon 侧解散且不迁移"
-  migrate_disband_failed: "<red>Dungeon 侧解散写回失败: %error%"
   config_precheck_passed: "<gray>配置预检通过: <yellow>%issues%</yellow> 个提示</gray>"
   config_precheck_failed: "<red>配置预检失败: <yellow>%issues%</yellow> 个问题</red>"
   config_precheck_issue: "<gray>[<aqua>%severity%</aqua>] <yellow>%module%</yellow>:<white>%path%</white> -> %message%%hint%</gray>"

@@ -2,7 +2,7 @@
 # Messages use MiniMessage; keep the placeholders noted next to each group
 # version is maintained by the resource sync flow for merging new default keys
 
-version: "1.0.69"
+version: "1.0.70"
 
 tags:
   challenge: "[ challenge ]"
@@ -617,6 +617,8 @@ console:
   random_config_legacy_ignored: "<yellow>Found the retired standalone file random-dungeon.yml and ignored it; move the random dungeon settings into the random section of each dungeon's world/<dungeonId>/config.yml</yellow>"
   random_transition_retired: "<yellow>Template <id> of dungeon <dungeon> uses the retired structure-type: transition and was skipped; floors are derived from door anchor Y positions, convert it to room or corridor</yellow>"
   random_config_section_missing: "<yellow>Dungeon <dungeon> has no random section in world/<dungeonId>/config.yml, so random generation is unavailable for it; the plugin-level config.yml no longer carries random settings</yellow>"
+  team_plugin_fallback: "<yellow>Team plugin %name% is not integrated or not installed; fell back to the built-in party system</yellow>"
+  chat_plugin_fallback: "<yellow>Chat plugin %name% is not integrated or not installed; fell back to the built-in chat</yellow>"
   flow_load_failed: "Failed to load flow YAML, empty definition used | instance=%instance% | error=%error%"
   editor_worlds_swept: "Startup sweep removed leftover edit worlds | count=%count%"
   editor_template_saved: "Edit template written back | dungeon=%dungeon% | generation=%generation%"

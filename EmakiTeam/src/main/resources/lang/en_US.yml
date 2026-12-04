@@ -1,6 +1,6 @@
 # EmakiTeam English language file
 # The version field is written by the emaki_manager.py resource version sync; do not edit by hand
-version: "1.0.6"
+version: "1.0.7"
 
 # Tags: log category heads
 tags:
@@ -131,10 +131,6 @@ errors:
   confirm_required: "<red>Dangerous action requires confirmation: append confirm to the command"
   role_not_found: "<red>Unknown role: %value%"
   display_name_invalid: "<red>Display name is too long or invalid"
-  migrate_disabled: "<red>Migration is disabled (team.migrate.enabled)"
-  migrate_source_missing: "<red>No Dungeon party data source found"
-  migrate_version_mismatch: "<red>Dungeon party data version mismatch; migration refused"
-  already_migrated: "<gray>That team was migrated before; skipped"
   invalid_amount: "<red>Invalid contribution amount"
   lease_unavailable: "<red>This server holds no cross-server write lease for you; read-only mode applied"
 
@@ -154,20 +150,13 @@ console:
   convert_done: "<green>Data conversion complete (teams: %teams%, invites: %invites%, detail: %detail%)"
   convert_failed: "<red>Data conversion failed (detail: %detail%)"
   convert_mismatch: "<yellow>Data conversion verification found %count% mismatch(es)"
-  migrate_done: "<green>Migration complete (migrated %migrated%, skipped %skipped%, conflicts %conflicts%, warnings %warnings%, not migrated %notMigrated%)"
-  migrate_dry_run: "<gray>[Dry run] would migrate %migrated%, would skip %skipped%, conflicts %conflicts%, warnings %warnings%, not migrated %notMigrated%"
-  migrate_report: "<gray>Migration report: migrated %migrated%, skipped %skipped%, conflicts %conflicts%, not migrated %notMigrated%"
   mythic_missing: "<yellow>MythicMobs not detected; team targeter not registered"
-  dungeon_bridge_enabled: "<gray>Dungeon bridge switch enabled (EmakiTeam only exposes its API; Dungeon calls in)"
   corelib_register_failed: "<red>CoreLib registration failed (%id%): %reason%"
   audit_save_failed: "<red>Failed to save audit records (team: %team%, error: %error%)"
   audit_load_error: "<red>Failed to load audit records (error: %error%)"
   lease_degraded: "<yellow>Player %player% failed to acquire the data lease; degraded to read-only on this server"
   sync_refresh_error: "<red>Cross-server sync refresh failed (error: %error%)"
   unknown_scene_region: "<yellow>Scene references an unknown region key; treated as all-regions: %region%"
-  migrate_over_limit: "<yellow>Team %team% exceeds the member limit (%members% > %max%); disbanded on the Dungeon side and not migrated"
-  migrate_over_limit_dry: "<gray>[dry-run] Team %team% exceeds the member limit (%members% > %max%); a real run will disband it on the Dungeon side and skip migration"
-  migrate_disband_failed: "<red>Failed to write the Dungeon-side disband: %error%"
   config_precheck_passed: "<gray>Config precheck passed: <yellow>%issues%</yellow> hint(s)</gray>"
   config_precheck_failed: "<red>Config precheck failed: <yellow>%issues%</yellow> issue(s)</red>"
   config_precheck_issue: "<gray>[<aqua>%severity%</aqua>] <yellow>%module%</yellow>:<white>%path%</white> -> %message%%hint%</gray>"

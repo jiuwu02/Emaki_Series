@@ -42,14 +42,12 @@ public final class TeamCommandRouter {
     private final Supplier<AppConfig> config;
     private final Runnable reloadAction;
     private final BiFunction<String, String, StoreConverter.Report> convertAction;
-    private final java.util.function.Function<Boolean, Result<emaki.jiuwu.craft.team.service.DungeonMigrateService.Report>> migrateAction;
     private final RenameInputService renameInputs;
     private emaki.jiuwu.craft.team.gui.TeamGuiService gui;
 
     public TeamCommandRouter(TeamService teams, TeleportService teleports, TeamChatService chat,
             MessageService messages, Supplier<AppConfig> config, Runnable reloadAction,
             BiFunction<String, String, StoreConverter.Report> convertAction,
-            java.util.function.Function<Boolean, Result<emaki.jiuwu.craft.team.service.DungeonMigrateService.Report>> migrateAction,
             RenameInputService renameInputs) {
         this.teams = teams;
         this.teleports = teleports;
@@ -58,7 +56,6 @@ public final class TeamCommandRouter {
         this.config = config;
         this.reloadAction = reloadAction;
         this.convertAction = convertAction;
-        this.migrateAction = migrateAction;
         this.renameInputs = renameInputs;
     }
 
@@ -458,27 +455,6 @@ public final class TeamCommandRouter {
                         sender instanceof Player player ? player.getUniqueId() : null, args[2]));
             }
             case "audit" -> audit(sender, args);
-            case "migrate" -> {
-                if (!sender.hasPermission("emakiteam.admin.migrate")) {
-                    messages.send(sender, "command.no_permission", Map.of());
-                    return;
-                }
-                if (args.length < 3 || !args[2].equalsIgnoreCase("dungeon")) {
-                    usage(sender, "admin migrate dungeon [dry-run]");
-                    return;
-                }
-                boolean dryRun = args.length >= 4 && args[3].equalsIgnoreCase("dry-run");
-                Result<emaki.jiuwu.craft.team.service.DungeonMigrateService.Report> result = migrateAction.apply(dryRun);
-                if (result.isSuccess()) {
-                    var report = result.value();
-                    messages.send(sender, dryRun ? "console.migrate_dry_run" : "console.migrate_done",
-                            Map.of("migrated", report.migrated(), "skipped", report.skipped(),
-                                    "conflicts", report.conflicts(), "warnings", report.warnings(),
-                                    "notMigrated", report.notMigrated()));
-                } else {
-                    sendResult(sender, result);
-                }
-            }
             case "convert" -> {
                 if (!sender.hasPermission("emakiteam.admin.convert")) {
                     messages.send(sender, "command.no_permission", Map.of());
@@ -667,7 +643,7 @@ public final class TeamCommandRouter {
                 case "join", "apply", "info" -> filter(teamNames(), args[1]);
                 case "role" -> filter(List.of("set"), args[1]);
                 case "disband" -> filter(List.of("confirm"), args[1]);
-                case "admin" -> filter(List.of("disband", "audit", "convert", "migrate"), args[1]);
+                case "admin" -> filter(List.of("disband", "audit", "convert"), args[1]);
                 default -> List.of();
             };
         }
@@ -683,7 +659,6 @@ public final class TeamCommandRouter {
                 case "admin" -> switch (args[1].toLowerCase(Locale.ROOT)) {
                     case "disband", "audit" -> filter(teamNames(), args[2]);
                     case "convert" -> filter(List.of("file", "database"), args[2]);
-                    case "migrate" -> filter(List.of("dungeon"), args[2]);
                     default -> List.of();
                 };
                 default -> List.of();
