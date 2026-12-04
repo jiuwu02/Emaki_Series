@@ -21,10 +21,10 @@ import java.util.function.Consumer;
 /**
  * 文件审计输出端: 按层追加 JSONL 文件, 异步批量刷盘, 断盘缓冲。
  *
- * <p>线程模型 (3.8 / FR-27): {@link #offer} 只入内存队列、永不阻塞 (M2-A5); 单条守护线程按
+ * <p>线程模型: {@link #offer} 只入内存队列、永不阻塞; 单条守护线程按
  * {@code flush_interval_ms} 批量刷盘。写失败时整批回滚文件到写前长度并保序保留待重试
  * (恢复无重复: 回滚保证文件只含成功批; 无丢失: 失败记录留在重试队列直到写成功)。
- * 队列满时丢弃并累计计数, 刷盘轮次合并告警 (R-10 丢弃策略)。</p>
+ * 队列满时丢弃并累计计数, 刷盘轮次合并告警。</p>
  */
 public final class FileAuditSink implements AuditSink {
 

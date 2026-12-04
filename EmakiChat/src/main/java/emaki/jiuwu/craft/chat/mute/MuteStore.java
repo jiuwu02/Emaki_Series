@@ -26,7 +26,7 @@ import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
  * <p>与 {@code PlayerChannelStateStore} 同范式: 按玩家粒度经 {@link PlayerDomainRepository}
  * 异步读写 (domain {@code emakichat_mutes}, 乐观锁失败重试一次); repository 缺席时全量读写
  * {@code mutes.yml}, 功能不受影响 (重启仍生效)。到期判定以记录内持久化的 {@code expiresAt}
- * 绝对时刻为准 (6.3), 内存只作索引。</p>
+ * 绝对时刻为准, 内存只作索引。</p>
  */
 public final class MuteStore {
 

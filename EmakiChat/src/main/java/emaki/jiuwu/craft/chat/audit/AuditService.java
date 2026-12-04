@@ -27,7 +27,7 @@ public final class AuditService {
     }
 
     /**
-     * L3 私聊: 投递、回复、忽略变更 (FR-38: 只记事件元数据, 原文不进审计正文)。
+     * L3 私聊: 投递、回复、忽略变更。
      */
     public void logL3(String type, String actor, String target, String detail) {
         sink.offer(new AuditRecord(sequence.incrementAndGet(), "L3", type,

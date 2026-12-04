@@ -58,9 +58,9 @@ import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
 /**
  * EmakiChat 聊天治理模块主类。
  *
- * <p>M0：CoreLib 依赖守卫、调度与配置接线。M1：频道注册表、五类路由引擎、频道切换、
- * 聊天接管与 channel 命令组，玩家频道状态落 CoreLib 数据库。M2：禁言、违禁词过滤、
- * 提及通知、审计写入与 mute/filter 命令组。M3：私聊接管（msg/tell/w/r 四命令 +
+ * <p>CoreLib 依赖守卫、调度与配置接线。频道注册表、五类路由引擎、频道切换、
+ * 聊天接管与 channel 命令组，玩家频道状态落 CoreLib 数据库。禁言、违禁词过滤、
+ * 提及通知、审计写入与 mute/filter 命令组。私聊接管（msg/tell/w/r 四命令 +
  * CommandMapGuard 派发兜底）、回复、忽略、隐私开关与社会窥视。</p>
  */
 public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements LogMessagesProvider {
@@ -120,7 +120,7 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         languageLoader.load();
         messageService = new MessageService(this, languageLoader, DEFAULT_PREFIX, true);
         setDebugLogger(new DebugLogger(this, languageLoader));
-        // M0-A2: 核心依赖守卫
+        // 核心依赖守卫
         Plugin coreLib = getServer().getPluginManager().getPlugin(CORELIB_PLUGIN_NAME);
         if (coreLib == null || !coreLib.isEnabled()) {
             messageService.severe(LogTag.STARTUP, "console.corelib_missing", Map.of());
@@ -134,7 +134,7 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         reportConfigIssues();
         scheduling = EmakiCoreLibApi.scheduling();
 
-        // M1: 频道注册表（FR-01 全错误校验 + channels.yml 持久化）
+        // 频道注册表（全错误校验 + channels.yml 持久化）
         registry = new ChannelRegistry(getDataFolder(), appConfig().channels());
         List<String> channelIssues = registry.load();
         if (!channelIssues.isEmpty()) {
@@ -147,12 +147,12 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
             return;
         }
 
-        // M1: 玩家频道状态（落 CoreLib DB）
+        // 玩家频道状态（落 CoreLib DB）
         PlayerDomainRepository repository = playerDomainRepository();
         String defaultChannel = defaultChannelId();
         stateStore = new PlayerChannelStateStore(repository, defaultChannel);
 
-        // M4-A4: 审计留存区间校验, 越界拒启并指出层名 (3.6, 不做部分修正)
+        // 审计留存区间校验, 越界拒启并指出层名
         List<String> retentionViolations = appConfig().retentionViolations();
         if (!retentionViolations.isEmpty()) {
             for (String violation : retentionViolations) {
@@ -163,7 +163,7 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
             return;
         }
 
-        // M2/M4: 审计写入 (DB 四表优先, 缺席降级文件缓冲; 断盘均不阻塞聊天)
+        // 审计写入 (DB 四表优先, 缺席降级文件缓冲; 断盘均不阻塞聊天)
         TableWriter tableWriter = coreLibService(TableWriter.class);
         SchemaDialect schemaDialect = coreLibService(SchemaDialect.class);
         SchemaMigrations schemaMigrations = coreLibService(SchemaMigrations.class);
@@ -189,7 +189,7 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
                 "capacity", String.valueOf(appConfig().audit().bufferCapacity()),
                 "flush", String.valueOf(appConfig().audit().flushIntervalMs())));
 
-        // M4: 留存清理 (FR-29 四层独立时钟) 与审计查询 (FR-28)
+        // 留存清理与审计查询
         if (tableWriter != null && readonlyQuery != null) {
             retentionCleaner = new RetentionCleaner(readonlyQuery, tableWriter, auditService, this::appConfig);
             long cleanTicks = 3600 * 20L;
@@ -203,18 +203,18 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
             messageService.info(LogTag.STARTUP, "console.cleaners_started", Map.of());
         }
 
-        // M2/M4: 高危审核告警 (FR-26 保序队列)
+        // 高危审核告警
         alertService = new AlertService(messageService);
         alertService.start();
 
-        // M2: 禁言存储（DB payload, 缺席降级 mutes.yml）
+        // 禁言存储（DB payload, 缺席降级 mutes.yml）
         MuteStore muteStore = new MuteStore(repository, getDataFolder());
         muteStore.loadAll();
         messageService.info(LogTag.STARTUP,
                 muteStore.databaseBacked() ? "console.mute_store_ready" : "console.mute_store_degraded", Map.of());
         muteService = new MuteService(muteStore, auditService, messageService, this::appConfig);
 
-        // M2: 违禁词词表与过滤流水线
+        // 违禁词词表与过滤流水线
         WordListStore wordListStore = new WordListStore(getDataFolder(), appConfig().filter().wordlistPath());
         releaseDefaultWordlist(wordListStore);
         filterService = new FilterService(wordListStore,
@@ -232,16 +232,16 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
             }
         }
 
-        // M2: 提及通知 + 禁言到期扫描
+        // 提及通知 + 禁言到期扫描
         MentionService mentionService = new MentionService(messageService, this::appConfig);
         long sweepTicks = Math.max(1, appConfig().mute().expireScanSeconds()) * 20L;
         muteSweepTask = scheduling.runGlobalTimer(this, muteService::sweepExpired, sweepTicks, sweepTicks);
 
-        // M3: 私聊链路 (FR-33 至 FR-39)
+        // 私聊链路
         PlayerMsgStateStore msgStore = new PlayerMsgStateStore(repository);
         msgService = new MsgService(msgStore, filterService, auditService, messageService, this::appConfig);
 
-        // M1: 路由 + 聊天服务 + 队伍查找
+        // 路由 + 聊天服务 + 队伍查找
         TeamLookup teamLookup = getServer().getPluginManager().isPluginEnabled("EmakiTeam")
                 ? new EmakiTeamTeamLookup()
                 : TeamLookup.NOOP;
@@ -253,7 +253,7 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         ChatService chatService = new ChatService(registry, stateStore, routing, messageService, this::appConfig,
                 muteService, filterService, mentionService, auditService);
 
-        // M1: 聊天接管 + 命令组
+        // 聊天接管 + 命令组
         getServer().getPluginManager().registerEvents(new ChatListener(chatService, stateStore, msgService, msgStore), this);
         ChatCommandRouter router = new ChatCommandRouter(chatService, registry, muteService, filterService,
                 msgService, auditService, auditQueryService, messageService, this::reload,
@@ -262,7 +262,7 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         registerCommand(ROOT_COMMAND, "EmakiChat 命令", ROOT_ALIASES,
                 new ChatCommandAdapter(router, "emakichat.use"));
 
-        // M3: msg/tell/w 三主命令 + /r (第一层, FR-33); 注册前先列出命令冲突 (M3 退出条件)
+        // msg/tell/w 三主命令 + /r; 注册前先列出命令冲突
         reportCommandConflicts();
         MsgCommandRouter msgRouter = new MsgCommandRouter(msgService, messageService);
         for (String name : List.of("msg", "tell", "w")) {
@@ -273,7 +273,7 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
                 new MsgCommandAdapter(msgRouter, MsgCommandAdapter.Mode.REPLY, "emakichat.msg.reply"));
         messageService.info(LogTag.STARTUP, "console.commands_registered", Map.of());
 
-        // M3: 派发兜底 (第二层, FR-39), 守卫句柄停用时撤销
+        // 派发兜底, 守卫句柄停用时撤销
         msgDispatchGuard = new MsgDispatchGuard(msgService, this::appConfig);
         msgDispatchGuard.install();
 
@@ -282,7 +282,7 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         messageService.info(LogTag.STARTUP, "console.plugin_started", Map.of());
     }
 
-    /** 启动摘要列出 msg/tell/w/r 的注册冲突 (注册前检测, M3 退出条件)。 */
+    /** 启动摘要列出 msg/tell/w/r 的注册冲突。 */
     private void reportCommandConflicts() {
         org.bukkit.command.CommandMap commandMap = getServer().getCommandMap();
         for (String name : List.of("msg", "tell", "w", "r")) {

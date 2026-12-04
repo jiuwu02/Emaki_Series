@@ -60,12 +60,12 @@ public final class PlayerChannelStateStore {
         });
     }
 
-    /** 切换当前频道（FR-09 重启后保持）。 */
+    /** 切换当前频道。 */
     public void setCurrentChannel(UUID player, String playerName, String channel) {
         mutate(player, playerName, state -> state.withCurrentChannel(channel));
     }
 
-    /** 翻转频道接收开关（FR-12 重启后保持）。 */
+    /** 翻转频道接收开关。 */
     public void toggleHidden(UUID player, String playerName, String channel) {
         mutate(player, playerName, state -> state.withHiddenToggled(channel));
     }

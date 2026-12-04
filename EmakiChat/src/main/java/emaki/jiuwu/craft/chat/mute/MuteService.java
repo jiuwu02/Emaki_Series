@@ -17,12 +17,12 @@ import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 
 /**
- * 禁言服务: 施加、解除、查询与到期自动解除 (FR-13 至 FR-17)。
+ * 禁言服务: 施加、解除、查询与到期自动解除。
  *
- * <p>作用域叠加取并集 (3.3): 全局禁言与频道禁言同时存在时两个都生效。到期判定以
+ * <p>作用域叠加取并集: 全局禁言与频道禁言同时存在时两个都生效。到期判定以
  * {@link MuteRecord#expiresAt} 的持久化时刻为准, {@link #sweepExpired} 定时扫描执行
- * 自动解除并写入审计 (FR-13 到点自动解除且入审计), 查询路径同步做懒惰过期兜底。
- * 处置通知 (FR-25): 被处置者收到含原因与到期时间的通知, 持 {@code emakichat.mod.notify}
+ * 自动解除并写入审计, 查询路径同步做懒惰过期兜底。
+ * 处置通知: 被处置者收到含原因与到期时间的通知, 持 {@code emakichat.mod.notify}
  * 的在线管理员收到处置播报。</p>
  */
 public final class MuteService {
@@ -40,7 +40,7 @@ public final class MuteService {
     }
 
     /**
-     * 施加禁言 (FR-13/FR-14); 同作用域重复施加即替换。
+     * 施加禁言; 同作用域重复施加即替换。
      *
      * @param durationSeconds 时长秒数, {@code 0} 为永久
      * @return 错误描述, 空表示成功
@@ -79,7 +79,7 @@ public final class MuteService {
     }
 
     /**
-     * 解除禁言 (FR-17)。
+     * 解除禁言。
      *
      * @param scopeKey 作用域键; {@code null} 解除该玩家全部禁言
      * @return 错误描述, 空表示成功
@@ -120,7 +120,7 @@ public final class MuteService {
     }
 
     /**
-     * 判定玩家在目标频道是否被禁言 (作用域并集, FR-15)。
+     * 判定玩家在目标频道是否被禁言。
      *
      * @return 生效中的禁言记录; 全局禁言优先于频道禁言
      */
@@ -141,7 +141,7 @@ public final class MuteService {
     }
 
     /**
-     * 查询禁言记录 (FR-16)。
+     * 查询禁言记录。
      *
      * @param playerId {@code null} 查全服
      * @param scopeType {@code global} / {@code channel} / {@code null} 不过滤
@@ -163,7 +163,7 @@ public final class MuteService {
     }
 
     /**
-     * 到期扫描 (FR-13 到点自动解除且入审计): 移除过期记录、写审计、通知在线玩家。
+     * 到期扫描: 移除过期记录、写审计、通知在线玩家。
      *
      * @return 本次自动解除的记录数
      */

@@ -12,7 +12,7 @@ import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 
 /**
- * 审核员告警 (FR-26): 高危命中推送, 告警不丢、顺序与发生顺序一致。
+ * 审核员告警: 高危命中推送, 告警不丢、顺序与发生顺序一致。
  *
  * <p>与处置通知 (即时遍历在线管理员, 可能乱序) 不同: 告警进入 FIFO 队列, 单消费者
  * 按序投递给持 {@code emakichat.mod.alert} 的在线审核员; 消费者退出前不丢弃,

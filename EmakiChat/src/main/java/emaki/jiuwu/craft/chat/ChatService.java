@@ -26,8 +26,8 @@ import emaki.jiuwu.craft.corelib.service.MessageService;
  * 聊天流程编排：快捷前缀解析、禁言拦截、违禁词过滤、当前频道路由、单次发送、切换、
  * 接收开关、冷却与提及通知。
  *
- * <p>单次发送（FR-10）不改变当前频道；快捷前缀（FR-11）命中即投递到对应频道且不切换；
- * 接收开关（FR-12）落到 {@link PlayerChannelStateStore}（重启保持）。</p>
+ * <p>单次发送命中即投递到对应频道且不切换；
+ * 接收开关落到 {@link PlayerChannelStateStore}（重启保持）。</p>
  */
 public final class ChatService {
 
@@ -93,7 +93,7 @@ public final class ChatService {
             messages.send(sender, LogTag.CHAT, "chat.too_long", Map.of("max", config.get().routing().maxLength()));
             return;
         }
-        // 禁言拦截 (FR-15: 全局与频道作用域并集)
+        // 禁言拦截
         if (!sender.hasPermission("emakichat.bypass.mute")) {
             Optional<MuteRecord> mute = muteService.activeMute(sender.getUniqueId(), channel.id());
             if (mute.isPresent()) {
@@ -101,15 +101,15 @@ public final class ChatService {
                 return;
             }
         }
-        // L4 公屏正文 (3.6: 被过滤拦截的消息同样记正文, L2 以 contentRef 引用)
+        // L4 公屏正文 (被过滤拦截的消息同样记正文 L2 以 contentRef 引用)
         long contentRef = audit.logL4("chat.message", sender.getUniqueId().toString(), channel.id(), target);
-        // 违禁词过滤 (FR-19: 处置合并后执行一次)
+        // 违禁词过滤
         if (!sender.hasPermission("emakichat.bypass.filter")
                 && !filterService.process(sender, channel.id(), target, contentRef)) {
             return;
         }
         routing.deliver(sender, channel, target);
-        // 被提及通知 (FR-24)
+        // 被提及通知
         mentionService.notifyMentions(sender, channel.id(), target);
     }
 
@@ -133,7 +133,7 @@ public final class ChatService {
         return reason == null || reason.isBlank() ? "-" : reason;
     }
 
-    /** 切换当前频道（FR-09）。 */
+    /** 切换当前频道。 */
     public boolean switchChannel(Player sender, String channelId) {
         ChannelDefinition channel = registry.byId(channelId).orElse(null);
         if (channel == null || !channel.enabled()) {
@@ -145,7 +145,7 @@ public final class ChatService {
         return true;
     }
 
-    /** 单次发送到指定频道，不切换当前频道（FR-10）。 */
+    /** 单次发送到指定频道，不切换当前频道。 */
     public boolean sendOnce(Player sender, String channelId, String message) {
         ChannelDefinition channel = registry.byId(channelId).orElse(null);
         if (channel == null || !channel.enabled()) {
@@ -156,7 +156,7 @@ public final class ChatService {
         return true;
     }
 
-    /** 翻转频道接收开关（FR-12）。 */
+    /** 翻转频道接收开关。 */
     public boolean toggleReceive(Player sender, String channelId) {
         if (registry.byId(channelId).isEmpty()) {
             messages.send(sender, LogTag.CHAT, "chat.channel_unavailable", Map.of("channel", channelId));

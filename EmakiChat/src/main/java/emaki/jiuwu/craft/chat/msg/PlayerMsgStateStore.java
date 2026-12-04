@@ -21,7 +21,7 @@ import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
  *
  * <p>按玩家粒度经 {@link PlayerDomainRepository} 异步读写 (domain {@code emakichat_msg},
  * 乐观锁失败重试一次); repository 缺席时降级纯内存 (重启不保持, 功能不受影响)。
- * 读路径为无锁内存快照, 供 CommandMapGuard 拦截器在任意线程安全读取 (3.5 硬约束)。</p>
+ * 读路径为无锁内存快照, 供 CommandMapGuard 拦截器在任意线程安全读取。</p>
  */
 public final class PlayerMsgStateStore {
 
@@ -59,7 +59,7 @@ public final class PlayerMsgStateStore {
         });
     }
 
-    /** 更新状态并持久化 (FR-35/36/37 重启保持)。 */
+    /** 更新状态并持久化。 */
     public void update(UUID player, String playerName, UnaryOperator<PlayerMsgState> updater) {
         PlayerMsgState[] applied = new PlayerMsgState[1];
         states.compute(player, (id, current) -> {

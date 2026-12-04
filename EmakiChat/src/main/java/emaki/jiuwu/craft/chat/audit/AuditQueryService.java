@@ -8,10 +8,10 @@ import java.util.Map;
 import emaki.jiuwu.craft.corelib.api.data.ReadonlyQuery;
 
 /**
- * 审计查询 (FR-28): 按玩家与时间范围检索四层记录 (M4-A3 性能验收见 10 章缺口)。
+ * 审计查询: 按玩家与时间范围检索四层记录。
  *
- * <p>只读经 {@link ReadonlyQuery} (R-13 不绕开单写者门): 每层按归属列 + occurred_at 索引
- * 检索 (3.7 索引设计), 合并后按发生时间倒序返回。L1 查目标/操作者, L2 查操作者,
+ * <p>只读经 {@link ReadonlyQuery}: 每层按归属列 + occurred_at 索引
+ * 检索, 合并后按发生时间倒序返回。L1 查目标/操作者, L2 查操作者,
  * L3 查收发双方, L4 查发言人。</p>
  */
 public final class AuditQueryService {

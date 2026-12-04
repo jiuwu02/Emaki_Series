@@ -10,7 +10,7 @@ import java.util.Set;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 
 /**
- * EmakiChat 配置模型 (M0: channels/routing; M2: mute/filter/notify/audit)。
+ * EmakiChat 配置模型 (channels routing mute filter notify audit)。
  *
  * <p>解析采用「宽松回退 + 全量收集问题」策略: 单个字段非法时回退默认值并把问题记入
  * {@link #issues}, 不抛出异常、不中断启动。调用方应一次性读出并打印 {@code issues} 中的
@@ -58,13 +58,13 @@ public record AppConfig(
             boolean isForced,
             boolean enabled) {
 
-        /** 返回翻转启用状态后的新定义 (FR-02)。 */
+        /** 返回翻转启用状态后的新定义。 */
         public ChannelDefinition withEnabled(boolean value) {
             return new ChannelDefinition(id, display, scopeType, scopeValue, format, cooldown, permission,
                     isDefault, isForced, value);
         }
 
-        /** 按字段名单值替换 (FR-04 channel set); 未识别字段原样返回, 由调用方先做取值校验。 */
+        /** 按字段名单值替换 (channel set); 未识别字段原样返回, 由调用方先做取值校验。 */
         public ChannelDefinition with(String field, String value) {
             return switch (field.toLowerCase(Locale.ROOT)) {
                 case "display" -> new ChannelDefinition(id, value, scopeType, scopeValue, format, cooldown,
@@ -106,7 +106,7 @@ public record AppConfig(
         }
     }
 
-    /** 禁言域: 时长上限、默认时长与到期扫描间隔 (FR-13/FR-14)。 */
+    /** 禁言域: 时长上限、默认时长与到期扫描间隔。 */
     public record MuteSection(long maxDurationSeconds, long defaultDurationSeconds, int expireScanSeconds) {
 
         public static MuteSection defaults() {
@@ -114,7 +114,7 @@ public record AppConfig(
         }
     }
 
-    /** 过滤域: 词表路径、归一化开关、白名单与分级禁言时长映射 (FR-18 至 FR-22)。 */
+    /** 过滤域: 词表路径、归一化开关、白名单与分级禁言时长映射。 */
     public record FilterSection(String wordlistPath, boolean normalize, List<String> whitelist,
             Map<String, String> muteDurations) {
 
@@ -130,7 +130,7 @@ public record AppConfig(
         }
     }
 
-    /** 通知域: 被提及通知与处置通知开关 (FR-24/FR-25)。 */
+    /** 通知域: 被提及通知与处置通知开关。 */
     public record NotifySection(boolean mention, boolean moderation) {
 
         public static NotifySection defaults() {
@@ -138,7 +138,7 @@ public record AppConfig(
         }
     }
 
-    /** 私聊域: 双方与窥视格式模板、原版派发拦截开关 (FR-33/FR-34/FR-39)。 */
+    /** 私聊域: 双方与窥视格式模板、原版派发拦截开关。 */
     public record MsgSection(String formatTo, String formatFrom, String formatSocialspy, boolean interceptVanilla) {
 
         public MsgSection {
@@ -155,7 +155,7 @@ public record AppConfig(
         }
     }
 
-    /** 审计域: 断盘缓冲容量、刷盘节奏与四层留存天数 (FR-27; 留存清理属 M4)。 */
+    /** 审计域: 断盘缓冲容量、刷盘节奏与四层留存天数。 */
     public record AuditSection(int bufferCapacity, int flushIntervalMs, int batchSize,
             Map<String, Integer> retention) {
 
@@ -169,7 +169,7 @@ public record AppConfig(
         }
     }
 
-    /** 构造一份可直接使用的默认配置 (global 与 local 各一, 空前缀表, 长度上限 256, M2 四域默认)。 */
+    /** 构造一份可直接使用的默认配置 (global 与 local 各一空前缀表长度上限 256 四域默认)。 */
     public static AppConfig defaults() {
         Map<String, ChannelDefinition> channels = new LinkedHashMap<>();
         channels.put("global", new ChannelDefinition("global", "全局", "global", "",
@@ -393,7 +393,7 @@ public record AppConfig(
     }
 
     /**
-     * 校验审计四层留存天数区间 (3.6 / M4-A4): 越界直接拒启并指出层名, 不做部分修正。
+     * 校验审计四层留存天数区间: 越界直接拒启并指出层名, 不做部分修正。
      *
      * <p>区间: L1/L2 管理与审核 180 至 730 天, L3 私聊 180 至 365 天, L4 公屏原文 7 至 90 天。
      * 下界依据网络安全法第二十一条 (网络日志留存不少于六个月)。</p>

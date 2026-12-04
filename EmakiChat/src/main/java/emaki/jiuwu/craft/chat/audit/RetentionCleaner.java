@@ -11,9 +11,9 @@ import emaki.jiuwu.craft.corelib.api.data.ReadonlyQuery;
 import emaki.jiuwu.craft.corelib.api.data.TableWriter;
 
 /**
- * 审计留存清理 (FR-29 / M4-A2): 四层独立时钟, 批量删除, 先记后删, 失败整批不删。
+ * 审计留存清理: 四层独立时钟, 批量删除, 先记后删, 失败整批不删。
  *
- * <p>每层独立运行互不级联 (3.6/3.7 四张表独立): 单层失败只影响该层本轮, 其余层照常。
+ * <p>每层独立运行互不级联: 单层失败只影响该层本轮, 其余层照常。
  * 流程: 先 SELECT 到期 id 批 → 写清理审计 (先记后删) → DELETE 该批; DELETE 失败则该批
  * 一条不删并停止该层本轮 (批量 IN 天然原子, 失败整批回滚)。只删到期记录:
  * {@code occurred_at < now - 留存天数}。</p>

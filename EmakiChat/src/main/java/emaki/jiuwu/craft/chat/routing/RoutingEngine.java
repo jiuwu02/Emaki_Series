@@ -19,9 +19,9 @@ import emaki.jiuwu.craft.corelib.service.MessageService;
 /**
  * 消息路由引擎：五类范围（全局/世界/半径/权限组/队伍）接收者计算 + 渲染投递。
  *
- * <p>线程模型（3.8）：只做内存计算（读在线玩家状态），渲染一次（ViewerUnaware，格式对全体相同）
+ * <p>线程模型：只做内存计算（读在线玩家状态），渲染一次（ViewerUnaware，格式对全体相同）
  * 后经 Adventure 投递。易错点半径内仅发送者→提示「附近无人」；世界未加载→丢弃并记录；队伍范围
- * 依赖缺失→降级世界并告警一次（FR-08）。</p>
+ * 依赖缺失→降级世界并告警一次。</p>
  */
 public final class RoutingEngine {
 
@@ -146,7 +146,7 @@ public final class RoutingEngine {
         return channel.isForced() || !stateStore.get(player.getUniqueId()).hidden(channel.id());
     }
 
-    /** 渲染一次（ViewerUnaware）：占位符替换并对用户输入转义，防 MiniMessage 注入（SEC-01）。 */
+    /** 渲染一次（ViewerUnaware） 占位符替换并对用户输入转义，防 MiniMessage 注入。 */
     private net.kyori.adventure.text.Component render(Player sender, ChannelDefinition channel, String message) {
         String template = channel.format() == null || channel.format().isBlank() ? FALLBACK_FORMAT : channel.format();
         String filled = template

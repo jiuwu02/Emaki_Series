@@ -17,8 +17,8 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 /**
  * 聊天接管：捕获聊天事件并改由频道路由投递，抑制原版广播；维护私聊在线快照与状态。
  *
- * <p>T-08：{@code ChatInputService} 以 {@code LOWEST} 占用 AsyncChatEvent，本监听器在其后注册
- * 且 {@code ignoreCancelled=true}，尊重已被取消（输入捕获）的事件。回调内只做内存计算（T-06），
+ * <p>{@code ChatInputService} 以 {@code LOWEST} 占用 AsyncChatEvent，本监听器在其后注册
+ * 且 {@code ignoreCancelled=true}，尊重已被取消，
  * 落盘由 {@code ChatService} 异步处理。join/quit 维护 {@link MsgService} 的线程安全在线快照
  * (供 CommandMapGuard 拦截器任意线程解析目标)。</p>
  */

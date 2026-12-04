@@ -10,7 +10,7 @@ import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 
 /**
- * 私聊命令分发 (5.1): /msg /tell /w 与 /r 的统一入口 (FR-33 三入口行为一致, M3-A1)。
+ * 私聊命令分发: /msg /tell /w 与 /r 的统一入口。
  */
 public final class MsgCommandRouter {
 
@@ -31,7 +31,7 @@ public final class MsgCommandRouter {
         msgService.sendFromCommand(sender, args[0], join(args, 1));
     }
 
-    /** /r: {@code <message...>} 回复最近对端 (FR-35)。 */
+    /** /r: {@code <message...>} 回复最近对端。 */
     public void routeReply(CommandSender sender, String[] args) {
         if (args.length < 1) {
             messages.send(sender, LogTag.COMMAND, "command.usage", MapUsage.REPLY);

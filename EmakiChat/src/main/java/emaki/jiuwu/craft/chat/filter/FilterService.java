@@ -20,11 +20,11 @@ import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 
 /**
- * 违禁词过滤流水线 (FR-18 至 FR-22, 3.4)。
+ * 违禁词过滤流水线。
  *
  * <p>流程: 白名单整句豁免 → 归一化 (可关) → 精确匹配 (Aho-Corasick 一次扫描) → 正则匹配
- * (编译缓存, 对原文) → 作用域过滤 → 处置合并 (多条命中只执行最高档的一次处置, UT-04) →
- * 执行处置动作并写 L2 审计。三档处置互不串档 (FR-20): 同档取动作强度最高者,
+ * (编译缓存, 对原文) → 作用域过滤 → 处置合并 →
+ * 执行处置动作并写 L2 审计。三档处置互不串档: 同档取动作强度最高者,
  * 跨档取级别最高档。豁免权限 {@code emakichat.bypass.filter} 由调用方先行判定。</p>
  */
 public final class FilterService {
@@ -56,7 +56,7 @@ public final class FilterService {
 
     /**
      * 加载词表并重建匹配快照 (写时复制, 聊天回调只读)。串行执行, 热更新期间消息
-     * 一律用旧快照判定, 不丢消息且无中间态全放行 (FR-23)。
+     * 一律用旧快照判定, 不丢消息且无中间态全放行。
      *
      * @return 全部校验问题 (可能为空)
      */
@@ -159,7 +159,7 @@ public final class FilterService {
     /**
      * 执行过滤全流程: 匹配、处置合并、执行处置动作、写 L2 审计与通知。
      *
-     * @param contentRef 调用方先行写入的 L4 正文记录序列号 (3.6: 被拦截消息 L4 记正文, L2 记事件)
+     * @param contentRef 调用方先行写入的 L4 正文记录序列号 (被拦截消息 L4 记正文 L2 记事件)
      * @return 是否放行 ({@code true} 消息继续投递)
      */
     public boolean process(Player sender, String channelId, String message, long contentRef) {
@@ -174,7 +174,7 @@ public final class FilterService {
                         + " | 命中 " + outcome.hits().size() + " 条",
                 contentRef);
         notifyModerators(sender, top, outcome, channelId);
-        // FR-26: 高危命中推送审核员告警 (保序队列)
+        // 高危命中推送审核员告警 (保序队列)
         if ("high".equals(outcome.severity()) && alertService != null) {
             alertService.push(sender.getName() + " 命中高危词条 " + top.term()
                     + " | 处置 " + outcome.action() + " | 频道 " + (channelId == null ? "私聊" : channelId));
@@ -235,7 +235,7 @@ public final class FilterService {
         }
     }
 
-    /** 匹配快照: 自动机与条目表整体替换, 任何线程无锁读 (3.8)。 */
+    /** 匹配快照: 自动机与条目表整体替换, 任何线程无锁读。 */
     private record Snapshot(AhoCorasick automaton, List<FilterEntry> exactEntries,
             List<RegexEntry> regexEntries, Set<String> whitelist) {
 
@@ -244,7 +244,7 @@ public final class FilterService {
         }
     }
 
-    /** 正则条目: 编译结果缓存 (3.4 步 4)。 */
+    /** 正则条目: 编译结果缓存。 */
     private record RegexEntry(FilterEntry entry, Pattern pattern) {
     }
 

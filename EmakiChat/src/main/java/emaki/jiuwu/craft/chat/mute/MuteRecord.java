@@ -3,10 +3,10 @@ package emaki.jiuwu.craft.chat.mute;
 import java.util.UUID;
 
 /**
- * 一条禁言记录 (FR-13 至 FR-17)。
+ * 一条禁言记录。
  *
  * <p>作用域两型: {@code global} 全局禁言 (拒绝一切频道发送) 与 {@code channel} 频道级禁言
- * (仅拒绝指定频道, 其他频道正常, FR-15)。同一玩家同一作用域至多一条记录, 重复施加即替换。</p>
+ *。同一玩家同一作用域至多一条记录, 重复施加即替换。</p>
  *
  * @param id             记录标识
  * @param playerId       被禁言玩家 UUID
@@ -17,7 +17,7 @@ import java.util.UUID;
  * @param issuedByName   施加者名字 (查询展示用)
  * @param issuedAt       施加时刻 (epoch millis)
  * @param expiresAt      到期时刻 (epoch millis); {@code 0} 为永久禁言。到期判定以本字段
- *                       的持久化值为准, 不依赖内存定时器 (6.3), 重启后依旧生效 (FR-14)
+ *                       的持久化值为准, 不依赖内存定时器, 重启后依旧生效
  * @param reason         原因
  */
 public record MuteRecord(String id, UUID playerId, String playerName, String scopeType, String scopeChannel,

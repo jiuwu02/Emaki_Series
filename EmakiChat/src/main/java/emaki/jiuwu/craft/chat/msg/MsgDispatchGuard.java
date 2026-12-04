@@ -11,12 +11,12 @@ import emaki.jiuwu.craft.chat.config.AppConfig;
 import emaki.jiuwu.craft.corelib.api.command.CommandMapGuard;
 
 /**
- * 私聊派发兜底 (FR-39, 3.5 第二层): 经 {@link CommandMapGuard} 安装拦截器, 让插件代发的
+ * 私聊派发兜底: 经 {@link CommandMapGuard} 安装拦截器, 让插件代发的
  * {@code /msg /tell /w} 同样走本插件私聊链路, 不绕过注册直接命中原版命令。
  *
- * <p>硬约束 (3.5): 拦截器在发出派发的任意线程被调用 —— 本实现只解析命令行文本并调用
+ * <p>硬约束: 拦截器在发出派发的任意线程被调用 —— 本实现只解析命令行文本并调用
  * {@link MsgService} 的线程安全入口 (并发快照 + Adventure 投递 + 非阻塞审计), 不触碰
- * Bukkit 世界/实体对象。守卫句柄在停用流程 {@link #close()} 撤销 (R-15)。</p>
+ * Bukkit 世界/实体对象。守卫句柄在停用流程 {@link #close} 撤销。</p>
  */
 public final class MsgDispatchGuard implements AutoCloseable {
 

@@ -10,10 +10,10 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Aho-Corasick 多模式匹配自动机: 一次扫描命中词表中的全部词条 (FR-18/PERF-02)。
+ * Aho-Corasick 多模式匹配自动机: 一次扫描命中词表中的全部词条。
  *
  * <p>构建 O(总词长), 匹配 O(文本长 + 命中数), 使 10 万词条对单条消息的匹配不随词表规模
- * 线性放大。构建在写时复制快照上进行, 聊天回调只读不重建 (3.8 全局状态写时复制)。</p>
+ * 线性放大。构建在写时复制快照上进行, 聊天回调只读不重建。</p>
  */
 public final class AhoCorasick {
 

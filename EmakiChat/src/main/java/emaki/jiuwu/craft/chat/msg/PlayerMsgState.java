@@ -4,15 +4,15 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * 玩家私聊状态 (FR-35 至 FR-37): 最近回复对象、忽略名单、私聊接收开关。
+ * 玩家私聊状态: 最近回复对象、忽略名单、私聊接收开关。
  *
- * <p>持久化经 CoreLib 数据库 (domain {@code emakichat_msg}), 重启后回复指向不丢 (FR-35)、
- * 忽略名单保持 (FR-36)、隐私开关保持 (FR-37)。</p>
+ * <p>持久化经 CoreLib 数据库 (domain {@code emakichat_msg}), 重启后回复指向不丢、
+ * 忽略名单保持、隐私开关保持。</p>
  *
  * @param playerId       玩家 UUID
- * @param lastReply      最近一次私聊对端 UUID; 无为 {@code null} (FR-35 重启后不丢)
- * @param ignored        忽略名单; 名单内双向不可达 (FR-36)
- * @param receiveEnabled 是否接收私聊 ({@code false} 为隐私开关关闭, FR-37)
+ * @param lastReply      最近一次私聊对端 UUID; 无为 {@code null}
+ * @param ignored        忽略名单; 名单内双向不可达
+ * @param receiveEnabled 是否接收私聊 ({@code false} 为隐私开关关闭)
  */
 public record PlayerMsgState(UUID playerId, UUID lastReply, Set<UUID> ignored, boolean receiveEnabled) {
 

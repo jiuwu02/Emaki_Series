@@ -15,11 +15,11 @@ import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 
 /**
- * 违禁词表仓储: {@code filter/filters.yml} 加载校验与增删落盘 (FR-18)。
+ * 违禁词表仓储: {@code filter/filters.yml} 加载校验与增删落盘。
  *
  * <p>加载期全错误校验: 非法处置动作、非法级别、非法正则逐条收集问题并跳过该词条,
  * 不中断加载。{@code filter add / remove} 的改动写回词表文件 (重启不丢);
- * {@code filter reload} 重新加载即热更新的 M2 简单形态 (FR-23 的无中间态语义随 M4 完善)。</p>
+ * {@code filter reload} 重新加载即热更新的简单形态。</p>
  */
 public final class WordListStore {
 

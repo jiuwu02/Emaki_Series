@@ -17,14 +17,14 @@ import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 
 /**
- * 私聊链路 (FR-33 至 FR-39): 投递、格式化、回复、忽略、隐私开关、审核与社会窥视。
+ * 私聊链路: 投递、格式化、回复、忽略、隐私开关、审核与社会窥视。
  *
  * <p>线程安全: 在线玩家快照 ({@code track/untrack} 维护) 与状态读写全为并发容器,
  * 投递走 Adventure (线程安全), 审计走非阻塞队列, 因此第一层命令入口与第二层
  * {@code CommandMapGuard} 拦截器 (任意线程) 可共用 {@link #deliverPrivate}。</p>
  *
- * <p>规则: 忽略名单双向不可达 (FR-36); 隐私开关关闭拒收 (FR-37, {@code emakichat.msg.bypass}
- * 可穿透); 审核复用公屏过滤流水线且处置一致 (FR-38), 私聊原文不进审计正文 (L3 只记事件)。</p>
+ * <p>规则: 忽略名单双向不可达; 隐私开关关闭拒收 ({@code emakichat.msg.bypass}
+ * 可穿透); 审核复用公屏过滤流水线且处置一致, 私聊原文不进审计正文 (L3 只记事件)。</p>
  */
 public final class MsgService {
 
@@ -87,7 +87,7 @@ public final class MsgService {
         return true;
     }
 
-    /** 回复最近对端 (FR-35 三轮往返指向正确, 重启后不丢)。 */
+    /** 回复最近对端。 */
     public boolean replyFromCommand(CommandSender sender, String text) {
         if (!(sender instanceof Player player)) {
             messages.send(sender, LogTag.CHAT, "msg.player_only", Map.of());
@@ -120,7 +120,7 @@ public final class MsgService {
         }
         PlayerMsgState senderState = store.get(senderId);
         PlayerMsgState targetState = store.get(targetId);
-        // FR-36: 忽略名单双向不可达
+        // 忽略名单双向不可达
         if (senderState.ignored().contains(targetId)) {
             messages.send(sender, LogTag.CHAT, "msg.you_ignored", Map.of("target", target.getName()));
             return;
@@ -129,18 +129,18 @@ public final class MsgService {
             messages.send(sender, LogTag.CHAT, "msg.target_ignored", Map.of("target", target.getName()));
             return;
         }
-        // FR-37: 隐私开关
+        // 隐私开关
         if (!targetState.receiveEnabled() && !sender.hasPermission("emakichat.msg.bypass")) {
             messages.send(sender, LogTag.CHAT, "msg.target_off", Map.of("target", target.getName()));
             return;
         }
-        // FR-38: 审核复用公屏流水线, 处置一致; 私聊无 L4 正文 (contentRef=0)
+        // 审核复用公屏流水线, 处置一致; 私聊无 L4 正文 (contentRef=0)
         if (!sender.hasPermission("emakichat.bypass.filter")
                 && !filterService.process(sender, null, message, 0)) {
             audit.logL3("msg.blocked", senderId.toString(), targetId.toString(), "过滤拦截");
             return;
         }
-        // FR-34: 双方文案与角色一致, 占位符替换
+        // 双方文案与角色一致, 占位符替换
         String from = escape(sender.getName());
         String to = escape(target.getName());
         String body = escape(message);
@@ -148,10 +148,10 @@ public final class MsgService {
                 .replace("%from%", from).replace("%to%", to).replace("%message%", body)));
         messages.sendComponent(target, messages.render(config.get().msgSection().formatFrom()
                 .replace("%from%", from).replace("%to%", to).replace("%message%", body)));
-        // FR-35: 双向记录最近对端
+        // 双向记录最近对端
         store.update(senderId, sender.getName(), state -> state.withLastReply(targetId));
         store.update(targetId, target.getName(), state -> state.withLastReply(senderId));
-        // L3 审计 (FR-38: 原文不进审计正文)
+        // L3 审计
         audit.logL3("msg.send", senderId.toString(), targetId.toString(), "");
         // 社会窥视 (emakichat.mod.spy)
         if (!socialSpies.isEmpty()) {
@@ -166,7 +166,7 @@ public final class MsgService {
         }
     }
 
-    /** 切换忽略名单 (FR-36); 返回切换后是否处于忽略状态。 */
+    /** 切换忽略名单; 返回切换后是否处于忽略状态。 */
     public boolean toggleIgnore(CommandSender sender, String targetName) {
         if (!(sender instanceof Player player)) {
             messages.send(sender, LogTag.CHAT, "msg.player_only", Map.of());
@@ -194,7 +194,7 @@ public final class MsgService {
         return true;
     }
 
-    /** 翻转私聊接收开关 (FR-37); 返回切换后是否开启接收。 */
+    /** 翻转私聊接收开关; 返回切换后是否开启接收。 */
     public boolean toggleReceive(CommandSender sender) {
         if (!(sender instanceof Player player)) {
             messages.send(sender, LogTag.CHAT, "msg.player_only", Map.of());

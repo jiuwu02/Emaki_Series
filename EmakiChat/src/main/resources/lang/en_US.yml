@@ -87,7 +87,7 @@ command:
   audit_header: "<gray>Audit records for <white>%player%</white> (latest <white>%count%</white>):</gray>"
   audit_entry: "<gray> - [<white>%layer%</white>] %time% | %type% | %actor% -> %target%</gray>"
 
-# Moderator alerts (FR-26)
+# Moderator alerts
 alert:
   message: "<red>[Alert] %detail%</red>"
 
@@ -112,7 +112,7 @@ filter:
 notify:
   mention_received: "<gray>[<white>%channel%</white>] <white>%player%</white> mentioned you: <white>%message%</white></gray>"
 
-# Private messages: delivery, ignore, privacy toggle, social spy (FR-33 to FR-39)
+# Private messages: delivery, ignore, privacy toggle, social spy
 msg:
   player_only: "<red>This command can only be run by a player</red>"
   no_permission: "<red>You cannot use private messages</red>"

@@ -25,7 +25,7 @@ import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 
 /**
- * /emakichat 子命令分发（5.1）：channel list|switch|send|toggle|create|delete|set、
+ * /emakichat 子命令分发：channel list|switch|send|toggle|create|delete|set、
  * mute|unmute|mute list、filter list|add|remove|reload、reload、状态摘要。
  */
 public final class ChatCommandRouter {
@@ -156,7 +156,7 @@ public final class ChatCommandRouter {
                         error -> messages.send(sender, LogTag.COMMAND, "command.channel_error", Map.of("error", error)),
                         () -> {
                             messages.send(sender, LogTag.COMMAND, "command.channel_deleted", Map.of("channel", args[2]));
-                            audit.logL1("channel.delete", actor(sender), args[2], "删除频道 (FR-05 审计可追溯)");
+                            audit.logL1("channel.delete", actor(sender), args[2], "删除频道");
                         });
             }
             case "set" -> {
@@ -177,7 +177,7 @@ public final class ChatCommandRouter {
         }
     }
 
-    // ---- audit query (FR-28) ----
+    // ---- audit query ----
 
     private void routeAudit(CommandSender sender, String[] args) {
         if (!sender.hasPermission("emakichat.admin.audit")) {
@@ -233,7 +233,7 @@ public final class ChatCommandRouter {
         }
     }
 
-    // ---- msg (FR-36 忽略名单 / FR-37 隐私开关) ----
+    // ---- msg ----
 
     private void routeMsg(CommandSender sender, String[] args) {
         if (args.length < 2) {
@@ -254,7 +254,7 @@ public final class ChatCommandRouter {
         }
     }
 
-    // ---- mute / unmute (FR-13 至 FR-17) ----
+    // ---- mute / unmute ----
 
     private void routeMute(CommandSender sender, String[] args) {
         if (args.length < 2) {
@@ -385,7 +385,7 @@ public final class ChatCommandRouter {
         }
     }
 
-    // ---- filter (FR-18 至 FR-22) ----
+    // ---- filter ----
 
     private void routeFilter(CommandSender sender, String[] args) {
         if (!sender.hasPermission("emakichat.admin.filter")) {

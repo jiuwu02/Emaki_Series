@@ -15,12 +15,12 @@ import emaki.jiuwu.craft.corelib.api.data.SchemaDialect;
 import emaki.jiuwu.craft.corelib.api.data.TableWriter;
 
 /**
- * 数据库审计输出端 (M4 落表): 按层批量 INSERT 进四张审计表, 异步刷盘, 断盘缓冲。
+ * 数据库审计输出端: 按层批量 INSERT 进四张审计表, 异步刷盘, 断盘缓冲。
  *
- * <p>与 {@link FileAuditSink} 同骨架: {@link #offer} 只入内存队列永不阻塞 (M2-A5 语义延续),
- * 单条守护线程批量刷写; 失败整批保序保留待重试 (FR-27 恢复无重复无丢失)。幂等靠方言
+ * <p>与 {@link FileAuditSink} 同骨架: {@link #offer} 只入内存队列永不阻塞,
+ * 单条守护线程批量刷写; 失败整批保序保留待重试。幂等靠方言
  * {@code INSERT IGNORE}/{@code ON CONFLICT DO NOTHING} (id 为主键, 补写重复行变 no-op)。
- * 事务回滚由 {@link TableWriter} 批处理保证 (FR-29 失败整批回滚)。</p>
+ * 事务回滚由 {@link TableWriter} 批处理保证。</p>
  */
 public final class DbAuditSink implements AuditSink {
 
