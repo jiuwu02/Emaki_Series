@@ -1,0 +1,13 @@
+name: EmakiChat
+main: emaki.jiuwu.craft.chat.EmakiChatPlugin
+version: ${project.version}
+api-version: "26.1"
+folia-supported: true
+author: JiuWu
+description: Chat governance with channels, routing, moderation and private messaging for the Emaki Series
+dependencies:
+  server:
+    EmakiCoreLib:
+      load: BEFORE
+      required: true
+      join-classpath: true

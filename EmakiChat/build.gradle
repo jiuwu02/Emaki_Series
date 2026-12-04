@@ -1,0 +1,12 @@
+// EmakiChat (聊天治理模块)
+version = '1.0.0'
+
+dependencies {
+    shadeBundle project(':EmakiChatApi')
+
+    api project(':EmakiCoreLibApi')
+    api project(':EmakiChatApi')
+    provided project(':EmakiCoreLib')
+
+    provided libs.paper.api
+}
