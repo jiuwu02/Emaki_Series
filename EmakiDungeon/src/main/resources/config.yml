@@ -4,7 +4,7 @@
 # 重载不会中断运行中实例, 仅对新创建的副本生效
 # 文件位置: plugins/EmakiDungeon/config.yml
 
-version: "1.0.70"
+version: "1.0.71"
 language: "zh_CN"
 
 # 组队插件适配: Default(内置组队) / EmakiTeam / 其他组队插件名

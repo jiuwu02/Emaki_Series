@@ -260,7 +260,7 @@ final class FlowRuntimeDelegate {
         }
         for (FlowModules.RoomDef room : ownerRef.definition.rooms()) {
             if (!room.id().equals(roomId)) {
-                return;
+                continue;
             }
             boolean entered = Boolean.TRUE.equals(payload.get(Facts.REGION_ENTERED));
             if (!entered) {

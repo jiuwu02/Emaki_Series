@@ -209,6 +209,8 @@ public final class RandomDungeonService {
             } else {
                 for (String error : loaded.errors()) {
                     errors.add(dungeonId + ": " + error);
+                    messages.warning(LogTag.CONFIG, "console.random_config_section_invalid",
+                            Map.of("dungeon", dungeonId, "error", error));
                 }
             }
         }
@@ -237,6 +239,10 @@ public final class RandomDungeonService {
             configs.put(dungeonId, loaded.config());
         } else {
             configs.remove(dungeonId);
+            for (String error : loaded.errors()) {
+                messages.warning(LogTag.CONFIG, "console.random_config_section_invalid",
+                        Map.of("dungeon", dungeonId, "error", error));
+            }
         }
     }
 

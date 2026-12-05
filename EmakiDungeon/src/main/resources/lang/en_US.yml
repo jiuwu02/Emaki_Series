@@ -2,7 +2,7 @@
 # Messages use MiniMessage; keep the placeholders noted next to each group
 # version is maintained by the resource sync flow for merging new default keys
 
-version: "1.0.70"
+version: "1.0.71"
 
 tags:
   challenge: "[ challenge ]"
@@ -617,6 +617,7 @@ console:
   random_config_legacy_ignored: "<yellow>Found the retired standalone file random-dungeon.yml and ignored it; move the random dungeon settings into the random section of each dungeon's world/<dungeonId>/config.yml</yellow>"
   random_transition_retired: "<yellow>Template <id> of dungeon <dungeon> uses the retired structure-type: transition and was skipped; floors are derived from door anchor Y positions, convert it to room or corridor</yellow>"
   random_config_section_missing: "<yellow>Dungeon <dungeon> has no random section in world/<dungeonId>/config.yml, so random generation is unavailable for it; the plugin-level config.yml no longer carries random settings</yellow>"
+  random_config_section_invalid: "<yellow>The random section of dungeon <dungeon> in world/<dungeonId>/config.yml failed validation, so random generation is unavailable for it | field=%error%</yellow>"
   team_plugin_fallback: "<yellow>Team plugin %name% is not integrated or not installed; fell back to the built-in party system</yellow>"
   chat_plugin_fallback: "<yellow>Chat plugin %name% is not integrated or not installed; fell back to the built-in chat</yellow>"
   flow_load_failed: "Failed to load flow YAML, empty definition used | instance=%instance% | error=%error%"
@@ -711,7 +712,7 @@ hud:
 random:
   usage: "<red>Usage: /edungeon random <create|enter|leave|list|records|stop|replay|reload|preview></red>"
   no_permission: "<red>You do not have permission for this action</red>"
-  config_invalid: "<red>Random dungeon config invalid, keeping last valid config | <errors></red>"
+  config_invalid: "<red>Random dungeon config invalid, random generation is unavailable for that dungeon | <errors></red>"
   reloaded: "<green>Random dungeon config and templates reloaded</green>"
   create_busy: "<red>Concurrent instance cap reached (<active>), try again later</red>"
   no_templates: "<red>No registered structure templates yet, capture room/corridor regions with /edungeon editor menu in the edit world first</red>"
