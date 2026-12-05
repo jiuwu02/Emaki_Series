@@ -13,7 +13,7 @@
 #               基线为 26.1: 省略 version 代表该组件自 26.1 起即已存在; 仅当组件在 26.1 之后才引入时才书写
 #               版本命名规则: 26.x 起为 year.release (当年第几个 drop), 如 26.1 -> 26.2 -> 26.3
 #   non_valued  无值组件 (只可 set/unset/reset, 不写值)
-#   scope       universal = 对任意物品材料都能真正生效 (省略 scope 即视为 universal); material = 仅对 applies_to 列出的材料有意义, 且 applies_to 不得为空
+#   scope       universal = 对任意物品材料都能真正生效 (省略 scope 即视为 universal); material = 仅对 applies_to 列出的材料有意义 (applies_to 可为空, 空列表对全部材料命中)
 #   applies_to  适用材料 ID 列表 (仅 scope: material 需要), GUI 编辑器据此自适应加载专属编辑入口
 #
 # 说明: 本目录是元数据与识别面, 运行期是否真正支持由 Paper 组件注册表决定;

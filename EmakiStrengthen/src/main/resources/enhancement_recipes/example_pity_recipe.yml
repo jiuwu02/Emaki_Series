@@ -24,7 +24,7 @@ target:
   filter:
     item_type: "DIAMOND_SWORD"
 
-# 材料槽: item_sources 与 matcher 同级取 AND, 两者都省略时该槽永不命中
+# 材料槽: item_sources 与 matcher 同级取 AND, 两者都省略时该槽解析失败, 整份配方被跳过
 materials:
   - item_sources:
       - "minecraft-amethyst_shard"

@@ -84,7 +84,7 @@ optional_material_limit: 2
 # 品质保底
 # ============================================================
 # 品质池顺序需要从低到高排列, 保底判定按位次比较
-# minimum 必须出现在 custom_pool 中, 否则会回落到全局保底最低品质
+# minimum 不在 custom_pool 中时回落到 custom_pool 首项; 仅当池为空才用全局保底最低品质
 quality:
   enabled: true
   custom_pool:

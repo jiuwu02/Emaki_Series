@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage, 占位符见各分组旁注释
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "1.0.8"
+version: "1.0.9"
 
 tags:
   kits: "[ 礼包 ]"
@@ -15,6 +15,7 @@ general:
   usage_choose: "<yellow>用法: /ekits choose <kit> [option...]</yellow>"
   usage_buy: "<yellow>用法: /ekits buy <kit></yellow>"
   usage_redeem: "<yellow>用法: /ekits redeem <kit> <code></yellow>"
+  usage_code: "<yellow>用法: /ekits code <邀请码|cancel></yellow>"
   usage_invite: "<yellow>用法: /ekits invite <player></yellow>"
   usage_open: "<yellow>用法: /ekits open <kit></yellow>"
   usage_preview: "<yellow>用法: /ekits preview <kit></yellow>"
@@ -29,6 +30,7 @@ general:
   help_entry_choose: "- <hover:show_text:'<gray>choose</gray> <dark_gray>·</dark_gray> <gray>参数:礼包ID - 打开该自选礼包的选择界面</gray><newline><newline><dark_gray>▸</dark_gray> <gray>可选参数 </gray><white>[选项...]</white><gray> 直接给出选项 ID 领取</gray><newline><dark_gray>▸</dark_gray> <gray>仅限玩家使用</gray><newline><dark_gray>▸</dark_gray> <gray>需要权限 </gray><white>emakikits.open</white><newline><dark_gray>▸</dark_gray> <gray>点击查看当前可选的礼包ID清单</gray>'><gray>choose</gray></hover> <click:run_command:'%root% help choose'><yellow>[ ✦ 查看可选值 ]</yellow></click>"
   help_entry_buy: "- <hover:show_text:'<gray>buy</gray> <dark_gray>·</dark_gray> <gray>参数:礼包ID - 购买该礼包并获得一次可领取次数</gray><newline><newline><dark_gray>▸</dark_gray> <gray>按配置价格扣费, 受购买次数上限限制</gray><newline><dark_gray>▸</dark_gray> <gray>仅限玩家使用</gray><newline><dark_gray>▸</dark_gray> <gray>需要权限 </gray><white>emakikits.buy</white><newline><dark_gray>▸</dark_gray> <gray>点击查看当前可选的礼包ID清单</gray>'><gray>buy</gray></hover> <click:run_command:'%root% help buy'><yellow>[ ✦ 查看可选值 ]</yellow></click>"
   help_entry_redeem: "- <hover:show_text:'<gray>redeem</gray> <dark_gray>·</dark_gray> <gray>用兑换码领取 CDK 礼包</gray><newline><newline><dark_gray>▸</dark_gray> <gray>仅限玩家使用</gray><newline><dark_gray>▸</dark_gray> <gray>需要权限 </gray><white>emakikits.redeem</white>'><gray>redeem</gray></hover> <hover:show_text:'<gray>参数</gray><newline><gray>礼包ID</gray> <dark_gray>·</dark_gray> <gray>兑换码所属的礼包</gray><newline><gray>兑换码</gray> <dark_gray>·</dark_gray> <gray>要使用的兑换码</gray><newline><newline><dark_gray>▸</dark_gray> <gray>礼包 ID 支持 Tab 补全</gray><newline><dark_gray>▸</dark_gray> <gray>没有可点击的执行按钮</gray>'><gray>[ 礼包ID ] [ 兑换码 ]</gray></hover>"
+  help_entry_code: "- <hover:show_text:'<gray>code</gray> <dark_gray>·</dark_gray> <gray>新玩家输入邀请人的邀请码, 绑定邀请关系</gray><newline><newline><dark_gray>▸</dark_gray> <gray>邀请码窗口期内有效, </gray><white>cancel</white><gray> 放弃输入</gray><newline><dark_gray>▸</dark_gray> <gray>仅限玩家使用</gray><newline><dark_gray>▸</dark_gray> <gray>需要权限 </gray><white>emakikits.use</white>'><gray>code</gray></hover> <hover:show_text:'<gray>参数</gray><newline><gray>邀请码</gray> <dark_gray>·</dark_gray> <gray>邀请人的名字或 UUID</gray><newline><gray>cancel</gray> <dark_gray>·</dark_gray> <gray>放弃输入邀请码</gray>'><gray>[ 邀请码 ]</gray></hover>"
   help_entry_invite: "- <hover:show_text:'<gray>invite</gray> <dark_gray>·</dark_gray> <gray>邀请一名玩家并绑定邀请关系</gray><newline><newline><dark_gray>▸</dark_gray> <gray>被邀请玩家是否首次进服会套用不同绑定规则</gray><newline><dark_gray>▸</dark_gray> <gray>仅限玩家使用</gray><newline><dark_gray>▸</dark_gray> <gray>需要权限 </gray><white>emakikits.invite</white>'><gray>invite</gray></hover> <click:run_command:'%root% help invite'><hover:show_text:'<gray>参数:玩家</gray><newline><gray>在线玩家名, 点击查看当前可选玩家</gray>'><gray>[ ✦ 玩家 ]</gray></hover></click>"
   help_entry_open: "- <hover:show_text:'<gray>open</gray> <dark_gray>·</dark_gray> <gray>参数:礼包ID - 开启该礼包并领取奖励</gray><newline><newline><dark_gray>▸</dark_gray> <gray>领取流程与 claim 相同, 不支持 makeup</gray><newline><dark_gray>▸</dark_gray> <gray>仅限玩家使用</gray><newline><dark_gray>▸</dark_gray> <gray>需要权限 </gray><white>emakikits.open</white><newline><dark_gray>▸</dark_gray> <gray>点击查看当前可选的礼包ID清单</gray>'><gray>open</gray></hover> <click:run_command:'%root% help open'><yellow>[ ✦ 查看可选值 ]</yellow></click>"
   help_entry_inspect: "- <hover:show_text:'<gray>inspect</gray> <dark_gray>·</dark_gray> <gray>查看玩家的领取审计记录</gray><newline><newline><dark_gray>▸</dark_gray> <gray>支持玩家名、UUID 或离线玩家名</gray><newline><dark_gray>▸</dark_gray> <gray>需要权限 </gray><white>emakikits.inspect</white>'><gray>inspect</gray></hover> <click:run_command:'%root% help inspect'><hover:show_text:'<gray>参数:玩家</gray><newline><gray>在线玩家名, 点击查看当前可选玩家</gray>'><gray>[ ✦ 玩家 ]</gray></hover></click>"
@@ -276,13 +278,15 @@ choice:
   deselected: "<gray>已取消选择 %option%</gray>"
 
 join:
-  invite_prompt: "<gold>请输入老玩家的邀请码领取入服礼包 %kit%, 窗口 %seconds% 秒内有效, 输入 cancel 取消</gold>"
-  invite_cancelled: "<gray>邀请码输入已取消, 本次不发放</gray>"
-  missed_window: "<red>已超过 %seconds% 秒窗口, 错过入服礼包, 不补领</red>"
+  invite_prompt: "<gold>入服礼包 %kit% 已发放。如你持有老玩家的邀请码, 请执行 <white>/ekits code <邀请码></white> 绑定邀请关系领取邀请奖励, %seconds% 秒内有效; 执行 <white>/ekits code cancel</white> 放弃</gold>"
+  invite_cancelled: "<gray>已放弃输入邀请码, 不再接受输入</gray>"
+  invite_forgone: "<red>你已放弃输入邀请码, 无法再绑定邀请关系</red>"
+  code_unavailable: "<red>当前未开启邀请码输入</red>"
+  missed_window: "<red>已超过 %seconds% 秒窗口, 邀请码已失效, 无法再绑定</red>"
   invalid_invite_code: "<red>邀请码 %code% 无效</red>"
   invite_self: "<red>不能填写自己的邀请码</red>"
   already_bound: "<red>该新玩家已被绑定</red>"
-  invite_accepted: "<green>邀请码已确认, 入服礼包 %kit% 已发放</green>"
+  invite_accepted: "<green>邀请码已确认, 邀请关系绑定成功</green>"
 
 console:
   plugin_started: "<green>启用完成, 已加载 <white>%count%</white> 个礼包</green>"

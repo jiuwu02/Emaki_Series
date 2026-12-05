@@ -24,7 +24,7 @@ forge_capacity: 35
 # 判定由两个同级字段共同决定, 两者是 AND 关系:
 #   item_sources: 允许的物品源.省略表示不限来源
 #   matcher:      组件, PDC, Lore 等非物品源条件.省略表示不加额外条件
-# 两者都省略时该条目永不命中
+# 两者都省略时该条目判空匹配, 整条配方被拒绝加载 (BLUEPRINT_MATCH_EMPTY)
 # ⚠ matcher 内禁止写物品源条件, 物品源一律写在同级 item_sources
 # 可选的 id 字段决定计数身份: 不写时按 item_sources 派生 (稳定),
 # 纯 matcher 条目则退化为按 matcher 内容派生的哈希键 -- 改动 matcher 内容会让键漂移,
@@ -36,8 +36,8 @@ forge_capacity: 35
 #   组件 ID / path 里的资源 ID 用冒号: "minecraft:sharpness"
 # ⚠ 判定顺序: 同一物品按条目声明顺序取第一个匹配者, 先声明的宽条件会
 #   遮蔽后声明的窄条件.若要两条并存, 务必把窄条件写在前面
-# 同一种图纸的多种可接受形态, 写成多个不同 id 的条目: 每个 id 独立计数,
-# 玩家只需满足其中一种形态对应的蓝图条目
+# 同一种图纸的多个条目写成同一个 id: 计数按 id 归并且每个 id 都必须满足.
+# 不同 id 会要求分别持有, 不是"满足其一即可"
 blueprint_requirements:
   # "配方图纸"的两种可接受形态 (窄条件写在前, 宽条件写在后):
   #   ① id=blueprint_accepted: 带 custom_model_data 标记的知识书 ("官方发放的配方图纸")
@@ -77,7 +77,7 @@ blueprint_requirements:
 # 材料判定由两个同级字段共同决定, 两者是 AND 关系:
 #   item_sources: 允许的物品源.省略表示不限来源
 #   matcher:      组件, PDC, Lore 等非物品源条件.省略表示不加额外条件
-# 两者都省略时该材料永不命中
+# 两者都省略时该材料判空匹配, 整条配方被拒绝加载 (MATERIAL_MATCH_EMPTY)
 # ⚠ matcher 内禁止写物品源条件, 物品源一律写在同级 item_sources
 # 三类身份职责分离:
 #   material_id: 选择, GUI 与 lookup 的稳定身份
@@ -379,5 +379,5 @@ actions:
 
 # success_rate 默认 100; 低于 100 时按概率失败
 # failure_outcomes 仅在失败时按权重选取; 未配置时默认全额返还材料
-# 合法类型: return_materials, consume_materials, partial_consume, fixed_quality,
-# byproduct, economy_penalty, downgrade_quality
+# 合法类型: return_materials, partial_consume, consume_materials
+# (其余写法不报错, 一律按全额返还处理)

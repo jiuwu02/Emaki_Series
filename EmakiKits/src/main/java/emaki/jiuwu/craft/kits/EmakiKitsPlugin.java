@@ -7,7 +7,6 @@ import emaki.jiuwu.craft.corelib.api.text.ConsoleOutputs;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.bootstrap.BootstrapAssemblies;
 import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
 import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
 import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
 import emaki.jiuwu.craft.kits.api.EmakiKitsApi;
@@ -82,7 +81,6 @@ public final class EmakiKitsPlugin extends JavaPlugin {
     private RewardDispatcher rewards;
     private KitService service;
     private KitCommandRouter router;
-    private ChatInputService chatInput;
     private GuiService guiService;
     private GuiTemplateLoader guiTemplates;
     private ChoiceGuiService choiceGui;
@@ -135,14 +133,12 @@ public final class EmakiKitsPlugin extends JavaPlugin {
 
         rewards = new RewardDispatcher(this, store, economy, () -> config, this::kit);
         service = new KitService(store, rewards, economy, () -> config, this::kit);
-        chatInput = new ChatInputService(this, dispatcher);
         guiService = new GuiService(this, dispatcher, coreLib.asyncTaskScheduler(),
                 coreLib.performanceMonitor(), coreLib.guiBackend());
         guiTemplates = new GuiTemplateLoader(this);
         guiTemplates.load();
         choiceGui = new ChoiceGuiService(this, guiService, guiTemplates, messages, service);
-        inviteCodeService = new InviteCodeService(this, chatInput, messages, service,
-                store, () -> config);
+        inviteCodeService = new InviteCodeService(messages, service, store, () -> config);
         cronScheduler = new CronScheduler();
         router = new KitCommandRouter(this, service, store, messages, () -> config,
                 choiceGui, inviteCodeService);
@@ -150,7 +146,6 @@ public final class EmakiKitsPlugin extends JavaPlugin {
         registerCommand(ROOT_COMMAND, "EmakiKits 礼包命令",
                 List.of("ek"), new KitCommandAdapter(router));
         getServer().getPluginManager().registerEvents(guiService, this);
-        getServer().getPluginManager().registerEvents(chatInput, this);
         joinListener = new JoinListener(service, inviteCodeService, messages, () -> config);
         getServer().getPluginManager().registerEvents(joinListener, this);
         editorService = new KitsEditorService(this);
@@ -183,9 +178,6 @@ public final class EmakiKitsPlugin extends JavaPlugin {
         }
         if (cronScheduler != null) {
             cronScheduler.cancelAll();
-        }
-        if (chatInput != null) {
-            chatInput.close();
         }
         if (choiceGui != null) {
             choiceGui.closeAll();

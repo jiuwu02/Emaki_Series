@@ -39,7 +39,7 @@ import emaki.jiuwu.craft.kits.log.KitsLogTag;
 public final class KitCommandRouter {
 
     private static final List<String> TOP = List.of("help", "list", "claim", "choose", "buy",
-            "redeem", "invite", "open", "inspect", "grant", "cdk", "reload",
+            "redeem", "code", "invite", "open", "inspect", "grant", "cdk", "reload",
             "check", "preview", "edit", "top");
     private static final List<String> KIT_ARG_SUBS = List.of(
             "claim", "choose", "buy", "redeem", "open", "preview", "edit");
@@ -130,6 +130,16 @@ public final class KitCommandRouter {
                 }
                 report(sender, service.redeem(player, args[1], args[2]));
             }
+            case "code" -> {
+                if (denied(sender, "emakikits.use", sub)) return;
+                Player player = requirePlayer(sender);
+                if (player == null) return;
+                if (args.length < 2) {
+                    messages.send(sender, "general.usage_code");
+                    return;
+                }
+                inviteCodes.submit(player, args[1]);
+            }
             case "invite" -> {
                 if (denied(sender, "emakikits.invite", sub)) return;
                 Player player = requirePlayer(sender);
@@ -143,7 +153,7 @@ public final class KitCommandRouter {
                     messages.send(sender, "error.invite.offline", Map.of("player", args[1]));
                     return;
                 }
-                boolean isNew = !store.read(s -> s.firstJoin().containsKey(invitee.getUniqueId()));
+                boolean isNew = !invitee.hasPlayedBefore();
                 report(sender, service.bindInvite(player, invitee.getUniqueId(), isNew));
             }
             case "open" -> {
@@ -255,6 +265,9 @@ public final class KitCommandRouter {
                 }
                 return result;
             }
+            if ("code".equals(sub)) {
+                return "cancel".startsWith(prefix) ? List.of("cancel") : List.of();
+            }
             if ("cdk".equals(sub)) {
                 for (String action : List.of("list", "disable")) {
                     if (action.startsWith(prefix)) {
@@ -307,6 +320,7 @@ public final class KitCommandRouter {
             case "choose", "open" -> sender.hasPermission("emakikits.open");
             case "buy" -> sender.hasPermission("emakikits.buy");
             case "redeem" -> sender.hasPermission("emakikits.redeem");
+            case "code" -> sender.hasPermission("emakikits.use");
             case "invite" -> sender.hasPermission("emakikits.invite");
             case "inspect" -> sender.hasPermission("emakikits.inspect");
             case "grant" -> sender.hasPermission("emakikits.grant");
@@ -338,6 +352,9 @@ public final class KitCommandRouter {
             }
             if (hasSubcommandPermission(sender, "redeem")) {
                 keys.add("general.help_entry_redeem");
+            }
+            if (hasSubcommandPermission(sender, "code")) {
+                keys.add("general.help_entry_code");
             }
             if (hasSubcommandPermission(sender, "invite")) {
                 keys.add("general.help_entry_invite");

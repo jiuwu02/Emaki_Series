@@ -2,13 +2,13 @@
 
 Emaki Series 是一组面向 Minecraft Paper 系服务端的 Java 插件, 采用多模块 Gradle 工程组织.项目以 `EmakiCoreLib` 为共享基础库, 向上承载属性战斗, 装备成长, 技能, 烹饪, 制作, 图鉴, 仓库与自定义生物等 RPG 玩法模块
 
-当前源码版本线为: `EmakiCoreLib 5.0.21`, `EmakiAttribute 5.0.15`, `EmakiForge 5.0.9`, `EmakiStrengthen 5.0.10`, `EmakiCooking 5.0.9`, `EmakiGem 3.0.8`, `EmakiSkills 3.0.11`, `EmakiItem 3.0.14`, `EmakiLevel 2.0.8`, `EmakiCodex 2.0.7`, `EmakiStorage 2.0.9`, `EmakiStation 2.0.9`, `EmakiAccessory 2.0.7`, `EmakiMobs 2.0.9`, `EmakiStructure 1.0.13`, `EmakiDungeon 1.0.70`, `EmakiKits 1.0.8`, `EmakiTeam 1.0.7`, `EmakiDummy 1.0.9`, `EmakiNms 1.0.2`
+当前源码版本线为: `EmakiCoreLib 5.0.24`, `EmakiAttribute 5.0.15`, `EmakiForge 5.0.9`, `EmakiStrengthen 5.0.10`, `EmakiCooking 5.0.9`, `EmakiGem 3.0.8`, `EmakiSkills 3.0.11`, `EmakiItem 3.0.14`, `EmakiLevel 2.0.8`, `EmakiCodex 2.0.7`, `EmakiStorage 2.0.9`, `EmakiStation 2.0.9`, `EmakiAccessory 2.0.7`, `EmakiMobs 2.0.9`, `EmakiStructure 1.0.13`, `EmakiDungeon 1.0.71`, `EmakiKits 1.0.8`, `EmakiTeam 1.0.7`, `EmakiChat 1.0.6`, `EmakiDummy 1.0.9`, `EmakiNms 1.0.2`
 
 ## 模块概览
 
 | 模块              | 当前版本 | 角色       | 说明                                                                                  |
 | ----------------- | -------- | ---------- | ------------------------------------------------------------------------------------- |
-| `EmakiCoreLib`    | `5.0.21`   | 核心基础库 | 提供 GUI, 动作系统, 物品源桥接, 物品装配, 表达式, YAML, PDC, 经济桥接与共享运行时能力 |
+| `EmakiCoreLib`    | `5.0.24`   | 核心基础库 | 提供 GUI, 动作系统, 物品源桥接, 物品装配, 表达式, YAML, PDC, 经济桥接与共享运行时能力 |
 | `EmakiAttribute`  | `5.0.15`  | 属性系统   | 提供 RPG 属性, 三系伤害, 资源状态, PDC 属性接入, 条件检查, 快照调试与战斗反馈能力     |
 | `EmakiForge`      | `5.0.9`  | 锻造系统   | 提供配方驱动锻造, 品质随机, 材料贡献, 图鉴, 编辑器, 结果组装与 PDC 属性写入能力       |
 | `EmakiStrengthen` | `5.0.10`  | 强化系统   | 提供星级强化, 成功率配置, 锻印 / 里程碑, 强化 GUI, 材料消耗与强化层刷新能力           |
@@ -23,9 +23,10 @@ Emaki Series 是一组面向 Minecraft Paper 系服务端的 Java 插件, 采用
 | `EmakiAccessory`  | `2.0.7`  | 饰品系统   | 提供饰品部位与槽位展开, 饰品套装, 唯一性与死亡掉落策略, 属性系统接入                  |
 | `EmakiMobs`       | `2.0.9`  | 生物系统   | 提供自定义生物, 刷新规则, 掉落表, 技能行为与 Attribute / Skills / Item 集成            |
 | `EmakiStructure`  | `1.0.13`  | 结构系统   | 提供结构框选导出, 模板按朝向放置, 多方块交互定义与原版结构替换能力                    |
-| `EmakiDungeon`    | `1.0.70` | 组队副本   | 提供模板克隆副本世界, 队伍挑战流程, 次数限制, 奖励暂存与评分结算, 以及 `type: random` 随机地牢生成能力                  |
+| `EmakiDungeon`    | `1.0.71` | 组队副本   | 提供模板克隆副本世界, 队伍挑战流程, 次数限制, 奖励暂存与评分结算, 以及 `type: random` 随机地牢生成能力                  |
 | `EmakiKits`       | `1.0.8`  | 礼包系统   | 提供配置驱动的礼包定义, 奖励发放, CDK, 自选礼包与购买能力                            |
 | `EmakiTeam`     | `1.0.7`  | 组队系统   | 提供队伍创建与邀请申请, 角色分配, 队伍频道, 队伍传送与组队加成能力                            |
+| `EmakiChat`     | `1.0.6`  | 聊天系统   | 提供多频道聊天与路由, 违禁词过滤与禁言, 私聊与消息队列, 审计查询能力                          |
 | `EmakiDummy`      | `1.0.9`  | 假人测试   | 提供基于 MCProtocolLib 的协议假人与场景脚本测试能力                                  |
 | `EmakiNms`        | `1.0.2`   | 世界桥运行库 | 非插件运行库: 提供 NMS 世界桥接实现, 由 EmakiCoreLib 运行时下载装载, 不放入 `plugins/`          |
 
@@ -38,7 +39,7 @@ Emaki Series 是一组面向 Minecraft Paper 系服务端的 Java 插件, 采用
 | Java       | `25`                                       |
 | 服务端 API | `Paper API 26.1.2.build.74-stable`           |
 | 描述符基线 | `api-version: "26.1"`                       |
-| Folia      | 20 份 `paper-plugin.yml` 描述符均声明 `folia-supported: true` (未发布模块不在文档内; 声明值, 尚未有实机验证记录)|
+| Folia      | 20 份 `paper-plugin.yml` 描述符均声明 `folia-supported: true` (声明值, 尚未有实机验证记录)|
 | 文本组件   | `Adventure 4.26.1`                         |
 | 构建工具   | 多模块 Gradle 工程 (wrapper 固定 Gradle 9.8.0)      |
 | 许可证     | `GPL-3.0-only`                             |
@@ -64,6 +65,7 @@ EmakiCoreLib
 ├── EmakiDungeon
 ├── EmakiKits
 ├── EmakiTeam
+├── EmakiChat
 ├── EmakiDummy
 └── EmakiNms
 ```
@@ -110,6 +112,7 @@ Project/
 ├── EmakiDungeon/          # 组队副本系统
 ├── EmakiKits/             # 礼包系统
 ├── EmakiTeam/             # 组队系统
+├── EmakiChat/             # 聊天系统
 ├── EmakiDummy/            # 协议假人与场景测试
 ├── EmakiNms/             # NMS 世界桥运行库 (非插件, CoreLib 运行时下载装载)
 ├── Emaki*Api/             # 各模块编译期 API 契约 (不部署到服务器)
@@ -120,7 +123,7 @@ Project/
 └── gradlew, gradlew.bat   # Gradle wrapper (固定 Gradle 9.8.0)
 ```
 
-私有模块由根目录的 `.key` 标记门控 (而非 Maven profile): `settings.gradle` 仅在仓库根目录存在 `.key` 文件时纳入 `EmakiSkills`, `EmakiGem`, `EmakiItem`, `EmakiStorage`, `EmakiStructure`, `EmakiAccessory` 六个模块.`.key` 被 `.gitignore` 忽略且不受 git 跟踪, 因此新克隆的仓库默认不存在该文件, 此时构建默认的 34 个项目模块而不报错 (未发布模块不在文档内); 这是受支持的合法状态, 需要私有模块时在仓库根目录创建空文件 `.key` 即可
+私有模块由根目录的 `.key` 标记门控 (而非 Maven profile): `settings.gradle` 仅在仓库根目录存在 `.key` 文件时纳入 `EmakiSkills`, `EmakiGem`, `EmakiItem`, `EmakiStorage`, `EmakiStructure`, `EmakiAccessory` 六个模块.`.key` 被 `.gitignore` 忽略且不受 git 跟踪, 因此新克隆的仓库默认不存在该文件, 此时构建默认的 34 个项目模块而不报错; 这是受支持的合法状态, 需要私有模块时在仓库根目录创建空文件 `.key` 即可
 
 ## 默认资源定位
 
@@ -204,7 +207,7 @@ Maven 配置使用以下仓库地址:
 <dependency>
   <groupId>emaki.jiuwu.craft</groupId>
   <artifactId>emaki-corelib-api</artifactId>
-  <version>5.0.21</version>
+  <version>5.0.24</version>
   <scope>provided</scope>
 </dependency>
 ```

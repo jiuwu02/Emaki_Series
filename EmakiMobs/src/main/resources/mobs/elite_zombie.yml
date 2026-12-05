@@ -43,8 +43,8 @@ ea_attributes:
 #   on_spawn       — 生物刷出时 (在 MobFactory 中立即执行)
 #   on_death       — 生物死亡时; context: killer (击杀者, 可为 null)
 #   on_target      — 锁定新目标时; context: target
-#   on_damage_give — 对目标造成伤害时; context: target, damage
-#   on_damage_take — 受到伤害时; context: attacker (可为 null), damage
+#   on_damage_give — 对目标造成伤害时; context: target
+#   on_damage_take — 受到伤害时; context: attacker (可为 null)
 #   on_kill        — 击杀实体时; context: victim
 #   on_shoot       — 射出弹射物时
 #   on_explode     — 爆炸时 (Creeper 等)

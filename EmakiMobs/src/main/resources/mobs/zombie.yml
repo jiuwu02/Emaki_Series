@@ -8,7 +8,7 @@
 #    如果只需要特定刷新点的自定义生物, 使用独立 id 并配合
 #    spawn_rules/ 中的 natural 类型规则代替
 # ============================================================
-id: zombie # 与 type 同名 → 自动激活 type_override
+id: zombie # id 本身是合法 EntityType 名时自动激活 type_override (与 type 键无关)
 type: zombie
 display_name: "强化僵尸"
 

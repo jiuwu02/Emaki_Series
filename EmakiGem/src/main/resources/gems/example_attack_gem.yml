@@ -5,7 +5,7 @@
 #   item_sources (底材与识别来源),
 #   effects (variables / ea_attribute / 名称与 Lore 操作),
 #   socket_compatibility (插槽兼容), inlay_cost / extract_cost 与提取返还
-# 镶嵌位置: attack 攻击插槽, 或 universal 通用插槽
+# 镶嵌位置: 兼容列表含 universal, 任意插槽可镶入
 # 依赖: EmakiCoreLib (必需); EmakiAttribute 提供 ea_attribute 属性输出;
 #   EmakiStrengthen 仅用于升级, 本宝石没有 stages, 不依赖它
 # 经济说明: 只配置材料费用, 未写 currencies, 因此未安装 Vault 也能正常使用

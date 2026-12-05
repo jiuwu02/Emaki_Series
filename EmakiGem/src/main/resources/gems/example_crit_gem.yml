@@ -2,7 +2,7 @@
 # EmakiGem 宝石示例: 暴击宝石
 # ============================================================
 # 演示功能: percent 型属性宝石, 提供物理暴击率 (百分比),
-#   演示 universal 宝石类型与只允许通用插槽的兼容性写法
+#   演示 universal 宝石类型与 socket_compatibility 的兼容性写法 (列表含 universal, 任意插槽可镶)
 # 镶嵌位置: universal 通用插槽
 # 依赖: EmakiCoreLib (必需); EmakiAttribute 提供 ea_attribute 属性输出
 # 经济说明: 只配置材料费用, 未安装 Vault 也能正常使用
@@ -41,7 +41,7 @@ effects:
         content:
           - "<yellow>◆ %display_name%: 物理暴击率+%physical_crit_rate%%</yellow>"
 
-# 只接受通用插槽
+# 兼容列表含 universal: 任意插槽可镶入
 socket_compatibility:
   - "universal"
 

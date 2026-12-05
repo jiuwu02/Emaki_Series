@@ -15,5 +15,5 @@ components:
 
 experience: 50
 
-# target_selector 省略时使用最高仇恨; lock_target 间隔向上取整到 20 tick 倍数,
+# target_selector 省略且启用 threat 节时使用最高仇恨; lock_target 间隔向上取整到 20 tick 倍数,
 # 且可能覆盖其他插件设置的生物目标

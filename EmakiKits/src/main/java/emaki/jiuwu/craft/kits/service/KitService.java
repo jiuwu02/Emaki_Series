@@ -400,16 +400,18 @@ public final class KitService {
         return ClaimResult.success("join", "once", List.of());
     }
 
-    private void bindFromJoin(Player newcomer, UUID inviterId) {
+    public ClaimResult bindFromJoin(Player newcomer, UUID inviterId) {
         ClaimResult bindable = checkBindable(inviterId, newcomer.getUniqueId());
         if (!bindable.success()) {
-            return;
+            return bindable;
         }
         if (!completeBind(inviterId, newcomer.getUniqueId(), newcomer.getUniqueId(), "join_bind",
                 "inviter=" + inviterId + ", newcomer=" + newcomer.getUniqueId())) {
-            return;
+            return ClaimResult.failure(ClaimResult.Status.ALREADY_CLAIMED,
+                    "error.invite.already_bound", "invite", "once");
         }
         grantInviteReward(inviterId, newcomer.getUniqueId());
+        return ClaimResult.success("invite", "once", List.of());
     }
 
     public TimeWindow timeWindow(KitDefinition def) {

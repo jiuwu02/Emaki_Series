@@ -32,12 +32,11 @@ public final class JoinListener implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         boolean firstJoin = !event.getPlayer().hasPlayedBefore();
         String world = event.getPlayer().getWorld().getName();
-        KitDefinition joinKit = findJoinKit();
-        if (firstJoin && joinKit != null) {
-            inviteCodes.prompt(event.getPlayer(), joinKit);
-            return;
-        }
         service.onJoin(event.getPlayer(), firstJoin, world, null);
+        KitDefinition joinKit = findJoinKit();
+        if (firstJoin && joinKit != null && joinKit.join().requireInviteCode()) {
+            inviteCodes.prompt(event.getPlayer(), joinKit);
+        }
     }
 
     private KitDefinition findJoinKit() {

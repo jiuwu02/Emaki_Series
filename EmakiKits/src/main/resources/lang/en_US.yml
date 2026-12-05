@@ -2,7 +2,7 @@
 # Messages use MiniMessage, placeholders are noted beside each group
 # version is maintained by the resource sync flow
 
-version: "1.0.8"
+version: "1.0.9"
 
 tags:
   kits: "[ kits ]"
@@ -15,6 +15,7 @@ general:
   usage_choose: "<yellow>Usage: /ekits choose <kit> [option...]</yellow>"
   usage_buy: "<yellow>Usage: /ekits buy <kit></yellow>"
   usage_redeem: "<yellow>Usage: /ekits redeem <kit> <code></yellow>"
+  usage_code: "<yellow>Usage: /ekits code <invite-code|cancel></yellow>"
   usage_invite: "<yellow>Usage: /ekits invite <player></yellow>"
   usage_open: "<yellow>Usage: /ekits open <kit></yellow>"
   usage_preview: "<yellow>Usage: /ekits preview <kit></yellow>"
@@ -29,6 +30,7 @@ general:
   help_entry_choose: "- <hover:show_text:'<gray>choose</gray> <dark_gray>·</dark_gray> <gray>Argument: kit ID - open the choice GUI of that kit</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Optional arguments </gray><white>[option...]</white><gray> claim with option IDs directly</gray><newline><dark_gray>▸</dark_gray> <gray>Only usable by players</gray><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.open</white><newline><dark_gray>▸</dark_gray> <gray>Click to see the currently available kit IDs</gray>'><gray>choose</gray></hover> <click:run_command:'%root% help choose'><yellow>[ ✦ Show values ]</yellow></click>"
   help_entry_buy: "- <hover:show_text:'<gray>buy</gray> <dark_gray>·</dark_gray> <gray>Argument: kit ID - buy that kit and get one claim count</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Charges the configured price, limited by max purchases</gray><newline><dark_gray>▸</dark_gray> <gray>Only usable by players</gray><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.buy</white><newline><dark_gray>▸</dark_gray> <gray>Click to see the currently available kit IDs</gray>'><gray>buy</gray></hover> <click:run_command:'%root% help buy'><yellow>[ ✦ Show values ]</yellow></click>"
   help_entry_redeem: "- <hover:show_text:'<gray>redeem</gray> <dark_gray>·</dark_gray> <gray>Claim a CDK kit with a redeem code</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Only usable by players</gray><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.redeem</white>'><gray>redeem</gray></hover> <hover:show_text:'<gray>Arguments</gray><newline><gray>kit id</gray> <dark_gray>·</dark_gray> <gray>the kit that owns the code</gray><newline><gray>code</gray> <dark_gray>·</dark_gray> <gray>the redeem code to use</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests kit IDs</gray><newline><dark_gray>▸</dark_gray> <gray>No click-to-run button</gray>'><gray>[ kit id ] [ code ]</gray></hover>"
+  help_entry_code: "- <hover:show_text:'<gray>code</gray> <dark_gray>·</dark_gray> <gray>New player enters an invite code to bind the invite</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Valid within the invite window, </gray><white>cancel</white><gray> gives it up</gray><newline><dark_gray>▸</dark_gray> <gray>Player-only</gray><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.use</white>'><gray>code</gray></hover> <hover:show_text:'<gray>Arguments</gray><newline><gray>Invite code</gray> <dark_gray>·</dark_gray> <gray>The inviter's name or UUID</gray><newline><gray>cancel</gray> <dark_gray>·</dark_gray> <gray>Give up entering an invite code</gray>'><gray>[ Invite code ]</gray></hover>"
   help_entry_invite: "- <hover:show_text:'<gray>invite</gray> <dark_gray>·</dark_gray> <gray>Invite a player and bind the invite relation</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Different bind rules apply for first-join players</gray><newline><dark_gray>▸</dark_gray> <gray>Only usable by players</gray><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.invite</white>'><gray>invite</gray></hover> <click:run_command:'%root% help invite'><hover:show_text:'<gray>Argument: player</gray><newline><gray>an online player name; click to see available players</gray>'><gray>[ ✦ Player ]</gray></hover></click>"
   help_entry_open: "- <hover:show_text:'<gray>open</gray> <dark_gray>·</dark_gray> <gray>Argument: kit ID - open that kit and claim its rewards</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Same claim flow as claim, without makeup</gray><newline><dark_gray>▸</dark_gray> <gray>Only usable by players</gray><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.open</white><newline><dark_gray>▸</dark_gray> <gray>Click to see the currently available kit IDs</gray>'><gray>open</gray></hover> <click:run_command:'%root% help open'><yellow>[ ✦ Show values ]</yellow></click>"
   help_entry_inspect: "- <hover:show_text:'<gray>inspect</gray> <dark_gray>·</dark_gray> <gray>Show claim audit records of a player</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Accepts a player name, a UUID or an offline name</gray><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.inspect</white>'><gray>inspect</gray></hover> <click:run_command:'%root% help inspect'><hover:show_text:'<gray>Argument: player</gray><newline><gray>an online player name; click to see available players</gray>'><gray>[ ✦ Player ]</gray></hover></click>"
@@ -291,13 +293,15 @@ choice:
   deselected: "<gray>Deselected %option%</gray>"
 
 join:
-  invite_prompt: "<gold>Enter an existing player's invite code to claim %kit%, valid for %seconds% seconds, type cancel to abort</gold>"
-  invite_cancelled: "<gray>Invite code input cancelled, no kit granted</gray>"
-  missed_window: "<red>Missed the %seconds% second window, no makeup claim granted</red>"
+  invite_prompt: "<gold>Join kit %kit% has been granted. If you have an invite code from an existing player, run <white>/ekits code <code></white> to bind the invite and claim the invite reward within %seconds% seconds; run <white>/ekits code cancel</white> to give up</gold>"
+  invite_cancelled: "<gray>Invite code entry given up, no further input accepted</gray>"
+  invite_forgone: "<red>You already gave up entering an invite code, the invite can no longer be bound</red>"
+  code_unavailable: "<red>Invite code entry is not enabled</red>"
+  missed_window: "<red>Missed the %seconds% second window, the invite code has expired</red>"
   invalid_invite_code: "<red>Invalid invite code %code%</red>"
   invite_self: "<red>Cannot use your own invite code</red>"
   already_bound: "<red>This newcomer is already bound</red>"
-  invite_accepted: "<green>Invite code confirmed, join kit %kit% granted</green>"
+  invite_accepted: "<green>Invite code confirmed, invite bound successfully</green>"
 
 console:
   plugin_started: "<green>Enabled, loaded <white>%count%</white> kits</green>"
