@@ -370,11 +370,12 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
         }
         try {
             DatabaseService service = DatabaseService.start(this, databaseConfig);
-            messageService.info(LogTag.STARTUP, "console.database_ready", Map.of(
+            // messageService 在 initializeServices() 才创建, 本方法先于它执行 —— 只能走 LogTags
+            LogTags.send(getLogger(), LogTag.STARTUP, Level.INFO, "console.database_ready", Map.of(
                     "server_id", databaseConfig.serverId(), "database", databaseConfig.database()));
             return service;
         } catch (Exception exception) {
-            messageService.severe(LogTag.STARTUP, "console.database_init_failed", Map.of(
+            LogTags.send(getLogger(), LogTag.STARTUP, Level.SEVERE, "console.database_init_failed", Map.of(
                     "error", String.valueOf(exception)));
             if (!databaseConfig.fallbackFile()) {
                 throw new IllegalStateException("database init failed", exception);
@@ -385,12 +386,12 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
             // 下载失败(离网/镜像不可达)时这里拿到的是 NoClassDefFoundError —— Error 而非
             // Exception, 不单独捕获就会绕过 startup_policy, 炸掉 CoreLib 及其 18 个依赖方插件。
             // 用精确的两类而非 LinkageError 超类: 后者会连真实的结构性链接错误一起吞掉。
-            messageService.severe(LogTag.STARTUP, "console.database_driver_missing", Map.of(
+            LogTags.send(getLogger(), LogTag.STARTUP, Level.SEVERE, "console.database_driver_missing", Map.of(
                     "error", String.valueOf(error)));
             if (!databaseConfig.fallbackFile()) {
                 throw new IllegalStateException("database driver unavailable", error);
             }
-            messageService.warning(LogTag.STARTUP, "console.database_driver_missing_fallback");
+            LogTags.send(getLogger(), LogTag.STARTUP, Level.WARNING, "console.database_driver_missing_fallback");
             return null;
         }
     }

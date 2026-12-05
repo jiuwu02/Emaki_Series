@@ -185,6 +185,7 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         }
         startAuditSink();
         auditService = new AuditService(auditSink);
+        seedAuditSequence(readonlyQuery);
         messageService.info(LogTag.STARTUP, "console.audit_ready", Map.of(
                 "capacity", String.valueOf(appConfig().audit().bufferCapacity()),
                 "flush", String.valueOf(appConfig().audit().flushIntervalMs())));
@@ -214,23 +215,26 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
                 muteStore.databaseBacked() ? "console.mute_store_ready" : "console.mute_store_degraded", Map.of());
         muteService = new MuteService(muteStore, auditService, messageService, this::appConfig);
 
-        // 违禁词词表与过滤流水线
+        // 违禁词词表与过滤流水线: 10 万条加载不阻塞主线程, 启动期也走异步 ——
+        // 快照写时替换, 加载完成前聊天按空快照放行; onEnable 阶段尚无玩家可聊天)
         WordListStore wordListStore = new WordListStore(getDataFolder(), appConfig().filter().wordlistPath());
         releaseDefaultWordlist(wordListStore);
         filterService = new FilterService(wordListStore,
                 new TextNormalizer(appConfig().filter().normalize()), muteService,
                 auditService, messageService, this::appConfig, alertService);
-        List<String> wordlistIssues = filterService.reload();
-        messageService.info(LogTag.STARTUP, "console.wordlist_loaded", Map.of(
-                "count", String.valueOf(filterService.termCount()),
-                "whitelist", String.valueOf(appConfig().filter().whitelist().size())));
-        if (!wordlistIssues.isEmpty()) {
-            messageService.warning(LogTag.CONFIG, "console.wordlist_issues_header",
-                    Map.of("count", wordlistIssues.size()));
-            for (String issue : wordlistIssues) {
-                messageService.warning(LogTag.CONFIG, "console.config_issue", Map.of("detail", issue));
+        scheduling.runAsync(this, () -> {
+            List<String> wordlistIssues = filterService.reload();
+            messageService.info(LogTag.STARTUP, "console.wordlist_loaded", Map.of(
+                    "count", String.valueOf(filterService.termCount()),
+                    "whitelist", String.valueOf(appConfig().filter().whitelist().size())));
+            if (!wordlistIssues.isEmpty()) {
+                messageService.warning(LogTag.CONFIG, "console.wordlist_issues_header",
+                        Map.of("count", wordlistIssues.size()));
+                for (String issue : wordlistIssues) {
+                    messageService.warning(LogTag.CONFIG, "console.config_issue", Map.of("detail", issue));
+                }
             }
-        }
+        });
 
         // 提及通知 + 禁言到期扫描
         MentionService mentionService = new MentionService(messageService, this::appConfig);
@@ -257,7 +261,7 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         getServer().getPluginManager().registerEvents(new ChatListener(chatService, stateStore, msgService, msgStore), this);
         ChatCommandRouter router = new ChatCommandRouter(chatService, registry, muteService, filterService,
                 msgService, auditService, auditQueryService, messageService, this::reload,
-                getPluginMeta().getVersion());
+                getPluginMeta().getVersion(), this);
         router.attachApiService(chatApiService);
         registerCommand(ROOT_COMMAND, "EmakiChat 命令", ROOT_ALIASES,
                 new ChatCommandAdapter(router, "emakichat.use"));
@@ -336,6 +340,30 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         }
     }
 
+    /**
+     * 以四张审计表现存最大 id 播种序列: sequence 重启后从 0 重来会与持久化 id 冲突,
+     * DB 侧 INSERT IGNORE 会把冲突行静默丢弃 —— 重启后所有审计写入无声丢失。
+     */
+    private void seedAuditSequence(ReadonlyQuery readonlyQuery) {
+        if (readonlyQuery == null) {
+            return;
+        }
+        long maxId = 0;
+        for (String table : AuditTableContributor.TABLES) {
+            try {
+                for (Map<String, Object> row : readonlyQuery.query("SELECT MAX(id) AS m FROM " + table)) {
+                    Object value = row.get("m");
+                    if (value instanceof Number number) {
+                        maxId = Math.max(maxId, number.longValue());
+                    }
+                }
+            } catch (RuntimeException exception) {
+                // 表尚未创建 (首次启动) 等场景: 按 0 起播即可
+            }
+        }
+        auditService.seed(maxId);
+    }
+
     private String defaultChannelId() {
         for (ChannelDefinition channel : appConfig().channels().values()) {
             if (channel.isDefault()) {
@@ -363,7 +391,8 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
             registry.load();
         }
         if (filterService != null) {
-            filterService.reload();
+            // FR-18: 词表重载走异步, 大词表不阻塞主线程; 快照写时替换, 期间聊天用旧快照
+            scheduling.runAsync(this, filterService::reload);
         }
     }
 

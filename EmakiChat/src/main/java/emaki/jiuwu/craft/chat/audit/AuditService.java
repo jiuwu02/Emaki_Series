@@ -14,6 +14,14 @@ public final class AuditService {
         this.sink = sink;
     }
 
+    /**
+     * 重启后以持久化的最大序列号播种, 避免 id 从 1 重来与既有行冲突
+     * (DB 侧 {@code INSERT IGNORE} 会把冲突行静默丢弃, 造成重启后审计丢失)。
+     */
+    public void seed(long persistedMaxId) {
+        sequence.updateAndGet(current -> Math.max(current, persistedMaxId));
+    }
+
     /** L1 管理动作: 禁言施加/解除/到期、频道增删改等。 */
     public void logL1(String type, String actor, String target, String detail) {
         sink.offer(new AuditRecord(sequence.incrementAndGet(), "L1", type,
@@ -52,6 +60,28 @@ public final class AuditService {
 
     public void flush() {
         sink.flush();
+    }
+
+    /** 断盘诊断: 待写缓冲条数 (含重试); 非缓冲型 sink 返回 0。 */
+    public int pendingCount() {
+        if (sink instanceof DbAuditSink db) {
+            return db.pendingCount();
+        }
+        if (sink instanceof FileAuditSink file) {
+            return file.pendingCount();
+        }
+        return 0;
+    }
+
+    /** 断盘诊断: 累计丢弃条数。 */
+    public long droppedCount() {
+        if (sink instanceof DbAuditSink db) {
+            return db.droppedCount();
+        }
+        if (sink instanceof FileAuditSink file) {
+            return file.droppedCount();
+        }
+        return 0;
     }
 
     public void close() {

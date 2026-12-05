@@ -119,7 +119,12 @@ public final class RoutingEngine {
     }
 
     private Set<Player> permissionReceivers(Player sender, ChannelDefinition channel) {
-        String permission = channel.permission();
+        // 权限组频道的接收权限取 scope_value (配置注释: permission 类型时为权限节点),
+        // channel.permission() 是发送权限字段, 不能用作接收者过滤
+        String permission = channel.scopeValue();
+        if (permission == null || permission.isBlank()) {
+            permission = channel.permission();
+        }
         Set<Player> result = new LinkedHashSet<>();
         for (Player player : Bukkit.getOnlinePlayers()) {
             if ((permission == null || permission.isBlank() || player.hasPermission(permission))

@@ -30,10 +30,14 @@ import emaki.jiuwu.craft.corelib.api.yaml.YamlLoadException;
  */
 public final class BoostedYamlSupport {
 
+    private static final int CODE_POINT_LIMIT = 32 * 1024 * 1024;
+
     private static final GeneralSettings GENERAL_SETTINGS = GeneralSettings.builder()
             .setUseDefaults(false)
             .build();
-    private static final LoaderSettings LOADER_SETTINGS = LoaderSettings.builder()
+    private static final LoaderSettings LOADER_SETTINGS = LoaderSettings.builder(
+                    dev.dejvokep.boostedyaml.libs.org.snakeyaml.engine.v2.api.LoadSettings.builder()
+                            .setCodePointLimit(CODE_POINT_LIMIT))
             .setCreateFileIfAbsent(true)
             .setAutoUpdate(false)
             .build();

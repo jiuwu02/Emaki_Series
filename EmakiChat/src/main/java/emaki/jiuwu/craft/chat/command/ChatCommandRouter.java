@@ -43,12 +43,13 @@ public final class ChatCommandRouter {
     private final MessageService messages;
     private final Runnable reload;
     private final String version;
+    private final org.bukkit.plugin.Plugin owner;
     private emaki.jiuwu.craft.chat.apiimpl.ChatApiService apiService;
 
     public ChatCommandRouter(ChatService chatService, ChannelRegistry registry,
             MuteService muteService, FilterService filterService, MsgService msgService,
             AuditService audit, AuditQueryService auditQueryService,
-            MessageService messages, Runnable reload, String version) {
+            MessageService messages, Runnable reload, String version, org.bukkit.plugin.Plugin owner) {
         this.chatService = chatService;
         this.registry = registry;
         this.muteService = muteService;
@@ -59,6 +60,7 @@ public final class ChatCommandRouter {
         this.messages = messages;
         this.reload = reload;
         this.version = version;
+        this.owner = owner;
     }
 
     /** 接入 API 事件派发 (可空; 用于频道启停状态事件)。 */
@@ -96,6 +98,7 @@ public final class ChatCommandRouter {
                     deny(sender);
                 }
             }
+            case "debug" -> routeDebug(sender, args);
             default -> messages.send(sender, LogTag.COMMAND, "command.unknown", Map.of("command", args[0]));
         }
     }
@@ -119,14 +122,14 @@ public final class ChatCommandRouter {
                 if (args.length < 3) { usage(sender, "channel switch <channel>"); return; }
                 Player player = requirePlayer(sender);
                 if (player == null) return;
-                if (!player.hasPermission("emakichat.chat." + args[2]) && !player.hasPermission("emakichat.admin.channel")) { deny(player); return; }
+                if (!canUseChannel(player, args[2])) { deny(player); return; }
                 chatService.switchChannel(player, args[2]);
             }
             case "send" -> {
                 if (args.length < 4) { usage(sender, "channel send <channel> <message>"); return; }
                 Player player = requirePlayer(sender);
                 if (player == null) return;
-                if (!player.hasPermission("emakichat.chat." + args[2]) && !player.hasPermission("emakichat.admin.channel")) { deny(player); return; }
+                if (!canUseChannel(player, args[2])) { deny(player); return; }
                 chatService.sendOnce(player, args[2], join(args, 3));
             }
             case "toggle" -> {
@@ -437,10 +440,14 @@ public final class ChatCommandRouter {
                 audit.logL1("filter.remove", actor(sender), args[2], "删除词条");
             }
             case "reload" -> {
-                filterService.reload();
-                messages.send(sender, LogTag.COMMAND, "command.filter_reloaded",
-                        Map.of("count", String.valueOf(filterService.termCount())));
-                audit.logL1("filter.reload", actor(sender), "-", "词表重载 " + filterService.termCount() + " 条");
+                // 词表加载不阻塞主线程 —— 10 万条解析在异步线程执行 (快照写时替换,
+                // 期间聊天仍用旧快照判定, 不丢消息), 完成后异步回执 (Adventure 发送线程安全)
+                emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi.scheduling().runAsync(owner, () -> {
+                    filterService.reload();
+                    messages.send(sender, LogTag.COMMAND, "command.filter_reloaded",
+                            Map.of("count", String.valueOf(filterService.termCount())));
+                    audit.logL1("filter.reload", actor(sender), "-", "词表重载 " + filterService.termCount() + " 条");
+                });
             }
             default -> messages.send(sender, LogTag.COMMAND, "command.unknown", Map.of("command", args[1]));
         }
@@ -476,6 +483,26 @@ public final class ChatCommandRouter {
     }
 
     // ---- 辅助 ----
+
+    /**
+     * 频道命令权限: 频道未配置 permission 时人人可用; 配置了则须持频道权限或
+     * {@code emakichat.chat.<channel>} 节点。频道不存在时放行,
+     * 由后续调用给出「频道不可用」的准确提示。
+     */
+    private boolean canUseChannel(Player player, String channelId) {
+        if (player.hasPermission("emakichat.admin.channel")) {
+            return true;
+        }
+        ChannelDefinition channel = registry.byId(channelId).orElse(null);
+        if (channel == null) {
+            return true;
+        }
+        String required = channel.permission();
+        if (required == null || required.isBlank()) {
+            return true;
+        }
+        return player.hasPermission(required) || player.hasPermission("emakichat.chat." + channelId);
+    }
 
     private static String actor(CommandSender sender) {
         return sender instanceof Player player ? player.getUniqueId().toString() : "console";
@@ -565,6 +592,43 @@ public final class ChatCommandRouter {
     }
 
     private void deny(CommandSender sender) {
+        // SEC-02/SEC-05: 越权拒绝须计数入审计 (L1 管理动作层)
+        audit.logL1("permission.denied", actor(sender), sender.getName(), "权限不足, 操作被拒绝");
         messages.send(sender, LogTag.COMMAND, "command.no_permission", Map.of());
+    }
+
+    // ---- debug ----
+
+    /** 诊断输出: audit=断盘缓冲计数, filter=词表规模, channel=频道规模。 */
+    private void routeDebug(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("emakichat.admin.debug")) {
+            deny(sender);
+            return;
+        }
+        if (args.length < 2) {
+            usage(sender, "debug <audit|filter|channel>");
+            return;
+        }
+        switch (args[1].toLowerCase()) {
+            case "audit" -> messages.send(sender, LogTag.COMMAND, "command.debug_line", Map.of(
+                    "module", "audit",
+                    "detail", "pending=" + audit.pendingCount() + ", dropped=" + audit.droppedCount()));
+            case "filter" -> messages.send(sender, LogTag.COMMAND, "command.debug_line", Map.of(
+                    "module", "filter",
+                    "detail", "terms=" + filterService.termCount()));
+            case "channel" -> messages.send(sender, LogTag.COMMAND, "command.debug_line", Map.of(
+                    "module", "channel",
+                    "detail", "count=" + registry.snapshot().size() + ", default=" + defaultChannelId()));
+            default -> usage(sender, "debug <audit|filter|channel>");
+        }
+    }
+
+    private String defaultChannelId() {
+        for (ChannelDefinition channel : registry.snapshot().values()) {
+            if (channel.isDefault()) {
+                return channel.id();
+            }
+        }
+        return "global";
     }
 }

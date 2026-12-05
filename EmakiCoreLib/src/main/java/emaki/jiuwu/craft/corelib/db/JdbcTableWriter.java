@@ -52,6 +52,9 @@ final class JdbcTableWriter implements TableWriter {
     private int execute(String statement, List<Object[]> params) {
         try (SingleWriterGate.Scope ignored = writeGate.enter();
                 Connection connection = dataSource.get().getConnection()) {
+            // 断盘 (SQLITE_BUSY) 中断后, 池连接可能残留半开事务或驱动标志与实际不同步 ——
+            // 不复位会导致后续批次恒报 "cannot commit - no transaction is active" 永久卡死。
+            recoverTransactionState(connection);
             boolean autoCommit = connection.getAutoCommit();
             connection.setAutoCommit(false);
             try (PreparedStatement prepared = connection.prepareStatement(statement)) {
@@ -83,10 +86,37 @@ final class JdbcTableWriter implements TableWriter {
                 }
                 throw new CompletionException(exception);
             } finally {
-                connection.setAutoCommit(autoCommit);
+                try {
+                    connection.setAutoCommit(autoCommit);
+                } catch (SQLException failedReset) {
+                    // 状态复位失败不再抛出: 抛出会覆盖原始异常, 且脏连接回池后
+                    // 下一次取用由 recoverTransactionState 自愈
+                    try {
+                        connection.rollback();
+                    } catch (SQLException ignoredRollback2) {
+                        // 尽力而为
+                    }
+                }
             }
         } catch (SQLException exception) {
             throw new CompletionException(exception);
+        }
+    }
+
+    /** 取用连接前尽力复位残留事务状态, 使断盘中断后的连接可自愈复用。 */
+    private static void recoverTransactionState(Connection connection) {
+        try {
+            if (!connection.getAutoCommit()) {
+                try {
+                    connection.rollback();
+                } catch (SQLException ignoredNoTransaction) {
+                    // 标志残留但实际无事务 (或回滚仍被锁挡): 忽略, 交给 setAutoCommit 收敛
+                }
+                connection.setAutoCommit(true);
+            }
+        } catch (SQLException ignored) {
+            // 复位失败不阻断本批: 后续 setAutoCommit(false) 会重新进入事务模式,
+            // 最坏情况本批失败重试, 下一轮再次自愈
         }
     }
 }

@@ -1,6 +1,6 @@
 # EmakiChat English language file
 # version is written by the emaki_manager.py "sync config/lang resource version" step; do not edit by hand
-version: "1.1.0"
+version: "1.0.6"
 
 # Tags: log category headers
 tags:
@@ -86,6 +86,7 @@ command:
   audit_empty: "<gray>No audit records for <white>%player%</white></gray>"
   audit_header: "<gray>Audit records for <white>%player%</white> (latest <white>%count%</white>):</gray>"
   audit_entry: "<gray> - [<white>%layer%</white>] %time% | %type% | %actor% -> %target%</gray>"
+  debug_line: "<gray>[debug] <white>%module%</white>: %detail%</gray>"
 
 # Moderator alerts
 alert:
