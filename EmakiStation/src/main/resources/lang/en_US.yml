@@ -2,7 +2,7 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "2.0.9"
+version: "2.0.10"
 
 console:
   plugin_starting: "Starting EmakiStation..."
@@ -264,8 +264,6 @@ editor:
     channel_backpack_desc: "<dark_gray>Whether materials may be taken from the backpack</dark_gray>"
     channel_storage: "Warehouse Channel"
     channel_storage_desc: "<dark_gray>Whether materials may be taken from the warehouse</dark_gray>"
-    channel_default: "Default Channel"
-    channel_default_desc: "<dark_gray>Preferred material channel when the window opens</dark_gray>"
     output_default: "Default Target"
     output_default_desc: "<dark_gray>Default delivery target for crafted outputs</dark_gray>"
     output_player_switchable: "Player Switchable"

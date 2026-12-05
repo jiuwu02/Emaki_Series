@@ -30,7 +30,7 @@ slots:
       - 33
       - 34
     item:
-      source: "experience_bottle"
+      item_source: "experience_bottle"
       components:
         custom_name: "<gold>%display_name%</gold> <gray>%points% 级</gray>"
         lore:
@@ -48,7 +48,7 @@ slots:
     slots:
       - 4
     item:
-      source: "book"
+      item_source: "book"
       components:
         custom_name: "<aqua>%player% 的属性点</aqua>"
         lore:
@@ -62,7 +62,7 @@ slots:
     slots:
       - 49
     item:
-      source: "redstone"
+      item_source: "redstone"
       components:
         custom_name: "<red>重置加点</red>"
         lore:
@@ -74,7 +74,7 @@ slots:
     slots:
       - 45
     item:
-      source: "arrow"
+      item_source: "arrow"
       components:
         custom_name: "<gray>上一页</gray>"
 
@@ -83,7 +83,7 @@ slots:
     slots:
       - 53
     item:
-      source: "arrow"
+      item_source: "arrow"
       components:
         custom_name: "<gray>下一页</gray>"
 
@@ -92,7 +92,7 @@ slots:
     slots:
       - 0
     item:
-      source: "barrier"
+      item_source: "barrier"
       components:
         custom_name: "<red>关闭</red>"
 
@@ -128,6 +128,6 @@ slots:
       - 51
       - 52
     item:
-      source: "black_stained_glass_pane"
+      item_source: "black_stained_glass_pane"
       components:
         custom_name: " "

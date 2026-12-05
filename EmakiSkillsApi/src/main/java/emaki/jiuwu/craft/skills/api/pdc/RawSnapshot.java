@@ -14,9 +14,9 @@ import java.util.Map;
  * {@link SkillPdcMutation} 的 {@code before} / {@code after}, 因此调用方可以判断
  * "本次写入是否真的改变了物品"
  *
- * @param skillIds      {@code item.skills.ids} 的原始值, 缺失为 {@code null}
- * @param activeSlot    {@code item.skills.active_slot} 的原始值, 缺失为 {@code null}
- * @param boundTriggers {@code item.skills.triggers} 的原始值, 缺失为 {@code null}
+ * @param skillIds      {@code item_skills_ids} 的原始值, 缺失为 {@code null}
+ * @param activeSlot    {@code item_skills_active_slot} 的原始值, 缺失为 {@code null}
+ * @param boundTriggers {@code item_skills_triggers} 的原始值, 缺失为 {@code null}
  */
 public record RawSnapshot(
         String skillIds,

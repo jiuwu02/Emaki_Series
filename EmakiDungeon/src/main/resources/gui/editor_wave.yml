@@ -16,21 +16,21 @@ slots:
     type: "field_interval"
     slots: [10]
     item:
-      source: "minecraft-clock"
+      item_source: "minecraft-clock"
       components:
         custom_name: "<white>间隔: <gray>%value%</gray></white>"
   drop_loot:
     type: "field_drop_loot"
     slots: [12]
     item:
-      source: "minecraft-lime_concrete"
+      item_source: "minecraft-lime_concrete"
       components:
         custom_name: "<white>掉落: <gray>%value%</gray></white>"
   mobs:
     type: "field_mobs"
     slots: [14]
     item:
-      source: "minecraft-bone"
+      item_source: "minecraft-bone"
       components:
         custom_name: "<white>生物</white>"
         lore:
@@ -39,14 +39,14 @@ slots:
     type: "back"
     slots: [49]
     item:
-      source: "minecraft-oak_door"
+      item_source: "minecraft-oak_door"
       components:
         custom_name: "<yellow>返回</yellow>"
   close:
     type: "close"
     slots: [53]
     item:
-      source: "minecraft-barrier"
+      item_source: "minecraft-barrier"
       components:
         custom_name: "<red>关闭</red>"
   border:
@@ -104,7 +104,7 @@ slots:
         52,
       ]
     item:
-      source: "minecraft-gray_stained_glass_pane"
+      item_source: "minecraft-gray_stained_glass_pane"
       components:
         custom_name: "<gray>"
         tooltip_display:

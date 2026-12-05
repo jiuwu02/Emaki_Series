@@ -54,9 +54,6 @@ queue:
 channels:
   backpack: true
   storage: true
-  # default 是保留键, 当前不会真正决定取材通道;
-  # 写在这里只是为了兼容旧配置, 不要依赖它切换通道
-  default: "backpack"
 
 # ============================================================
 # 产物去向

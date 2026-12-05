@@ -42,12 +42,12 @@ public final class StrengthenSnapshotBuilder {
         audit.put("recipe_id", recipe.id());
         audit.put("current_star", state.currentStar());
         audit.put("crack_level", state.crackLevel());
-        audit.put("temper", state.temperLevel());
+        audit.put("temper", state.crackLevel());
         audit.put("star", state.currentStar());
         audit.put("max_temper", recipe.limits().maxTemper());
         audit.put("success_count", state.successCount());
         audit.put("failure_count", state.failureCount());
-        audit.put("first_reach_flags", new ArrayList<>(state.firstReachFlags()));
+        audit.put("first_reach_flags", new ArrayList<>(state.milestoneFlags()));
         audit.put("last_attempt_at", state.lastAttemptAt());
         audit.put("materials_signature", Texts.toStringSafe(materialsSignature));
         audit.put("base_source_signature", state.baseSourceSignature());

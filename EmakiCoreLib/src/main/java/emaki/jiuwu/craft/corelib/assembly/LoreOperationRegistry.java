@@ -21,10 +21,7 @@ public final class LoreOperationRegistry {
         register("append", new AppendProcessor());
         register("prepend", new PrependProcessor());
         register("insert_below", new InsertProcessor(true));
-        register("search_insert_below", new InsertProcessor(true));
-        register("search_insert", new InsertProcessor(true));
         register("insert_above", new InsertProcessor(false));
-        register("search_insert_above", new InsertProcessor(false));
         register("replace_line", new ReplaceLineProcessor());
         register("replace_text", new ReplaceTextProcessor(false));
         register("replace_text_all", new ReplaceTextProcessor(true));

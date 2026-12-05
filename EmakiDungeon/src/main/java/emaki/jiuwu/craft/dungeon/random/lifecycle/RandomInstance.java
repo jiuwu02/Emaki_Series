@@ -31,12 +31,6 @@ public final class RandomInstance {
     private volatile UUID testPlayer;
 
     public RandomInstance(String instanceId, String dungeonId, long seed, Seeds seeds, String configHash,
-            String topologyHash, int roomCount) {
-        this(instanceId, dungeonId, seed, seeds, configHash, topologyHash, roomCount,
-                "legacy", 1, "", "");
-    }
-
-    public RandomInstance(String instanceId, String dungeonId, long seed, Seeds seeds, String configHash,
             String topologyHash, int roomCount, String generatorId, int algorithmVersion,
             String layoutHash, String templatePoolHash) {
         this.generatorId = generatorId;

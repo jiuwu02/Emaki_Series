@@ -84,12 +84,14 @@ public final class StorageDataFile {
     }
 
     private LoadResult parse(UUID playerId, InputStream in) throws IOException {
+        if (StorageCodec.readHeaderVersion(in) != StorageCodec.FORMAT_VERSION) {
+            return LoadResult.empty();
+        }
         List<Record> records = new ArrayList<>();
         List<ReservationRecord> reservations = new ArrayList<>();
         List<byte[]> corrupt = new ArrayList<>();
         boolean truncated = false;
         String truncationDetail = null;
-        int version = StorageCodec.readHeader(in);
         long declared = StorageCodec.readVarLong(in);
         for (long index = 0; index < declared; index++) {
             byte[] payload;
@@ -116,7 +118,7 @@ public final class StorageDataFile {
                 corrupt.add(StorageCodec.reframe(payload));
             }
         }
-        if (!truncated && version >= StorageCodec.RESERVATION_FORMAT_VERSION) {
+        if (!truncated) {
             ReservationSection section = readReservations(in);
             reservations.addAll(section.reservations());
             if (section.truncated()) {

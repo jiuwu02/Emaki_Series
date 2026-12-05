@@ -63,15 +63,15 @@ public sealed interface Matcher permits
             case "item_source", "item_sources", "source", "sources" -> reject(
                     "匹配器不再接受物品来源条件('type: " + type + "'); 请将它们移到同级 '"
                             + ItemRequirement.KEY_ITEM_SOURCES + "' 字段, 该字段与匹配器按 AND 求值");
-            case "pdc_match", "pdc" -> parsePdcMatch(section);
-            case "lore_match", "lore" -> parseLoreMatch(section);
-            case "name_match", "name" -> parseNameMatch(section);
-            case "component", "component_match" -> parseComponentMatch(section);
-            case "variable_expr", "expr", "expression" -> parseVariableExpr(section);
-            case "compare_target", "target" -> parseCompareTarget(section);
-            case "all_of", "all", "and" -> parseAll(section);
-            case "any_of", "any", "or" -> parseAny(section);
-            case "none_of", "none", "not" -> parseNone(section);
+            case "pdc_match" -> parsePdcMatch(section);
+            case "lore_match" -> parseLoreMatch(section);
+            case "name_match" -> parseNameMatch(section);
+            case "component" -> parseComponentMatch(section);
+            case "variable_expr" -> parseVariableExpr(section);
+            case "compare_target" -> parseCompareTarget(section);
+            case "all_of" -> parseAll(section);
+            case "any_of" -> parseAny(section);
+            case "none_of" -> parseNone(section);
             case "at_least" -> parseCount(section, CountMode.AT_LEAST);
             case "exactly" -> parseCount(section, CountMode.EXACTLY);
             default -> reject("未知的匹配器类型 '" + type + "'");
@@ -119,9 +119,9 @@ public sealed interface Matcher permits
         String valueStr = section.getString("value", "");
         String dataType = Texts.lower(section.getString("data_type", "string"));
         PdcMatchType matchType = switch (dataType) {
-            case "int", "integer" -> PdcMatchType.INTEGER;
+            case "int" -> PdcMatchType.INTEGER;
             case "long" -> PdcMatchType.LONG;
-            case "double", "number" -> PdcMatchType.DOUBLE;
+            case "double" -> PdcMatchType.DOUBLE;
             default -> PdcMatchType.STRING;
         };
         return new PdcMatcher(key, matchType, operator, valueStr);
@@ -131,8 +131,8 @@ public sealed interface Matcher permits
         String pattern = section.getString("pattern", "");
         String modeStr = Texts.lower(section.getString("mode", "contains"));
         LoreMatchMode mode = switch (modeStr) {
-            case "exact", "equals" -> LoreMatchMode.EXACT;
-            case "regex", "pattern" -> LoreMatchMode.REGEX;
+            case "exact" -> LoreMatchMode.EXACT;
+            case "regex" -> LoreMatchMode.REGEX;
             default -> LoreMatchMode.CONTAINS;
         };
         return new LoreMatcher(pattern, mode);
@@ -145,8 +145,8 @@ public sealed interface Matcher permits
         }
         String modeStr = Texts.lower(section.getString("mode", "contains"));
         LoreMatchMode mode = switch (modeStr) {
-            case "exact", "equals" -> LoreMatchMode.EXACT;
-            case "regex", "pattern" -> LoreMatchMode.REGEX;
+            case "exact" -> LoreMatchMode.EXACT;
+            case "regex" -> LoreMatchMode.REGEX;
             default -> LoreMatchMode.CONTAINS;
         };
         return new NameMatcher(pattern, mode);
@@ -286,18 +286,18 @@ public sealed interface Matcher permits
 
         static @Nullable ComponentOperator fromConfig(@NotNull String operator) {
             return switch (operator) {
-                case "exists", "present" -> EXISTS;
-                case "absent", "missing" -> ABSENT;
-                case "==", "equals", "=" -> EQUALS;
-                case "!=", "not_equals" -> NOT_EQUALS;
-                case ">", "greater_than" -> GREATER;
-                case ">=", "greater_or_equal" -> GREATER_OR_EQUAL;
-                case "<", "less_than" -> LESS;
-                case "<=", "less_or_equal" -> LESS_OR_EQUAL;
+                case "exists" -> EXISTS;
+                case "absent" -> ABSENT;
+                case "==" -> EQUALS;
+                case "!=" -> NOT_EQUALS;
+                case ">" -> GREATER;
+                case ">=" -> GREATER_OR_EQUAL;
+                case "<" -> LESS;
+                case "<=" -> LESS_OR_EQUAL;
                 case "contains" -> CONTAINS;
                 case "starts_with" -> STARTS_WITH;
                 case "ends_with" -> ENDS_WITH;
-                case "regex", "pattern" -> REGEX;
+                case "regex" -> REGEX;
                 case "has_key" -> HAS_KEY;
                 case "has_value" -> HAS_VALUE;
                 case "size" -> SIZE;

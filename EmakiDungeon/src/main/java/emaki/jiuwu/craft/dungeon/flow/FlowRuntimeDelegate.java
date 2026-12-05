@@ -547,7 +547,7 @@ final class FlowRuntimeDelegate {
                     Duration.ofMillis(100))));
             case "actionbar" -> player.sendActionBar(component);
             case "bossbar" -> showBossBar(player, component);
-            case "message", "chat" -> player.sendMessage(component);
+            case "message" -> player.sendMessage(component);
             default -> player.sendMessage(component);
         }
     }

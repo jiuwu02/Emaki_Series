@@ -14,7 +14,6 @@ public record TemplateMeta(String id, String templateRef, String structureType, 
         String sealBlock, List<ModuleNode> nodes, Mask mask, List<Map<String, Object>> entities,
         List<Integer> selection, int weight) {
 
-    public static final int FORMAT_LEGACY = 1;
     public static final int FORMAT_LOCAL = 2;
 
     public TemplateMeta {
@@ -181,7 +180,6 @@ public record TemplateMeta(String id, String templateRef, String structureType, 
                 tags.add(String.valueOf(entry));
             }
         }
-        int format = intValue(root, "format", FORMAT_LEGACY);
         List<Integer> selection = new ArrayList<>();
         Object rawSelection = root.get("selection");
         if (rawSelection instanceof List<?> list) {
@@ -189,14 +187,6 @@ public record TemplateMeta(String id, String templateRef, String structureType, 
                 selection.add(intValue(Map.of("v", entry), "v", 0));
             }
         }
-        int[] min = new int[] {0, 0, 0};
-        if (selection.size() == 6) {
-            min = new int[] {
-                    Math.min(selection.get(0), selection.get(3)),
-                    Math.min(selection.get(1), selection.get(4)),
-                    Math.min(selection.get(2), selection.get(5))};
-        }
-        boolean legacy = format < FORMAT_LOCAL;
         List<DoorAnchor> anchors = new ArrayList<>();
         Object rawAnchors = root.get("door-anchors");
         if (rawAnchors instanceof List<?> list) {
@@ -211,12 +201,6 @@ public record TemplateMeta(String id, String templateRef, String structureType, 
                 int pz = intValue(pos, "z", 0);
                 int baseY = intValue(typed, "base-y", py);
                 String anchorId = String.valueOf(typed.getOrDefault("id", "anchor"));
-                if (legacy) {
-                    px -= min[0];
-                    pz -= min[2];
-                    py -= min[1];
-                    baseY -= min[1];
-                }
                 anchors.add(new DoorAnchor(anchorId, px, py, pz,
                         String.valueOf(typed.getOrDefault("facing", TemplateModel.FACING_N)),
                         intValue(typed, "width", 1),
@@ -230,8 +214,7 @@ public record TemplateMeta(String id, String templateRef, String structureType, 
                         typed.get("vertical-delta") instanceof Number number ? number.intValue() : null));
             }
         }
-        boolean rotatable = root.get("rotatable") instanceof Boolean flag
-                ? flag : readLegacyRotatable(root);
+        boolean rotatable = root.get("rotatable") instanceof Boolean flag && flag;
         List<ModuleNode> nodes = new ArrayList<>();
         Object rawNodes = root.get("module-nodes");
         if (rawNodes instanceof List<?> list) {
@@ -247,13 +230,6 @@ public record TemplateMeta(String id, String templateRef, String structureType, 
                 double dx = doubleValue(typed, "dx", 0.0D);
                 double dy = doubleValue(typed, "dy", 0.0D);
                 double dz = doubleValue(typed, "dz", 0.0D);
-                if (legacy) {
-                    if (anchorId.isBlank()) {
-                        dx -= min[0];
-                        dy -= min[1];
-                        dz -= min[2];
-                    }
-                }
                 nodes.add(new ModuleNode(
                         String.valueOf(typed.getOrDefault("module", "")),
                         String.valueOf(typed.getOrDefault("id", "")),
@@ -293,20 +269,6 @@ public record TemplateMeta(String id, String templateRef, String structureType, 
                 entities,
                 selection,
                 Math.max(0, intValue(root, "weight", 1)));
-    }
-
-    private static boolean readLegacyRotatable(Map<String, Object> root) {
-        Object raw = root.get("rotations");
-        if (!(raw instanceof List<?> list) || list.isEmpty()) {
-            return true;
-        }
-        int turns = 0;
-        for (Object entry : list) {
-            if (entry instanceof Number number && number.intValue() != 0) {
-                turns++;
-            }
-        }
-        return turns > 0;
     }
 
     private static int intValue(Map<String, Object> map, String key, int fallback) {

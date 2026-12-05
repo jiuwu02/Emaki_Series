@@ -194,7 +194,7 @@ final class ItemRepairGuiInteractionController {
             String type = Texts.lower(slot.definition().type());
             switch (type) {
                 case "target_item" -> handleSlotSwap(click, state, state::targetItem, state::setTargetItem);
-                case "material_repair", "confirm" -> handleMaterialRepair(state);
+                case "material_repair" -> handleMaterialRepair(state);
                 case "economy_repair" -> handleEconomyRepair(state);
                 default -> {
                     if (type.startsWith("material_input_")) {

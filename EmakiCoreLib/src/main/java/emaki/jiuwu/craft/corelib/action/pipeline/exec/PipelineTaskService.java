@@ -314,7 +314,7 @@ public final class PipelineTaskService implements Listener {
             }
             return switch (raw.trim().toLowerCase(Locale.ROOT)) {
                 case "ignore" -> IGNORE;
-                case "allow_duplicate", "allow" -> ALLOW_DUPLICATE;
+                case "allow_duplicate" -> ALLOW_DUPLICATE;
                 default -> REPLACE;
             };
         }

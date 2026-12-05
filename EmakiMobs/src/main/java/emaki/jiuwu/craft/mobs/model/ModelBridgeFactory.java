@@ -29,8 +29,8 @@ public final class ModelBridgeFactory {
     public @NotNull MobModelBridge create(@Nullable String configuredApi) {
         String preference = configuredApi == null ? "auto" : configuredApi.trim().toLowerCase(Locale.ROOT);
         return switch (preference) {
-            case "model_engine", "modelengine" -> createNamed(MODEL_ENGINE_PLUGIN, MODEL_ENGINE_BRIDGE);
-            case "better_model", "bettermodel" -> createNamed(BETTER_MODEL_PLUGIN, BETTER_MODEL_BRIDGE);
+            case "model_engine" -> createNamed(MODEL_ENGINE_PLUGIN, MODEL_ENGINE_BRIDGE);
+            case "better_model" -> createNamed(BETTER_MODEL_PLUGIN, BETTER_MODEL_BRIDGE);
             default -> createAuto();
         };
     }

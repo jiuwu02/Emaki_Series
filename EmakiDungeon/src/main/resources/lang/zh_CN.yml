@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "1.0.72"
+version: "1.0.73"
 
 tags:
   challenge: "[ 挑战 ]"
@@ -614,8 +614,6 @@ console:
   action_dispatch_failed: "Action 段派发失败 | 段=%segment% | 错误=%error%"
   instance_crashed: "实例循环异常终止 | 实例=%instance% | 错误=%error%"
   flow_file_failed: "流程 YAML 创建失败 | 副本=%dungeon% | 错误=%error%"
-  random_config_legacy_ignored: "<yellow>检测到已下线的独立配置文件 random-dungeon.yml, 已忽略; 随机地牢配置请改到各副本 world/<副本ID>/config.yml 的 random 段</yellow>"
-  random_transition_retired: "<yellow>副本 <dungeon> 的模板 <id> 使用了已下线的 structure-type: transition, 已跳过; 楼层由门锚点 Y 位置决定, 请把该模板改为 room 或 corridor</yellow>"
   random_config_section_missing: "<yellow>副本 <dungeon> 的 world/<副本ID>/config.yml 缺少 random 段, 该副本无法进行随机生成; 插件顶层 config.yml 不再承载随机段</yellow>"
   random_config_section_invalid: "<yellow>副本 <dungeon> 的 world/<副本ID>/config.yml 中 random 段校验失败, 该副本无法进行随机生成 | 字段=%error%</yellow>"
   team_plugin_fallback: "<yellow>组队插件 %name% 未接入或未安装, 已回落内置组队</yellow>"

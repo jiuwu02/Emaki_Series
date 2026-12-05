@@ -57,9 +57,9 @@ public record AppConfig(
             return switch (field.toLowerCase(Locale.ROOT)) {
                 case "display" -> new ChannelDefinition(id, value, scopeType, scopeValue, format, cooldown,
                         permission, isDefault, isForced, enabled);
-                case "scope_type", "scopetype" -> new ChannelDefinition(id, display, value, scopeValue, format,
+                case "scope_type" -> new ChannelDefinition(id, display, value, scopeValue, format,
                         cooldown, permission, isDefault, isForced, enabled);
-                case "scope_value", "scopevalue" -> new ChannelDefinition(id, display, scopeType, value, format,
+                case "scope_value" -> new ChannelDefinition(id, display, scopeType, value, format,
                         cooldown, permission, isDefault, isForced, enabled);
                 case "format" -> new ChannelDefinition(id, display, scopeType, scopeValue, value, cooldown,
                         permission, isDefault, isForced, enabled);

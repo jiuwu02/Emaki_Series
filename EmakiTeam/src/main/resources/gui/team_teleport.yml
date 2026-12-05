@@ -10,59 +10,71 @@ slots:
   info:
     type: "info"
     slots: [4]
-    item: "paper"
+    item:
+      item_source: "paper"
 
   tp_to_entry:
     type: "tp_to_entry"
     slots: [9, 10, 11, 12, 13, 14, 15, 16, 17]
-    item: "player_head"
+    item:
+      item_source: "player_head"
 
   tp_here_entry:
     type: "tp_here_entry"
     slots: [18, 19, 20, 21, 22, 23, 24, 25, 26]
-    item: "player_head"
+    item:
+      item_source: "player_head"
 
   tp_request_entry:
     type: "tp_request_entry"
     slots: [27, 28, 29, 30, 31, 32, 33, 34, 35]
-    item: "compass"
+    item:
+      item_source: "compass"
 
   tp_outgoing_entry:
     type: "tp_outgoing_entry"
     slots: [36, 37, 38, 39, 40, 41, 42, 43, 44]
-    item: "clock"
+    item:
+      item_source: "clock"
 
   prev_page:
     type: "prev_page"
     slots: [45]
-    item: "arrow"
+    item:
+      item_source: "arrow"
 
   tp_here_button:
     type: "tp_here_button"
     slots: [46]
-    item: "ender_pearl"
+    item:
+      item_source: "ender_pearl"
 
   tp_permission:
     type: "tp_permission"
     slots: [47]
-    item: "tripwire_hook"
+    item:
+      item_source: "tripwire_hook"
 
   back:
     type: "back"
     slots: [48]
-    item: "arrow"
+    item:
+      item_source: "arrow"
 
   page_info:
     type: "page_info"
     slots: [49]
-    item: "book"
+    item:
+      item_source: "book"
 
   close:
     type: "close"
     slots: [50]
-    item: "barrier"
+    item:
+      item_source: "barrier"
 
   next_page:
     type: "next_page"
     slots: [53]
-    item: "arrow"
+    item:
+      item_source: "arrow"

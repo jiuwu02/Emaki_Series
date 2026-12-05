@@ -16,7 +16,7 @@ slots:
     type: "pos1"
     slots: [10]
     item:
-      source: "minecraft-lime_terracotta"
+      item_source: "minecraft-lime_terracotta"
       components:
         custom_name: "<white>角点1: <gray>%coord%</gray></white>"
         lore:
@@ -25,7 +25,7 @@ slots:
     type: "pos2"
     slots: [11]
     item:
-      source: "minecraft-lime_terracotta"
+      item_source: "minecraft-lime_terracotta"
       components:
         custom_name: "<white>角点2: <gray>%coord%</gray></white>"
         lore:
@@ -34,14 +34,14 @@ slots:
     type: "meta"
     slots: [12]
     item:
-      source: "minecraft-book"
+      item_source: "minecraft-book"
       components:
         custom_name: "<white>元数据</white>"
   anchors:
     type: "anchors"
     slots: [13]
     item:
-      source: "minecraft-iron_door"
+      item_source: "minecraft-iron_door"
       components:
         custom_name: "<white>门</white>"
         lore:
@@ -50,7 +50,7 @@ slots:
     type: "nodes"
     slots: [14]
     item:
-      source: "minecraft-chest"
+      item_source: "minecraft-chest"
       components:
         custom_name: "<white>功能模块点位</white>"
         lore:
@@ -59,7 +59,7 @@ slots:
     type: "create_region"
     slots: [16]
     item:
-      source: "minecraft-lime_concrete"
+      item_source: "minecraft-lime_concrete"
       components:
         custom_name: "<green>创建区域</green>"
         lore:
@@ -68,7 +68,7 @@ slots:
     type: "status"
     slots: [22]
     item:
-      source: "minecraft-ender_eye"
+      item_source: "minecraft-ender_eye"
       components:
         custom_name: "<white>采集状态</white>"
         lore:
@@ -79,6 +79,6 @@ slots:
     type: "close"
     slots: [53]
     item:
-      source: "minecraft-barrier"
+      item_source: "minecraft-barrier"
       components:
         custom_name: "<red>关闭</red>"

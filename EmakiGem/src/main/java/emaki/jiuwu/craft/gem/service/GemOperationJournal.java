@@ -544,7 +544,7 @@ public final class GemOperationJournal {
         }
         return switch (reason) {
             case "expired" -> Phase.EXPIRED;
-            case "instance_changed", "reload_instance_changed" -> Phase.INSTANCE_CHANGED;
+            case "instance_changed" -> Phase.INSTANCE_CHANGED;
             case "write_failed" -> Phase.WRITE_FAILED;
             case "recovery_snapshot_incomplete", "recovery_candidate_missing", "config_incompatible" -> Phase.FAILED;
             default -> Phase.ABANDONED;

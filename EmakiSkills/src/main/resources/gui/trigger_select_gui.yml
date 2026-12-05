@@ -37,7 +37,7 @@ slots:
     slots:
       - 31
     item:
-      source: "arrow"
+      item_source: "arrow"
       components:
         custom_name: "<yellow>返回</yellow>"
         lore:
@@ -68,7 +68,7 @@ slots:
       - 34
       - 35
     item:
-      source: "black_stained_glass_pane"
+      item_source: "black_stained_glass_pane"
       components:
         custom_name: " "
         lore:

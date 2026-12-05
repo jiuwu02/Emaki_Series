@@ -148,10 +148,6 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         String chatBackendId = TeamChatBackendRegistry.normalize(appConfig().integration().resolvedChatPlugin());
         chatBackend = TeamChatBackendRegistry.create(chatBackendId,
                 appConfig().integration().chatSessionId(), messageService);
-        if (appConfig().integration().legacyConflict()) {
-            messageService.warning(LogTag.INTEGRATION, "console.chat_backend_legacy_conflict",
-                    Map.of("plugin", chatBackendId));
-        }
         CombatTracker combatTracker = new CombatTracker(this::appConfig);
         bonusService = new BonusService(this::appConfig, registry, combatTracker, messageService);
         getServer().getPluginManager().registerEvents(combatTracker, this);

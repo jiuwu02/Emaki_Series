@@ -235,7 +235,7 @@ final class MaterialPlanResolver {
             DefinitionAllocation allocation = byIndex.get(index);
             int required = index == pendingIndex ? pendingRequired : requiredAmount(material);
             int available = allocation == null ? 0 : allocation.assigned();
-            result.add(new AttemptMaterial(material.item(), required, available, material.optional(), material.protection(),
+            result.add(new AttemptMaterial(material.materialId(), required, available, material.optional(), material.protection(),
                     material.temperBoost(), allocation == null ? 0 : allocation.consumed(), material.materialId(),
                     material.countKey(), -1, String.join(",", material.itemSources())));
         }

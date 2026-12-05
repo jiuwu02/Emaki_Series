@@ -81,7 +81,7 @@ public final class InstanceStore {
                 section.getString("config-hash", ""),
                 section.getString("topology-hash", ""),
                 section.getInt("room-count", 0),
-                section.getString("generator-id", "legacy"),
+                section.getString("generator-id", ""),
                 section.getInt("algorithm-version", 1),
                 section.getString("layout-hash", ""),
                 section.getString("template-pool-hash", ""));

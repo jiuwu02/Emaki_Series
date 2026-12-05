@@ -11,8 +11,6 @@ import org.bukkit.event.inventory.InventoryType;
 import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemDefinition;
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
 import emaki.jiuwu.craft.corelib.item.ConfiguredItemParser;
-import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
@@ -125,47 +123,7 @@ public final class GuiTemplateParser {
         if (nestedItem instanceof Map<?, ?> || nestedItem instanceof YamlSection) {
             return parser.parse(nestedItem);
         }
-        String source = parseItemText(raw);
-        int amount = Math.max(1, Numbers.tryParseInt(ConfigNodes.get(raw, "amount"), 1));
-        return new ConfiguredItemDefinition(source, amount, Map.of());
-    }
-
-    private static String parseItemText(Object raw) {
-        if (raw == null) {
-            return null;
-        }
-        if (raw instanceof String text) {
-            return Texts.trim(text);
-        }
-        String item = parseItemSourceText(ConfigNodes.get(raw, "item_source"));
-        if (Texts.isNotBlank(item)) {
-            return item;
-        }
-        item = parseItemSourceText(ConfigNodes.get(raw, "item_sources"));
-        if (Texts.isNotBlank(item)) {
-            return item;
-        }
-        item = ConfigNodes.string(raw, "material", null);
-        if (Texts.isNotBlank(item)) {
-            return item;
-        }
-        item = ConfigNodes.string(raw, "item", null);
-        if (Texts.isNotBlank(item)) {
-            return item;
-        }
-        ItemSourceRef source = ItemSourceUtil.parse(raw);
-        return source == null ? null : ItemSourceUtil.toShorthand(source);
-    }
-
-    private static String parseItemSourceText(Object raw) {
-        if (raw == null) {
-            return null;
-        }
-        if (raw instanceof String text) {
-            return Texts.trim(text);
-        }
-        ItemSourceRef source = ItemSourceUtil.parse(raw);
-        return source == null ? null : ItemSourceUtil.toShorthand(source);
+        return new ConfiguredItemDefinition(null, 1, Map.of());
     }
 
     private static Map<GuiClickType, SoundParser.SoundDefinition> parseSounds(Object raw, Consumer<String> issueSink) {

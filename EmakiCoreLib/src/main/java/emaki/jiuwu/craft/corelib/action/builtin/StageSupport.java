@@ -94,14 +94,14 @@ public final class StageSupport {
         }
         String normalized = Texts.trim(value).toLowerCase(Locale.ROOT);
         return switch (normalized) {
-            case "mainhand", "main_hand", "hand" -> new Slot("mainhand",
+            case "main_hand" -> new Slot("mainhand",
                     PlayerInventory::getItemInMainHand, PlayerInventory::setItemInMainHand);
-            case "offhand", "off_hand" -> new Slot("offhand",
+            case "off_hand" -> new Slot("offhand",
                     PlayerInventory::getItemInOffHand, PlayerInventory::setItemInOffHand);
             case "helmet" -> new Slot("helmet", PlayerInventory::getHelmet, PlayerInventory::setHelmet);
-            case "chestplate", "chest" -> new Slot("chestplate",
+            case "chestplate" -> new Slot("chestplate",
                     PlayerInventory::getChestplate, PlayerInventory::setChestplate);
-            case "leggings", "legs" -> new Slot("leggings",
+            case "leggings" -> new Slot("leggings",
                     PlayerInventory::getLeggings, PlayerInventory::setLeggings);
             case "boots" -> new Slot("boots", PlayerInventory::getBoots, PlayerInventory::setBoots);
             default -> indexedSlot(normalized);

@@ -10,7 +10,6 @@ import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.corelib.condition.ConditionBlock;
 import emaki.jiuwu.craft.corelib.yaml.YamlDirectoryLoader;
-import emaki.jiuwu.craft.station.api.model.MaterialChannel;
 import emaki.jiuwu.craft.station.api.model.OutputRouting;
 import emaki.jiuwu.craft.station.api.model.ProgressMode;
 import emaki.jiuwu.craft.station.config.QueueSettings;
@@ -74,8 +73,6 @@ public final class StationLoader extends YamlDirectoryLoader<StationDefinition> 
                 queue != null && queue.getBoolean("allow_purchase", Boolean.FALSE),
                 backpack,
                 storage,
-                MaterialChannel.parse(channels == null ? null : channels.getString("default"),
-                        MaterialChannel.BACKPACK),
                 OutputRouting.parse(output == null ? null : output.getString("default"),
                         OutputRouting.STORAGE_FIRST),
                 output == null || output.getBoolean("player_switchable", Boolean.TRUE),

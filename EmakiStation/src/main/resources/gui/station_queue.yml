@@ -25,7 +25,7 @@ slots:
   frame:
     slots: "0-8,45-53"
     item:
-      source: "black_stained_glass_pane"
+      item_source: "black_stained_glass_pane"
       components:
         custom_name: "<gray>"
         tooltip_display:
@@ -35,7 +35,7 @@ slots:
     slots: "9-17,18-26,27-35"
     type: "queue_view"
     item:
-      source: "clock"
+      item_source: "clock"
       components:
         custom_name: "<aqua>#%index% %recipe%</aqua>"
 
@@ -44,7 +44,7 @@ slots:
       - 4
     type: "capacity_display"
     item:
-      source: "chest"
+      item_source: "chest"
       components:
         custom_name: "<gold>队列容量</gold>"
         lore:
@@ -59,7 +59,7 @@ slots:
       - 47
     type: "queue_purchase"
     item:
-      source: "emerald"
+      item_source: "emerald"
       components:
         custom_name: "<green>购买队列位</green>"
         lore:
@@ -78,7 +78,7 @@ slots:
       - 48
     type: "claim_all"
     item:
-      source: "chest_minecart"
+      item_source: "chest_minecart"
       components:
         custom_name: "<gold>领取全部</gold>"
         lore:
@@ -94,7 +94,7 @@ slots:
       - 45
     type: "back"
     item:
-      source: "arrow"
+      item_source: "arrow"
       components:
         custom_name: "<yellow>返回配方列表</yellow>"
 
@@ -103,7 +103,7 @@ slots:
       - 36
     type: "prev_page"
     item:
-      source: "arrow"
+      item_source: "arrow"
       components:
         custom_name: "<yellow>上一页</yellow>"
 
@@ -112,7 +112,7 @@ slots:
       - 40
     type: "page_info"
     item:
-      source: "book"
+      item_source: "book"
       components:
         custom_name: "<gray>第 <yellow>%page%</yellow> / <yellow>%pages%</yellow> 页</gray>"
         lore:
@@ -123,7 +123,7 @@ slots:
       - 44
     type: "next_page"
     item:
-      source: "arrow"
+      item_source: "arrow"
       components:
         custom_name: "<yellow>下一页</yellow>"
 
@@ -132,7 +132,7 @@ slots:
       - 53
     type: "close"
     item:
-      source: "barrier"
+      item_source: "barrier"
       components:
         custom_name: "<red>关闭</red>"
 
@@ -149,7 +149,7 @@ virtual_items:
 
   queue_pending:
     item:
-      source: "chest_minecart"
+      item_source: "chest_minecart"
       components:
         custom_name: "<gold>#%index% 待领取</gold>"
         lore:
@@ -159,7 +159,7 @@ virtual_items:
   # 无法购买时显示的图标.%reason_text% 取自下面 texts.purchase_reason
   purchase_unavailable:
     item:
-      source: "gray_dye"
+      item_source: "gray_dye"
       components:
         custom_name: "<gray>无法购买队列位</gray>"
         lore:

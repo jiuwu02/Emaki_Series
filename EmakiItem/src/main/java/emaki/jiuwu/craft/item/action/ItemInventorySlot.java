@@ -38,17 +38,17 @@ final class ItemInventorySlot {
         }
         String normalized = raw.trim().toLowerCase(Locale.ROOT);
         return switch (normalized) {
-            case "main", "mainhand", "main_hand", "hand", "held", "held_item", "selected" -> named(
+            case "main_hand" -> named(
                     "mainhand", PlayerInventory::getItemInMainHand, PlayerInventory::setItemInMainHand);
-            case "offhand", "off_hand" -> named(
+            case "off_hand" -> named(
                     "offhand", PlayerInventory::getItemInOffHand, PlayerInventory::setItemInOffHand);
-            case "head", "helmet", "armor_head" -> named(
+            case "helmet" -> named(
                     "helmet", PlayerInventory::getHelmet, PlayerInventory::setHelmet);
-            case "chest", "chestplate", "armor_chest" -> named(
+            case "chestplate" -> named(
                     "chestplate", PlayerInventory::getChestplate, PlayerInventory::setChestplate);
-            case "legs", "leggings", "armor_legs" -> named(
+            case "leggings" -> named(
                     "leggings", PlayerInventory::getLeggings, PlayerInventory::setLeggings);
-            case "feet", "boots", "armor_feet" -> named(
+            case "boots" -> named(
                     "boots", PlayerInventory::getBoots, PlayerInventory::setBoots);
             default -> indexed(normalized);
         };

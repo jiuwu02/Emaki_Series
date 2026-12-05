@@ -203,8 +203,8 @@ final class ItemOperationReplayer {
         switch (action) {
             case "append" -> lore.addAll(renderedLines);
             case "prepend" -> prepend(lore, renderedLines);
-            case "insert_below", "search_insert_below", "search_insert" -> insert(lore, renderedLines, anchor, true);
-            case "insert_above", "search_insert_above" -> insert(lore, renderedLines, anchor, false);
+            case "insert_below" -> insert(lore, renderedLines, anchor, true);
+            case "insert_above" -> insert(lore, renderedLines, anchor, false);
             case "replace_line" -> replaceLine(lore, renderedLines, anchor);
             case "replace_text" -> replaceText(lore, renderedLines, anchor, false, record.requestedIndex());
             case "replace_text_all" -> replaceText(lore, renderedLines, anchor, true, 0);

@@ -16,7 +16,7 @@ slots:
     type: "create_room"
     slots: [10]
     item:
-      source: "minecraft-light_blue_concrete"
+      item_source: "minecraft-light_blue_concrete"
       components:
         custom_name: "<white>房间</white>"
         lore:
@@ -25,7 +25,7 @@ slots:
     type: "create_corridor"
     slots: [11]
     item:
-      source: "minecraft-orange_concrete"
+      item_source: "minecraft-orange_concrete"
       components:
         custom_name: "<white>走廊</white>"
         lore:
@@ -34,20 +34,20 @@ slots:
     type: "create_hint"
     slots: [50]
     item:
-      source: "minecraft-paper"
+      item_source: "minecraft-paper"
       components:
         custom_name: "<gray>标记两点后自动落库为对应类型</gray>"
   back:
     type: "back"
     slots: [49]
     item:
-      source: "minecraft-oak_door"
+      item_source: "minecraft-oak_door"
       components:
         custom_name: "<yellow>返回</yellow>"
   close:
     type: "close"
     slots: [53]
     item:
-      source: "minecraft-barrier"
+      item_source: "minecraft-barrier"
       components:
         custom_name: "<red>关闭</red>"

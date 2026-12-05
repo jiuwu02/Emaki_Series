@@ -56,29 +56,35 @@ slots:
         43,
         44,
       ]
-    item: "player_head"
+    item:
+      item_source: "player_head"
 
   prev_page:
     type: "prev_page"
     slots: [45]
-    item: "arrow"
+    item:
+      item_source: "arrow"
 
   close:
     type: "close"
     slots: [48]
-    item: "barrier"
+    item:
+      item_source: "barrier"
 
   page_info:
     type: "page_info"
     slots: [49]
-    item: "book"
+    item:
+      item_source: "book"
 
   back:
     type: "back"
     slots: [50]
-    item: "arrow"
+    item:
+      item_source: "arrow"
 
   next_page:
     type: "next_page"
     slots: [53]
-    item: "arrow"
+    item:
+      item_source: "arrow"

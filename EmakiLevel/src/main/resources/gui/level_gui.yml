@@ -48,7 +48,7 @@ slots:
     slots:
       - 4
     item:
-      source: "gold_ingot"
+      item_source: "gold_ingot"
       components:
         custom_name: "<gold>%type_display_name% 排行榜</gold>"
         lore:
@@ -60,7 +60,7 @@ slots:
     slots:
       - 45
     item:
-      source: "arrow"
+      item_source: "arrow"
       components:
         custom_name: "<gray>上一页</gray>"
         lore:
@@ -71,7 +71,7 @@ slots:
     slots:
       - 49
     item:
-      source: "book"
+      item_source: "book"
       components:
         custom_name: "<aqua>第 %current_page%/%total_pages% 页</aqua>"
         lore:
@@ -82,7 +82,7 @@ slots:
     slots:
       - 53
     item:
-      source: "arrow"
+      item_source: "arrow"
       components:
         custom_name: "<gray>下一页</gray>"
         lore:
@@ -93,7 +93,7 @@ slots:
     slots:
       - 0
     item:
-      source: "barrier"
+      item_source: "barrier"
       components:
         custom_name: "<red>关闭</red>"
 
@@ -129,6 +129,6 @@ slots:
       - 51
       - 52
     item:
-      source: "black_stained_glass_pane"
+      item_source: "black_stained_glass_pane"
       components:
         custom_name: " "

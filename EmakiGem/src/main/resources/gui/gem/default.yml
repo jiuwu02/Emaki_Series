@@ -20,7 +20,7 @@ slots:
       - 7
       - 8
     item:
-      source: "gray_stained_glass_pane"
+      item_source: "gray_stained_glass_pane"
       components:
         custom_name: "<gray>"
         tooltip_display:
@@ -36,7 +36,7 @@ slots:
       - 38
       - 41
     item:
-      source: "gray_stained_glass_pane"
+      item_source: "gray_stained_glass_pane"
       components:
         custom_name: "<gray>"
         tooltip_display:
@@ -51,7 +51,7 @@ slots:
       - 27
       - 35
     item:
-      source: "black_stained_glass_pane"
+      item_source: "black_stained_glass_pane"
       components:
         custom_name: "<dark_gray>"
         tooltip_display:
@@ -69,7 +69,7 @@ slots:
       - 32
       - 33
     item:
-      source: "black_stained_glass_pane"
+      item_source: "black_stained_glass_pane"
       components:
         custom_name: "<dark_gray>"
         tooltip_display:
@@ -80,7 +80,7 @@ slots:
       - 10
     type: "target_item"
     item:
-      source: "light_blue_stained_glass_pane"
+      item_source: "light_blue_stained_glass_pane"
       components:
         custom_name: "%target_title%"
         lore:
@@ -91,7 +91,7 @@ slots:
       - 19
     type: "socket_info"
     item:
-      source: "book"
+      item_source: "book"
       components:
         custom_name: "%info_title%"
         lore:
@@ -102,7 +102,7 @@ slots:
       - 25
     type: "socket_summary"
     item:
-      source: "compass"
+      item_source: "compass"
       components:
         custom_name: "%summary_title%"
         lore:
@@ -119,7 +119,7 @@ slots:
       - 23
     type: "socket_slot"
     item:
-      source: "white_stained_glass_pane"
+      item_source: "white_stained_glass_pane"
       components:
         custom_name: "%slot_title%"
         lore:
@@ -130,7 +130,7 @@ slots:
       - 16
     type: "preview_display"
     item:
-      source: "writable_book"
+      item_source: "writable_book"
       components:
         custom_name: "%preview_title%"
         lore:
@@ -141,7 +141,7 @@ slots:
       - 34
     type: "confirm"
     item:
-      source: "lime_stained_glass_pane"
+      item_source: "lime_stained_glass_pane"
       components:
         custom_name: "%confirm_title%"
         lore:

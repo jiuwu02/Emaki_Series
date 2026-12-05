@@ -23,7 +23,7 @@ public record CurrencyConfig(
             return null;
         }
         String provider = section.getString("provider", "");
-        String currencyId = section.getString("currency_id", section.getString("currency", ""));
+        String currencyId = section.getString("currency_id", "");
         if (Texts.isBlank(currencyId)) {
             return null;
         }

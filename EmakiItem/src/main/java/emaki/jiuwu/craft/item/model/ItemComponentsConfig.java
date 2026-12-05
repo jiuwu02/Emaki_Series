@@ -119,7 +119,7 @@ public record ItemComponentsConfig(Object customModelData,
                 value.put("slot", componentSlot(modifier.slot()));
                 String modifierId = Texts.isNotBlank(modifier.name())
                         ? modifier.name()
-                        : "emakiitem:" + (Texts.isBlank(itemId) ? "legacy" : Texts.normalizeId(itemId))
+                        : "emakiitem:" + Texts.normalizeId(itemId)
                                 + "/" + Texts.normalizeId(modifier.attribute());
                 value.put("id", namespaced(modifierId));
                 modifiers.add(value);

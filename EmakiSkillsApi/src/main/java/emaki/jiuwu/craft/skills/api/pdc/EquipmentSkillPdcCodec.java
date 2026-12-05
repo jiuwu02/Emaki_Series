@@ -24,10 +24,10 @@ import org.bukkit.persistence.PersistentDataType;
  * {@link PersistentDataType#STRING}:
  *
  * <ul>
- *   <li>{@code item.skills.ids} -- 技能 id 列表, 以 {@code ;} 分隔并按自然序排序,
+ *   <li>{@code item_skills_ids} -- 技能 id 列表, 以 {@code ;} 分隔并按自然序排序,
  *       例如 {@code fireball;heal}</li>
- *   <li>{@code item.skills.active_slot} -- 生效槽位, 取本类的 {@code SLOT_*} 常量之一</li>
- *   <li>{@code item.skills.triggers} -- 技能到触发器的绑定, 形如
+ *   <li>{@code item_skills_active_slot} -- 生效槽位, 取本类的 {@code SLOT_*} 常量之一</li>
+ *   <li>{@code item_skills_triggers} -- 技能到触发器的绑定, 形如
  *       {@code skillId=triggerId} 的键值对再以 {@code ;} 分隔, 按 key 排序</li>
  * </ul>
  *
@@ -71,8 +71,6 @@ public final class EquipmentSkillPdcCodec {
     private static final NamespacedKey SKILL_IDS_KEY = new NamespacedKey(NAMESPACE, "item_skills_ids");
     private static final NamespacedKey SKILL_ACTIVE_SLOT_KEY = new NamespacedKey(NAMESPACE, "item_skills_active_slot");
     private static final NamespacedKey SKILL_TRIGGERS_KEY = new NamespacedKey(NAMESPACE, "item_skills_triggers");
-
-    // 历史带点键, 仅供懒转换回落读取
 
     private EquipmentSkillPdcCodec() {
     }
@@ -118,10 +116,7 @@ public final class EquipmentSkillPdcCodec {
     }
 
     /**
-     * 读取技能载荷, 命中历史带点键时就地迁移到扁平键
-     *
-     * <p>{@code getItemMeta()} 返回的是副本, 所以迁移后必须 {@code setItemMeta} 回写,
-     * 否则转换只发生在副本上, 随方法返回被丢弃 (读到的值仍正确, 但物品永远不会真正转换)
+     * 读取技能载荷
      */
     public static RawSnapshot readRaw(ItemStack itemStack) {
         ItemMeta itemMeta = itemStack == null ? null : itemStack.getItemMeta();
@@ -270,10 +265,7 @@ public final class EquipmentSkillPdcCodec {
     }
 
     /**
-     * 读取三个键, 新键缺失时回落到历史带点键并就地迁移
-     *
-     * <p>调用方拿到的 {@code container} 若来自 {@code ItemMeta}, 迁移后需要
-     * {@code setItemMeta} 回写才能落盘; {@link #readRaw(ItemStack)} 已处理这一点
+     * 读取三个键
      */
     private static RawSnapshot readRaw(PersistentDataContainer container) {
         if (container == null) {

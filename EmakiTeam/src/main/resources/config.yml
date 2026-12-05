@@ -2,7 +2,7 @@
 # 控制队伍创建、邀请与申请、传送、队伍频道与组队加成, 数据存储与跨服同步
 
 # version 是配置结构标记, 由项目资源同步流程维护, 不是功能开关
-version: "1.0.8"
+version: "1.0.9"
 
 # 运行时语言 ID, 对应 lang/ 目录下的文件名 (zh_CN / en_US)
 language: "zh_CN"
@@ -83,10 +83,6 @@ integration:
     emakichat:
       # 队伍聊天委托给 EmakiChat 时使用的会话 id
       session-id: "team"
-  # 旧键: 兼容读取期保留, 新键缺失时才读; 1.1.0 发布后移除
-  # true 映射为 emakichat 适配器, false 映射为 default
-  emakichat:
-    delegate: true
   # MythicMobs 队伍目标器; id 为技能中使用的目标器名 (如 targeter@team), 可改名避免与其他插件注册竞争
   mythic_targeter:
     id: team

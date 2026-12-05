@@ -162,7 +162,6 @@ public final class RandomDungeonService {
     }
 
     public void loadAll() {
-        warnLegacyFile();
         reloadConfig();
         reloadTemplates();
         sweepTask = dispatcher.runGlobalTimer(plugin, this::sweep, 10L, 10L);
@@ -229,14 +228,6 @@ public final class RandomDungeonService {
         }
     }
 
-    private void warnLegacyFile() {
-        File legacy = new File(dataFolder, "random-dungeon.yml");
-        if (!legacy.isFile()) {
-            return;
-        }
-        messages.warning(LogTag.CONFIG, "console.random_config_legacy_ignored", Map.of());
-    }
-
     public void reloadTemplates() {
         metasByDungeon.clear();
         templatesByDungeon.clear();
@@ -247,11 +238,6 @@ public final class RandomDungeonService {
             for (String id : store.ids()) {
                 TemplateMeta meta = store.loadMeta(id);
                 if (meta == null) {
-                    continue;
-                }
-                if (TemplateModel.TYPE_LEGACY_TRANSITION.equals(meta.structureType())) {
-                    messages.warning(LogTag.CONFIG, "console.random_transition_retired", Map.of(
-                            "dungeon", dungeonId, "id", id));
                     continue;
                 }
                 dungeonMetas.put(id, meta);

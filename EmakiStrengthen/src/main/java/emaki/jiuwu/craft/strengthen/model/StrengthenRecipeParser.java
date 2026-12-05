@@ -41,9 +41,8 @@ public final class StrengthenRecipeParser {
         if (section == null) {
             return null;
         }
-        int schemaVersion = section.getInt("schema_version", StrengthenMaterialSchema.LEGACY_VERSION);
-        if (schemaVersion < StrengthenMaterialSchema.LEGACY_VERSION
-                || schemaVersion > StrengthenMaterialSchema.CANONICAL_VERSION) {
+        int schemaVersion = section.getInt("schema_version", StrengthenMaterialSchema.CANONICAL_VERSION);
+        if (schemaVersion != StrengthenMaterialSchema.CANONICAL_VERSION) {
             return null;
         }
         String id = section.getString("id");
@@ -272,15 +271,6 @@ public final class StrengthenRecipeParser {
             if (rawMaterials == null) {
                 continue;
             }
-            Map<String, Integer> legacyTokenCounts = new LinkedHashMap<>();
-            for (int index = 0; index < rawMaterials.size(); index++) {
-                Map<String, Object> canonical = StrengthenMaterialSchema.canonicalize(
-                        stringKeyMap(rawMaterials.get(index)), index);
-                String token = parseMaterialItem(canonical);
-                if (Texts.isNotBlank(token)) {
-                    legacyTokenCounts.merge(Texts.lower(token), 1, Integer::sum);
-                }
-            }
             for (int index = 0; index < rawMaterials.size(); index++) {
                 Map<String, Object> rawEntry = StrengthenMaterialSchema.canonicalize(
                         stringKeyMap(rawMaterials.get(index)), index);
@@ -293,12 +283,6 @@ public final class StrengthenRecipeParser {
                 }
                 String materialId = parseMaterialId(rawEntry, index);
                 rules.put(StarStageMaterialRule.key(branchPath, targetStar, materialId), rule);
-                String legacyToken = parseMaterialItem(rawEntry);
-                if (Texts.isNotBlank(legacyToken)
-                        && legacyTokenCounts.getOrDefault(Texts.lower(legacyToken), 0) == 1
-                        && !Texts.lower(legacyToken).equals(materialId)) {
-                    rules.put(StarStageMaterialRule.key(branchPath, targetStar, legacyToken), rule);
-                }
             }
         }
     }
@@ -319,11 +303,9 @@ public final class StrengthenRecipeParser {
                         + "] 在缺少 material_id, id 或 count_key 的情况下声明了多个 item_sources");
             }
             List<String> sources = parseMaterialSources(canonical);
-            String item = sources.isEmpty() ? parseMaterialItem(canonical) : sources.getFirst();
             String materialId = parseMaterialId(canonical, index);
             String countKey = parseMaterialCountKey(canonical, materialId);
             result.add(new StarStageMaterial(
-                    item,
                     Numbers.tryParseInt(ConfigNodes.get(canonical, "amount"), 1),
                     ConfigNodes.bool(canonical, "optional", false),
                     ConfigNodes.bool(canonical, "protection", false),
@@ -331,10 +313,7 @@ public final class StrengthenRecipeParser {
                     materialId,
                     countKey,
                     sources,
-                    ConfigNodes.toPlainData(ConfigNodes.get(canonical, "matcher")),
-                    !stringKeyMap(rawEntry).containsKey("material_id")
-                            && stringKeyMap(rawEntry).containsKey("item")
-            ));
+                    ConfigNodes.toPlainData(ConfigNodes.get(canonical, "matcher"))));
         }
         return List.copyOf(result);
     }

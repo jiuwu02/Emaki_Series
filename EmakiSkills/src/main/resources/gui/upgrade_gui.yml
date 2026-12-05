@@ -25,7 +25,7 @@ slots:
     slots:
       - 10
     item:
-      source: "gold_ingot"
+      item_source: "gold_ingot"
       components:
         custom_name: "<gold>货币消耗</gold>"
         lore:
@@ -39,7 +39,7 @@ slots:
     slots:
       - 12
     item:
-      source: "chest"
+      item_source: "chest"
       components:
         custom_name: "<gold>材料消耗</gold>"
         lore:
@@ -53,7 +53,7 @@ slots:
     slots:
       - 14
     item:
-      source: "experience_bottle"
+      item_source: "experience_bottle"
       components:
         custom_name: "<gold>成功率: <yellow>%success_rate%%</yellow></gold>"
         lore:
@@ -65,7 +65,7 @@ slots:
     slots:
       - 18
     item:
-      source: "arrow"
+      item_source: "arrow"
       components:
         custom_name: "<yellow>返回</yellow>"
         lore:
@@ -113,7 +113,7 @@ slots:
       - 25
       - 26
     item:
-      source: "black_stained_glass_pane"
+      item_source: "black_stained_glass_pane"
       components:
         custom_name: " "
         lore:

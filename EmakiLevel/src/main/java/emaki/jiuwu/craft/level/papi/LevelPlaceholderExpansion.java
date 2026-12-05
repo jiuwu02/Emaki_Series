@@ -64,10 +64,10 @@ public final class LevelPlaceholderExpansion extends AbstractEmakiPlaceholderExp
         return switch (field) {
             case "level" -> String.valueOf(entry.level());
             case "exp" -> PlayerLevelService.format(entry.exp());
-            case "total", "totalexp", "total_exp" -> PlayerLevelService.format(entry.totalExp());
-            case "required", "requiredexp", "required_exp" -> PlayerLevelService.format(required);
+            case "total", "total_exp" -> PlayerLevelService.format(entry.totalExp());
+            case "required", "required_exp" -> PlayerLevelService.format(required);
             case "progress" -> PlayerLevelService.format(progress);
-            case "progresspercent", "progress_percent" -> PlayerLevelService.format(progress * 100D);
+            case "progress_percent" -> PlayerLevelService.format(progress * 100D);
             default -> "";
         };
     }

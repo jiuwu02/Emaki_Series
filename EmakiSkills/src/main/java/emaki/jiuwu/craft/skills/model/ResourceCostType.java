@@ -16,10 +16,10 @@ public enum ResourceCostType {
         }
         return switch (value.strip().toLowerCase(Locale.ROOT).replace('_', '-')) {
             case "ea-resource" -> EA_RESOURCE;
-            case "attribute-check", "ea-attribute-check" -> ATTRIBUTE_CHECK;
+            case "attribute-check" -> ATTRIBUTE_CHECK;
             case "local-resource" -> LOCAL_RESOURCE;
-            case "auraskills-mana", "aura-skills-mana", "aura-mana" -> AURASKILLS_MANA;
-            case "mmocore-mana", "mythiclib-mana", "mythic-mana" -> MYTHICLIB_MANA;
+            case "auraskills-mana" -> AURASKILLS_MANA;
+            case "mythiclib-mana" -> MYTHICLIB_MANA;
             default -> null;
         };
     }

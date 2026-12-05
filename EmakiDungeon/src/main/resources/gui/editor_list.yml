@@ -66,41 +66,41 @@ slots:
     type: "prev"
     slots: [45]
     item:
-      source: "minecraft-arrow"
+      item_source: "minecraft-arrow"
       components:
         custom_name: "<gray>上一页</gray>"
   actions:
     type: "add"
     slots: [46]
     item:
-      source: "minecraft-lime_dye"
+      item_source: "minecraft-lime_dye"
       components:
         custom_name: "<green>新增</green>"
   next:
     type: "next"
     slots: [47]
     item:
-      source: "minecraft-arrow"
+      item_source: "minecraft-arrow"
       components:
         custom_name: "<gray>下一页</gray>"
   page:
     type: "page_info"
     slots: [50]
     item:
-      source: "minecraft-book"
+      item_source: "minecraft-book"
       components:
         custom_name: "<gray>第 <white>%page%</white>/<white>%total%</white> 页</gray>"
   back:
     type: "back"
     slots: [49]
     item:
-      source: "minecraft-oak_door"
+      item_source: "minecraft-oak_door"
       components:
         custom_name: "<yellow>返回主面板</yellow>"
   close:
     type: "close"
     slots: [53]
     item:
-      source: "minecraft-barrier"
+      item_source: "minecraft-barrier"
       components:
         custom_name: "<red>关闭</red>"

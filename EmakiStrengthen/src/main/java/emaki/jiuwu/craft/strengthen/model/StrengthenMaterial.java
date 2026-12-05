@@ -10,7 +10,6 @@ import java.util.logging.Logger;
 import org.jetbrains.annotations.Nullable;
 
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.matcher.ItemRequirement;
@@ -61,7 +60,6 @@ public final class StrengthenMaterial {
     private final int crackRemove;
     private final Matcher matcher;
     private final ItemRequirement requirement;
-    private final boolean legacyInput;
 
     public StrengthenMaterial(String recipeId,
             String id,
@@ -134,7 +132,6 @@ public final class StrengthenMaterial {
         this.crackRemove = crackRemove;
         this.matcher = matcher;
         this.requirement = new ItemRequirement(this.itemSources, matcher, this.materialId);
-        this.legacyInput = false;
     }
 
     public static StrengthenMaterial fromMap(String recipeId, Role role, Map<?, ?> raw, int index) {
@@ -298,9 +295,5 @@ public final class StrengthenMaterial {
 
     public ItemRequirement requirement() {
         return requirement;
-    }
-
-    public boolean legacyInput() {
-        return legacyInput;
     }
 }

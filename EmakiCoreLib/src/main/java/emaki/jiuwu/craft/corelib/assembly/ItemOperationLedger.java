@@ -264,32 +264,10 @@ public final class ItemOperationLedger {
             if (!decoded.complete() || entries.isEmpty()) {
                 return ReadResult.corrupt(entries);
             }
-            if (hasLegacyRecordFormat(entries)) {
-                return ReadResult.absent();
-            }
             return ReadResult.valid(entries);
         } catch (RuntimeException _) {
             return ReadResult.corrupt(List.of());
         }
-    }
-
-    private boolean hasLegacyRecordFormat(List<ItemOperationEntry> entries) {
-        boolean loreRecorded = false;
-        for (ItemOperationEntry entry : entries) {
-            if (entry == null || entry.loreRecords() == null) {
-                continue;
-            }
-            for (ItemOperationEntry.LoreOperationRecord record : entry.loreRecords()) {
-                if (record == null) {
-                    continue;
-                }
-                loreRecorded = true;
-                if (record.beforeRecorded()) {
-                    return false;
-                }
-            }
-        }
-        return loreRecorded;
     }
 
     public List<ItemOperationEntry> readAll(ItemStack itemStack) {

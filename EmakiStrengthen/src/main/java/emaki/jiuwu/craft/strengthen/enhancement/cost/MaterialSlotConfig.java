@@ -60,9 +60,6 @@ public record MaterialSlotConfig(
         }
         ItemRequirement parsed = ItemRequirement.fromConfig(section);
         List<ItemSourceRef> sources = parsed.sources();
-        if (sources.isEmpty() && section.contains("item")) {
-            sources = ItemRequirement.parseSources(section.get("item"));
-        }
         String materialId = section.getString("material_id", "");
         if (materialId == null || materialId.isBlank()) {
             materialId = section.getString("count_key", "");
@@ -90,9 +87,6 @@ public record MaterialSlotConfig(
     }
 
     private static boolean resolveRequired(@NotNull YamlSection section) {
-        if (section.contains("optional")) {
-            return !Boolean.TRUE.equals(section.getBoolean("optional", Boolean.FALSE));
-        }
         return !Boolean.FALSE.equals(section.getBoolean("required", Boolean.TRUE));
     }
 

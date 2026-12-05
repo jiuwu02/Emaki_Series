@@ -32,7 +32,6 @@ public final class StationEditorMenus {
     public static final String ENTRY_INDEX_KEY = "entry_index";
 
     public static final List<String> PROGRESS_MODES = List.of("offline", "online");
-    public static final List<String> MATERIAL_CHANNELS = List.of("backpack", "storage");
     public static final List<String> OUTPUT_ROUTINGS =
             List.of("storage_first", "backpack_first", "storage_only", "backpack_only");
     public static final List<String> CURRENCY_TYPES = List.of("vault", "excellent");
@@ -204,8 +203,6 @@ public final class StationEditorMenus {
                 "channels", "backpack"));
         specs.add(EditorFieldSpec.toggle("channel_storage", "editor.field.channel_storage",
                 "channels", "storage"));
-        specs.add(EditorFieldSpec.cycle("channel_default", "editor.field.channel_default",
-                MATERIAL_CHANNELS, "channels", "default"));
         return specs;
     }
 

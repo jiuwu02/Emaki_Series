@@ -36,7 +36,7 @@ public final class ConfiguredItemParser {
             throw new IllegalArgumentException("配置物品必须是 YAML 段, 普通 map 或来源字符串.");
         }
 
-        String source = normalizeSource(firstPresent(raw, "item_source", "source"));
+        String source = normalizeSource(ConfigNodes.get(raw, "item_source"));
         int amount = Math.max(1, Numbers.tryParseInt(ConfigNodes.get(raw, "amount"), 1));
         Map<String, ItemComponentPatch> patches = parseComponents(ConfigNodes.get(raw, "components"));
         return new ConfiguredItemDefinition(source, amount, patches);
@@ -75,12 +75,6 @@ public final class ConfiguredItemParser {
                     ? ItemComponentPatch.unset()
                     : ItemComponentPatch.reset());
         }
-    }
-
-    private static Object firstPresent(Object raw, String preferredKey, String fallbackKey) {
-        return ConfigNodes.contains(raw, preferredKey)
-                ? ConfigNodes.get(raw, preferredKey)
-                : ConfigNodes.get(raw, fallbackKey);
     }
 
     private String normalizeSource(Object raw) {

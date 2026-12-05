@@ -195,7 +195,7 @@ public final class ItemHeldItemStage implements CoreActionStage {
         debugLogger.log("action", target, "action.durability",
                 Map.of("operation", operation.id(),
                         "item", plugin.identifier().identify(updated),
-                        "amount", Texts.toStringSafe(arguments.getInt("amount", arguments.getInt("value", 0))),
+                        "amount", Texts.toStringSafe(arguments.getInt("amount", 0)),
                         "damage_before", damageBefore,
                         "damage_after", plugin.repairService().currentDamage(updated),
                         "damage_stored", plugin.repairService().currentDamage(stored),

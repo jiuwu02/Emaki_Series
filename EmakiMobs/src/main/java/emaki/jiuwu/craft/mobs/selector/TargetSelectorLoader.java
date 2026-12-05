@@ -141,8 +141,8 @@ public final class TargetSelectorLoader {
     private EquipmentSlot parseSlot(String raw) {
         String normalized = normalizeId(raw);
         return switch (normalized) {
-            case "main_hand", "mainhand" -> EquipmentSlot.HAND;
-            case "off_hand", "offhand" -> EquipmentSlot.OFF_HAND;
+            case "main_hand" -> EquipmentSlot.HAND;
+            case "off_hand" -> EquipmentSlot.OFF_HAND;
             default -> {
                 try {
                     yield EquipmentSlot.valueOf(normalized.toUpperCase(Locale.ROOT));

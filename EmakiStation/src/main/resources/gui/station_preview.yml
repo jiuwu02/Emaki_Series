@@ -28,7 +28,7 @@ slots:
   frame:
     slots: "0-8,45-53"
     item:
-      source: "black_stained_glass_pane"
+      item_source: "black_stained_glass_pane"
       components:
         custom_name: "<gray>"
         tooltip_display:
@@ -38,7 +38,7 @@ slots:
     slots: "9-17,18-26,27-35"
     type: "material_list"
     item:
-      source: "paper"
+      item_source: "paper"
       components:
         custom_name: "<gray>材料</gray>"
 
@@ -47,7 +47,7 @@ slots:
       - 4
     type: "recipe_display"
     item:
-      source: "crafting_table"
+      item_source: "crafting_table"
       components:
         custom_name: "<aqua>%recipe_name%</aqua>"
         lore:
@@ -60,7 +60,7 @@ slots:
       - 47
     type: "cost_display"
     item:
-      source: "gold_ingot"
+      item_source: "gold_ingot"
       components:
         custom_name: "<gold>货币成本</gold>"
         lore:
@@ -72,7 +72,7 @@ slots:
       - 48
     type: "batch_multiplier"
     item:
-      source: "comparator"
+      item_source: "comparator"
       components:
         custom_name: "<gold>倍率 <yellow>x%batch%</yellow></gold>"
         lore:
@@ -83,7 +83,7 @@ slots:
       - 49
     type: "max_craftable"
     item:
-      source: "knowledge_book"
+      item_source: "knowledge_book"
       components:
         custom_name: "<gold>最多可做</gold>"
         lore:
@@ -95,7 +95,7 @@ slots:
       - 50
     type: "confirm"
     item:
-      source: "anvil"
+      item_source: "anvil"
       components:
         custom_name: "<green>开始合成</green>"
         lore:
@@ -111,7 +111,7 @@ slots:
       - 45
     type: "back"
     item:
-      source: "arrow"
+      item_source: "arrow"
       components:
         custom_name: "<yellow>返回配方列表</yellow>"
 
@@ -120,7 +120,7 @@ slots:
       - 36
     type: "prev_page"
     item:
-      source: "arrow"
+      item_source: "arrow"
       components:
         custom_name: "<yellow>上一页</yellow>"
 
@@ -129,7 +129,7 @@ slots:
       - 40
     type: "page_info"
     item:
-      source: "book"
+      item_source: "book"
       components:
         custom_name: "<gray>第 <yellow>%page%</yellow> / <yellow>%pages%</yellow> 页</gray>"
         lore:
@@ -140,7 +140,7 @@ slots:
       - 44
     type: "next_page"
     item:
-      source: "arrow"
+      item_source: "arrow"
       components:
         custom_name: "<yellow>下一页</yellow>"
 
@@ -149,7 +149,7 @@ slots:
       - 53
     type: "close"
     item:
-      source: "barrier"
+      item_source: "barrier"
       components:
         custom_name: "<red>关闭</red>"
 
@@ -176,7 +176,7 @@ virtual_items:
 
   confirm_blocked:
     item:
-      source: "barrier"
+      item_source: "barrier"
       components:
         custom_name: "<red>无法合成</red>"
         lore:

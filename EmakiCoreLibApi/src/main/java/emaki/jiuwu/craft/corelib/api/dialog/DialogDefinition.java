@@ -47,8 +47,8 @@ public record DialogDefinition(
             }
             return switch (raw.trim().toLowerCase(Locale.ROOT)) {
                 case "notice" -> NOTICE;
-                case "confirmation", "confirm" -> CONFIRMATION;
-                case "multi_action", "multi", "multiaction" -> MULTI_ACTION;
+                case "confirmation" -> CONFIRMATION;
+                case "multi_action" -> MULTI_ACTION;
                 default -> fallback;
             };
         }
@@ -67,7 +67,7 @@ public record DialogDefinition(
             return switch (raw.trim().toLowerCase(Locale.ROOT)) {
                 case "close" -> CLOSE;
                 case "none" -> NONE;
-                case "wait_for_response", "wait" -> WAIT_FOR_RESPONSE;
+                case "wait_for_response" -> WAIT_FOR_RESPONSE;
                 default -> fallback;
             };
         }
@@ -122,9 +122,9 @@ public record DialogDefinition(
             }
             return switch (raw.trim().toLowerCase(Locale.ROOT)) {
                 case "text" -> TEXT;
-                case "boolean", "bool" -> BOOLEAN;
-                case "number_range", "number", "range" -> NUMBER_RANGE;
-                case "single_option", "option", "options" -> SINGLE_OPTION;
+                case "boolean" -> BOOLEAN;
+                case "number_range" -> NUMBER_RANGE;
+                case "single_option" -> SINGLE_OPTION;
                 default -> fallback;
             };
         }
@@ -163,9 +163,9 @@ public record DialogDefinition(
             }
             return switch (raw.trim().toLowerCase(Locale.ROOT)) {
                 case "none" -> NONE;
-                case "command_template", "template" -> COMMAND_TEMPLATE;
-                case "open_url", "url", "link" -> OPEN_URL;
-                case "run_command", "command" -> RUN_COMMAND;
+                case "command_template" -> COMMAND_TEMPLATE;
+                case "open_url" -> OPEN_URL;
+                case "run_command" -> RUN_COMMAND;
                 default -> fallback;
             };
         }

@@ -16,7 +16,7 @@ slots:
     type: "info"
     slots: [50]
     item:
-      source: "minecraft-book"
+      item_source: "minecraft-book"
       components:
         custom_name: "<white>%module%</white> <gray>%id%</gray>"
   field:
@@ -64,20 +64,20 @@ slots:
     type: "node_delete"
     slots: [48]
     item:
-      source: "minecraft-red_concrete"
+      item_source: "minecraft-red_concrete"
       components:
         custom_name: "<red>删除该功能模块</red>"
   back:
     type: "back"
     slots: [49]
     item:
-      source: "minecraft-oak_door"
+      item_source: "minecraft-oak_door"
       components:
         custom_name: "<yellow>返回</yellow>"
   close:
     type: "close"
     slots: [53]
     item:
-      source: "minecraft-barrier"
+      item_source: "minecraft-barrier"
       components:
         custom_name: "<red>关闭</red>"

@@ -43,7 +43,7 @@ slots:
     slots:
       - 0
     item:
-      source: "minecraft-oak_door"
+      item_source: "minecraft-oak_door"
       components:
         custom_name: "<yellow>返回</yellow>"
         lore:
@@ -54,7 +54,7 @@ slots:
     slots:
       - 8
     item:
-      source: "minecraft-barrier"
+      item_source: "minecraft-barrier"
       components:
         custom_name: "<red>关闭</red>"
         lore:
@@ -65,7 +65,7 @@ slots:
     slots:
       - 36
     item:
-      source: "minecraft-arrow"
+      item_source: "minecraft-arrow"
       components:
         custom_name: "<gray>上一页</gray>"
         lore:
@@ -76,7 +76,7 @@ slots:
     slots:
       - 38
     item:
-      source: "minecraft-book"
+      item_source: "minecraft-book"
       components:
         custom_name: "<gray>第 <white>%current_page%</white>/<white>%total_pages%</white> 页</gray>"
         lore:
@@ -88,7 +88,7 @@ slots:
     slots:
       - 40
     item:
-      source: "minecraft-arrow"
+      item_source: "minecraft-arrow"
       components:
         custom_name: "<gray>下一页</gray>"
         lore:
@@ -99,7 +99,7 @@ slots:
     slots:
       - 42
     item:
-      source: "minecraft-lime_dye"
+      item_source: "minecraft-lime_dye"
       components:
         custom_name: "<green>新建礼包</green>"
         lore:
@@ -128,7 +128,7 @@ slots:
       - 43
       - 44
     item:
-      source: "minecraft-gray_stained_glass_pane"
+      item_source: "minecraft-gray_stained_glass_pane"
       components:
         custom_name: "<gray>"
         tooltip_display:

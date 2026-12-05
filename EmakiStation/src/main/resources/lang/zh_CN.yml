@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "2.0.9"
+version: "2.0.10"
 
 console:
   plugin_starting: "正在启动 EmakiStation..."
@@ -265,8 +265,6 @@ editor:
     channel_backpack_desc: "<dark_gray>是否允许从背包取用材料</dark_gray>"
     channel_storage: "仓库通道"
     channel_storage_desc: "<dark_gray>是否允许从仓库取用材料</dark_gray>"
-    channel_default: "默认通道"
-    channel_default_desc: "<dark_gray>进入界面时优先使用的材料通道</dark_gray>"
     output_default: "默认去向"
     output_default_desc: "<dark_gray>合成产物的默认投递目标</dark_gray>"
     output_player_switchable: "允许玩家切换"

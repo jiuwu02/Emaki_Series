@@ -618,7 +618,6 @@ public final class StationEditorModule implements EditorModule {
         Map<String, Object> channels = new LinkedHashMap<>();
         channels.put("backpack", true);
         channels.put("storage", true);
-        channels.put("default", "backpack");
         skeleton.put("channels", channels);
         Map<String, Object> output = new LinkedHashMap<>();
         output.put("default", "storage_first");

@@ -50,7 +50,7 @@ slots:
     slots:
       - 38
     item:
-      source: "minecraft-arrow"
+      item_source: "minecraft-arrow"
       components:
         custom_name: "<gray>上一页</gray>"
         lore:
@@ -61,7 +61,7 @@ slots:
     slots:
       - 40
     item:
-      source: "minecraft-book"
+      item_source: "minecraft-book"
       components:
         custom_name: "<gray>第 <white>%current_page%</white>/<white>%total_pages%</white> 页</gray>"
         lore:
@@ -73,7 +73,7 @@ slots:
     slots:
       - 42
     item:
-      source: "minecraft-arrow"
+      item_source: "minecraft-arrow"
       components:
         custom_name: "<gray>下一页</gray>"
         lore:
@@ -84,7 +84,7 @@ slots:
     slots:
       - 0
     item:
-      source: "minecraft-barrier"
+      item_source: "minecraft-barrier"
       components:
         custom_name: "<red>关闭</red>"
         lore:
@@ -114,7 +114,7 @@ slots:
       - 43
       - 44
     item:
-      source: "minecraft-gray_stained_glass_pane"
+      item_source: "minecraft-gray_stained_glass_pane"
       components:
         custom_name: "<gray>"
         tooltip_display:

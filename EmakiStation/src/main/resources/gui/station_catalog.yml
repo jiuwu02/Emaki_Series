@@ -23,7 +23,7 @@ slots:
   frame:
     slots: "0-8,45-53"
     item:
-      source: "black_stained_glass_pane"
+      item_source: "black_stained_glass_pane"
       components:
         custom_name: "<gray>"
         tooltip_display:
@@ -37,7 +37,7 @@ slots:
     slots: "9-17,18-26,27-35"
     type: "recipe_list"
     item:
-      source: "paper"
+      item_source: "paper"
       components:
         custom_name: "<aqua>%recipe_name%</aqua>"
     sounds:
@@ -51,7 +51,7 @@ slots:
       - 49
     type: "queue_open"
     item:
-      source: "clock"
+      item_source: "clock"
       components:
         custom_name: "<gold>合成队列</gold>"
         lore:
@@ -67,7 +67,7 @@ slots:
       - 47
     type: "batch_multiplier"
     item:
-      source: "comparator"
+      item_source: "comparator"
       components:
         custom_name: "<gold>倍率 <yellow>x%batch%</yellow></gold>"
         lore:
@@ -84,7 +84,7 @@ slots:
       - 48
     type: "output_toggle"
     item:
-      source: "hopper"
+      item_source: "hopper"
       components:
         custom_name: "<gold>产物去向</gold>"
         lore:
@@ -95,7 +95,7 @@ slots:
       - 45
     type: "prev_page"
     item:
-      source: "arrow"
+      item_source: "arrow"
       components:
         custom_name: "<yellow>上一页</yellow>"
 
@@ -104,7 +104,7 @@ slots:
       - 46
     type: "page_info"
     item:
-      source: "book"
+      item_source: "book"
       components:
         custom_name: "<gray>第 <yellow>%page%</yellow> / <yellow>%pages%</yellow> 页</gray>"
         lore:
@@ -115,7 +115,7 @@ slots:
       - 53
     type: "next_page"
     item:
-      source: "arrow"
+      item_source: "arrow"
       components:
         custom_name: "<yellow>下一页</yellow>"
 
@@ -124,7 +124,7 @@ slots:
       - 50
     type: "close"
     item:
-      source: "barrier"
+      item_source: "barrier"
       components:
         custom_name: "<red>关闭</red>"
 
@@ -154,7 +154,7 @@ virtual_items:
   # 未解锁配方.仍然占位显示, 让玩家知道后面还有内容
   recipe_locked:
     item:
-      source: "gray_dye"
+      item_source: "gray_dye"
       components:
         custom_name: "<dark_gray>%recipe_name%</dark_gray>"
         lore:

@@ -47,18 +47,6 @@ public record AttemptMaterial(String item,
         sourceToken = StrengthenApiValues.toStringSafe(sourceToken);
     }
 
-    /** Creates the legacy item-keyed view */
-    public AttemptMaterial(String item,
-            int requiredAmount,
-            int availableAmount,
-            boolean optional,
-            boolean protection,
-            int temperBoost,
-            int consumedAmount) {
-        this(item, requiredAmount, availableAmount, optional, protection, temperBoost, consumedAmount,
-                item, item, -1, item);
-    }
-
     /** {@return whether this material requirement is met} */
     public boolean satisfied() {
         return optional || requiredAmount < 0 || availableAmount >= requiredAmount;

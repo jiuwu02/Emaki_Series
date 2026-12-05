@@ -95,7 +95,7 @@ public final class ItemSourceUtil {
             return probe.kind();
         }
         return switch (Texts.lower(trimmed)) {
-            case "vanilla", "minecraft", "mc", "v" -> ItemSourceKind.VANILLA;
+            case "vanilla" -> ItemSourceKind.VANILLA;
             default -> null;
         };
     }

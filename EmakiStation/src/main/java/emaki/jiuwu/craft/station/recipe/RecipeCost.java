@@ -27,7 +27,7 @@ public record RecipeCost(String providerId, long amount) {
         }
         return switch (token.trim().toLowerCase(Locale.ROOT)) {
             case "vault" -> new RecipeCost(VAULT, amount);
-            case "excellent", "excellenteconomy" -> new RecipeCost(EXCELLENT, amount);
+            case "excellent" -> new RecipeCost(EXCELLENT, amount);
             default -> null;
         };
     }

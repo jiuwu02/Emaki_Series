@@ -19,17 +19,17 @@ public enum SkillParameterType {
 
     public static SkillParameterType fromString(String value) {
         return switch (Texts.lower(value).replace('-', '_')) {
-            case "string", "str", "text" -> STRING;
-            case "random_text", "random_text_lines", "random_lines", "random_line", "text_lines" -> RANDOM_TEXT;
-            case "random_char", "random_chars", "char_random", "chars_random" -> RANDOM_CHAR;
-            case "weighted_random_char", "weighted_random_chars", "weighted_char", "weighted_chars", "weighted_char_random" -> WEIGHTED_RANDOM_CHAR;
-            case "conditional_char", "condition_char", "case_char", "if_char" -> CONDITIONAL_CHAR;
-            case "boolean", "bool", "flag" -> BOOLEAN;
-            case "constant", "const", "fixed" -> CONSTANT;
+            case "string" -> STRING;
+            case "random_text" -> RANDOM_TEXT;
+            case "random_char" -> RANDOM_CHAR;
+            case "weighted_random_char" -> WEIGHTED_RANDOM_CHAR;
+            case "conditional_char" -> CONDITIONAL_CHAR;
+            case "boolean" -> BOOLEAN;
+            case "constant" -> CONSTANT;
             case "range" -> RANGE;
             case "uniform" -> UNIFORM;
-            case "gaussian", "normal" -> GAUSSIAN;
-            case "skew_normal", "skewnormal" -> SKEW_NORMAL;
+            case "gaussian" -> GAUSSIAN;
+            case "skew_normal" -> SKEW_NORMAL;
             case "triangle" -> TRIANGLE;
             case "expression" -> EXPRESSION;
             default -> CONSTANT;

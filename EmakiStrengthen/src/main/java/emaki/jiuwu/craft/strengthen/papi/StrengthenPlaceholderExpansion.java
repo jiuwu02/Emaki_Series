@@ -44,7 +44,7 @@ public final class StrengthenPlaceholderExpansion extends AbstractEmakiPlacehold
         StrengthenState state = attemptService.readState(item);
         return switch (field) {
             case "star" -> String.valueOf(state.eligible() ? state.currentStar() : 0);
-            case "temper" -> String.valueOf(state.temperLevel());
+            case "temper" -> String.valueOf(state.crackLevel());
             case "recipe" -> state.recipeId() == null ? "" : state.recipeId();
             case "eligible" -> String.valueOf(state.eligible());
             case "success_count" -> String.valueOf(state.successCount());
@@ -80,7 +80,7 @@ public final class StrengthenPlaceholderExpansion extends AbstractEmakiPlacehold
                 plugin.appConfig(),
                 recipe,
                 state.currentStar(),
-                state.temperLevel(),
+                state.crackLevel(),
                 0
         );
         return Numbers.formatNumber(rate, "0.##");

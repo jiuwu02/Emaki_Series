@@ -52,12 +52,7 @@ public final class AttributeRegistry extends DirectoryLoader<AttributeDefinition
 
     @Override
     protected AttributeDefinition parse(File file, YamlSection configuration) {
-        List<String> patterns = new ArrayList<>();
-        patterns.addAll(configuration.getStringList("lore_patterns"));
-        String singlePattern = configuration.getString("lore_pattern");
-        if (Texts.isNotBlank(singlePattern)) {
-            patterns.add(singlePattern);
-        }
+        List<String> patterns = new ArrayList<>(configuration.getStringList("lore_patterns"));
         AttributeValueKind valueKind = ConfigNodes.enumOrDefault(configuration.getString("value_kind", "FLAT"), AttributeValueKind.FLAT);
         AttributeTargetType targetType = ConfigNodes.enumOrDefault(configuration.getString("target_type", "GENERIC"), AttributeTargetType.GENERIC);
         TemporaryStackMode temporaryStackMode = ConfigNodes.enumOrDefault(configuration.getString("temporary_stack_mode", "REPLACE"), TemporaryStackMode.REPLACE);

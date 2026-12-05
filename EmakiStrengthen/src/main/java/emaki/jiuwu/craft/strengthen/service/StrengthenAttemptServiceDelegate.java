@@ -165,7 +165,7 @@ final class StrengthenAttemptServiceDelegate {
 
     AttemptPreview ineligiblePreview(String errorKey, StrengthenState state, StrengthenRecipe recipe) {
         int currentStar = state == null ? 0 : state.currentStar();
-        int temper = state == null ? 0 : state.temperLevel();
+        int temper = state == null ? 0 : state.crackLevel();
         return new AttemptPreview(false, errorKey, state, recipe, currentStar, currentStar, 0D, List.of(),
                 currentStar, temper, false, 0, Map.of(), Set.of(), List.of(), List.of());
     }
@@ -202,7 +202,7 @@ final class StrengthenAttemptServiceDelegate {
             variables.putAll(mixedVariables);
         }
         variables.put("star", state.currentStar());
-        variables.put("temper", state.temperLevel());
+        variables.put("temper", state.crackLevel());
         variables.put("max_temper", recipe.limits().maxTemper());
         ownerRef.operationLedger.revertAll(itemStack, StrengthenAttemptService.OPERATION_NAMESPACE);
         ownerRef.operationLedger.apply(actionContext, itemStack, operationId, StrengthenAttemptService.OPERATION_NAMESPACE, nameActions, loreActions, variables);

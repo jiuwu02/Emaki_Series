@@ -9,14 +9,17 @@ slots:
   cancel:
     type: "cancel"
     slots: [11]
-    item: "barrier"
+    item:
+      item_source: "barrier"
 
   info:
     type: "info"
     slots: [13]
-    item: "paper"
+    item:
+      item_source: "paper"
 
   confirm:
     type: "confirm"
     slots: [15]
-    item: "emerald"
+    item:
+      item_source: "emerald"

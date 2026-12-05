@@ -323,12 +323,12 @@ public final class ComponentMapper {
 
     private static EquipmentSlot parseEquipmentSlot(String name) {
         return switch (name.toLowerCase().trim()) {
-            case "main_hand", "hand" -> EquipmentSlot.HAND;
+            case "main_hand" -> EquipmentSlot.HAND;
             case "off_hand" -> EquipmentSlot.OFF_HAND;
-            case "helmet", "head" -> EquipmentSlot.HEAD;
-            case "chestplate", "chest" -> EquipmentSlot.CHEST;
-            case "leggings", "legs" -> EquipmentSlot.LEGS;
-            case "boots", "feet" -> EquipmentSlot.FEET;
+            case "helmet" -> EquipmentSlot.HEAD;
+            case "chestplate" -> EquipmentSlot.CHEST;
+            case "leggings" -> EquipmentSlot.LEGS;
+            case "boots" -> EquipmentSlot.FEET;
             default -> null;
         };
     }

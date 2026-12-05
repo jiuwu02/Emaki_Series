@@ -1,5 +1,5 @@
 // EmakiKits (礼包模块)
-version = '1.0.9'
+version = '1.0.10'
 
 dependencies {
     shadeBundle project(':EmakiKitsApi')

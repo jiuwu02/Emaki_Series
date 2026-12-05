@@ -178,15 +178,14 @@ final class ChoppingBoardRuntimeServiceDelegate {
         }
         String inputSource = section.getString("input_item.source", "");
         Map<String, Object> inputItemData = ownerRef.readItemData(section.get("input_item.item"));
-        int fallbackAmount = Math.max(1, CookingRuntimeUtil.parseInteger(inputItemData.get("amount"), 1));
-        Integer inputAmount = section.getInt("input_item.amount", fallbackAmount);
+        Integer inputAmount = section.getInt("input_item.amount", 1);
         Integer cutCount = section.getInt("chopping_board.cut_count", 0);
         UUID displayId = CookingRuntimeUtil.parseUuid(section.getString("display_entity.uuid", ""));
         long lastInteraction = CookingRuntimeUtil.parseLong(section.get("timestamps.last_interaction_ms"), 0L);
         return new ChoppingBoardRuntimeService.ChoppingBoardState(
                 inputSource,
                 inputItemData,
-                inputAmount == null ? fallbackAmount : inputAmount,
+                inputAmount == null ? 1 : Math.max(1, inputAmount),
                 cutCount == null ? 0 : cutCount,
                 lastInteraction,
                 displayId

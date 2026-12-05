@@ -48,42 +48,42 @@ slots:
     type: "field_select_mode"
     slots: [27]
     item:
-      source: "minecraft-lime_dye"
+      item_source: "minecraft-lime_dye"
       components:
         custom_name: "<white>选择模式: <gray>%value%</gray></white>"
   time_limit:
     type: "field_time_limit"
     slots: [28]
     item:
-      source: "minecraft-clock"
+      item_source: "minecraft-clock"
       components:
         custom_name: "<white>时限: <gray>%value%</gray></white>"
   min_select:
     type: "field_min_select"
     slots: [29]
     item:
-      source: "minecraft-arrow"
+      item_source: "minecraft-arrow"
       components:
         custom_name: "<white>最少选择: <gray>%value%</gray></white>"
   max_select:
     type: "field_max_select"
     slots: [30]
     item:
-      source: "minecraft-arrow"
+      item_source: "minecraft-arrow"
       components:
         custom_name: "<white>最多选择: <gray>%value%</gray></white>"
   safe_point:
     type: "field_safe_point"
     slots: [31]
     item:
-      source: "minecraft-ender_pearl"
+      item_source: "minecraft-ender_pearl"
       components:
         custom_name: "<white>安全点: <gray>%value%</gray></white>"
   ending_map:
     type: "field_ending_map"
     slots: [32]
     item:
-      source: "minecraft-writable_book"
+      item_source: "minecraft-writable_book"
       components:
         custom_name: "<white>结局映射</white>"
         lore:
@@ -92,20 +92,20 @@ slots:
     type: "case_add"
     slots: [46]
     item:
-      source: "minecraft-paper"
+      item_source: "minecraft-paper"
       components:
         custom_name: "<green>新增分支</green>"
   back:
     type: "back"
     slots: [49]
     item:
-      source: "minecraft-oak_door"
+      item_source: "minecraft-oak_door"
       components:
         custom_name: "<yellow>返回分支列表</yellow>"
   close:
     type: "close"
     slots: [53]
     item:
-      source: "minecraft-barrier"
+      item_source: "minecraft-barrier"
       components:
         custom_name: "<red>关闭</red>"

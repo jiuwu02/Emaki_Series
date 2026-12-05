@@ -137,7 +137,7 @@ final class StrengthenGuiRenderer {
 
     private ItemStack buildTemperItem(StrengthenGuiSession state, GuiSlot slot) {
         StrengthenState strengthenState = state.preview() == null ? null : state.preview().state();
-        int temper = strengthenState == null ? 0 : strengthenState.temperLevel();
+        int temper = strengthenState == null ? 0 : strengthenState.crackLevel();
         int maxTemper = state.preview() == null || state.preview().recipe() == null ? 0 : state.preview().recipe().limits().maxTemper();
         List<String> lore = new ArrayList<>();
         lore.add(msg("gui.temper.current", Map.of("temper", temper, "max", maxTemper)));

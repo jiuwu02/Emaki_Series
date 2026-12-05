@@ -16,28 +16,28 @@ slots:
     type: "field_case_label"
     slots: [10]
     item:
-      source: "minecraft-name_tag"
+      item_source: "minecraft-name_tag"
       components:
         custom_name: "<white>标签: <gray>%value%</gray></white>"
   field_case_value:
     type: "field_case_value"
     slots: [12]
     item:
-      source: "minecraft-paper"
+      item_source: "minecraft-paper"
       components:
         custom_name: "<white>分支值: <gray>%value%</gray></white>"
   field_case_ending:
     type: "field_case_ending"
     slots: [14]
     item:
-      source: "minecraft-ender_eye"
+      item_source: "minecraft-ender_eye"
       components:
         custom_name: "<white>结局: <gray>%value%</gray></white>"
   field_seal_regions:
     type: "field_seal_regions"
     slots: [16]
     item:
-      source: "minecraft-barrier"
+      item_source: "minecraft-barrier"
       components:
         custom_name: "<white>封闭区域</white>"
         lore:
@@ -46,28 +46,28 @@ slots:
     type: "region_remove"
     slots: [18]
     item:
-      source: "minecraft-barrier"
+      item_source: "minecraft-barrier"
       components:
         custom_name: "<red>移除最后一个区域</red>"
   region_add:
     type: "region_add"
     slots: [46]
     item:
-      source: "minecraft-lime_dye"
+      item_source: "minecraft-lime_dye"
       components:
         custom_name: "<green>用当前选区添加区域</green>"
   back:
     type: "back"
     slots: [49]
     item:
-      source: "minecraft-oak_door"
+      item_source: "minecraft-oak_door"
       components:
         custom_name: "<yellow>返回分支选项</yellow>"
   close:
     type: "close"
     slots: [53]
     item:
-      source: "minecraft-barrier"
+      item_source: "minecraft-barrier"
       components:
         custom_name: "<red>关闭</red>"
   border:
@@ -122,7 +122,7 @@ slots:
         52,
       ]
     item:
-      source: "minecraft-gray_stained_glass_pane"
+      item_source: "minecraft-gray_stained_glass_pane"
       components:
         custom_name: "<gray>"
         tooltip_display:

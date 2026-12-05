@@ -231,18 +231,11 @@ public final class QueueStore {
         return queues;
     }
 
-    static Map<String, Object> migrateEntry(Map<?, ?> raw) {
-        return LegacyQueueIdentityMigration.migrate(normalizeKeys(raw));
-    }
-
     private QueueEntry parseEntry(Map<?, ?> raw) {
         if (raw == null || raw.isEmpty()) {
             return null;
         }
-        Map<String, Object> values = migrateEntry(raw);
-        if (values.isEmpty()) {
-            return null;
-        }
+        Map<String, Object> values = normalizeKeys(raw);
         String recipeId = asString(values.get("recipe"));
         if (recipeId == null || recipeId.isBlank()) {
             return null;

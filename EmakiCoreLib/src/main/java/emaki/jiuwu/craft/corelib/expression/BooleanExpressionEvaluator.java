@@ -125,9 +125,9 @@ final class BooleanExpressionEvaluator {
     static Boolean parseBooleanLiteral(String raw) {
         String value = Texts.lower(unquote(raw)).trim();
         return switch (value) {
-            case "true", "yes", "y", "on", "1" ->
+            case "true" ->
                 true;
-            case "false", "no", "n", "off", "0" ->
+            case "false" ->
                 false;
             default ->
                 null;

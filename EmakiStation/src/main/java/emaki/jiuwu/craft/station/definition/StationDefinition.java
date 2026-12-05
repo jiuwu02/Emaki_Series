@@ -3,7 +3,6 @@ package emaki.jiuwu.craft.station.definition;
 import java.util.List;
 
 import emaki.jiuwu.craft.corelib.condition.ConditionBlock;
-import emaki.jiuwu.craft.station.api.model.MaterialChannel;
 import emaki.jiuwu.craft.station.api.model.OutputRouting;
 import emaki.jiuwu.craft.station.api.model.ProgressMode;
 import emaki.jiuwu.craft.station.api.model.StationView;
@@ -19,7 +18,6 @@ public record StationDefinition(String id,
         boolean allowPurchase,
         boolean backpackChannel,
         boolean storageChannel,
-        MaterialChannel defaultChannel,
         OutputRouting outputRouting,
         boolean playerSwitchable,
         ConditionBlock condition) {
@@ -39,7 +37,6 @@ public record StationDefinition(String id,
                 : queueLayoutId;
         permission = permission == null ? "" : permission;
         queueSettings = queueSettings == null ? QueueSettings.defaults() : queueSettings.normalized();
-        defaultChannel = defaultChannel == null ? MaterialChannel.BACKPACK : defaultChannel;
         outputRouting = outputRouting == null ? OutputRouting.STORAGE_FIRST : outputRouting;
         condition = condition == null ? ConditionBlock.empty() : condition;
     }
@@ -57,17 +54,6 @@ public record StationDefinition(String id,
             return permission;
         }
         return fallback == null ? "" : fallback;
-    }
-
-    public MaterialChannel startingChannel(boolean storageUsable) {
-        boolean storageReady = storageChannel && storageUsable;
-        if (defaultChannel == MaterialChannel.STORAGE && storageReady) {
-            return MaterialChannel.STORAGE;
-        }
-        if (defaultChannel == MaterialChannel.BACKPACK && backpackChannel) {
-            return MaterialChannel.BACKPACK;
-        }
-        return backpackChannel ? MaterialChannel.BACKPACK : MaterialChannel.STORAGE;
     }
 
     public StationView toView(List<String> recipeIds) {

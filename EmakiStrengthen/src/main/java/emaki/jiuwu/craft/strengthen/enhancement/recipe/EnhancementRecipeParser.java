@@ -37,7 +37,7 @@ public final class EnhancementRecipeParser {
             return null;
         }
 
-        int schemaVersion = section.getInt("schema_version", EnhancementMaterialSchema.LEGACY_VERSION);
+        int schemaVersion = section.getInt("schema_version", EnhancementMaterialSchema.CANONICAL_VERSION);
         if (!EnhancementMaterialSchema.supported(schemaVersion)) {
             return null;
         }

@@ -77,23 +77,12 @@ public record AppConfig(
             boolean fallbackSelf) {
     }
 
-    public record IntegrationSection(boolean delegateEmakiChat,
-            String chatPlugin,
+    public record IntegrationSection(String chatPlugin,
             String chatSessionId,
-            boolean legacyDelegatePresent,
             MythicTargeterSection mythicTargeter) {
 
         public String resolvedChatPlugin() {
             return chatPlugin;
-        }
-
-        public boolean legacyConflict() {
-            if (!legacyDelegatePresent) {
-                return false;
-            }
-            boolean legacyWantsEmakiChat = delegateEmakiChat;
-            boolean modernWantsEmakiChat = "emakichat".equals(chatPlugin);
-            return legacyWantsEmakiChat != modernWantsEmakiChat;
         }
     }
 
@@ -155,7 +144,7 @@ public record AppConfig(
                 new TeleportSection(false, 30, 10, 3, true, List.of()),
                 new TeleportSection(false, 30, 30, 3, true, List.of()),
                 new ChatSection(3),
-                new IntegrationSection(true, "default", "team", false,
+                new IntegrationSection("default", "team",
                         new MythicTargeterSection("team", false, true, 0, false)),
                 new StorageSection("file", 5, 100, 30),
                 new BonusSection(true, Map.copyOf(scenes), Map.of(), 15, Map.of(),
@@ -165,17 +154,11 @@ public record AppConfig(
     }
 
     private static String resolveChatPlugin(YamlSection section, AppConfig defaults) {
-        String modern = section.getString("integration.chat.plugin", null);
-        boolean legacyPresent = section.contains("integration.emakichat.delegate");
-        boolean legacy = section.getBoolean("integration.emakichat.delegate",
-                defaults.integration().delegateEmakiChat());
-        if (modern != null && !modern.trim().isEmpty()) {
-            return modern.trim().toLowerCase(Locale.ROOT);
+        String configured = section.getString("integration.chat.plugin", null);
+        if (configured != null && !configured.trim().isEmpty()) {
+            return configured.trim().toLowerCase(Locale.ROOT);
         }
-        if (!legacyPresent) {
-            return "default";
-        }
-        return legacy ? "emakichat" : "default";
+        return defaults.integration().chatPlugin();
     }
 
     public static AppConfig parse(YamlSection section) {
@@ -220,11 +203,9 @@ public record AppConfig(
                         section.getStringList("teleport.tpahere.blocked_worlds")),
                 new ChatSection(section.getInt("chat.cooldown_seconds", defaults.chat().cooldownSeconds())),
                 new IntegrationSection(
-                        section.getBoolean("integration.emakichat.delegate", defaults.integration().delegateEmakiChat()),
                         resolveChatPlugin(section, defaults),
                         section.getString("integration.chat.emakichat.session-id",
                                 defaults.integration().chatSessionId()),
-                        section.contains("integration.emakichat.delegate"),
                         new MythicTargeterSection(
                                 section.getString("integration.mythic_targeter.id", "team"),
                                 section.getBoolean("integration.mythic_targeter.include_self", false),

@@ -33,23 +33,6 @@ public final class AttemptResult {
     private final AttemptOutcome outcome;
 
     /**
-     * Compatibility constructor. Outcome is derived from the existing fields
-     */
-    public AttemptResult(boolean success,
-            String errorKey,
-            Map<String, Object> replacements,
-            AttemptPreview preview,
-            ItemStack resultItem,
-            int resultingStar,
-            int resultingCrack,
-            Set<Integer> newlyReachedStars) {
-        this(success, errorKey, replacements, preview, resultItem, resultingStar, resultingCrack,
-                newlyReachedStars, "", resultItem == null
-                        ? AttemptOutcome.NOT_COMMITTED
-                        : success ? AttemptOutcome.COMMITTED_SUCCESS : AttemptOutcome.COMMITTED_FAILURE);
-    }
-
-    /**
      * Creates a result with explicit operation and commit semantics
      */
     public AttemptResult(boolean success,

@@ -412,8 +412,8 @@ public final class GemDefinition {
 
         private static String normalizeExtractMode(String mode) {
             return switch (Texts.lower(mode)) {
-                case "destroy", "destroyed" -> "destroy";
-                case "degraded", "downgrade" -> "downgrade";
+                case "destroy" -> "destroy";
+                case "downgrade" -> "downgrade";
                 default -> "original";
             };
         }

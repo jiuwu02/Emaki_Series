@@ -6,7 +6,6 @@ import java.util.Map;
 
 public final class StrengthenMaterialSchema {
 
-    public static final int LEGACY_VERSION = 1;
     public static final int CANONICAL_VERSION = 2;
 
     private StrengthenMaterialSchema() {
@@ -18,14 +17,7 @@ public final class StrengthenMaterialSchema {
         }
         Map<String, Object> copy = new LinkedHashMap<>(source);
         Object rawSources = copy.get("item_sources");
-        if (rawSources == null && copy.containsKey("item")) {
-            rawSources = copy.get("item");
-            copy.put("item_sources", rawSources);
-        }
         String materialId = text(copy.get("material_id"));
-        if (materialId.isEmpty()) {
-            materialId = text(copy.get("id"));
-        }
         if (materialId.isEmpty()) {
             materialId = text(copy.get("count_key"));
         }

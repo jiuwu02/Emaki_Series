@@ -1,6 +1,6 @@
 # EmakiAccessory 主配置
 
-version: "2.0.7"
+version: "2.0.8"
 
 # 对应 lang/<language>.yml
 language: "zh_CN"

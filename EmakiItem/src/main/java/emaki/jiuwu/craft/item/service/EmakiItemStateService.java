@@ -533,8 +533,7 @@ public final class EmakiItemStateService implements ItemState {
         String normalized = name == null ? "" : name.trim();
 
         if (normalized.isBlank()
-                || normalized.startsWith(ItemStateSchema.METADATA_PREFIX)
-                || normalized.startsWith(ItemStateSchema.LEGACY_METADATA_PREFIX)) {
+                || normalized.startsWith(ItemStateSchema.METADATA_PREFIX)) {
             return null;
         }
         try {
@@ -563,8 +562,7 @@ public final class EmakiItemStateService implements ItemState {
                 continue;
             }
 
-            if (keyName.startsWith(ItemStateSchema.METADATA_PREFIX)
-                    || keyName.startsWith(ItemStateSchema.LEGACY_METADATA_PREFIX)) {
+            if (keyName.startsWith(ItemStateSchema.METADATA_PREFIX)) {
                 continue;
             }
             Object value = readAny(pdc, namespacedKey);

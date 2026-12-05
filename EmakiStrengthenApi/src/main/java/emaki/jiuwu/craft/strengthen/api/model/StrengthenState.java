@@ -43,40 +43,6 @@ public record StrengthenState(boolean eligible,
         String branchPath,
         int fractureLevel) {
 
-    /**
-     * Backwards-compatible constructor defaulting {@code fractureLevel} to 0
-     *
-     * @param eligible            whether the item can be strengthened
-     * @param eligibleReason      reason/message key when ineligible
-     * @param hasLayer            whether a strengthen display layer is present
-     * @param baseSource          the underlying base item source
-     * @param baseSourceSignature a signature of the base source
-     * @param recipeId            the matched recipe id
-     * @param currentStar         the current star level
-     * @param crackLevel          the current crack/temper level
-     * @param milestoneFlags      milestone stars already reached
-     * @param successCount        total successful attempts
-     * @param failureCount        total failed attempts
-     * @param lastAttemptAt       epoch millis of the last attempt
-     * @param branchPath          the selected branch path
-     */
-    public StrengthenState(boolean eligible,
-            String eligibleReason,
-            boolean hasLayer,
-            String baseSource,
-            String baseSourceSignature,
-            String recipeId,
-            int currentStar,
-            int crackLevel,
-            Set<Integer> milestoneFlags,
-            int successCount,
-            int failureCount,
-            long lastAttemptAt,
-            String branchPath) {
-        this(eligible, eligibleReason, hasLayer, baseSource, baseSourceSignature, recipeId,
-                currentStar, crackLevel, milestoneFlags, successCount, failureCount, lastAttemptAt, branchPath, 0);
-    }
-
     /** Canonical constructor; copies milestone flags and clamps fracture level */
     public StrengthenState {
         baseSource = StrengthenApiValues.toStringSafe(baseSource);
@@ -95,16 +61,6 @@ public record StrengthenState(boolean eligible,
      */
     public static StrengthenState ineligible(String eligibleReason, String baseSource, String baseSourceSignature) {
         return new StrengthenState(false, eligibleReason, false, baseSource, baseSourceSignature, "", 0, 0, Set.of(), 0, 0, 0L, "", 0);
-    }
-
-    /** {@return the milestone stars already reached (alias of {@link #milestoneFlags()})} */
-    public Set<Integer> firstReachFlags() {
-        return milestoneFlags;
-    }
-
-    /** {@return the temper level (alias of {@link #crackLevel()})} */
-    public int temperLevel() {
-        return crackLevel;
     }
 
     /** {@return whether a non-blank branch path is selected} */

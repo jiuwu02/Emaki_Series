@@ -528,10 +528,6 @@ public final class CaptureGui implements Listener {
                 report(player, captures.meta(player, "mirrorable", String.valueOf(!session.mirrorable)));
                 reopen(player, holder);
             }
-            case 14 -> prompt(player, holder, "rotations", text -> {
-                report(player, captures.meta(player, "rotations", text));
-                reopen(player, holder);
-            });
             case 15 -> {
                 String next = TemplateModel.INTRUSION_REJECT.equals(session.intrusionPolicy)
                         ? TemplateModel.INTRUSION_ALLOW : TemplateModel.INTRUSION_REJECT;

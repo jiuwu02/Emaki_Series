@@ -11,8 +11,8 @@ public enum SkillScriptMode {
         String normalized = Texts.lower(value).replace('-', '_').trim();
         return switch (normalized) {
             case "native" -> NATIVE;
-            case "mythic", "mythicmobs" -> MYTHIC;
-            case "hybrid", "both" -> HYBRID;
+            case "mythic" -> MYTHIC;
+            case "hybrid" -> HYBRID;
             default -> fallback == null ? NATIVE : fallback;
         };
     }

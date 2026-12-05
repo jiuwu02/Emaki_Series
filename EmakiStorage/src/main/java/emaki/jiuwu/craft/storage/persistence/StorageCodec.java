@@ -15,8 +15,6 @@ public final class StorageCodec {
 
     static final int FORMAT_VERSION = 2;
 
-    static final int RESERVATION_FORMAT_VERSION = 2;
-
     static final int MAX_PAYLOAD_LENGTH = 4 * 1024 * 1024;
 
     private StorageCodec() {
@@ -109,7 +107,12 @@ public final class StorageCodec {
         writeVarLong(out, FORMAT_VERSION);
     }
 
-    public static int readHeader(InputStream in) throws IOException {
+    /**
+     * 读取文件头的魔数与格式版本, 不校验版本是否受支持
+     *
+     * @return 文件头声明的格式版本
+     */
+    public static long readHeaderVersion(InputStream in) throws IOException {
         byte[] magic = in.readNBytes(MAGIC.length);
         if (magic.length != MAGIC.length) {
             throw new EOFException("文件头被截断");
@@ -119,11 +122,15 @@ public final class StorageCodec {
                 throw new IOException("存储文件魔数错误");
             }
         }
-        long version = readVarLong(in);
-        if (version <= 0L || version > FORMAT_VERSION) {
+        return readVarLong(in);
+    }
+
+    /** 读取文件头并校验格式版本为当前受支持版本 */
+    public static void readHeader(InputStream in) throws IOException {
+        long version = readHeaderVersion(in);
+        if (version != FORMAT_VERSION) {
             throw new IOException("不支持的存储格式版本: " + version);
         }
-        return (int) version;
     }
 
     public static byte[] reframe(byte[] payload) {

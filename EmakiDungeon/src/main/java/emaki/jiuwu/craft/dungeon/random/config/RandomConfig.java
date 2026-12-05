@@ -428,9 +428,6 @@ public final class RandomConfig {
     private static Orientation parseOrientation(YamlSection section, List<String> errors) {
         YamlSection node = section.getSection("orientation");
         boolean rotatable = node == null || node.getBoolean("rotatable", true);
-        if (node != null && node.contains("rotations")) {
-            errors.add("orientation.rotations: 已下线, 请改用 orientation.rotatable");
-        }
         String mirrorAxis = node == null ? "none" : node.getString("mirror-axis", "none").toLowerCase(Locale.ROOT);
         if (!"none".equals(mirrorAxis) && !"x".equals(mirrorAxis)) {
             errors.add("orientation.mirror-axis: 仅支持 none 或 x");

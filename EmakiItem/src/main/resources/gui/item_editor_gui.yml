@@ -24,7 +24,7 @@ slots:
     slots:
       - 0
     item:
-      source: "minecraft-oak_door"
+      item_source: "minecraft-oak_door"
       components:
         custom_name: "<yellow>返回物品包内容</yellow>"
         lore:
@@ -35,7 +35,7 @@ slots:
     slots:
       - 8
     item:
-      source: "minecraft-barrier"
+      item_source: "minecraft-barrier"
       components:
         custom_name: "<red>关闭</red>"
         lore:
@@ -46,7 +46,7 @@ slots:
     slots:
       - 12
     item:
-      source: "minecraft-stone"
+      item_source: "minecraft-stone"
       components:
         custom_name: "<gold>基础物品</gold>"
         lore:
@@ -58,7 +58,7 @@ slots:
     slots:
       - 13
     item:
-      source: "minecraft-name_tag"
+      item_source: "minecraft-name_tag"
       components:
         custom_name: "<gold>原版组件</gold>"
         lore:
@@ -70,7 +70,7 @@ slots:
     slots:
       - 14
     item:
-      source: "minecraft-nether_star"
+      item_source: "minecraft-nether_star"
       components:
         custom_name: "<gold>物品效果</gold>"
         lore:
@@ -82,7 +82,7 @@ slots:
     slots:
       - 21
     item:
-      source: "minecraft-iron_chestplate"
+      item_source: "minecraft-iron_chestplate"
       components:
         custom_name: "<gold>套装设置</gold>"
         lore:
@@ -94,7 +94,7 @@ slots:
     slots:
       - 22
     item:
-      source: "minecraft-comparator"
+      item_source: "minecraft-comparator"
       components:
         custom_name: "<gold>装备条件</gold>"
         lore:
@@ -106,7 +106,7 @@ slots:
     slots:
       - 23
     item:
-      source: "minecraft-anvil"
+      item_source: "minecraft-anvil"
       components:
         custom_name: "<gold>修复配置</gold>"
         lore:
@@ -118,7 +118,7 @@ slots:
     slots:
       - 30
     item:
-      source: "minecraft-clock"
+      item_source: "minecraft-clock"
       components:
         custom_name: "<gold>更新策略</gold>"
         lore:
@@ -130,7 +130,7 @@ slots:
     slots:
       - 31
     item:
-      source: "minecraft-redstone"
+      item_source: "minecraft-redstone"
       components:
         custom_name: "<gold>触发动作</gold>"
         lore:
@@ -142,7 +142,7 @@ slots:
     slots:
       - 38
     item:
-      source: "minecraft-chest"
+      item_source: "minecraft-chest"
       components:
         custom_name: "<green>获取物品</green>"
         lore:
@@ -154,7 +154,7 @@ slots:
     slots:
       - 40
     item:
-      source: "minecraft-lava_bucket"
+      item_source: "minecraft-lava_bucket"
       components:
         custom_name: "<red>删除物品</red>"
         lore:
@@ -167,7 +167,7 @@ slots:
     slots:
       - 42
     item:
-      source: "minecraft-written_book"
+      item_source: "minecraft-written_book"
       components:
         custom_name: "<gray>定义文件</gray>"
         lore:
@@ -211,7 +211,7 @@ slots:
       - 43
       - 44
     item:
-      source: "minecraft-gray_stained_glass_pane"
+      item_source: "minecraft-gray_stained_glass_pane"
       components:
         custom_name: "<gray>"
         tooltip_display:

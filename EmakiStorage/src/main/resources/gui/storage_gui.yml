@@ -23,7 +23,7 @@ slots:
     slots:
       - 0
     item:
-      source: "gray_stained_glass_pane"
+      item_source: "gray_stained_glass_pane"
 
   # 以下为功能区.请只改 offset, slots 会被换算结果覆盖
   page_prev:
@@ -32,7 +32,7 @@ slots:
     slots:
       - 0
     item:
-      source: "arrow"
+      item_source: "arrow"
       components:
         custom_name: "<gray>上一页</gray>"
         lore:
@@ -44,7 +44,7 @@ slots:
     slots:
       - 1
     item:
-      source: "book"
+      item_source: "book"
 
   deposit_slot:
     type: deposit_slot
@@ -52,7 +52,7 @@ slots:
     slots:
       - 3
     item:
-      source: "hopper"
+      item_source: "hopper"
       components:
         custom_name: "<aqua>投入口</aqua>"
         lore:
@@ -65,7 +65,7 @@ slots:
     slots:
       - 4
     item:
-      source: "compass"
+      item_source: "compass"
 
   sort:
     type: sort
@@ -73,7 +73,7 @@ slots:
     slots:
       - 5
     item:
-      source: "hopper"
+      item_source: "hopper"
 
   deposit_all:
     type: deposit_all
@@ -81,7 +81,7 @@ slots:
     slots:
       - 6
     item:
-      source: "chest"
+      item_source: "chest"
       components:
         custom_name: "<green>一键存入</green>"
         lore:
@@ -93,7 +93,7 @@ slots:
     slots:
       - 7
     item:
-      source: "emerald"
+      item_source: "emerald"
 
   page_next:
     type: page_next
@@ -101,7 +101,7 @@ slots:
     slots:
       - 8
     item:
-      source: "arrow"
+      item_source: "arrow"
       components:
         custom_name: "<gray>下一页</gray>"
         lore:

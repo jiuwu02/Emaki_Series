@@ -38,9 +38,9 @@ public final class ItemComponentPlaceholderResolver implements PlaceholderResolv
             String type = matcher.group(1);
             String componentId = matcher.group(2);
             String replacement = switch (type) {
-                case "held_component_has", "item_component_has" -> inspector.contains(itemStack, componentId) ? "1" : "0";
-                case "held_component_value", "item_component_value" -> inspector.value(itemStack, componentId);
-                case "held_component_json", "item_component_json" -> inspector.prettyJson(itemStack, componentId);
+                case "held_component_has" -> inspector.contains(itemStack, componentId) ? "1" : "0";
+                case "held_component_value" -> inspector.value(itemStack, componentId);
+                case "held_component_json" -> inspector.prettyJson(itemStack, componentId);
                 default -> matcher.group(0);
             };
             matcher.appendReplacement(buffer, Matcher.quoteReplacement(replacement));
@@ -55,8 +55,8 @@ public final class ItemComponentPlaceholderResolver implements PlaceholderResolv
         while (matcher.find()) {
             String type = matcher.group(1);
             String replacement = switch (type) {
-                case "held_components", "item_components" -> inspector.idList(itemStack);
-                case "held_components_raw", "item_components_raw" -> inspector.raw(itemStack);
+                case "held_components" -> inspector.idList(itemStack);
+                case "held_components_raw" -> inspector.raw(itemStack);
                 default -> matcher.group(0);
             };
             matcher.appendReplacement(buffer, Matcher.quoteReplacement(replacement));

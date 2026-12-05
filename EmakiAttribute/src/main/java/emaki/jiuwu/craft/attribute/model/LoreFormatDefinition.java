@@ -25,9 +25,6 @@ public record LoreFormatDefinition(String id,
         }
         List<String> readPatterns = new ArrayList<>();
         appendPatterns(readPatterns, ConfigNodes.get(raw, "read_patterns"));
-        appendPatterns(readPatterns, ConfigNodes.get(raw, "read_pattern"));
-        appendPatterns(readPatterns, ConfigNodes.get(raw, "lore_patterns"));
-        appendPatterns(readPatterns, ConfigNodes.get(raw, "lore_pattern"));
         return new LoreFormatDefinition(
                 ConfigNodes.string(raw, "id", null),
                 ConfigNodes.string(raw, "format", null),

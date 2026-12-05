@@ -46,7 +46,7 @@ public record ItemUpdateConfig(boolean enabled,
                 case "inventory_drag" -> inventoryDrag;
                 case "pickup" -> pickup;
                 case "interact" -> interact;
-                case "command", "give" -> command;
+                case "command" -> command;
                 default -> false;
             };
         }

@@ -1,5 +1,5 @@
 // EmakiItemApi (原 EmakiItemApi/pom.xml)
-version = '3.0.14'
+version = '3.0.15'
 
 dependencies {
     provided project(':EmakiCoreLibApi')

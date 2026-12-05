@@ -49,7 +49,7 @@ public sealed interface Quantity permits Quantity.Fixed, Quantity.Formula, Quant
             String type = Texts.lower(section.getString("type", "fixed"));
             return switch (type) {
                 case "formula" -> formula(section.getString("expression", "0"));
-                case "lookup_table", "table" -> {
+                case "lookup_table" -> {
                     String keyVariable = section.getString("key", "player_level");
                     double defaultValue = section.getDouble("default", 0.0);
                     Map<Integer, Double> table = parseTable(section.getSection("table"));

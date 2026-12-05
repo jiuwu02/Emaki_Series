@@ -61,7 +61,7 @@ public final class StrengthenItemLayerPreviewProvider implements ItemLayerPrevie
         }
         int defaultStar = Numbers.clamp(Math.max(1, state.currentStar() + 1), 1, maxStar);
         int targetStar = Numbers.clamp(Numbers.tryParseInt(request.options().get("star"), defaultStar), 1, maxStar);
-        int targetTemper = Numbers.clamp(Numbers.tryParseInt(request.options().get("temper"), state.temperLevel()), 0, recipe.limits().maxTemper());
+        int targetTemper = Numbers.clamp(Numbers.tryParseInt(request.options().get("temper"), state.crackLevel()), 0, recipe.limits().maxTemper());
         ItemStack preview = plugin.attemptService().applyAdminState(input.clone(), targetStar, targetTemper, recipe.id());
         if (preview == null || preview.getType().isAir()) {
             return ItemLayerPreviewResult.unavailable(LAYER_ID, "强化层预览重建失败.", details(state, recipe.id(), recipe), options(recipe, state, targetStar, targetTemper));
@@ -87,7 +87,7 @@ public final class StrengthenItemLayerPreviewProvider implements ItemLayerPrevie
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("recipeId", Texts.toStringSafe(recipeId));
         details.put("currentStar", state == null ? 0 : state.currentStar());
-        details.put("currentTemper", state == null ? 0 : state.temperLevel());
+        details.put("currentTemper", state == null ? 0 : state.crackLevel());
         details.put("hasLayer", state != null && state.hasLayer());
         details.put("eligible", state != null && state.eligible());
         details.put("eligibleReason", state == null ? "" : state.eligibleReason());
@@ -105,7 +105,7 @@ public final class StrengthenItemLayerPreviewProvider implements ItemLayerPrevie
         options.put("recipeId", recipe == null ? "" : recipe.id());
         options.put("recipes", recipeOptions());
         options.put("currentStar", state == null ? 0 : state.currentStar());
-        options.put("currentTemper", state == null ? 0 : state.temperLevel());
+        options.put("currentTemper", state == null ? 0 : state.crackLevel());
         options.put("selectedStar", selectedStar);
         options.put("selectedTemper", selectedTemper);
         if (recipe != null) {

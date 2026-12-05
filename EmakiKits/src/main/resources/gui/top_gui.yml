@@ -61,13 +61,13 @@ slots:
     type: "page_prev"
     slots: [45]
     item:
-      source: "arrow"
+      item_source: "arrow"
 
   border_left:
     type: "filler"
     slots: [46, 47]
     item:
-      source: "black_stained_glass_pane"
+      item_source: "black_stained_glass_pane"
       components:
         custom_name: " "
 
@@ -75,19 +75,19 @@ slots:
     type: "close"
     slots: [48]
     item:
-      source: "barrier"
+      item_source: "barrier"
 
   page_info:
     type: "page_info"
     slots: [49]
     item:
-      source: "book"
+      item_source: "book"
 
   border_right:
     type: "filler"
     slots: [50, 51, 52]
     item:
-      source: "black_stained_glass_pane"
+      item_source: "black_stained_glass_pane"
       components:
         custom_name: " "
 
@@ -95,4 +95,4 @@ slots:
     type: "page_next"
     slots: [53]
     item:
-      source: "arrow"
+      item_source: "arrow"

@@ -11,7 +11,6 @@ public final class TemplateModel {
 
     public static final String TYPE_ROOM = "room";
     public static final String TYPE_CORRIDOR = "corridor";
-    public static final String TYPE_LEGACY_TRANSITION = "transition";
     public static final String TYPE_ENTRY = "spawn_point";
 
     public static final String FACING_N = "north";

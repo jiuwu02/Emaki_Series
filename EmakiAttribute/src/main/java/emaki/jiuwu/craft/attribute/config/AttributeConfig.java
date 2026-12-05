@@ -29,9 +29,6 @@ public record AttributeConfig(String language,
         boolean healthDisplayScalingEnabled,
         double healthDisplayScalingTarget,
         DefaultProfile defaultProfile,
-        boolean syntheticHitKnockback,
-        double syntheticHitKnockbackStrength,
-        boolean syntheticHitHurtSound,
         ShieldConfig shield,
         DamageIndicatorConfig damageIndicator,
         List<DamageCauseRule> allowedDamageCauses,
@@ -68,9 +65,6 @@ public record AttributeConfig(String language,
                 false,
                 20D,
                 defaultProfileDefaults(),
-                true,
-                0.4D,
-                true,
                 ShieldConfig.defaults(),
                 DamageIndicatorConfig.defaults(),
                 List.of(),
@@ -114,9 +108,6 @@ public record AttributeConfig(String language,
         if (defaultProfile == null) {
             defaultProfile = defaults.defaultProfile();
         }
-        boolean syntheticHitKnockback = Boolean.TRUE.equals(configuration.getBoolean("synthetic_hit_feedback.knockback", true));
-        double syntheticHitKnockbackStrength = Math.max(0D, configuration.getDouble("synthetic_hit_feedback.knockback_strength", 0.4D));
-        boolean syntheticHitHurtSound = Boolean.TRUE.equals(configuration.getBoolean("synthetic_hit_feedback.hurt_sound", true));
         List<DamageCauseRule> causes = new ArrayList<>();
         Object rawCauses = configuration.get("allowed_damage_causes");
         for (Object entry : ConfigNodes.asObjectList(rawCauses)) {
@@ -153,9 +144,6 @@ public record AttributeConfig(String language,
                 healthDisplayScalingEnabled,
                 healthDisplayScalingTarget,
                 defaultProfile,
-                syntheticHitKnockback,
-                syntheticHitKnockbackStrength,
-                syntheticHitHurtSound,
                 ShieldConfig.fromConfig(configuration.getSection("shield")),
                 DamageIndicatorConfig.fromConfig(configuration.getSection("damage_indicator")),
                 List.copyOf(causes),

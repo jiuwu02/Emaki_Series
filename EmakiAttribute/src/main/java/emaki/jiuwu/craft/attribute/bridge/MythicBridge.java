@@ -136,27 +136,27 @@ public final class MythicBridge implements Listener {
     }
 
     private boolean isDamageMechanic(String name) {
-        return name.equals("emaki_damage") || name.equals("emakiattribute_damage") || name.equals("attribute_damage");
+        return name.equals("emaki_damage");
     }
 
     private boolean isTemporaryAddMechanic(String name) {
-        return name.equals("emaki_attribute_add") || name.equals("emakiattribute_add");
+        return name.equals("emaki_attribute_add");
     }
 
     private boolean isTemporaryRemoveMechanic(String name) {
-        return name.equals("emaki_attribute_remove") || name.equals("emakiattribute_remove");
+        return name.equals("emaki_attribute_remove");
     }
 
     private boolean isTemporaryAddTagMechanic(String name) {
-        return name.equals("emaki_attribute_add_tag") || name.equals("emakiattribute_add_tag");
+        return name.equals("emaki_attribute_add_tag");
     }
 
     private boolean isTemporaryClearTagMechanic(String name) {
-        return name.equals("emaki_attribute_clear_tag") || name.equals("emakiattribute_clear_tag");
+        return name.equals("emaki_attribute_clear_tag");
     }
 
     private boolean isAttributeCondition(String name) {
-        return name.equals("emaki_attribute") || name.equals("emakiattribute_attribute") || name.equals("attribute_value") || name.equals("attribute_resource");
+        return name.equals("emaki_attribute");
     }
 
     private String normalize(String value) {

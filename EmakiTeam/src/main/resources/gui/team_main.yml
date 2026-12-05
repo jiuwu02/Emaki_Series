@@ -9,44 +9,53 @@ slots:
   info:
     type: "info"
     slots: [4]
-    item: "paper"
+    item:
+      item_source: "paper"
 
   member_heads:
     type: "member_head"
     slots: [9, 10, 11, 12, 13, 14, 15, 16, 17]
-    item: "player_head"
+    item:
+      item_source: "player_head"
 
   members_button:
     type: "members_button"
     slots: [27]
-    item: "player_head"
+    item:
+      item_source: "player_head"
 
   invites_button:
     type: "invites_button"
     slots: [28]
-    item: "writable_book"
+    item:
+      item_source: "writable_book"
 
   settings_button:
     type: "settings_button"
     slots: [29]
-    item: "comparator"
+    item:
+      item_source: "comparator"
 
   chat_button:
     type: "chat_button"
     slots: [30]
-    item: "oak_sign"
+    item:
+      item_source: "oak_sign"
 
   teleport_button:
     type: "teleport_button"
     slots: [31]
-    item: "ender_pearl"
+    item:
+      item_source: "ender_pearl"
 
   leave_button:
     type: "leave_button"
     slots: [32]
-    item: "tnt"
+    item:
+      item_source: "tnt"
 
   close:
     type: "close"
     slots: [35]
-    item: "barrier"
+    item:
+      item_source: "barrier"

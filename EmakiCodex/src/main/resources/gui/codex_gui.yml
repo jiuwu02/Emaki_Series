@@ -56,7 +56,7 @@ slots:
     slots:
       - 45
     item:
-      source: "arrow"
+      item_source: "arrow"
       components:
         custom_name: "<gray>上一页</gray>"
         lore:
@@ -67,7 +67,7 @@ slots:
     slots:
       - 49
     item:
-      source: "book"
+      item_source: "book"
       components:
         custom_name: "<gray>第 %current_page%/%total_pages% 页</gray>"
         lore:
@@ -79,7 +79,7 @@ slots:
     slots:
       - 53
     item:
-      source: "arrow"
+      item_source: "arrow"
       components:
         custom_name: "<gray>下一页</gray>"
         lore:
@@ -90,7 +90,7 @@ slots:
     slots:
       - 46
     item:
-      source: "barrier"
+      item_source: "barrier"
       components:
         custom_name: "<red>关闭</red>"
         lore:
@@ -99,7 +99,7 @@ slots:
   frame:
     slots: "9,17,18,26,27,35,36-44,47,48,50-52"
     item:
-      source: "black_stained_glass_pane"
+      item_source: "black_stained_glass_pane"
       components:
         custom_name: "<gray>"
         tooltip_display:

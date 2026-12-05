@@ -354,7 +354,7 @@ final class StrengthenCommandRouter implements TabExecutor {
         plugin.messageService().sendRaw(sender, plugin.messageService().message("command.inspect.line", Map.of("key", "temper", "value", state.crackLevel())));
         plugin.messageService().sendRaw(sender, plugin.messageService().message("command.inspect.line", Map.of(
                 "key", "first_reach",
-                "value", state.firstReachFlags().isEmpty() ? "-" : state.firstReachFlags()
+                "value", state.milestoneFlags().isEmpty() ? "-" : state.milestoneFlags()
         )));
         return true;
     }

@@ -17,7 +17,8 @@ slots:
       - 15
       - 16
     type: "ingredient"
-    item: "AIR"
+    item:
+      item_source: "AIR"
     display_name: "<gray>食材槽</gray>"
     lore:
       - "<dark_gray>放入发酵食材</dark_gray>"

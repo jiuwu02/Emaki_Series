@@ -31,8 +31,8 @@ public record AutoPickupConfig(boolean enabled,
                 return fallback;
             }
             return switch (raw.trim().toLowerCase(Locale.ROOT)) {
-                case "on_pickup", "pickup" -> ON_PICKUP;
-                case "radius", "range" -> RADIUS;
+                case "on_pickup" -> ON_PICKUP;
+                case "radius" -> RADIUS;
                 default -> fallback;
             };
         }

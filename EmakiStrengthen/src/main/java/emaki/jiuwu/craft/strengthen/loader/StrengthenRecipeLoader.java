@@ -228,8 +228,10 @@ public final class StrengthenRecipeLoader {
                 if (Texts.isNotBlank(material.countKey())) {
                     materialCatalog.putIfAbsent(Texts.lower(material.countKey()), material.countKey());
                 }
-                if (Texts.isNotBlank(material.item())) {
-                    materialCatalog.putIfAbsent(Texts.lower(material.item()), material.materialId());
+                for (String source : material.itemSources()) {
+                    if (Texts.isNotBlank(source)) {
+                        materialCatalog.putIfAbsent(Texts.lower(source), material.materialId());
+                    }
                 }
             }
         }

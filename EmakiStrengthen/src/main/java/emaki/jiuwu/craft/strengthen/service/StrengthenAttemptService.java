@@ -125,7 +125,7 @@ public final class StrengthenAttemptService {
                         recipeId,
                         stored.currentStar(),
                         stored.crackLevel(),
-                        stored.firstReachFlags(),
+                        stored.milestoneFlags(),
                         stored.successCount(),
                         stored.failureCount(),
                         stored.lastAttemptAt(),
@@ -163,14 +163,14 @@ public final class StrengthenAttemptService {
                 context, stage, player, recipe.id(), state.branchPath());
         if (Texts.isNotBlank(materials.errorKey())) {
             return new AttemptPreview(false, materials.errorKey(), state, recipe, state.currentStar(), targetStar, 0D, List.of(),
-                    state.currentStar(), state.temperLevel(), false, 0, Map.of(), Set.of(), materials.requiredMaterials(), materials.optionalMaterials());
+                    state.currentStar(), state.crackLevel(), false, 0, Map.of(), Set.of(), materials.requiredMaterials(), materials.optionalMaterials());
         }
 
-        double successRate = chanceCalculator.calculateSuccessRate(plugin.appConfig(), recipe, state.currentStar(), state.temperLevel(),
+        double successRate = chanceCalculator.calculateSuccessRate(plugin.appConfig(), recipe, state.currentStar(), state.crackLevel(),
                 materials.appliedTemperBonus());
-        ChanceCalculator.FailureResolution failure = chanceCalculator.resolveFailure(recipe, state.currentStar(), state.temperLevel(),
+        ChanceCalculator.FailureResolution failure = chanceCalculator.resolveFailure(recipe, state.currentStar(), state.crackLevel(),
                 materials.appliedTemperBonus(), materials.protectionApplied());
-        Set<Integer> firstReachStars = collectFirstReach(state.firstReachFlags(), targetStar);
+        Set<Integer> firstReachStars = collectFirstReach(state.milestoneFlags(), targetStar);
         AttemptPreview preview = new AttemptPreview(
                 true,
                 "",
@@ -287,7 +287,7 @@ public final class StrengthenAttemptService {
         StrengthenState currentState = preview.state();
         int resultStar = success ? preview.targetStar() : preview.failureStar();
         int resultTemper = success ? 0 : preview.failureTemper();
-        StarProgress progress = collectStarProgress(currentState.firstReachFlags(), success ? Set.of(preview.targetStar()) : Set.of());
+        StarProgress progress = collectStarProgress(currentState.milestoneFlags(), success ? Set.of(preview.targetStar()) : Set.of());
 
         StrengthenState updated = new StrengthenState(
                 true,
@@ -424,7 +424,7 @@ public final class StrengthenAttemptService {
                 current.baseSourceSignature(),
                 effectiveRecipe,
                 star == null ? current.currentStar() : Numbers.clamp(star, 0, recipe.limits().maxStar()),
-                temper == null ? current.temperLevel() : Numbers.clamp(temper, 0, recipe.limits().maxTemper()),
+                temper == null ? current.crackLevel() : Numbers.clamp(temper, 0, recipe.limits().maxTemper()),
                 current.milestoneFlags(),
                 current.successCount(),
                 current.failureCount(),
@@ -483,7 +483,7 @@ public final class StrengthenAttemptService {
                 current.baseSourceSignature(),
                 current.recipeId(),
                 current.currentStar(),
-                current.temperLevel(),
+                current.crackLevel(),
                 current.milestoneFlags(),
                 current.successCount(),
                 current.failureCount(),

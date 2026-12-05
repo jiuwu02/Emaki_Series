@@ -10,39 +10,47 @@ slots:
   join_mode:
     type: "join_mode"
     slots: [10]
-    item: "compass"
+    item:
+      item_source: "compass"
 
   chat_toggle:
     type: "chat_toggle"
     slots: [12]
-    item: "oak_sign"
+    item:
+      item_source: "oak_sign"
 
   bonus_toggle:
     type: "bonus_toggle"
     slots: [14]
-    item: "experience_bottle"
+    item:
+      item_source: "experience_bottle"
 
   display_name:
     type: "display_name"
     slots: [16]
-    item: "name_tag"
+    item:
+      item_source: "name_tag"
 
   invite_permission:
     type: "invite_permission"
     slots: [19]
-    item: "writable_book"
+    item:
+      item_source: "writable_book"
 
   tp_permission:
     type: "tp_permission"
     slots: [21]
-    item: "ender_pearl"
+    item:
+      item_source: "ender_pearl"
 
   back:
     type: "back"
     slots: [22]
-    item: "arrow"
+    item:
+      item_source: "arrow"
 
   close:
     type: "close"
     slots: [24]
-    item: "barrier"
+    item:
+      item_source: "barrier"

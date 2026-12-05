@@ -41,27 +41,7 @@ public record EnhancementAttemptOutcome(@NotNull AttemptOutcome outcome,
     }
 
     /**
-     * Compatibility constructor retaining the original scalar pity payload
-     */
-    public EnhancementAttemptOutcome(@NotNull AttemptOutcome outcome,
-            boolean success,
-            @NotNull String recipeId,
-            @Nullable ItemStack resultItem,
-            @NotNull List<ItemStack> materialInputs,
-            int previousLevel,
-            int resultingLevel,
-            double successRate,
-            int pityCounter,
-            boolean pityTriggered,
-            @NotNull String operationId,
-            @NotNull Map<String, Object> replacements) {
-        this(outcome, success, recipeId, resultItem, materialInputs, previousLevel, resultingLevel,
-                successRate, pityCounter, pityTriggered, operationId, replacements,
-                EnhancementPityResult.empty());
-    }
-
-    /**
-     * Constructs an outcome from the multi-track pity payload and derives the legacy scalar fields
+     * Constructs an outcome from the multi-track pity payload
      */
     public EnhancementAttemptOutcome(@NotNull AttemptOutcome outcome,
             boolean success,
