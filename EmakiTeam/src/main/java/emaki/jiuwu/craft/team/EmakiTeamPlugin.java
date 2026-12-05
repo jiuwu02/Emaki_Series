@@ -46,6 +46,8 @@ import emaki.jiuwu.craft.team.listener.TeamChatListener;
 import emaki.jiuwu.craft.team.listener.WarmupListener;
 import emaki.jiuwu.craft.team.registry.TeamRegistry;
 import emaki.jiuwu.craft.team.service.RenameInputService;
+import emaki.jiuwu.craft.team.chat.TeamChatBackend;
+import emaki.jiuwu.craft.team.chat.TeamChatBackendRegistry;
 import emaki.jiuwu.craft.team.service.TeamChatService;
 import emaki.jiuwu.craft.team.service.TeamService;
 import emaki.jiuwu.craft.team.service.TeleportService;
@@ -82,6 +84,7 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
     private TeamService teamService;
     private TeleportService teleportService;
     private TeamChatService chatService;
+    private TeamChatBackend chatBackend;
     private RenameInputService renameInputs;
     private BonusService bonusService;
     private ContributionProviderRegistration attributeRegistration;
@@ -142,6 +145,13 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
                 auditService, debugLogger());
         renameInputs = new RenameInputService(this, teamService, messageService, scheduling, debugLogger());
         chatService = new TeamChatService(this::appConfig);
+        String chatBackendId = TeamChatBackendRegistry.normalize(appConfig().integration().resolvedChatPlugin());
+        chatBackend = TeamChatBackendRegistry.create(chatBackendId,
+                appConfig().integration().chatSessionId(), messageService);
+        if (appConfig().integration().legacyConflict()) {
+            messageService.warning(LogTag.INTEGRATION, "console.chat_backend_legacy_conflict",
+                    Map.of("plugin", chatBackendId));
+        }
         CombatTracker combatTracker = new CombatTracker(this::appConfig);
         bonusService = new BonusService(this::appConfig, registry, combatTracker, messageService);
         getServer().getPluginManager().registerEvents(combatTracker, this);
@@ -156,7 +166,8 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         getServer().getPluginManager().registerEvents(
                 new ConnectionListener(teamService, teleportService, chatService, writeGate, messageService), this);
         getServer().getPluginManager().registerEvents(
-                new TeamChatListener(teamService, chatService, messageService, debugLogger(), renameInputs), this);
+                new TeamChatListener(teamService, chatService, messageService, debugLogger(), renameInputs,
+                        chatBackend), this);
         getServer().getPluginManager().registerEvents(new WarmupListener(teleportService), this);
         getServer().getPluginManager().registerEvents(new TeamDropListener(this, bonusService, teamService), this);
         getServer().getPluginManager().registerEvents(new TeamExpListener(bonusService, expMarks), this);

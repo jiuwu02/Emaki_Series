@@ -1,5 +1,5 @@
 // EmakiTeam (队伍模块)
-version = '1.0.7'
+version = '1.0.8'
 
 dependencies {
     shadeBundle project(':EmakiTeamApi')
@@ -14,4 +14,6 @@ dependencies {
     provided libs.paper.api
     provided libs.placeholderapi
     provided libs.mythic.dist
+    // 聊天集成适配器 (DECISIONS #107); pom 声明 adventure-bom 4.17.0 import, 与本项目 adventure 4.26.1 冲突
+    provided(libs.carbonchat.api) { transitive = false }
 }

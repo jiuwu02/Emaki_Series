@@ -1,6 +1,6 @@
 # EmakiTeam English language file
 # The version field is written by the emaki_manager.py resource version sync; do not edit by hand
-version: "1.0.7"
+version: "1.0.8"
 
 # Tags: log category heads
 tags:
@@ -178,6 +178,8 @@ console:
       path_not_directory: "Path is not a directory"
       directory_not_readable: "Directory is not readable"
   loader_config_load_error: "<red>Failed to load config.yml; using defaults"
+  chat_plugin_fallback: "<yellow>Chat plugin %name% is not integrated or not installed; fell back to the built-in team chat</yellow>"
+  chat_backend_legacy_conflict: "<yellow>Legacy key integration.emakichat.delegate conflicts with integration.chat.plugin; the new key %plugin% takes effect</yellow>"
 
 # DEBUG: debug anchor output, printed only when the debug switch is on; format is "action | field=value"
 debug:

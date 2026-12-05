@@ -97,7 +97,12 @@ import emaki.jiuwu.craft.dungeon.snapshot.SnapshotManager;
 import emaki.jiuwu.craft.dungeon.snapshot.SnapshotsStore;
 import emaki.jiuwu.craft.dungeon.state.PlayerStateService;
 import emaki.jiuwu.craft.dungeon.storage.InstancesStore;
+import emaki.jiuwu.craft.dungeon.chat.ChatBackend;
+import emaki.jiuwu.craft.dungeon.chat.ChatBackendRegistry;
 import emaki.jiuwu.craft.dungeon.team.TeamAccess;
+import emaki.jiuwu.craft.dungeon.team.TeamBackendRegistry;
+import emaki.jiuwu.craft.dungeon.team.TeamLifecycleHook;
+import emaki.jiuwu.craft.dungeon.team.TeamLifecycleRegistry;
 import emaki.jiuwu.craft.dungeon.tempitem.TempItemManager;
 import emaki.jiuwu.craft.dungeon.ticket.TicketService;
 import emaki.jiuwu.craft.dungeon.trigger.TriggerType;
@@ -572,13 +577,45 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         emaki.jiuwu.craft.dungeon.rewardbox.RewardBoxStore rewardBoxStore =
                 new emaki.jiuwu.craft.dungeon.rewardbox.RewardBoxStore(this, messageService, dispatcher, getDataFolder());
 
-        TeamAccess.configure(appConfig.teamPlugin(), appConfig.chatPlugin(), messageService);
+        String chatBackendId = ChatBackendRegistry.normalize(appConfig.chatPlugin());
         PartiesStore partiesStore = null;
-        if (!TeamAccess.available()) {
-            partiesStore = new PartiesStore(this, messageService, dispatcher, getDataFolder());
-            parties = new PartyService(this, dispatcher, messageService, debugLogger(), partiesStore,
+        PartyService candidateParties = null;
+        if (!TeamBackendRegistry.isExternal(TeamBackendRegistry.normalize(appConfig.teamPlugin()))) {
+            PartiesStore candidateStore = new PartiesStore(this, messageService, dispatcher, getDataFolder());
+            candidateParties = new PartyService(this, dispatcher, messageService, debugLogger(), candidateStore,
                     appConfig.partyMaxSize(), appConfig.partyInviteMode(), allocator::isPartyBusy);
-            parties.bindScriptManager(scriptManager);
+            candidateParties.bindScriptManager(scriptManager);
+            partiesStore = candidateStore;
+        }
+        TeamAccess.bindPartyService(candidateParties);
+        TeamAccess.configure(appConfig.teamPlugin(), appConfig.chatPlugin(), messageService);
+        ChatBackend chatBackend = ChatBackendRegistry.create(chatBackendId, messageService);
+        if (!TeamAccess.available()) {
+            parties = candidateParties;
+        }
+        if (appConfig.teamAdapterListenLifecycle() && TeamAccess.available()) {
+            TeamLifecycleRegistry.register(TeamAccess.backendId(), this, new TeamLifecycleHook() {
+                @Override
+                public void onMemberJoin(UUID teamId, UUID playerId) {
+                    if (challenge != null) {
+                        challenge.onPartyChanged(teamId);
+                    }
+                }
+
+                @Override
+                public void onMemberLeave(UUID teamId, UUID playerId) {
+                    if (challenge != null) {
+                        challenge.onPartyChanged(teamId);
+                    }
+                }
+
+                @Override
+                public void onTeamDisband(UUID teamId) {
+                    if (challenge != null) {
+                        challenge.onPartyChanged(teamId);
+                    }
+                }
+            });
         }
         if (appConfig.databaseBackend()) {
             PlayerDomainRepository repository = coreLib.getService(PlayerDomainRepository.class);
@@ -776,7 +813,8 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         getServer().getPluginManager().registerEvents(
                 new emaki.jiuwu.craft.dungeon.editor.EditorInteractListener(editorService, editorGui), this);
         getServer().getPluginManager().registerEvents(
-                new DungeonChatListener(isolation, languageLoader.getMessage("party.chat_format")), this);
+                new DungeonChatListener(isolation, languageLoader.getMessage("party.chat_format"),
+                        chatBackend, appConfig.chatAdapterSessionId()), this);
         getServer().getPluginManager().registerEvents(commandGuard, this);
         getServer().getPluginManager().registerEvents(teleportGuard, this);
         getServer().getPluginManager().registerEvents(

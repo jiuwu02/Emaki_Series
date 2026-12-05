@@ -46,6 +46,10 @@ libreforge = "2026.44"
 betterhud = "2.0.0"
 modelengine = "R4.2.0"
 bettermodel = "3.6.0"
+# 聊天与组队集成适配器 (全部 provided; 见 .spigot-dev/DECISIONS.md #107)
+parties = "3.2.18"
+carbonchat = "3.0.0-beta.32"
+mcmmo = "2.3.002"
 
 [libraries]
 paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper" }
@@ -91,3 +95,6 @@ libreforge-loader = { module = "com.willfp:libreforge-loader", version.ref = "li
 betterhud-bukkit-api = { module = "io.github.toxicity188:BetterHud-bukkit-api", version.ref = "betterhud" }
 modelengine = { module = "com.ticxo.modelengine:ModelEngine", version.ref = "modelengine" }
 bettermodel-bukkit-api = { module = "io.github.toxicity188:bettermodel-bukkit-api", version.ref = "bettermodel" }
+parties-api = { module = "com.alessiodp.parties:parties-api", version.ref = "parties" }
+carbonchat-api = { module = "de.hexaoxi:carbonchat-api", version.ref = "carbonchat" }
+mcmmo = { module = "com.gmail.nossr50.mcMMO:mcMMO", version.ref = "mcmmo" }

@@ -15,56 +15,90 @@ import emaki.jiuwu.craft.team.api.TeamMemberView;
 import emaki.jiuwu.craft.team.api.TeamQueryApi;
 import emaki.jiuwu.craft.team.api.TeamSnapshot;
 
-final class TeamIntegration {
+final class EmakiTeamBackend implements TeamBackend {
 
-    private TeamIntegration() {
+    static final String ID = "emakiteam";
+
+    private static final int NAME_ATTEMPTS = 5;
+
+    @Override
+    public String id() {
+        return ID;
     }
 
-    static PartyView of(UUID playerId) {
+    @Override
+    public boolean available() {
+        return EmakiTeamApi.bridge() != null;
+    }
+
+    @Override
+    public PartyView of(UUID playerId) {
         TeamQueryApi teams = EmakiTeamApi.bridge();
         return teams == null || playerId == null
                 ? PartyView.empty() : viewOf(teams.snapshotOf(playerId));
     }
 
-    static PartyView byId(UUID teamId) {
+    @Override
+    public PartyView byId(UUID teamId) {
         TeamQueryApi teams = EmakiTeamApi.bridge();
         return teams == null || teamId == null
                 ? PartyView.empty() : viewOf(teams.snapshotById(teamId));
     }
 
-    static PartyResult createTeam(UUID leaderId, String name) {
+    @Override
+    public PartyResult createTeam(UUID leaderId, String baseName) {
         TeamApi teams = EmakiTeamApi.bridge();
-        return teams == null
-                ? PartyResult.fail(PartyError.INTERNAL_ERROR)
-                : snapshotResult(teams.createTeam(leaderId, name));
+        if (teams == null) {
+            return PartyResult.fail(PartyError.INTERNAL_ERROR);
+        }
+        PartyResult result = snapshotResult(teams.createTeam(leaderId, baseName));
+        for (int attempt = 2;
+                attempt <= NAME_ATTEMPTS && result.error() == PartyError.NAME_TAKEN;
+                attempt++) {
+            result = snapshotResult(teams.createTeam(leaderId, baseName + "-" + attempt));
+        }
+        return result;
     }
 
-    static PartyResult invite(UUID caller, UUID target) {
+    @Override
+    public PartyResult invite(UUID caller, UUID target) {
         TeamApi teams = EmakiTeamApi.bridge();
         return teams == null
                 ? PartyResult.fail(PartyError.INTERNAL_ERROR)
                 : snapshotResult(teams.invite(caller, target));
     }
 
-    static PartyResult kick(UUID caller, UUID target) {
+    @Override
+    public PartyResult kick(UUID caller, UUID target) {
         TeamApi teams = EmakiTeamApi.bridge();
         return teams == null
                 ? PartyResult.fail(PartyError.INTERNAL_ERROR)
                 : plainResult(teams.kick(caller, target));
     }
 
-    static PartyResult forceAddMember(UUID teamId, UUID playerId, String playerName) {
+    @Override
+    public PartyResult forceAddMember(UUID teamId, UUID playerId, String playerName) {
         TeamApi teams = EmakiTeamApi.bridge();
         return teams == null
                 ? PartyResult.fail(PartyError.INTERNAL_ERROR)
                 : snapshotResult(teams.forceAddMember(teamId, playerId, playerName));
     }
 
-    static PartyResult forceDisband(UUID teamId) {
+    @Override
+    public PartyResult forceDisband(UUID teamId) {
         TeamApi teams = EmakiTeamApi.bridge();
         return teams == null
                 ? PartyResult.fail(PartyError.INTERNAL_ERROR)
                 : plainResult(teams.forceDisband(teamId));
+    }
+
+    @Override
+    public boolean capabilityGap(String capability) {
+        return false;
+    }
+
+    @Override
+    public void close() {
     }
 
     private static PartyResult snapshotResult(Result<TeamSnapshot> result) {

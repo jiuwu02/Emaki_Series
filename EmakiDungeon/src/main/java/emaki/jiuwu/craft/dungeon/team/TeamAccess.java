@@ -2,27 +2,20 @@ package emaki.jiuwu.craft.dungeon.team;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.text.LogMessages;
-import emaki.jiuwu.craft.dungeon.party.Party;
-import emaki.jiuwu.craft.dungeon.party.PartyError;
 import emaki.jiuwu.craft.dungeon.party.PartyResult;
 import emaki.jiuwu.craft.dungeon.party.PartyService;
 import emaki.jiuwu.craft.dungeon.party.PartyView;
 
 public final class TeamAccess {
 
-    private static final int NAME_ATTEMPTS = 5;
-    private static final String TEAM_PLUGIN_NAME = "EmakiTeam";
-
     private static volatile PartyService parties;
-    private static volatile boolean useEmakiTeam;
+    private static volatile TeamBackend backend = new BuiltinTeamBackend(null);
+    private static volatile boolean externalTeam;
     private static volatile boolean chatExternal;
 
     private TeamAccess() {
@@ -33,61 +26,46 @@ public final class TeamAccess {
     }
 
     public static void configure(String teamPlugin, String chatPlugin, LogMessages messages) {
-        useEmakiTeam = resolveTeamBackend(teamPlugin, messages);
+        String teamId = TeamBackendRegistry.normalize(teamPlugin);
+        externalTeam = TeamBackendRegistry.isExternal(teamId);
+        backend = TeamBackendRegistry.create(teamId, parties, messages);
         chatExternal = resolveChatBackend(chatPlugin, messages);
     }
 
-    private static boolean resolveTeamBackend(String choice, LogMessages messages) {
-        String normalized = choice == null ? "default" : choice.trim();
-        if (normalized.isEmpty() || "default".equalsIgnoreCase(normalized)) {
-            return false;
-        }
-        if (TEAM_PLUGIN_NAME.equalsIgnoreCase(normalized)) {
-            if (Bukkit.getPluginManager().getPlugin(TEAM_PLUGIN_NAME) != null) {
-                return true;
-            }
-            warnFallback(messages, "console.team_plugin_fallback", normalized);
-            return false;
-        }
-        warnFallback(messages, "console.team_plugin_fallback", normalized);
-        return false;
-    }
-
     private static boolean resolveChatBackend(String choice, LogMessages messages) {
-        String normalized = choice == null ? "default" : choice.trim();
-        if (normalized.isEmpty() || "default".equalsIgnoreCase(normalized)) {
+        String normalized = ChatBackendRegistry.normalize(choice);
+        if (ChatBackendRegistry.ID_DEFAULT.equals(normalized)) {
             return false;
         }
-        warnFallback(messages, "console.chat_plugin_fallback", normalized);
-        return false;
+        if (!ChatBackendRegistry.pluginRunning(normalized)) {
+            ChatBackendRegistry.warnFallback(messages, normalized);
+            return false;
+        }
+        return true;
     }
 
-    private static void warnFallback(LogMessages messages, String key, String name) {
-        if (messages != null) {
-            messages.warning(LogTag.INTEGRATION, key, Map.of("name", name));
-        }
+    public static String backendId() {
+        return backend.id();
     }
 
     public static boolean available() {
-        return useEmakiTeam;
+        return externalTeam;
+    }
+
+    public static boolean chatExternal() {
+        return chatExternal;
+    }
+
+    public static boolean capabilityGap(String capability) {
+        return backend.capabilityGap(capability);
     }
 
     public static PartyView of(UUID playerId) {
-        if (available()) {
-            return TeamIntegration.of(playerId);
-        }
-        PartyService service = parties;
-        return service == null || playerId == null
-                ? PartyView.empty() : viewOf(service.partyOf(playerId));
+        return backend.of(playerId);
     }
 
     public static PartyView byId(UUID teamId) {
-        if (available()) {
-            return TeamIntegration.byId(teamId);
-        }
-        PartyService service = parties;
-        return service == null || teamId == null
-                ? PartyView.empty() : viewOf(service.partyById(teamId));
+        return backend.byId(teamId);
     }
 
     public static List<UUID> memberIds(PartyView team) {
@@ -117,74 +95,27 @@ public final class TeamAccess {
     }
 
     public static PartyResult createTeam(UUID leaderId, String baseName) {
-        if (available()) {
-            PartyResult result = TeamIntegration.createTeam(leaderId, baseName);
-            for (int attempt = 2;
-                    attempt <= NAME_ATTEMPTS && result.error() == PartyError.NAME_TAKEN;
-                    attempt++) {
-                result = TeamIntegration.createTeam(leaderId, baseName + "-" + attempt);
-            }
-            return result;
-        }
-        PartyService service = parties;
-        Player leader = Bukkit.getPlayer(leaderId);
-        if (service == null || leader == null) {
-            return PartyResult.fail(PartyError.TARGET_OFFLINE);
-        }
-        return resultOf(service.create(leader), service.partyOf(leaderId));
+        return backend.createTeam(leaderId, baseName);
     }
 
     public static PartyResult invite(UUID actorId, UUID targetId) {
-        if (available()) {
-            return TeamIntegration.invite(actorId, targetId);
-        }
-        PartyService service = parties;
-        Player actor = Bukkit.getPlayer(actorId);
-        if (service == null || actor == null) {
-            return PartyResult.fail(PartyError.TARGET_OFFLINE);
-        }
-        return resultOf(service.invite(actor, targetId), null);
+        return backend.invite(actorId, targetId);
     }
 
     public static PartyResult kick(UUID callerId, UUID targetId) {
-        if (available()) {
-            return TeamIntegration.kick(callerId, targetId);
-        }
-        PartyService service = parties;
-        Player caller = Bukkit.getPlayer(callerId);
-        if (service == null || caller == null) {
-            return PartyResult.fail(PartyError.TARGET_OFFLINE);
-        }
-        return resultOf(service.kick(caller, targetId), null);
+        return backend.kick(callerId, targetId);
     }
 
     public static PartyResult forceAddMember(UUID teamId, UUID playerId, String playerName) {
-        if (available()) {
-            return TeamIntegration.forceAddMember(teamId, playerId, playerName);
-        }
-        PartyService service = parties;
-        if (service == null) {
-            return PartyResult.fail(PartyError.INTERNAL_ERROR);
-        }
-        return resultOf(service.forceAddMember(teamId, playerId), service.partyById(teamId));
+        return backend.forceAddMember(teamId, playerId, playerName);
     }
 
     public static PartyResult forceDisband(UUID teamId) {
-        if (available()) {
-            return TeamIntegration.forceDisband(teamId);
-        }
-        PartyService service = parties;
-        if (service == null) {
-            return PartyResult.fail(PartyError.INTERNAL_ERROR);
-        }
-        List<UUID> members = service.forceDisband(teamId);
-        return members.isEmpty()
-                ? PartyResult.fail(PartyError.TEAM_NOT_FOUND)
-                : PartyResult.ok();
+        return backend.forceDisband(teamId);
     }
 
     public static boolean toggleChatChannel(Player player) {
-        if (available()) {
+        if (available() || chatExternal) {
             return false;
         }
         PartyService service = parties;
@@ -219,39 +150,11 @@ public final class TeamAccess {
         }
     }
 
-    private static PartyView viewOf(Party party) {
-        if (party == null) {
-            return PartyView.empty();
-        }
-        PartyService service = parties;
-        List<PartyView.Member> members = new ArrayList<>(party.size());
-        for (UUID memberId : party.members()) {
-            Player member = Bukkit.getPlayer(memberId);
-            members.add(new PartyView.Member(memberId,
-                    member == null ? String.valueOf(memberId) : member.getName(), 0L));
-        }
-        return new PartyView(party.id(), "", party.leaderId(),
-                service == null ? 0 : service.maxSize(), members);
-    }
-
-    private static PartyResult resultOf(PartyService.InviteResult result, Party party) {
-        return result == PartyService.InviteResult.OK
-                ? PartyResult.ok(viewOf(party))
-                : PartyResult.fail(mapInviteError(result));
-    }
-
-    private static PartyError mapInviteError(PartyService.InviteResult result) {
-        return switch (result) {
-            case ALREADY_IN_PARTY -> PartyError.ALREADY_IN_TEAM;
-            case TARGET_IN_PARTY -> PartyError.TARGET_IN_TEAM;
-            case TARGET_BUSY -> PartyError.TARGET_BUSY;
-            case PARTY_FULL -> PartyError.TEAM_FULL;
-            case NOT_LEADER -> PartyError.NOT_LEADER;
-            case NOT_IN_PARTY -> PartyError.NOT_IN_TEAM;
-            case MODE_DENIED -> PartyError.MODE_DENIED;
-            case INVALID_TARGET -> PartyError.TARGET_NOT_FOUND;
-            case BUSY_PARTY -> PartyError.PARTY_BUSY;
-            default -> PartyError.INTERNAL_ERROR;
-        };
+    public static void shutdown() {
+        TeamBackend current = backend;
+        backend = new BuiltinTeamBackend(null);
+        externalTeam = false;
+        chatExternal = false;
+        current.close();
     }
 }

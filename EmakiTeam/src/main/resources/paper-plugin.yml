@@ -23,6 +23,18 @@ dependencies:
       load: BEFORE
       required: false
       join-classpath: true
+    EmakiChat:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    TrChat:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    CarbonChat:
+      load: BEFORE
+      required: false
+      join-classpath: true
 permissions:
   emakiteam.use:
     description: Allows opening the team base interface

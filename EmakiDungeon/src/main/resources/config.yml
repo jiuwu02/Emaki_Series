@@ -4,15 +4,26 @@
 # 重载不会中断运行中实例, 仅对新创建的副本生效
 # 文件位置: plugins/EmakiDungeon/config.yml
 
-version: "1.0.71"
+version: "1.0.72"
 language: "zh_CN"
 
-# 组队插件适配: Default(内置组队) / EmakiTeam / 其他组队插件名
-# 未接入或未安装的插件名会输出告警并回落内置组队
-TeamPlugin: Default
-# 聊天插件适配: Default(内置聊天) / EmakiChat / 其他聊天插件名
-# 未接入或未安装的插件名会输出告警并回落内置聊天
-ChatPlugin: Default
+# 组队插件适配: default(内置组队) / emakiteam / parties / betterteams / mcmmo
+# 取值大小写不敏感; 插件未运行或未接入时输出告警并回落内置组队
+# 切换后端需重启生效, reload 不热切换
+TeamPlugin: default
+# 聊天插件适配: default(内置聊天) / emakichat / trchat / carbonchat
+# 取值大小写不敏感; 插件未运行或未接入时输出告警并回落内置聊天
+# 切换后端需重启生效, reload 不热切换
+ChatPlugin: default
+
+# 聊天适配器特有项
+chat-adapters:
+  # 副本频道在外部聊天插件侧使用的会话/频道标识
+  session-id: ""
+# 组队适配器特有项
+team-adapters:
+  # 是否订阅外部组队插件的加入/退出/解散事件驱动副本状态清理
+  listen-lifecycle: true
 
 # DEBUG 锚日志开关与审计保留天数 (按日切分)
 debug:

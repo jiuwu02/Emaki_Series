@@ -12,6 +12,7 @@ import emaki.jiuwu.craft.corelib.debug.DebugLogger;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.team.api.TeamMemberView;
 import emaki.jiuwu.craft.team.api.TeamSnapshot;
+import emaki.jiuwu.craft.team.chat.TeamChatBackend;
 import emaki.jiuwu.craft.team.service.RenameInputService;
 import emaki.jiuwu.craft.team.service.TeamChatService;
 import emaki.jiuwu.craft.team.service.TeamService;
@@ -26,14 +27,16 @@ public final class TeamChatListener implements Listener {
     private final MessageService messages;
     private final DebugLogger debug;
     private final RenameInputService renameInputs;
+    private final TeamChatBackend backend;
 
     public TeamChatListener(TeamService teams, TeamChatService chat, MessageService messages, DebugLogger debug,
-            RenameInputService renameInputs) {
+            RenameInputService renameInputs, TeamChatBackend backend) {
         this.teams = teams;
         this.chat = chat;
         this.messages = messages;
         this.debug = debug;
         this.renameInputs = renameInputs;
+        this.backend = backend;
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -64,6 +67,10 @@ public final class TeamChatListener implements Listener {
         String text = plain;
         debug.log("team", playerId, "chat_channel", Map.of("player", player.getName(),
                 "team", snapshot.name(), "length", String.valueOf(text.length())));
+        if (backend != null && backend.available()
+                && backend.send(player, snapshot.teamId(), snapshot.name(), text)) {
+            return;
+        }
         Map<String, Object> args = Map.of("player", player.getName(), "message", text);
         for (TeamMemberView member : teams.snapshotOf(playerId).members()) {
             if (member.online()) {

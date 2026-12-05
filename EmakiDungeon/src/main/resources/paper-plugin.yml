@@ -29,6 +29,30 @@ dependencies:
       load: BEFORE
       required: false
       join-classpath: true
+    Parties:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    BetterTeams:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    mcMMO:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    TrChat:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    CarbonChat:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    EmakiChat:
+      load: BEFORE
+      required: false
+      join-classpath: true
 commands:
   edungeon:
     description: EmakiDungeon 命令

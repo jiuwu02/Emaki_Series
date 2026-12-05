@@ -26,6 +26,8 @@ dependencyResolutionManagement {
         maven { name = 'auxilor-releases'; url = 'https://repo.auxilor.io/repository/maven-public/' }
         maven { name = 'codemc-releases'; url = 'https://repo.codemc.io/repository/maven-releases/' }
         maven { name = 'opencollab-releases'; url = 'https://repo.opencollab.dev/maven-releases/' }
+        maven { name = 'alessiodp'; url = 'https://repo.alessiodp.com/releases/' }
+        maven { name = 'neetgames'; url = 'https://nexus.neetgames.com/repository/maven-releases/' }
         mavenCentral()
     }
 }

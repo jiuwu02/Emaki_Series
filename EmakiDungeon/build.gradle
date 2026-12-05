@@ -1,5 +1,5 @@
 // EmakiDungeon.
-version = '1.0.71'
+version = '1.0.72'
 
 dependencies {
     shadeBundle project(':EmakiDungeonApi')
@@ -15,4 +15,11 @@ dependencies {
     provided project(':EmakiTeamApi')
     provided libs.graalvm.polyglot
     provided libs.placeholderapi
+    // 聊天与组队集成适配器 (DECISIONS #107); 全部 provided, 不进 shadeBundle
+    // carbonchat-api 的 pom 声明 adventure-bom 4.17.0 import, 与本项目 adventure 4.26.1 冲突
+    // mcMMO 是整包, pom 带 compile 作用域的 worldguard-core/worldguard-legacy/maven-scm-provider-gitexe
+    // 与 provided 的 spigot-api 1.20.5-SNAPSHOT (本项目用 paper 26.1), 一律切断传递依赖
+    provided libs.parties.api
+    provided(libs.carbonchat.api) { transitive = false }
+    provided(libs.mcmmo) { transitive = false }
 }

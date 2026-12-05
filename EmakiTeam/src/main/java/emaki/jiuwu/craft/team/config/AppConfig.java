@@ -3,6 +3,7 @@ package emaki.jiuwu.craft.team.config;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -77,7 +78,23 @@ public record AppConfig(
     }
 
     public record IntegrationSection(boolean delegateEmakiChat,
+            String chatPlugin,
+            String chatSessionId,
+            boolean legacyDelegatePresent,
             MythicTargeterSection mythicTargeter) {
+
+        public String resolvedChatPlugin() {
+            return chatPlugin;
+        }
+
+        public boolean legacyConflict() {
+            if (!legacyDelegatePresent) {
+                return false;
+            }
+            boolean legacyWantsEmakiChat = delegateEmakiChat;
+            boolean modernWantsEmakiChat = "emakichat".equals(chatPlugin);
+            return legacyWantsEmakiChat != modernWantsEmakiChat;
+        }
     }
 
     public record StorageSection(String backend, int saveThrottleSeconds, int auditRetain,
@@ -138,12 +155,27 @@ public record AppConfig(
                 new TeleportSection(false, 30, 10, 3, true, List.of()),
                 new TeleportSection(false, 30, 30, 3, true, List.of()),
                 new ChatSection(3),
-                new IntegrationSection(true, new MythicTargeterSection("team", false, true, 0, false)),
+                new IntegrationSection(true, "default", "team", false,
+                        new MythicTargeterSection("team", false, true, 0, false)),
                 new StorageSection("file", 5, 100, 30),
                 new BonusSection(true, Map.copyOf(scenes), Map.of(), 15, Map.of(),
                         new ExpBonus(1.0D, 0, List.of()),
                         new DropBonus(1.0D, 0.0D, 0, 0, Map.copyOf(dropMultipliers), true, true, true, List.of())),
                 new ContributionSection(true, 1L));
+    }
+
+    private static String resolveChatPlugin(YamlSection section, AppConfig defaults) {
+        String modern = section.getString("integration.chat.plugin", null);
+        boolean legacyPresent = section.contains("integration.emakichat.delegate");
+        boolean legacy = section.getBoolean("integration.emakichat.delegate",
+                defaults.integration().delegateEmakiChat());
+        if (modern != null && !modern.trim().isEmpty()) {
+            return modern.trim().toLowerCase(Locale.ROOT);
+        }
+        if (!legacyPresent) {
+            return "default";
+        }
+        return legacy ? "emakichat" : "default";
     }
 
     public static AppConfig parse(YamlSection section) {
@@ -189,6 +221,10 @@ public record AppConfig(
                 new ChatSection(section.getInt("chat.cooldown_seconds", defaults.chat().cooldownSeconds())),
                 new IntegrationSection(
                         section.getBoolean("integration.emakichat.delegate", defaults.integration().delegateEmakiChat()),
+                        resolveChatPlugin(section, defaults),
+                        section.getString("integration.chat.emakichat.session-id",
+                                defaults.integration().chatSessionId()),
+                        section.contains("integration.emakichat.delegate"),
                         new MythicTargeterSection(
                                 section.getString("integration.mythic_targeter.id", "team"),
                                 section.getBoolean("integration.mythic_targeter.include_self", false),
