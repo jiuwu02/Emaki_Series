@@ -10,6 +10,7 @@ dependencies {
     provided project(':EmakiAttributeApi')
     provided project(':EmakiLevelApi')
     provided project(':EmakiMobsApi')
+    provided project(':EmakiChatApi')
 
     provided libs.paper.api
     provided libs.placeholderapi

@@ -47,7 +47,7 @@ public final class EquipmentTargetProvider implements EnhancementTargetProvider 
     @Override
     public int readTemper(@Nullable ItemStack itemStack) {
         StrengthenState state = readState(itemStack);
-        return state == null ? 0 : state.temperLevel();
+        return state == null ? 0 : state.crackLevel();
     }
 
     @Override

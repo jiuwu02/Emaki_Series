@@ -111,6 +111,9 @@ final class CarbonChatBackend implements ChatBackend {
         try {
             CompletableFuture<? extends CarbonPlayer> future = chat.userManager().user(playerId);
             return future.get(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return null;
         } catch (RuntimeException | ExecutionException | TimeoutException exception) {
             return null;
         }

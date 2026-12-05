@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.bukkit.entity.Player;
 
 import emaki.jiuwu.craft.corelib.text.LogMessages;
+import emaki.jiuwu.craft.dungeon.chat.ChatBackendRegistry;
 import emaki.jiuwu.craft.dungeon.party.PartyResult;
 import emaki.jiuwu.craft.dungeon.party.PartyService;
 import emaki.jiuwu.craft.dungeon.party.PartyView;
@@ -34,7 +35,7 @@ public final class TeamAccess {
 
     private static boolean resolveChatBackend(String choice, LogMessages messages) {
         String normalized = ChatBackendRegistry.normalize(choice);
-        if (ChatBackendRegistry.ID_DEFAULT.equals(normalized)) {
+        if (!ChatBackendRegistry.isExternal(normalized)) {
             return false;
         }
         if (!ChatBackendRegistry.pluginRunning(normalized)) {

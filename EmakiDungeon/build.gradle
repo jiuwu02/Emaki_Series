@@ -13,6 +13,7 @@ dependencies {
     provided libs.mythic.dist
     provided project(':EmakiMobsApi')
     provided project(':EmakiTeamApi')
+    provided project(':EmakiChatApi')
     provided libs.graalvm.polyglot
     provided libs.placeholderapi
     // 聊天与组队集成适配器 (DECISIONS #107); 全部 provided, 不进 shadeBundle

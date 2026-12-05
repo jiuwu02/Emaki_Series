@@ -9,7 +9,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import com.alessiodp.parties.api.Parties;
-import com.alessiodp.parties.api.enums.Status;
 import com.alessiodp.parties.api.interfaces.PartiesAPI;
 import com.alessiodp.parties.api.interfaces.Party;
 import com.alessiodp.parties.api.interfaces.PartyPlayer;
@@ -144,10 +143,9 @@ final class PartiesBackend implements TeamBackend {
         if (party.isFull()) {
             return PartyResult.fail(PartyError.TEAM_FULL);
         }
-        Status status = api.addPlayerIntoParty(player, party);
-        return status == Status.SUCCESS
+        return party.addMember(player)
                 ? PartyResult.ok(viewOf(party))
-                : PartyResult.fail(mapStatus(status));
+                : PartyResult.fail(PartyError.TEAM_FULL);
     }
 
     @Override
@@ -160,10 +158,8 @@ final class PartiesBackend implements TeamBackend {
         if (party == null) {
             return PartyResult.fail(PartyError.TEAM_NOT_FOUND);
         }
-        Status status = api.deleteParty(party);
-        return status == Status.SUCCESS
-                ? PartyResult.ok()
-                : PartyResult.fail(mapStatus(status));
+        party.delete();
+        return PartyResult.ok();
     }
 
     @Override
@@ -197,19 +193,5 @@ final class PartiesBackend implements TeamBackend {
         UUID leader = party.getLeader();
         return new PartyView(party.getId(), party.getName(),
                 leader == null ? new UUID(0L, 0L) : leader, 0, members);
-    }
-
-    private static PartyError mapStatus(Status status) {
-        if (status == null) {
-            return PartyError.INTERNAL_ERROR;
-        }
-        return switch (status) {
-            case NOEXIST -> PartyError.TEAM_NOT_FOUND;
-            case NOPARTY -> PartyError.NOT_IN_TEAM;
-            case ALREADYINPARTY -> PartyError.ALREADY_IN_TEAM;
-            case ALREADYEXISTPARTY -> PartyError.NAME_TAKEN;
-            case PARTYFULL -> PartyError.TEAM_FULL;
-            case SUCCESS -> PartyError.INTERNAL_ERROR;
-        };
     }
 }

@@ -106,7 +106,15 @@ final class McMmoBackend implements TeamBackend {
                     ? PartyResult.ok(viewOf(name))
                     : PartyResult.fail(PartyError.ALREADY_IN_TEAM);
         }
-        PartyAPI.addToParty(player, name);
+        // 三参 addToParty 的 bypassLimit=false 不做满员检查 (对方字节码无 isPartyFull 调用),
+        // 而两参版本会检查并按 mcmmo.bypass.partylimit 放行, 这里按同一口径复刻
+        if (!player.hasPermission("mcmmo.bypass.partylimit")) {
+            int maxSize = PartyAPI.getMaxPartySize();
+            if (maxSize >= 1 && PartyAPI.getOnlineMembers(name).size() >= maxSize) {
+                return PartyResult.fail(PartyError.TEAM_FULL);
+            }
+        }
+        PartyAPI.addToParty(player, name, false);
         return PartyResult.ok(viewOf(name));
     }
 

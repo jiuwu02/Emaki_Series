@@ -2,31 +2,31 @@
 
 Emaki Series 是一组面向 Minecraft Paper 系服务端的 Java 插件, 采用多模块 Gradle 工程组织.项目以 `EmakiCoreLib` 为共享基础库, 向上承载属性战斗, 装备成长, 技能, 烹饪, 制作, 图鉴, 仓库与自定义生物等 RPG 玩法模块
 
-当前源码版本线为: `EmakiCoreLib 5.0.24`, `EmakiAttribute 5.0.15`, `EmakiForge 5.0.9`, `EmakiStrengthen 5.0.10`, `EmakiCooking 5.0.9`, `EmakiGem 3.0.8`, `EmakiSkills 3.0.11`, `EmakiItem 3.0.14`, `EmakiLevel 2.0.8`, `EmakiCodex 2.0.7`, `EmakiStorage 2.0.9`, `EmakiStation 2.0.9`, `EmakiAccessory 2.0.7`, `EmakiMobs 2.0.9`, `EmakiStructure 1.0.13`, `EmakiDungeon 1.0.71`, `EmakiKits 1.0.8`, `EmakiTeam 1.0.7`, `EmakiChat 1.0.6`, `EmakiDummy 1.0.9`, `EmakiNms 1.0.2`
+当前源码版本线为: `EmakiCoreLib 5.0.25`, `EmakiAttribute 5.0.16`, `EmakiForge 5.0.10`, `EmakiStrengthen 5.0.11`, `EmakiCooking 5.0.10`, `EmakiGem 3.0.9`, `EmakiSkills 3.0.12`, `EmakiItem 3.0.15`, `EmakiLevel 2.0.9`, `EmakiCodex 2.0.8`, `EmakiStorage 2.0.10`, `EmakiStation 2.0.10`, `EmakiAccessory 2.0.8`, `EmakiMobs 2.0.10`, `EmakiStructure 1.0.13`, `EmakiDungeon 1.0.73`, `EmakiKits 1.0.10`, `EmakiTeam 1.0.9`, `EmakiChat 1.0.7`, `EmakiDummy 1.0.9`, `EmakiNms 1.0.2`
 
 ## 模块概览
 
 | 模块              | 当前版本 | 角色       | 说明                                                                                  |
 | ----------------- | -------- | ---------- | ------------------------------------------------------------------------------------- |
-| `EmakiCoreLib`    | `5.0.24`   | 核心基础库 | 提供 GUI, 动作系统, 物品源桥接, 物品装配, 表达式, YAML, PDC, 经济桥接与共享运行时能力 |
-| `EmakiAttribute`  | `5.0.15`  | 属性系统   | 提供 RPG 属性, 三系伤害, 资源状态, PDC 属性接入, 条件检查, 快照调试与战斗反馈能力     |
-| `EmakiForge`      | `5.0.9`  | 锻造系统   | 提供配方驱动锻造, 品质随机, 材料贡献, 图鉴, 编辑器, 结果组装与 PDC 属性写入能力       |
-| `EmakiStrengthen` | `5.0.10`  | 强化系统   | 提供星级强化, 成功率配置, 锻印 / 里程碑, 强化 GUI, 材料消耗与强化层刷新能力           |
-| `EmakiCooking`    | `5.0.9`  | 烹饪系统   | 提供多类世界工位运行时, 配方判定, 输入限制, 展示与状态持久化能力                      |
-| `EmakiGem`        | `3.0.8`  | 宝石系统   | 提供装备开孔, 宝石镶嵌, 取出, 升级, 装备模板, 宝石定义与可选属性系统接入能力          |
-| `EmakiSkills`     | `3.0.11`  | 技能系统   | 提供主动技能槽位, 被动触发器, 施法模式, 冷却与 MythicMobs / Attribute 桥接能力        |
-| `EmakiItem`       | `3.0.14`   | 物品系统   | 提供自定义物品定义, 原版组件, 修复, 自动更新, 套装, 触发器与物品状态管理能力          |
-| `EmakiLevel`      | `2.0.8`  | 等级系统   | 提供多等级类型, 经验来源, 升级需求, PDC, 占位符与跨模块成长桥接                       |
-| `EmakiCodex`      | `2.0.7`  | 图鉴系统   | 提供图鉴, 进度追踪, Gameplay Event 条件, 奖励与客户端成就提示桥接                     |
-| `EmakiStorage`    | `2.0.9`  | 仓库系统   | 提供分页 GUI 仓库, 单槽大额存量, 容量档位与权限, 付费解锁与存取事件                   |
-| `EmakiStation`    | `2.0.9`  | 制作工位   | 提供世界制作工位, 制作队列与开销, 配方与材料清单, 装备拆解与产出回收                  |
-| `EmakiAccessory`  | `2.0.7`  | 饰品系统   | 提供饰品部位与槽位展开, 饰品套装, 唯一性与死亡掉落策略, 属性系统接入                  |
-| `EmakiMobs`       | `2.0.9`  | 生物系统   | 提供自定义生物, 刷新规则, 掉落表, 技能行为与 Attribute / Skills / Item 集成            |
+| `EmakiCoreLib`    | `5.0.25`   | 核心基础库 | 提供 GUI, 动作系统, 物品源桥接, 物品装配, 表达式, YAML, PDC, 经济桥接与共享运行时能力 |
+| `EmakiAttribute`  | `5.0.16`  | 属性系统   | 提供 RPG 属性, 三系伤害, 资源状态, PDC 属性接入, 条件检查, 快照调试与战斗反馈能力     |
+| `EmakiForge`      | `5.0.10`  | 锻造系统   | 提供配方驱动锻造, 品质随机, 材料贡献, 图鉴, 编辑器, 结果组装与 PDC 属性写入能力       |
+| `EmakiStrengthen` | `5.0.11`  | 强化系统   | 提供星级强化, 成功率配置, 锻印 / 里程碑, 强化 GUI, 材料消耗与强化层刷新能力           |
+| `EmakiCooking`    | `5.0.10`  | 烹饪系统   | 提供多类世界工位运行时, 配方判定, 输入限制, 展示与状态持久化能力                      |
+| `EmakiGem`        | `3.0.9`  | 宝石系统   | 提供装备开孔, 宝石镶嵌, 取出, 升级, 装备模板, 宝石定义与可选属性系统接入能力          |
+| `EmakiSkills`     | `3.0.12`  | 技能系统   | 提供主动技能槽位, 被动触发器, 施法模式, 冷却与 MythicMobs / Attribute 桥接能力        |
+| `EmakiItem`       | `3.0.15`   | 物品系统   | 提供自定义物品定义, 原版组件, 修复, 自动更新, 套装, 触发器与物品状态管理能力          |
+| `EmakiLevel`      | `2.0.9`  | 等级系统   | 提供多等级类型, 经验来源, 升级需求, PDC, 占位符与跨模块成长桥接                       |
+| `EmakiCodex`      | `2.0.8`  | 图鉴系统   | 提供图鉴, 进度追踪, Gameplay Event 条件, 奖励与客户端成就提示桥接                     |
+| `EmakiStorage`    | `2.0.10`  | 仓库系统   | 提供分页 GUI 仓库, 单槽大额存量, 容量档位与权限, 付费解锁与存取事件                   |
+| `EmakiStation`    | `2.0.10`  | 制作工位   | 提供世界制作工位, 制作队列与开销, 配方与材料清单, 装备拆解与产出回收                  |
+| `EmakiAccessory`  | `2.0.8`  | 饰品系统   | 提供饰品部位与槽位展开, 饰品套装, 唯一性与死亡掉落策略, 属性系统接入                  |
+| `EmakiMobs`       | `2.0.10`  | 生物系统   | 提供自定义生物, 刷新规则, 掉落表, 技能行为与 Attribute / Skills / Item 集成            |
 | `EmakiStructure`  | `1.0.13`  | 结构系统   | 提供结构框选导出, 模板按朝向放置, 多方块交互定义与原版结构替换能力                    |
-| `EmakiDungeon`    | `1.0.71` | 组队副本   | 提供模板克隆副本世界, 队伍挑战流程, 次数限制, 奖励暂存与评分结算, 以及 `type: random` 随机地牢生成能力                  |
-| `EmakiKits`       | `1.0.8`  | 礼包系统   | 提供配置驱动的礼包定义, 奖励发放, CDK, 自选礼包与购买能力                            |
-| `EmakiTeam`     | `1.0.7`  | 组队系统   | 提供队伍创建与邀请申请, 角色分配, 队伍频道, 队伍传送与组队加成能力                            |
-| `EmakiChat`     | `1.0.6`  | 聊天系统   | 提供多频道聊天与路由, 违禁词过滤与禁言, 私聊与消息队列, 审计查询能力                          |
+| `EmakiDungeon`    | `1.0.73` | 组队副本   | 提供模板克隆副本世界, 队伍挑战流程, 次数限制, 奖励暂存与评分结算, 以及 `type: random` 随机地牢生成能力                  |
+| `EmakiKits`       | `1.0.10` | 礼包系统   | 提供配置驱动的礼包定义, 奖励发放, CDK, 自选礼包与购买能力                            |
+| `EmakiTeam`     | `1.0.9`  | 组队系统   | 提供队伍创建与邀请申请, 角色分配, 队伍频道, 队伍传送与组队加成能力                            |
+| `EmakiChat`     | `1.0.7`  | 聊天系统   | 提供多频道聊天与路由, 违禁词过滤与禁言, 私聊与消息队列, 审计查询能力                          |
 | `EmakiDummy`      | `1.0.9`  | 假人测试   | 提供基于 MCProtocolLib 的协议假人与场景脚本测试能力                                  |
 | `EmakiNms`        | `1.0.2`   | 世界桥运行库 | 非插件运行库: 提供 NMS 世界桥接实现, 由 EmakiCoreLib 运行时下载装载, 不放入 `plugins/`          |
 

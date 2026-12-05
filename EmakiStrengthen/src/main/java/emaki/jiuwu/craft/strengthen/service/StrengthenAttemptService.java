@@ -125,11 +125,12 @@ public final class StrengthenAttemptService {
                         recipeId,
                         stored.currentStar(),
                         stored.crackLevel(),
-                        stored.milestoneFlags(),
+                        stored.firstReachFlags(),
                         stored.successCount(),
                         stored.failureCount(),
                         stored.lastAttemptAt(),
-                        stored.branchPath()
+                        stored.branchPath(),
+                        0
                 ),
                 stored
         );
@@ -302,7 +303,8 @@ public final class StrengthenAttemptService {
                 currentState.successCount() + (success ? 1 : 0),
                 currentState.failureCount() + (success ? 0 : 1),
                 System.currentTimeMillis(),
-                currentState.branchPath()
+                currentState.branchPath(),
+                currentState.fractureLevel()
         );
 
         ItemStack rebuilt = rebuildWithState(context.targetItem(), updated, buildMaterialsSignature(preview),
@@ -429,7 +431,8 @@ public final class StrengthenAttemptService {
                 current.successCount(),
                 current.failureCount(),
                 System.currentTimeMillis(),
-                current.branchPath()
+                current.branchPath(),
+                current.fractureLevel()
         );
         return rebuildWithState(itemStack, updated,
                 readStoredState(itemStack, ItemSourceUtil.parse(current.baseSource()), current.baseSourceSignature()).materialsSignature(),
@@ -488,7 +491,8 @@ public final class StrengthenAttemptService {
                 current.successCount(),
                 current.failureCount(),
                 current.lastAttemptAt(),
-                updatedPath
+                updatedPath,
+                current.fractureLevel()
         );
         ItemStack rebuilt = rebuildWithState(itemStack, updated,
                 readStoredState(itemStack, ItemSourceUtil.parse(current.baseSource()),
