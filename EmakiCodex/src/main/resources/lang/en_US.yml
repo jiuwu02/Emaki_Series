@@ -2,13 +2,19 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "2.0.8"
+version: "2.0.9"
 
 tags:
   advancement: '[ advancement ]'
+  gui: '[ gui ]'
+  loader: '[ loader ]'
   packet: '[ packet ]'
+  persistence: '[ persistence ]'
   provider: '[ provider ]'
-
+  script: '[ script ]'
+  shutdown: '[ shutdown ]'
+  startup: '[ startup ]'
+  trigger: '[ trigger ]'
 general:
   prefix: "<gray>[ <gradient:#D946EF:#F59E0B>EmakiCodex</gradient> ]</gray>"
   no_permission: "<red>You do not have permission to do that</red>"

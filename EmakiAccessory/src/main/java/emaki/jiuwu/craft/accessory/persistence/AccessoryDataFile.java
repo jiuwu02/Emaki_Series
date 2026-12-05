@@ -89,8 +89,9 @@ public final class AccessoryDataFile {
                     migrated.isEmpty() ? Map.of() : Map.of(migratedPage, migrated),
                     migratedPage);
             applyName(accessories, playerName, storedName);
-            info(LogTags.head(logger, "persistence") + " 已将玩家 " + playerId + " 的饰品数据从格式 1 迁移到 " + FORMAT_VERSION
-                    + ": 共 " + migrated.size() + " 件物品移入饰品页 " + migratedPage);
+            LogTags.send(logger, LogTag.PERSISTENCE, Level.INFO, "persistence.accessory_migrated",
+                    Map.of("player", playerId, "format", FORMAT_VERSION,
+                            "count", migrated.size(), "page", migratedPage));
             return accessories;
         }
         LogTags.send(logger, LogTag.PERSISTENCE, Level.WARNING, "persistence.accessory_structure_unrecognized", Map.of("player", playerId));
@@ -178,18 +179,6 @@ public final class AccessoryDataFile {
         } catch (RuntimeException exception) {
             LogTags.send(logger, LogTag.PERSISTENCE, Level.WARNING, "persistence.accessory_slot_discarded", Map.of("player", playerId, "slot", slotInstanceId, "error", Texts.toStringSafe(exception.getMessage())));
             return null;
-        }
-    }
-
-    private void info(String message) {
-        if (logger != null) {
-            logger.info(message);
-        }
-    }
-
-    private void warn(String message) {
-        if (logger != null) {
-            logger.warning(message);
         }
     }
 }

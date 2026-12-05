@@ -481,10 +481,9 @@ public class EmakiLevelPlugin extends JavaPlugin implements DebugLoggerProvider 
             attributeRefreshPlayer = bridge::resync;
             messages.info(LogTag.INTEGRATION, "console.attribute_bridge_ready");
         } catch (RuntimeException | LinkageError exception) {
-            getLogger().log(Level.WARNING,
-                    messages.message("console.attribute_bridge_register_failed",
-                            Map.of("cause", String.valueOf(exception))),
-                    exception);
+            LogTags.send(getLogger(), LogTag.INTEGRATION, Level.WARNING,
+                    "console.attribute_bridge_register_failed",
+                    Map.of("cause", String.valueOf(exception)), exception);
             messages.info(LogTag.INTEGRATION, "console.attribute_bridge_unavailable");
         }
     }

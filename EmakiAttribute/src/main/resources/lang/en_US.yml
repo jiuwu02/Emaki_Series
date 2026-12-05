@@ -2,11 +2,20 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "5.0.16"
+version: "5.0.17"
 
 tags:
+  action: '[ action ]'
   combat: '[ combat ]'
-
+  config: '[ config ]'
+  integration: '[ integration ]'
+  loader: '[ loader ]'
+  persistence: '[ persistence ]'
+  registry: '[ registry ]'
+  reload: '[ reload ]'
+  script: '[ script ]'
+  shutdown: '[ shutdown ]'
+  startup: '[ startup ]'
 general:
   prefix: "<gray>[ <gradient:#F43F5E:#FB923C>EmakiAttribute</gradient> ]</gray>"
 

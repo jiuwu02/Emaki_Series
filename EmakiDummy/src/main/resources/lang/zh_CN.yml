@@ -2,8 +2,20 @@
 # 消息使用 MiniMessage; 占位符语法为 %key%
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "1.0.9"
+version: "1.0.10"
 
+tags:
+  action: "[ 动作 ]"
+  assert: "[ 断言 ]"
+  chat: "[ 聊天 ]"
+  command: "[ 命令 ]"
+  error: "[ 错误 ]"
+  event: "[ 事件 ]"
+  loader: "[ 加载 ]"
+  recv: "[ 接收 ]"
+  scenario: "[ 场景 ]"
+  shutdown: "[ 关闭 ]"
+  startup: "[ 启动 ]"
 general:
   prefix: "<gray>[ <gradient:#22D3EE:#14B8A6>EmakiDummy</gradient> ]</gray>"
   no_permission: "<red>你没有权限执行此命令</red>"

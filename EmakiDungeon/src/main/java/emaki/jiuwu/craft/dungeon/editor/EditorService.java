@@ -53,6 +53,7 @@ import java.nio.file.Path;
 import org.bukkit.block.Block;
 import org.bukkit.plugin.java.JavaPlugin;
 import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.log.LogTags;
 
 public final class EditorService implements Listener {
 
@@ -254,8 +255,8 @@ public final class EditorService implements Listener {
         if (cause != null) {
             detail = cause.getClass().getName()
                     + (cause.getMessage() == null ? "" : ": " + cause.getMessage());
-            plugin.getLogger().log(java.util.logging.Level.WARNING,
-                    messages.message("editor.open_failed", Map.of("error", detail)), cause);
+            LogTags.send(plugin, LogTag.EDITOR, java.util.logging.Level.WARNING,
+                    "editor.open_failed", Map.of("error", detail), cause);
         }
         if (player != null) {
             messages.send(player, "editor.open_failed", Map.of("error", detail));

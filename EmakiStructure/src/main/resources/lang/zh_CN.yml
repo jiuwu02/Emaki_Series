@@ -2,15 +2,20 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "1.0.13"
+version: "1.0.14"
 
 tags:
   cache: '[ 缓存 ]'
+  config: "[ 配置 ]"
   export: '[ 导出 ]'
   furniture: '[ 家具 ]'
+  loader: "[ 加载 ]"
+  reload: "[ 重载 ]"
   replace: '[ 替换 ]'
   rollback: '[ 回滚 ]'
-
+  shutdown: "[ 关闭 ]"
+  spawn: "[ 生成 ]"
+  startup: "[ 启动 ]"
 general:
   prefix: "<gray>[ <gradient:#F59E0B:#F97316>EmakiStructure</gradient> ]</gray>"
   no_permission: "<red>你没有权限执行此命令</red>"

@@ -1,7 +1,16 @@
 # EmakiAccessory 简体中文语言资源
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
-version: "2.0.8"
+version: "2.0.9"
+
+tags:
+  command: "[ 命令 ]"
+  gui: "[ 界面 ]"
+  integration: "[ 整合 ]"
+  loader: "[ 加载 ]"
+  persistence: "[ 持久化 ]"
+  shutdown: "[ 关闭 ]"
+  startup: "[ 启动 ]"
 
 console:
   plugin_starting: "<gray>正在启动 EmakiAccessory...</gray>"
@@ -315,3 +324,4 @@ persistence:
   accessory_save_failed: "保存玩家 %player%的饰品失败: %error%"
   accessory_save_skipped_unrecognized: "已跳过保存玩家 %player%的饰品: 其数据文件结构无法识别"
   accessory_load_failed: "加载玩家 %player%的饰品失败: %error%"
+  accessory_migrated: "已将玩家 %player% 的饰品数据从格式 1 迁移到 %format%: 共 %count% 件物品移入饰品页 %page%"

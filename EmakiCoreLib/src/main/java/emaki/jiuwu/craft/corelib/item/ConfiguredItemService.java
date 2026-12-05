@@ -332,11 +332,12 @@ public final class ConfiguredItemService {
                 continue;
             }
             loggedIssues.put(key, Boolean.TRUE);
-            String prefix = LogTags.head(plugin, "assembly") + " " + (issue.componentId() == null ? "" : "[" + issue.componentId() + "] ");
+            String componentId = issue.componentId() == null ? "-" : issue.componentId();
+            Map<String, Object> replacements = Map.of("component", componentId, "message", issue.message());
             if (issue.severity() == ItemBuildIssueSeverity.ERROR) {
-                plugin.getLogger().severe(prefix + issue.message());
+                LogTags.send(plugin, LogTag.ASSEMBLY, Level.SEVERE, "assembly.build_issue_error", replacements);
             } else {
-                plugin.getLogger().warning(prefix + issue.message());
+                LogTags.send(plugin, LogTag.ASSEMBLY, Level.WARNING, "assembly.build_issue_warn", replacements);
             }
         }
     }

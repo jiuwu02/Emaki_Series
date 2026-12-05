@@ -14,6 +14,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 public final class DummyLogger implements AutoCloseable {
@@ -25,6 +26,7 @@ public final class DummyLogger implements AutoCloseable {
     private final Path logsRoot;
     private final int retentionDays;
     private final boolean perDummyFiles;
+    private final Function<String, String> tagResolver;
 
     private final Object lock = new Object();
     private final Deque<String> recentLines = new ArrayDeque<>();
@@ -33,9 +35,15 @@ public final class DummyLogger implements AutoCloseable {
     private String currentFile = "";
 
     public DummyLogger(Path logsRoot, int retentionDays, boolean perDummyFiles) {
+        this(logsRoot, retentionDays, perDummyFiles, null);
+    }
+
+    public DummyLogger(Path logsRoot, int retentionDays, boolean perDummyFiles,
+            Function<String, String> tagResolver) {
         this.logsRoot = logsRoot;
         this.retentionDays = retentionDays;
         this.perDummyFiles = perDummyFiles;
+        this.tagResolver = tagResolver;
     }
 
     public int open() {
@@ -50,7 +58,7 @@ public final class DummyLogger implements AutoCloseable {
         String stamp = STAMP.format(LocalDateTime.now());
         String safeActor = actor == null || actor.isBlank() ? "system" : actor;
         String safeMessage = message == null ? "" : message;
-        String line = stamp + " [" + level.token() + "] [" + safeActor + "] " + safeMessage;
+        String line = stamp + " " + tagHead(level) + "[" + level.token() + "] [" + safeActor + "] " + safeMessage;
         synchronized (lock) {
             ensureWriter(LocalDate.now());
             writeLine(line);
@@ -62,6 +70,14 @@ public final class DummyLogger implements AutoCloseable {
                 recentLines.removeFirst();
             }
         }
+    }
+
+    private String tagHead(LogLevel level) {
+        if (tagResolver == null || level == null) {
+            return "";
+        }
+        String head = tagResolver.apply(level.tagKey());
+        return head == null || head.isBlank() ? "" : head + " ";
     }
 
     public boolean recentContains(String needle) {
@@ -117,7 +133,7 @@ public final class DummyLogger implements AutoCloseable {
             dummyWriter.write(line);
             dummyWriter.newLine();
         } catch (IOException exception) {
-            writeLine("[" + LogLevel.ERROR.token() + "] [system] dummy_log_write_failed file="
+            writeLine(tagHead(LogLevel.ERROR) + "[" + LogLevel.ERROR.token() + "] [system] dummy_log_write_failed file="
                     + actor + ".log error=" + exception.getMessage());
         }
     }

@@ -1,13 +1,18 @@
 # EmakiTeam English language file
 # The version field is written by the emaki_manager.py resource version sync; do not edit by hand
-version: "1.0.9"
+version: "1.0.10"
 
 # Tags: log category heads
 tags:
-  team: "[ Team ]"
-  audit: "[ Audit ]"
-  bonus: "[ Bonus ]"
-  migrate: "[ Migrate ]"
+  audit: "[ audit ]"
+  bonus: "[ bonus ]"
+  integration: '[ integration ]'
+  migrate: "[ migrate ]"
+  persistence: '[ persistence ]'
+  reload: '[ reload ]'
+  shutdown: '[ shutdown ]'
+  startup: '[ startup ]'
+  team: "[ team ]"
 
 # General: plugin prefix and shared texts
 general:

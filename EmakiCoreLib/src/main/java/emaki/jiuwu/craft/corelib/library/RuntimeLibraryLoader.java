@@ -33,7 +33,7 @@ public final class RuntimeLibraryLoader {
     private static final String REPOSILITE_SNAPSHOTS_REPO = "https://repo2.crypticlib.com/snapshots";
 
     private static final String ADVENTURE_VERSION = "4.26.1";
-    private static final Component LOG_PREFIX = Component.text("[library_loader] ", NamedTextColor.GRAY);
+    private static final String LOG_TAG = "[ 加载 ] ";
 
     private static final int PROBE_TIMEOUT_MS = 3000;
     private static final int DOWNLOAD_CONNECT_TIMEOUT_MS = 8000;
@@ -473,19 +473,19 @@ public final class RuntimeLibraryLoader {
     }
 
     private void info(NamedTextColor color, String message) {
-        logger.info(LOG_PREFIX.append(Component.text(message, color)));
+        logger.info(Component.text(LOG_TAG).append(Component.text(message, color)));
     }
 
     private void warn(NamedTextColor color, String message) {
-        logger.warn(LOG_PREFIX.append(Component.text(message, color)));
+        logger.warn(Component.text(LOG_TAG).append(Component.text(message, color)));
     }
 
     private void error(NamedTextColor color, String message) {
-        logger.error(LOG_PREFIX.append(Component.text(message, color)));
+        logger.error(Component.text(LOG_TAG).append(Component.text(message, color)));
     }
 
     private void debug(String message, Throwable throwable) {
-        logger.debug(LOG_PREFIX.append(Component.text(message, NamedTextColor.DARK_GRAY)), throwable);
+        logger.debug(Component.text(LOG_TAG).append(Component.text(message, NamedTextColor.DARK_GRAY)), throwable);
     }
 
     private long sizeKb(Path path) {

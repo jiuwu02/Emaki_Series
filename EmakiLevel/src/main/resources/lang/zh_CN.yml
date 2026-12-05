@@ -2,11 +2,19 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "2.0.9"
+version: "2.0.10"
 
 tags:
+  action: "[ 动作 ]"
+  integration: "[ 整合 ]"
+  journal: "[ 日志 ]"
   leaderboard: "[ 排行榜 ]"
-
+  loader: "[ 加载 ]"
+  matcher: "[ 匹配 ]"
+  persistence: "[ 持久化 ]"
+  registry: "[ 注册 ]"
+  shutdown: "[ 关闭 ]"
+  startup: "[ 启动 ]"
 general:
   prefix: "<gray>[ <gradient:#A855F7:#F472B6>EmakiLevel</gradient> ]</gray>"
 console:

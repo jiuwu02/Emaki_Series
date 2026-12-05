@@ -395,14 +395,12 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
             messageService.warning(LogTag.SHUTDOWN, "console.rewardbox_drain_interrupted");
             return false;
         } catch (ExecutionException | CancellationException failure) {
-            getLogger().log(Level.WARNING,
-                    messageService.message("console.rewardbox_drain_failed", Map.of(
-                            "error", describeShutdownFailure(failure))), failure);
+            LogTags.send(getLogger(), LogTag.SHUTDOWN, Level.WARNING, "console.rewardbox_drain_failed",
+                    Map.of("error", describeShutdownFailure(failure)), failure);
             return false;
         } catch (TimeoutException timeout) {
-            getLogger().log(Level.WARNING,
-                    messageService.message("console.rewardbox_drain_timeout", Map.of(
-                            "seconds", String.valueOf(SHUTDOWN_DRAIN_SECONDS))), timeout);
+            LogTags.send(getLogger(), LogTag.SHUTDOWN, Level.WARNING, "console.rewardbox_drain_timeout",
+                    Map.of("seconds", String.valueOf(SHUTDOWN_DRAIN_SECONDS)), timeout);
             return false;
         }
     }

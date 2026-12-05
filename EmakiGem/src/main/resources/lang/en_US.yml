@@ -2,7 +2,21 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "3.0.9"
+version: "3.0.10"
+
+tags:
+  action: '[ action ]'
+  economy: '[ economy ]'
+  gui: '[ gui ]'
+  integration: '[ integration ]'
+  journal: '[ journal ]'
+  loader: '[ loader ]'
+  matcher: '[ matcher ]'
+  persistence: '[ persistence ]'
+  reload: '[ reload ]'
+  scheduler: '[ scheduler ]'
+  shutdown: '[ shutdown ]'
+  startup: '[ startup ]'
 
 general:
   prefix: "<gray>[ <gradient:#22D3EE:#A855F7>EmakiGem</gradient> ]</gray>"

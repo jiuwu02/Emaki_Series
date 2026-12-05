@@ -2,13 +2,18 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "1.0.73"
+version: "1.0.74"
 
 tags:
   challenge: "[ 挑战 ]"
+  config: "[ 配置 ]"
+  editor: "[ 编辑器 ]"
+  integration: "[ 整合 ]"
   rewardbox: "[ 奖励箱 ]"
+  script: "[ 脚本 ]"
+  shutdown: "[ 关闭 ]"
+  startup: "[ 启动 ]"
   storage: "[ 仓库 ]"
-
 general:
   prefix: "<gray>[ <gradient:#1E3A8A:#8B5CF6>EmakiDungeon</gradient> ]</gray>"
   no_permission: "<red>你没有权限执行此命令</red>"
@@ -659,6 +664,7 @@ console:
   editor_playerdata_handoff_failed: "<red>玩家数据交接失败</red> | 玩家=%player% | 错误=%error%"
   challenge_enter_failed: "<red>进入挑战失败</red> | 实例=%instance% | 玩家=%player% | 错误=%error%"
   challenge_enter_skipped: "<yellow>跳过进入挑战</yellow> | 实例=%instance% | 玩家=%player% | 原因=%reason%"
+  world_remount_failed: "备用副本世界 %world% (%dungeon%) 重新挂载失败: %error%"
 
 script:
   stopped_chat: "副本脚本异常已停用, 本局继续运行"

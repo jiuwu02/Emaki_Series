@@ -2,7 +2,20 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "2.0.10"
+version: "2.0.11"
+
+tags:
+  command: "[ 命令 ]"
+  config: "[ 配置 ]"
+  economy: "[ 经济 ]"
+  gui: "[ 界面 ]"
+  integration: "[ 整合 ]"
+  journal: "[ 日志 ]"
+  matcher: "[ 匹配 ]"
+  persistence: "[ 持久化 ]"
+  registry: "[ 注册 ]"
+  shutdown: "[ 关闭 ]"
+  startup: "[ 启动 ]"
 
 general:
   prefix: "<gray>[ <gradient:#4DA6FF:#FFD166>EmakiStorage</gradient> ]</gray>"

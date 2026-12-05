@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.logging.Level;
 
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -20,8 +21,8 @@ import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.MapYamlSection;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
-import emaki.jiuwu.craft.corelib.log.LogTags;
 import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.log.LogTags;
 
 public abstract class YamlDirectoryLoader<T> {
 
@@ -223,10 +224,9 @@ public abstract class YamlDirectoryLoader<T> {
     }
 
     protected void onPreparationFailure(File directory, RuntimeException exception) {
-        String message = LogTags.head(plugin, "loader") + " 准备 " + typeName() + " 配置文件失败, 目录 "
-                + directory.getPath() + ": " + Texts.toStringSafe(exception.getMessage());
-        issues.add(message);
-        plugin.getLogger().warning(message);
+        LogTags.send(plugin, LogTag.LOADER, Level.WARNING, "loader.prepare_failed",
+                Map.of("type", typeName(), "path", directory.getPath(),
+                        "error", Texts.toStringSafe(exception.getMessage())));
     }
 
     protected abstract String directoryName();

@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.logging.Level;
 
 import org.graalvm.polyglot.Value;
 
@@ -126,7 +127,7 @@ public final class SkillScriptBridge implements AutoCloseable {
     }
 
     private void reportDisabled() {
-        plugin.getLogger().fine(plugin.messageService().message("console.scripts.disabled"));
+        LogTags.send(plugin, LogTag.SCRIPT, Level.FINE, "console.scripts.disabled");
     }
 
     private void addRegisterError(String id, String reason) {
@@ -144,10 +145,8 @@ public final class SkillScriptBridge implements AutoCloseable {
         try {
             plugin.saveResource(EXAMPLE_RESOURCE, false);
         } catch (RuntimeException exception) {
-            plugin.getLogger().warning(plugin.messageService().messageOrFallback(
-                    "console.scripts.example_release_failed",
-                    Map.of("path", EXAMPLE_RESOURCE, "error", String.valueOf(exception.getMessage())),
-                    LogTags.head(plugin, "script") + " 释放示例技能脚本失败: " + EXAMPLE_RESOURCE));
+            LogTags.send(plugin, LogTag.SCRIPT, Level.WARNING, "console.scripts.example_release_failed",
+                    Map.of("path", EXAMPLE_RESOURCE, "error", String.valueOf(exception.getMessage())), exception);
         }
     }
 }

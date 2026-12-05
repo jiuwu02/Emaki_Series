@@ -130,19 +130,19 @@ public final class BossBarManager implements Listener {
 
     private void debug(String step, LivingEntity entity, String detail) {
         var logger = plugin.debugLogger();
-        if (logger == null || !logger.shouldLog("mobs", entity.getUniqueId())) {
+        if (logger == null) {
             return;
         }
-        plugin.getLogger().info("[DEBUG:mobs:bossbar:" + step + "] entity=" + entity.getUniqueId()
+        logger.logRaw("mobs", entity.getUniqueId(), "bossbar: " + step + " | entity=" + entity.getUniqueId()
                 + " type=" + entity.getType().getKey() + " " + detail);
     }
 
     private void debug(String step, UUID entityId, String detail) {
         var logger = plugin.debugLogger();
-        if (logger == null || !logger.shouldLog("mobs", entityId)) {
+        if (logger == null) {
             return;
         }
-        plugin.getLogger().info("[DEBUG:mobs:bossbar:" + step + "] entity=" + entityId + " " + detail);
+        logger.logRaw("mobs", entityId, "bossbar: " + step + " | entity=" + entityId + " " + detail);
     }
 
     private static BossBar.Color toColor(BarColor color) {

@@ -2,12 +2,16 @@
 # 消息使用 MiniMessage, 占位符见各分组旁注释
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "1.0.10"
+version: "1.0.11"
 
 tags:
+  config: "[ 配置 ]"
+  integration: "[ 整合 ]"
   kits: "[ 礼包 ]"
   limit: "[ 限制 ]"
-
+  reload: "[ 重载 ]"
+  shutdown: "[ 关闭 ]"
+  startup: "[ 启动 ]"
 general:
   prefix: "<gray>[ <gradient:#EA580C:#FED7AA>EmakiKits</gradient> ]</gray> "
   usage: "<yellow>用法: /ekits help</yellow>"

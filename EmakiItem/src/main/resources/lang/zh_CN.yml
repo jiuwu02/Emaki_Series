@@ -2,13 +2,22 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "3.0.15"
+version: "3.0.16"
 
 tags:
+  component: "[ 组件 ]"
+  config: "[ 配置 ]"
+  editor: "[ 编辑器 ]"
   effect: "[ 效果 ]"
+  integration: "[ 整合 ]"
+  loader: "[ 加载 ]"
+  reload: "[ 重载 ]"
   repair: "[ 修理 ]"
+  scheduler: "[ 调度 ]"
+  script: "[ 脚本 ]"
   set: "[ 套装 ]"
-
+  shutdown: "[ 关闭 ]"
+  startup: "[ 启动 ]"
 general:
   prefix: "<gray>[ <gradient:#30F07D:#627DF5>EmakiItem</gradient> ]</gray>"
   no_permission: "<red>你没有权限执行这个命令</red>"

@@ -36,6 +36,7 @@ import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.log.LogTags;
 
 public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> {
 
@@ -80,7 +81,7 @@ public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         } catch (java.io.IOException ignored) {
         }
         dummyLogger = new DummyLogger(dataPath("logs", "dummy"), appConfig.logRetentionDays(),
-                appConfig.perDummyLogFiles());
+                appConfig.perDummyLogFiles(), key -> LogTags.head(this, key));
         int removed = dummyLogger.open();
         if (removed > 0) {
             messageService.info(null, "console.log_retention_removed", Map.of("count", removed));

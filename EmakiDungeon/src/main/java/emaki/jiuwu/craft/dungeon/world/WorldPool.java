@@ -15,6 +15,8 @@ import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.log.LogTags;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.dungeon.audit.AuditService;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
@@ -217,8 +219,7 @@ public final class WorldPool {
         if (cause == null) {
             messages.warning(null, "console.world_create_failed", replacements);
         } else {
-            plugin.getLogger().log(Level.WARNING,
-                    messages.message("console.world_create_failed", replacements), cause);
+            LogTags.send(plugin, LogTag.CONFIG, Level.WARNING, "console.world_create_failed", replacements, cause);
         }
         if (retry && !stopping) {
             dispatcher.runAsyncLater(plugin, () -> ensureReserve(instance.dungeonId()),
@@ -306,9 +307,9 @@ public final class WorldPool {
                             continue;
                         }
                     } catch (Throwable throwable) {
-                        plugin.getLogger().log(Level.WARNING,
-                                "reserve remount failed for " + worldName + " (" + dungeonId + ")",
-                                throwable);
+                        LogTags.send(plugin, LogTag.CONFIG, Level.WARNING, "console.world_remount_failed",
+                                Map.of("world", worldName, "dungeon", dungeonId,
+                                        "error", String.valueOf(throwable)), throwable);
                         writeInspectFail(dungeonId, worldName, false,
                                 directory.isDirectory(), throwable.getClass().getName()
                                         + (throwable.getMessage() == null ? "" : ": " + throwable.getMessage()));

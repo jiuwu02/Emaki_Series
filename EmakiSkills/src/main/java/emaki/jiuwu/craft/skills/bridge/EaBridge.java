@@ -204,13 +204,12 @@ public final class EaBridge {
     }
 
     private void warning(String key, Map<String, ?> replacements, Throwable throwable) {
-        String text = messages == null ? LogTags.head(plugin, "integration") + " " + key
-                : MiniMessages.plainText(messages.message(key, replacements == null ? Map.of() : replacements));
-        if (throwable == null) {
-            plugin.getLogger().warning(text);
+        if (messages == null) {
+            LogTags.sendRaw(plugin, LogTag.INTEGRATION, Level.WARNING, key, throwable);
             return;
         }
-        plugin.getLogger().log(Level.WARNING, text, throwable);
+        LogTags.send(plugin, LogTag.INTEGRATION, Level.WARNING, key,
+                replacements == null ? Map.of() : replacements, throwable);
     }
 
     private String errorMessage(Throwable throwable) {

@@ -2,11 +2,17 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "2.0.10"
+version: "2.0.11"
 
 tags:
+  command: "[ 命令 ]"
+  integration: "[ 整合 ]"
+  loader: "[ 加载 ]"
   loot: '[ 掉落 ]'
-
+  script: "[ 脚本 ]"
+  shutdown: "[ 关闭 ]"
+  spawn: "[ 生成 ]"
+  startup: "[ 启动 ]"
 general:
   prefix: "<gray>[ <gradient:#86EFAC:#34D399>EmakiMobs</gradient> ]</gray>"
   no_permission: "<red>你没有权限执行此命令</red>"

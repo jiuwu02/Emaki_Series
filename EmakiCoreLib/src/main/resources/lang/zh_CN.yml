@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "5.0.25"
+version: "5.0.26"
 
 # tags: 日志/消息分类头文案; 由 CoreLib 统一定义, 各模块消息发送接口按枚举拼接
 tags:
@@ -49,6 +49,7 @@ gui:
   packet_backend_registered: "已注册 packet GUI 后端(检测到 PacketEvents)"
   packetevents_not_enabled: "PacketEvents 尚未启用; 在其启用后会自动注册 packet GUI 后端"
   packet_backend_registration_failed: "注册 packet GUI 后端失败: %error%, EmakiCoreLib 将使用 Bukkit(实体)后端"
+  template_parse_failed: "界面模板 %file% 解析失败: %error%"
 
 console:
   # 控制台: 数据库已连接; 占位符: %server_id%, %database%
@@ -169,6 +170,29 @@ loader:
   release_example_dialog_failed: "释放示例对话 dialogs/%file% 失败: %error%"
   bundled_resource_release_write_failed: "写入内置资源失败 %resource%: %error%"
   bundled_resource_release_missing: "内置资源缺失: %resource%"
+  library_prepare_start: "正在准备 CoreLib 运行库(共 %count% 个)..."
+  library_version_unknown: "%library% 无法确定版本号"
+  library_download_failed: "%library% 下载失败"
+  library_download_skipped: "%library% 下载失败, 已跳过 (可选库, 依赖它的功能将不可用)"
+  library_prepare_complete: "CoreLib 运行库准备完成(%ready%/%total%)"
+  library_version_probe_failed: "%library% 无法获取最新版本信息, 使用本地缓存版本 %version%"
+  library_ready_cached: "%library% 已就绪(缓存, %size%)"
+  library_ready_cached_unverified: "%library% 已就绪(缓存, 未附带校验值, %size%)"
+  library_download_start: "正在下载 %library%..."
+  library_download_complete: "%library% 下载完成(%size%)"
+  repository_probe_start: "正在检测 Maven 仓库..."
+  repository_selected: "已选择 Maven 仓库: %name%(延迟 %latency%ms)"
+  repository_probe_failed: "Maven 仓库探测均不可达, 将优先尝试阿里云镜像"
+  checksum_missing: "仓库未提供校验值, 已放弃该来源: %url%"
+  checksum_mismatch: "校验值不匹配, 已放弃该来源: %url%"
+  download_request_failed: "下载请求失败: %url%"
+  text_request_failed: "文本请求失败: %url%"
+  checksum_read_failed: "无法读取运行库校验值: %path%"
+  checksum_compute_failed: "运行库校验和计算失败: %path%"
+  cache_corrupted: "运行库缓存损坏: %path%"
+  cache_delete_failed: "无法删除运行库缓存: %path%"
+  cache_directory_create_failed: "无法创建 CoreLib 运行时库缓存: %path%"
+  prepare_failed: "准备 %type% 配置文件失败, 目录 %path%: %error%"
 
 action:
   debug_execution: "<gray></gray> <white>phase=%phase%</white> <white>id=%id%</white> <gray>args=%args%</gray>"
@@ -909,6 +933,8 @@ integration:
   mythicmobs_bridge_init_failed: "初始化 MythicMobs 生物 API 桥接失败: %error%"
 assembly:
   component_version_unsatisfied: "物品组件 %component% 需要 Minecraft %version%, 但当前服务器为 %server%; 该组件不会生效"
+  build_issue_error: "物品装配失败 [%component%]: %message%"
+  build_issue_warn: "物品装配提示 [%component%]: %message%"
 item-source:
   registration_close_failed: "来源注册关闭失败: %detail%"
 component:

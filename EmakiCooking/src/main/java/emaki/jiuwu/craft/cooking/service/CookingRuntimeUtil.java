@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.logging.Level;
 
 import emaki.jiuwu.craft.cooking.EmakiCookingPlugin;
 import emaki.jiuwu.craft.cooking.EmakiCookingPlugin;
@@ -14,6 +15,8 @@ import emaki.jiuwu.craft.corelib.api.integration.CustomBlockBridge;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.log.LogTags;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
@@ -91,7 +94,8 @@ public final class CookingRuntimeUtil {
 
     private static void warnOutputSchema(Plugin plugin, String path, String message) {
         if (plugin != null) {
-            plugin.getLogger().warning("[output_schema] " + path + ": " + message);
+            LogTags.send(plugin, LogTag.LOADER, Level.WARNING, "loader.output_schema_issue",
+                    Map.of("path", path, "message", message));
         }
     }
 

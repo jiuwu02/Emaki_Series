@@ -2,7 +2,13 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "2.0.10"
+version: "2.0.11"
+
+tags:
+  config: '[ config ]'
+  persistence: '[ persistence ]'
+  shutdown: '[ shutdown ]'
+  startup: '[ startup ]'
 
 console:
   plugin_starting: "Starting EmakiStation..."

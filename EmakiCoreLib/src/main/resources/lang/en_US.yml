@@ -2,7 +2,7 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "5.0.25"
+version: "5.0.26"
 
 # tags: log/message category head texts; defined centrally by CoreLib, composed by the tagged send interface
 tags:
@@ -49,6 +49,7 @@ gui:
   packet_backend_registered: "Registered packet GUI backend (PacketEvents detected)"
   packetevents_not_enabled: "PacketEvents is not enabled yet; the packet GUI backend will be registered automatically once it is enabled"
   packet_backend_registration_failed: "Failed to register packet GUI backend: %error%, EmakiCoreLib will use the Bukkit (entity) backend"
+  template_parse_failed: "Failed to parse GUI template %file%: %error%"
 
 console:
   # Console: database connected; placeholders: %server_id%, %database%
@@ -169,6 +170,29 @@ loader:
   release_example_dialog_failed: "Failed to release example dialog dialogs/%file%: %error%"
   bundled_resource_release_write_failed: "Failed to write bundled resource %resource%: %error%"
   bundled_resource_release_missing: "Bundled resource missing: %resource%"
+  library_prepare_start: "Preparing CoreLib runtime libraries (%count%)..."
+  library_version_unknown: "%library% has no resolvable version"
+  library_download_failed: "%library% failed to download"
+  library_download_skipped: "%library% failed to download; skipped (optional library, features depending on it are unavailable)"
+  library_prepare_complete: "CoreLib runtime libraries ready (%ready%/%total%)"
+  library_version_probe_failed: "%library% version metadata unavailable, using cached version %version%"
+  library_ready_cached: "%library% ready (cache, %size%)"
+  library_ready_cached_unverified: "%library% ready (cache, no checksum, %size%)"
+  library_download_start: "Downloading %library%..."
+  library_download_complete: "%library% downloaded (%size%)"
+  repository_probe_start: "Probing Maven repositories..."
+  repository_selected: "Selected Maven repository: %name% (latency %latency%ms)"
+  repository_probe_failed: "No Maven repository reachable; using the Aliyun mirror first"
+  checksum_missing: "Repository provided no checksum; source rejected: %url%"
+  checksum_mismatch: "Checksum mismatch; source rejected: %url%"
+  download_request_failed: "Download request failed: %url%"
+  text_request_failed: "Text request failed: %url%"
+  checksum_read_failed: "Could not read library checksum: %path%"
+  checksum_compute_failed: "Could not compute library checksum: %path%"
+  cache_corrupted: "Library cache corrupted: %path%"
+  cache_delete_failed: "Could not delete library cache: %path%"
+  cache_directory_create_failed: "Could not create the CoreLib runtime library cache: %path%"
+  prepare_failed: "Failed to prepare %type% configuration files in %path%: %error%"
 
 action:
   debug_execution: "<gray></gray> <white>phase=%phase%</white>
@@ -962,6 +986,8 @@ integration:
   mythicmobs_bridge_init_failed: "Failed to initialize the MythicMobs mob API bridge: %error%"
 assembly:
   component_version_unsatisfied: "Item component %component% requires Minecraft %version%, but the current server is %server%; this component will not take effect"
+  build_issue_error: "Item assembly failed [%component%]: %message%"
+  build_issue_warn: "Item assembly warning [%component%]: %message%"
 item-source:
   registration_close_failed: "Failed to close source registration: %detail%"
 component:

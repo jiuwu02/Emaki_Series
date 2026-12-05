@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.logging.Level;
 import emaki.jiuwu.craft.corelib.log.LogTag;
 
 public final class SpawnRuleLoader {
@@ -60,11 +61,11 @@ public final class SpawnRuleLoader {
         return result;
     }
 
-    private void issue(String message) {
+    private void issue(String key, Map<String, ?> replacements) {
+        LogTags.send(plugin, LogTag.LOADER, Level.WARNING, key, replacements);
         synchronized (issues) {
-            issues.add(message);
+            issues.add(LogTags.compose(plugin, LogTag.LOADER, key, replacements));
         }
-        plugin.getLogger().warning(message);
     }
 
     private void parseFile(File file, List<SpawnRule> result) {
@@ -81,14 +82,14 @@ public final class SpawnRuleLoader {
         Object mobIdObj = map.get("mob_id");
         Object typeObj = map.get("type");
         if (!(mobIdObj instanceof String mobId) || !(typeObj instanceof String type)) {
-            issue(LogTags.compose(plugin, LogTag.LOADER, "loader.spawn_rule_file_missing_fields", Map.of("file", fileName)));
+            issue("loader.spawn_rule_file_missing_fields", Map.of("file", fileName));
             return null;
         }
         return switch (type) {
             case "natural"    -> parseNatural(mobId, map, fileName);
             case "autonomous" -> parseAutonomous(mobId, map, fileName);
             default -> {
-                issue(LogTags.compose(plugin, LogTag.LOADER, "loader.spawn_type_unknown", Map.of("type", type, "file", fileName)));
+                issue("loader.spawn_type_unknown", Map.of("type", type, "file", fileName));
                 yield null;
             }
         };
@@ -112,12 +113,12 @@ public final class SpawnRuleLoader {
     private AutonomousSpawnRule parseAutonomous(String mobId, Map<?, ?> map, String fileName) {
         Object triggerObj = map.get("trigger");
         if (!(triggerObj instanceof String triggerStr)) {
-            issue(LogTags.compose(plugin, LogTag.LOADER, "loader.autonomous_rule_missing_trigger", Map.of("mob", mobId, "file", fileName)));
+            issue("loader.autonomous_rule_missing_trigger", Map.of("mob", mobId, "file", fileName));
             return null;
         }
         SpawnTrigger trigger = SpawnTrigger.fromString(triggerStr);
         if (trigger == null) {
-            issue(LogTags.compose(plugin, LogTag.LOADER, "loader.spawn_trigger_unknown", Map.of("trigger", triggerStr, "mob", mobId, "file", fileName)));
+            issue("loader.spawn_trigger_unknown", Map.of("trigger", triggerStr, "mob", mobId, "file", fileName));
             return null;
         }
         long intervalTicks = toLong(map.get("interval_ticks"), 600L);
@@ -152,7 +153,7 @@ public final class SpawnRuleLoader {
                     ? RegistryAccess.registryAccess().getRegistry(RegistryKey.STRUCTURE).get(nsk)
                     : null;
             if (s == null) {
-                issue(LogTags.compose(plugin, LogTag.LOADER, "loader.structure_unknown", Map.of("key", key, "file", fileName)));
+                issue("loader.structure_unknown", Map.of("key", key, "file", fileName));
             } else {
                 result.add(s);
             }
@@ -169,7 +170,7 @@ public final class SpawnRuleLoader {
                     ? RegistryAccess.registryAccess().getRegistry(RegistryKey.BIOME).get(nsk)
                     : null;
             if (biome == null) {
-                issue(LogTags.compose(plugin, LogTag.LOADER, "loader.biome_unknown", Map.of("name", name, "file", fileName)));
+                issue("loader.biome_unknown", Map.of("name", name, "file", fileName));
             } else {
                 result.add(biome);
             }

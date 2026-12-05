@@ -2,12 +2,16 @@
 # Messages use MiniMessage, placeholders are noted beside each group
 # version is maintained by the resource sync flow
 
-version: "1.0.10"
+version: "1.0.11"
 
 tags:
+  config: '[ config ]'
+  integration: '[ integration ]'
   kits: "[ kits ]"
   limit: "[ limit ]"
-
+  reload: '[ reload ]'
+  shutdown: '[ shutdown ]'
+  startup: '[ startup ]'
 general:
   prefix: "<gray>[ <gradient:#EA580C:#FED7AA>EmakiKits</gradient> ]</gray> "
   usage: "<yellow>Usage: /ekits help</yellow>"

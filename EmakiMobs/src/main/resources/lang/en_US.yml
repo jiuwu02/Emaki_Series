@@ -2,11 +2,17 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "2.0.10"
+version: "2.0.11"
 
 tags:
+  command: '[ command ]'
+  integration: '[ integration ]'
+  loader: '[ loader ]'
   loot: '[ loot ]'
-
+  script: '[ script ]'
+  shutdown: '[ shutdown ]'
+  spawn: '[ spawn ]'
+  startup: '[ startup ]'
 general:
   prefix: "<gray>[ <gradient:#86EFAC:#34D399>EmakiMobs</gradient> ]</gray>"
   no_permission: "<red>You do not have permission to run this command</red>"

@@ -98,7 +98,7 @@ public final class CaptureMarkers {
         if (logger == null) {
             return;
         }
-        StringBuilder builder = new StringBuilder("[DEBUG:capture:render] ").append(step);
+        StringBuilder builder = new StringBuilder("capture: ").append(step);
         for (Map.Entry<String, String> entry : fields.entrySet()) {
             builder.append(" | ").append(entry.getKey()).append('=').append(entry.getValue());
         }

@@ -2,13 +2,20 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "5.0.10"
+version: "5.0.11"
 
 tags:
   completion: '[ 完成 ]'
   cooking: '[ 烹饪 ]'
+  integration: "[ 整合 ]"
+  journal: "[ 日志 ]"
+  loader: "[ 加载 ]"
+  persistence: "[ 持久化 ]"
+  reload: "[ 重载 ]"
   reward: '[ 奖励 ]'
-
+  scheduler: "[ 调度 ]"
+  shutdown: "[ 关闭 ]"
+  startup: "[ 启动 ]"
 general:
   prefix: "<gray>[ <gradient:#22C55E:#FACC15>EmakiCooking</gradient> ]</gray>"
   no_permission: "<red>你没有权限执行此操作</red>"
@@ -226,6 +233,7 @@ loader:
   invalid_blank_id: "<yellow>%type% ID 为空: <red>%file%</red></yellow>"
   duplicate_id: "<yellow>重复的 %type% ID <red>%id%</red>, 来源 <gray>%file%</gray></yellow>"
   load_failed: "<yellow>读取 %type% 文件失败: <red>%file%</red> <gray> (%error%)</gray></yellow>"
+  output_schema_issue: "输出结构 %path%: %message%"
 
 chopping_board:
   too_fast: "<yellow>操作太快了, 请稍等一下</yellow>"
@@ -785,6 +793,7 @@ completion:
 journal:
   load_completion_journal_failed: "加载烹饪完成日志失败 '%file%': %error%; 隔离移动失败: %move_error%"
   quarantine_corrupt_completion_journal: "已隔离损坏的烹饪完成日志 '%file%': %error%"
+  duplicate_active_completion_key: "日志加载时出现重复的活动完成键: %key% (操作 %operation%)"
 action:
   stage:
     cooking:

@@ -2,11 +2,19 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "5.0.10"
+version: "5.0.11"
 
 tags:
+  action: "[ 动作 ]"
   delivery: '[ 发货 ]'
-
+  gui: "[ 界面 ]"
+  integration: "[ 整合 ]"
+  loader: "[ 加载 ]"
+  persistence: "[ 持久化 ]"
+  refresh: "[ 刷新 ]"
+  reload: "[ 重载 ]"
+  shutdown: "[ 关闭 ]"
+  startup: "[ 启动 ]"
 general:
   prefix: "<gray>[ <gradient:#F59E0B:#EF4444>EmakiForge</gradient> ]</gray>"
   no_permission: "<red>你没有权限执行此操作</red>"

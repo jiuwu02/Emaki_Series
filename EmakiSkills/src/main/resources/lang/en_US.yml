@@ -2,13 +2,24 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "3.0.12"
+version: "3.0.13"
 
 tags:
   actionbar: "[ actionbar ]"
   cast: "[ cast ]"
+  command: '[ command ]'
+  gui: '[ gui ]'
+  integration: '[ integration ]'
+  loader: '[ loader ]'
+  persistence: '[ persistence ]'
+  registry: '[ registry ]'
+  reload: '[ reload ]'
+  scheduler: '[ scheduler ]'
+  script: '[ script ]'
+  shutdown: '[ shutdown ]'
+  startup: '[ startup ]'
+  trigger: '[ trigger ]'
   upgrade: "[ upgrade ]"
-
 general:
   prefix: "<gray>[ <gradient:#3B82F6:#7C3AED>EmakiSkills</gradient> ]</gray>"
   no_permission: "<red>You do not have permission to perform this action</red>"

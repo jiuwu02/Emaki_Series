@@ -1,13 +1,17 @@
 # EmakiChat English language file
 # version is written by the emaki_manager.py "sync config/lang resource version" step; do not edit by hand
-version: "1.0.7"
+version: "1.0.8"
 
 # Tags: log category headers
 tags:
-  startup: "[ Startup ]"
-  shutdown: "[ Shutdown ]"
-  loader: "[ Loader ]"
-  config: "[ Config ]"
+  chat: '[ chat ]'
+  command: '[ command ]'
+  config: "[ config ]"
+  loader: "[ loader ]"
+  reload: '[ reload ]'
+  scheduler: '[ scheduler ]'
+  shutdown: "[ shutdown ]"
+  startup: "[ startup ]"
 
 # General: plugin prefix and shared text
 general:

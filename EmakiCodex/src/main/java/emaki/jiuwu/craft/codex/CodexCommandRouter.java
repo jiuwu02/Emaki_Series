@@ -23,6 +23,8 @@ import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.command.CommandKeys;
 import emaki.jiuwu.craft.corelib.command.EditorCommandSupport;
 import emaki.jiuwu.craft.corelib.command.EditorCommandSupport.Guard;
+import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.log.LogTags;
 
 final class CodexCommandRouter implements TabExecutor {
 
@@ -321,11 +323,8 @@ final class CodexCommandRouter implements TabExecutor {
                 plugin.executionDispatcher().runGlobal(plugin, task);
             }
         } catch (Throwable throwable) {
-            plugin.getLogger().log(Level.WARNING,
-                    plugin.messageService().message("console.command_dispatch_failed", Map.of(
-                            "sender", sender.getName(),
-                            "cause", throwable)),
-                    throwable);
+            LogTags.send(plugin, LogTag.COMMAND, Level.WARNING, "console.command_dispatch_failed",
+                    Map.of("sender", sender.getName(), "cause", String.valueOf(throwable)), throwable);
         }
     }
 

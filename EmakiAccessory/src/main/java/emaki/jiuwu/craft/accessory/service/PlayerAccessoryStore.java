@@ -343,10 +343,4 @@ public final class PlayerAccessoryStore {
             Thread.currentThread().interrupt();
         }
     }
-
-    private void warn(String message) {
-        if (logger != null) {
-            logger.warning(message);
-        }
-    }
 }

@@ -1,13 +1,17 @@
 # EmakiChat 中文语言文件
 # version 由 emaki_manager.py 的「同步 config/lang 资源版本号」统一写入, 请勿手工修改
-version: "1.0.7"
+version: "1.0.8"
 
 # 标签: 日志分类头
 tags:
-  startup: "[ 启动 ]"
-  shutdown: "[ 关闭 ]"
-  loader: "[ 加载 ]"
+  chat: "[ 聊天 ]"
+  command: "[ 命令 ]"
   config: "[ 配置 ]"
+  loader: "[ 加载 ]"
+  reload: "[ 重载 ]"
+  scheduler: "[ 调度 ]"
+  shutdown: "[ 关闭 ]"
+  startup: "[ 启动 ]"
 
 # 通用: 插件前缀与公共文本
 general:

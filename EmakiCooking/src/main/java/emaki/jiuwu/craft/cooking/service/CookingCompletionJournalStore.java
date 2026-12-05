@@ -258,9 +258,10 @@ public final class CookingCompletionJournalStore {
         }
         List<CompletableFuture<Void>> moves = new ArrayList<>();
         for (LoadedOperation duplicate : duplicates) {
-            String error = LogTags.head(logger, "journal") + " 日志加载时出现重复的活动完成键: "
-                    + duplicate.operation().completionKey();
-            logger.warning(error + " operation=" + duplicate.operation().operationId());
+            LogTags.send(logger, LogTag.JOURNAL, Level.WARNING, "journal.duplicate_active_completion_key",
+                    Map.of("key", duplicate.operation().completionKey(),
+                            "operation", duplicate.operation().operationId()));
+            String error = LogTags.head(logger, "journal") + " " + duplicate.operation().completionKey();
             CookingCompletionOperation quarantined = duplicate.operation()
                     .withError(error)
                     .withStatus(Status.QUARANTINED);

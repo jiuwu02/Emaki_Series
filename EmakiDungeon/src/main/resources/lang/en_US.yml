@@ -2,13 +2,18 @@
 # Messages use MiniMessage; keep the placeholders noted next to each group
 # version is maintained by the resource sync flow for merging new default keys
 
-version: "1.0.73"
+version: "1.0.74"
 
 tags:
   challenge: "[ challenge ]"
+  config: '[ config ]'
+  editor: '[ editor ]'
+  integration: '[ integration ]'
   rewardbox: "[ rewardbox ]"
+  script: '[ script ]'
+  shutdown: '[ shutdown ]'
+  startup: '[ startup ]'
   storage: "[ storage ]"
-
 general:
   prefix: "<gray>[ <gradient:#1E3A8A:#8B5CF6>EmakiDungeon</gradient> ]</gray>"
   no_permission: "<red>You do not have permission to run this command</red>"
@@ -659,6 +664,7 @@ console:
   editor_playerdata_handoff_failed: "<red>Player data handoff failed</red> | player=%player% | error=%error%"
   challenge_enter_failed: "<red>Challenge enter failed</red> | instance=%instance% | player=%player% | error=%error%"
   challenge_enter_skipped: "<yellow>Challenge enter skipped</yellow> | instance=%instance% | player=%player% | reason=%reason%"
+  world_remount_failed: "Failed to remount reserve dungeon world %world% (%dungeon%): %error%"
 
 script:
   stopped_chat: "The dungeon script stopped after an error; this run continues"
