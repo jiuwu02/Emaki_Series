@@ -9,13 +9,13 @@ import emaki.jiuwu.craft.corelib.api.text.Texts;
 
 /**
  * One ledger entry describing a single item operation: its identity plus the recorded name and
- * lore changes needed to replay or revert the operation later.
+ * lore changes needed to replay or revert the operation later
  *
  * <p>The operation ledger persists entries in the item's {@code PersistentDataContainer} through
  * {@link #toMap()} so a rebuilt item can reapply every change it went through. The compact
  * constructor stringifies {@code operationId} and {@code sourceNamespace}, clamps
  * {@code timestamp} to {@code >= 0}, and replaces {@code null} record lists with immutable empty
- * lists; both lists are copied unmodifiable and are never {@code null} after construction.
+ * lists; both lists are copied unmodifiable and are never {@code null} after construction
  *
  * @param operationId identifier of this operation within the ledger
  * @param sourceNamespace namespace that produced the operation
@@ -51,7 +51,7 @@ public record ItemOperationEntry(
      * {@code name} and {@code lore} record lists}
      *
      * <p>{@code name} and {@code lore} are omitted when their lists are empty; {@code null} list
-     * elements are skipped while serializing.
+     * elements are skipped while serializing
      */
     public Map<String, Object> toMap() {
         Map<String, Object> map = new LinkedHashMap<>();
@@ -76,11 +76,11 @@ public record ItemOperationEntry(
     }
 
     /**
-     * One recorded change to the item's display name made by an operation.
+     * One recorded change to the item's display name made by an operation
      *
      * <p>The compact constructor lowercases {@code action} with {@link Texts#lower(Object)} and
      * stringifies the remaining components ({@code null} becomes an empty string), so no
-     * component is {@code null} after construction.
+     * component is {@code null} after construction
      *
      * @param action registered name-operation key, lowercased, such as {@code regex_replace}
      * @param renderedValue template-rendered value the action applied
@@ -96,7 +96,7 @@ public record ItemOperationEntry(
 
         /**
          * Creates a record without a regex pattern, equivalent to passing an empty
-         * {@code regexPattern}.
+         * {@code regexPattern}
          */
         public NameOperationRecord(String action, String renderedValue, String originalValue) {
             this(action, renderedValue, originalValue, "");
@@ -128,7 +128,7 @@ public record ItemOperationEntry(
         }
 
         /**
-         * Reads a record back from its {@link #toMap()} form.
+         * Reads a record back from its {@link #toMap()} form
          *
          * @param map plain map; {@code null} and empty are accepted
          * @return the parsed record, or {@code null} when the map is {@code null}, empty, or
@@ -151,14 +151,14 @@ public record ItemOperationEntry(
     }
 
     /**
-     * One recorded change to the item's lore made by an operation.
+     * One recorded change to the item's lore made by an operation
      *
      * <p>The compact constructor lowercases {@code action}, copies the line lists unmodifiable
      * ({@code null} becomes an empty list), stringifies {@code anchor}, {@code regexPattern} and
      * {@code regexReplacement}, and clamps {@code requestedIndex} to {@code >= 0}, so no component
      * is {@code null} after construction. The four convenience constructors select common
      * combinations of the trailing state; only the first record of a batch carries the before
-     * snapshot of the lore.
+     * snapshot of the lore
      *
      * @param action registered lore-operation key, lowercased, such as {@code replace_line},
      *               {@code delete_line} or {@code regex_replace}
@@ -183,7 +183,7 @@ public record ItemOperationEntry(
             String regexReplacement) {
 
         /**
-         * Creates a record without a before snapshot, index or regex state.
+         * Creates a record without a before snapshot, index or regex state
          */
         public LoreOperationRecord(String action,
                 List<String> renderedLines,
@@ -194,7 +194,7 @@ public record ItemOperationEntry(
 
         /**
          * Creates a record carrying the before snapshot of the lore, without index or regex
-         * state; {@code beforeRecorded} becomes {@code true}.
+         * state; {@code beforeRecorded} becomes {@code true}
          */
         public LoreOperationRecord(String action,
                 List<String> renderedLines,
@@ -205,7 +205,7 @@ public record ItemOperationEntry(
         }
 
         /**
-         * Creates a record with an index and regex state but no before snapshot.
+         * Creates a record with an index and regex state but no before snapshot
          */
         public LoreOperationRecord(String action,
                 List<String> renderedLines,
@@ -220,7 +220,7 @@ public record ItemOperationEntry(
 
         /**
          * Creates a fully specified record carrying both the before snapshot and the index and
-         * regex state; {@code beforeRecorded} becomes {@code true}.
+         * regex state; {@code beforeRecorded} becomes {@code true}
          */
         public LoreOperationRecord(String action,
                 List<String> renderedLines,
@@ -252,7 +252,7 @@ public record ItemOperationEntry(
          * {@code regex_pattern}/{@code replacement} pair only when each value is present}
          *
          * <p>{@code before} is written only when it was captured, and {@code replacement} is
-         * written only alongside a non-blank {@code regex_pattern}.
+         * written only alongside a non-blank {@code regex_pattern}
          */
         public Map<String, Object> toMap() {
             Map<String, Object> map = new LinkedHashMap<>();
@@ -280,10 +280,10 @@ public record ItemOperationEntry(
         }
 
         /**
-         * Reads a record back from its {@link #toMap()} form.
+         * Reads a record back from its {@link #toMap()} form
          *
          * <p>{@code beforeRecorded} is derived from the presence of the {@code before} key, so a
-         * recorded empty snapshot round-trips as recorded.
+         * recorded empty snapshot round-trips as recorded
          *
          * @param map plain map; {@code null} and empty are accepted
          * @return the parsed record, or {@code null} when the map is {@code null}, empty, or

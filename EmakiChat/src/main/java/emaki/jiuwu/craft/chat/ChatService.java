@@ -22,13 +22,6 @@ import emaki.jiuwu.craft.chat.state.PlayerChannelStateStore;
 import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 
-/**
- * 聊天流程编排：快捷前缀解析、禁言拦截、违禁词过滤、当前频道路由、单次发送、切换、
- * 接收开关、冷却与提及通知。
- *
- * <p>单次发送命中即投递到对应频道且不切换；
- * 接收开关落到 {@link PlayerChannelStateStore}（重启保持）。</p>
- */
 public final class ChatService {
 
     private final ChannelRegistry registry;
@@ -57,7 +50,6 @@ public final class ChatService {
         this.audit = audit;
     }
 
-    /** 聊天事件入口：解析目标频道（快捷前缀优先）并投递。 */
     public void handleChat(Player sender, String rawMessage) {
         String message = rawMessage == null ? "" : rawMessage;
         String target = message;
@@ -93,7 +85,6 @@ public final class ChatService {
             messages.send(sender, LogTag.CHAT, "chat.too_long", Map.of("max", config.get().routing().maxLength()));
             return;
         }
-        // 禁言拦截
         if (!sender.hasPermission("emakichat.bypass.mute")) {
             Optional<MuteRecord> mute = muteService.activeMute(sender.getUniqueId(), channel.id());
             if (mute.isPresent()) {
@@ -101,15 +92,12 @@ public final class ChatService {
                 return;
             }
         }
-        // L4 公屏正文 (被过滤拦截的消息同样记正文 L2 以 contentRef 引用)
         long contentRef = audit.logL4("chat.message", sender.getUniqueId().toString(), channel.id(), target);
-        // 违禁词过滤
         if (!sender.hasPermission("emakichat.bypass.filter")
                 && !filterService.process(sender, channel.id(), target, contentRef)) {
             return;
         }
         routing.deliver(sender, channel, target);
-        // 被提及通知
         mentionService.notifyMentions(sender, channel.id(), target);
     }
 
@@ -133,7 +121,6 @@ public final class ChatService {
         return reason == null || reason.isBlank() ? "-" : reason;
     }
 
-    /** 切换当前频道。 */
     public boolean switchChannel(Player sender, String channelId) {
         ChannelDefinition channel = registry.byId(channelId).orElse(null);
         if (channel == null || !channel.enabled()) {
@@ -145,7 +132,6 @@ public final class ChatService {
         return true;
     }
 
-    /** 单次发送到指定频道，不切换当前频道。 */
     public boolean sendOnce(Player sender, String channelId, String message) {
         ChannelDefinition channel = registry.byId(channelId).orElse(null);
         if (channel == null || !channel.enabled()) {
@@ -156,7 +142,6 @@ public final class ChatService {
         return true;
     }
 
-    /** 翻转频道接收开关。 */
     public boolean toggleReceive(Player sender, String channelId) {
         if (registry.byId(channelId).isEmpty()) {
             messages.send(sender, LogTag.CHAT, "chat.channel_unavailable", Map.of("channel", channelId));
@@ -169,7 +154,6 @@ public final class ChatService {
         return true;
     }
 
-    /** 列出对该玩家可见的频道。 */
     public List<ChannelDefinition> listVisible(Player viewer) {
         List<ChannelDefinition> result = new ArrayList<>();
         for (ChannelDefinition channel : registry.snapshot().values()) {

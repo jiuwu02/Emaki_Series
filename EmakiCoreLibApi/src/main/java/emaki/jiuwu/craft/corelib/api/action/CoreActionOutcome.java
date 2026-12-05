@@ -7,15 +7,15 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Result of one stage or one whole pipeline.
+ * Result of one stage or one whole pipeline
  *
  * <p>Aligned with the project-wide {@code EmakiResult} semantics (Success / Partial / Failure) and
  * adds {@link Skipped}, which the v1 {@code CoreActionResult} could not express: "no enemy in range"
- * is neither a success nor a configuration error.</p>
+ * is neither a success nor a configuration error</p>
  */
 public sealed interface CoreActionOutcome {
 
-    /** The stage did what it was asked to do. */
+    /** The stage did what it was asked to do */
     record Success(@NotNull Map<String, Object> data) implements CoreActionOutcome {
 
         public Success {
@@ -23,7 +23,7 @@ public sealed interface CoreActionOutcome {
         }
     }
 
-    /** The stage had nothing to do. Not an error. */
+    /** The stage had nothing to do. Not an error */
     record Skipped(@NotNull String reasonKey) implements CoreActionOutcome {
 
         public Skipped {
@@ -31,7 +31,7 @@ public sealed interface CoreActionOutcome {
         }
     }
 
-    /** Some target iterations succeeded and some did not. */
+    /** Some target iterations succeeded and some did not */
     record Partial(@NotNull List<CoreActionOutcome> parts) implements CoreActionOutcome {
 
         public Partial {
@@ -39,7 +39,7 @@ public sealed interface CoreActionOutcome {
         }
     }
 
-    /** The stage could not run correctly. */
+    /** The stage could not run correctly */
     record Failure(@NotNull CoreActionFailureKind kind,
             @NotNull String reasonKey,
             @NotNull Map<String, Object> args) implements CoreActionOutcome {

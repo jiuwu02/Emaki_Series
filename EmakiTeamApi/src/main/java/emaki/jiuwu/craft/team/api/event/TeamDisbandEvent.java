@@ -8,7 +8,7 @@ import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Fired after a team is disbanded and removed from storage.
+ * Fired after a team is disbanded and removed from storage
  */
 public class TeamDisbandEvent extends Event {
 

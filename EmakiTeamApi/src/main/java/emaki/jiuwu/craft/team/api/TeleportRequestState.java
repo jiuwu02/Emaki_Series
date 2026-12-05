@@ -1,11 +1,11 @@
 package emaki.jiuwu.craft.team.api;
 
 /**
- * Lifecycle state of a teleport request.
+ * Lifecycle state of a teleport request
  *
  * <p>Transitions are one-way only: {@link #PENDING} may move to
  * {@link #CONFIRMED}, {@link #REJECTED}, {@link #CANCELLED} or {@link #EXPIRED},
- * and {@link #CONFIRMED} may only move to {@link #EXECUTED}.
+ * and {@link #CONFIRMED} may only move to {@link #EXECUTED}
  */
 public enum TeleportRequestState {
 

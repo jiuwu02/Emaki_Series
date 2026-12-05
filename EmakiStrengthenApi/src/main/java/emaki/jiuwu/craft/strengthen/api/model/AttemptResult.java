@@ -12,12 +12,12 @@ import java.util.Set;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * Outcome of a strengthen attempt.
+ * Outcome of a strengthen attempt
  *
  * <p>{@link #success()} describes the strengthen roll. {@link #committed()} and
  * {@link #outcome()} explicitly describe whether externally visible state was
  * committed. These meanings intentionally remain separate: a failed roll can be
- * a committed attempt, while an early validation failure is not committed.
+ * a committed attempt, while an early validation failure is not committed
  */
 public final class AttemptResult {
 
@@ -33,7 +33,7 @@ public final class AttemptResult {
     private final AttemptOutcome outcome;
 
     /**
-     * Compatibility constructor. Outcome is derived from the existing fields.
+     * Compatibility constructor. Outcome is derived from the existing fields
      */
     public AttemptResult(boolean success,
             String errorKey,
@@ -50,7 +50,7 @@ public final class AttemptResult {
     }
 
     /**
-     * Creates a result with explicit operation and commit semantics.
+     * Creates a result with explicit operation and commit semantics
      */
     public AttemptResult(boolean success,
             String errorKey,

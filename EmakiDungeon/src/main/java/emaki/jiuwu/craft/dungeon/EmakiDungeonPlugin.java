@@ -639,7 +639,6 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
                 this, dispatcher, messageService,
                 EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).textDisplayService());
         editorService.bindMarkers(moduleMarkers);
-        // 预览与编辑器共用同一个玩家域状态机: 进出预览只切域, 不再各自记账
         if (randomService != null) {
             randomService.bindDomains(editorService.domains());
         }
@@ -838,8 +837,6 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         }
         registerDungeonPermissions(templates.discoverDungeons());
         if (randomService != null) {
-            // limits 是插件级性能预算, 重载时必须跟着 app config 刷新, 否则改了
-            // blocks-per-tick / compute-budget-ms 要重启服务器才生效
             randomService.bindGlobalLimits(appConfigLoader.current().generationLimits());
             randomService.bindPreviewMaxCopies(appConfigLoader.current().buildPreviewMaxCopies());
             editorService.bindBackupKeep(appConfigLoader.current().editorBackupKeep());

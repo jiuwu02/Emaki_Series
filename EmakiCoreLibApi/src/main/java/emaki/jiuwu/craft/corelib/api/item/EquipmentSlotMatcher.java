@@ -6,18 +6,18 @@ import emaki.jiuwu.craft.corelib.api.text.Texts;
 
 /**
  * Normalization and matching for equipment-slot declarations carried by items, such as the
- * {@code equip_slot} item definition key or the {@code active_slot} meta payload entry.
+ * {@code equip_slot} item definition key or the {@code active_slot} meta payload entry
  *
  * <p>Slot names are normalized through {@link Texts#normalizeId} onto the canonical ids
  * {@code main_hand}, {@code off_hand}, {@code helmet}, {@code chestplate}, {@code leggings} and
  * {@code boots}; other spellings pass through unchanged instead of failing. Every method is
- * null-tolerant: a blank requirement means any slot, and a blank actual slot matches nothing.
+ * null-tolerant: a blank requirement means any slot, and a blank actual slot matches nothing
  */
 public final class EquipmentSlotMatcher {
 
     /**
      * Meta payload key under which an item records its declared equipment slot (its normalized
-     * {@code equip_slot} value).
+     * {@code equip_slot} value)
      */
     public static final String ACTIVE_SLOT_META_KEY = "active_slot";
     /** Requirement matching every equipment slot; also the fallback for blank requirements. */
@@ -41,7 +41,7 @@ public final class EquipmentSlotMatcher {
     }
 
     /**
-     * Normalizes a configured slot requirement.
+     * Normalizes a configured slot requirement
      *
      * @param slot configured value; {@code null} and blank are accepted
      * @return the canonical slot id, or {@link #SLOT_ALL} when the value is {@code null} or blank
@@ -52,7 +52,7 @@ public final class EquipmentSlotMatcher {
     }
 
     /**
-     * Normalizes a slot id describing where an item actually sits.
+     * Normalizes a slot id describing where an item actually sits
      *
      * @param slot raw slot id; {@code null} and blank are accepted
      * @return the canonical slot id, or an empty string when the value is {@code null} or blank
@@ -62,11 +62,11 @@ public final class EquipmentSlotMatcher {
     }
 
     /**
-     * Checks an actual equipment slot against a required one.
+     * Checks an actual equipment slot against a required one
      *
      * <p>An all requirement matches unconditionally, while a blank actual slot never matches.
      * The {@link #SLOT_HAND} requirement covers both {@link #SLOT_MAIN_HAND} and
-     * {@link #SLOT_OFF_HAND}; every other requirement demands an exact canonical match.
+     * {@link #SLOT_OFF_HAND}; every other requirement demands an exact canonical match
      *
      * @param actualSlot where the item actually is; {@code null} is treated as blank
      * @param requiredSlot what the item requires; {@code null} and blank mean any slot

@@ -14,32 +14,32 @@ import emaki.jiuwu.craft.forge.api.model.ForgeInputs;
 import emaki.jiuwu.craft.forge.api.model.ForgeOutcome;
 
 /**
- * State-changing forging operations.
+ * State-changing forging operations
  *
- * <p>Reached through {@code EmakiForgeApi.operations()}.
+ * <p>Reached through {@code EmakiForgeApi.operations()}
  *
  * <p><strong>Thread:</strong> synchronous GUI and inventory methods must be called on the player's
  * owner thread. {@link #forgeAsync(Player, String, ForgeInputs)} is the exception: it accepts calls
  * from any thread and dispatches every player/Bukkit phase onto the player's owner thread, including
- * on Folia.
+ * on Folia
  *
 
  * {@code ForgeInputs} is a detached snapshot of items the caller has already reserved outside the
  * player's inventory. EmakiForge validates that snapshot through the same runtime execution path as
  * the GUI, but it does not search for or remove matching stacks from arbitrary inventory slots. The
  * caller remains responsible for committing its physical escrow on success or releasing it on
- * failure; do not leave the same physical items available to the player while the future is running.
+ * failure; do not leave the same physical items available to the player while the future is running
  */
 @ApiStatus.NonExtendable
 public interface ForgeOperations {
 
     /**
      * Executes one forge attempt through EmakiForge's real preparation, validation, action, quality,
-     * delivery, history, and event pipeline.
+     * delivery, history, and event pipeline
      *
      * <p>The method may be called from any thread. Completion is asynchronous; Bukkit event delivery
      * and result mapping happen on the player's owner thread. Cancelling the returned future does not
-     * roll back an attempt that has already crossed the runtime delivery commit boundary.
+     * roll back an attempt that has already crossed the runtime delivery commit boundary
      *
      * @param player   online player receiving the result
      * @param recipeId recipe to execute
@@ -53,9 +53,9 @@ public interface ForgeOperations {
                                                              @Nullable ForgeInputs inputs);
 
     /**
-     * Opens the forging GUI focused on one recipe.
+     * Opens the forging GUI focused on one recipe
      *
-     * <p><strong>Thread:</strong> the player's owner thread.
+     * <p><strong>Thread:</strong> the player's owner thread
      *
      * @param player   the player to show the GUI to
      * @param recipeId the recipe to focus
@@ -65,9 +65,9 @@ public interface ForgeOperations {
     EmakiResult<Unit> openForgeGui(@Nullable Player player, @Nullable String recipeId);
 
     /**
-     * Opens the general forging GUI with no recipe preselected.
+     * Opens the general forging GUI with no recipe preselected
      *
-     * <p><strong>Thread:</strong> the player's owner thread.
+     * <p><strong>Thread:</strong> the player's owner thread
      *
      * @param player the player to show the GUI to
      * @return success, or a failure describing why the GUI did not open
@@ -76,9 +76,9 @@ public interface ForgeOperations {
     EmakiResult<Unit> openForgeGui(@Nullable Player player);
 
     /**
-     * Opens the recipe book.
+     * Opens the recipe book
      *
-     * <p><strong>Thread:</strong> the player's owner thread.
+     * <p><strong>Thread:</strong> the player's owner thread
      *
      * @param player the player to show the book to
      * @param page   zero-based page index; negative values are treated as {@code 0}
@@ -88,7 +88,7 @@ public interface ForgeOperations {
     EmakiResult<Unit> openRecipeBook(@Nullable Player player, int page);
 
     /**
-     * <p><strong>Thread:</strong> the player's owner thread.
+     * <p><strong>Thread:</strong> the player's owner thread
      *
      * @param player the player to test
      * @return whether the player currently has the recipe book open, without collapsing unavailable
@@ -98,13 +98,13 @@ public interface ForgeOperations {
     EmakiResult<Boolean> viewingRecipeBook(@Nullable Player player);
 
     /**
-     * Rebuilds a forged item against the current recipe and material definitions.
+     * Rebuilds a forged item against the current recipe and material definitions
      *
      * <p>Use this after a configuration reload so existing items pick up new stats. Items that carry
      * no EmakiForge data are returned unchanged as a {@code Partial} result, which distinguishes
-     * "nothing to do" from "refreshed".
+     * "nothing to do" from "refreshed"
      *
-     * <p><strong>Thread:</strong> the owner thread of whatever holds the stack.
+     * <p><strong>Thread:</strong> the owner thread of whatever holds the stack
      *
      * @param itemStack the stack to refresh
      * @return the refreshed stack, or a failure describing why it could not be refreshed
@@ -113,9 +113,9 @@ public interface ForgeOperations {
     EmakiResult<ItemStack> refreshItem(@Nullable ItemStack itemStack);
 
     /**
-     * Rebuilds every forged item in a player's inventory, armour slots, off-hand, and cursor.
+     * Rebuilds every forged item in a player's inventory, armour slots, off-hand, and cursor
      *
-     * <p><strong>Thread:</strong> the player's owner thread.
+     * <p><strong>Thread:</strong> the player's owner thread
      *
      * @param player the player whose inventory is refreshed
      * @return success, or a failure describing why the refresh did not run

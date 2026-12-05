@@ -13,7 +13,7 @@ import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 
 /**
  * Scheduling view returned when EmakiCoreLib is not installed. Nothing is scheduled and every token
- * reports itself as already cancelled, so callers that store tokens need no null checks.
+ * reports itself as already cancelled, so callers that store tokens need no null checks
  */
 final class UnavailableScheduling implements EmakiScheduling {
 

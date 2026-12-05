@@ -1,7 +1,7 @@
 package emaki.jiuwu.craft.cooking.api.model;
 
 /**
- * How far a station has advanced through its current recipe.
+ * How far a station has advanced through its current recipe
  *
  * @param current   non-negative ticks or steps completed
  * @param target    non-negative ticks or steps required; {@code 0} when no recipe is running
@@ -12,7 +12,7 @@ public record CookingProgress(int current, int target, boolean completed) {
     private static final CookingProgress IDLE = new CookingProgress(0, 0, false);
 
     /**
-     * Clamps both counters so neither can be negative.
+     * Clamps both counters so neither can be negative
      *
      * @param current   completed amount
      * @param target    required amount

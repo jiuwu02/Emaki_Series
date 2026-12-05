@@ -5,7 +5,7 @@ import java.util.List;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Actual work performed by one runtime inventory or set refresh.
+ * Actual work performed by one runtime inventory or set refresh
  *
  * @param changedItems number of slots successfully changed
  * @param conflicts compare-before-write conflicts that were intentionally not overwritten

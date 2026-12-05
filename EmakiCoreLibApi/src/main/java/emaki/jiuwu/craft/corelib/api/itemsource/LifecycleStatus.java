@@ -4,7 +4,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * How far along a provider's backing plugin is, plus why.
+ * How far along a provider's backing plugin is, plus why
  *
  * @param state the lifecycle stage
  * @param detail human-readable reason, never {@code null}
@@ -28,7 +28,7 @@ public record LifecycleStatus(@NotNull LifecycleState state, @NotNull String det
     }
 
     /**
-     * Creates a waiting status.
+     * Creates a waiting status
      *
      * @param detail what is still being waited on
      * @return the status
@@ -38,7 +38,7 @@ public record LifecycleStatus(@NotNull LifecycleState state, @NotNull String det
     }
 
     /**
-     * Creates an incompatible status.
+     * Creates an incompatible status
      *
      * @param detail what failed to link
      * @return the status

@@ -17,18 +17,18 @@ import emaki.jiuwu.craft.cooking.api.model.CookingStationType;
 import emaki.jiuwu.craft.cooking.api.model.CookingStationView;
 
 /**
- * Read-only recipe and placed-station queries.
+ * Read-only recipe and placed-station queries
  *
- * <p>Reached through {@link EmakiCookingApi#catalog()}.
+ * <p>Reached through {@link EmakiCookingApi#catalog()}
  */
 @ApiStatus.NonExtendable
 public interface CookingCatalog {
 
     /**
-     * Lists every loaded recipe for one station kind, sorted by recipe id.
+     * Lists every loaded recipe for one station kind, sorted by recipe id
      *
      * <p>Returns an empty list rather than {@code null} when the station kind is {@code null} or the
-     * runtime is unavailable. Recipes that carry a blank id are omitted.
+     * runtime is unavailable. Recipes that carry a blank id are omitted
      *
      * @param stationType station kind
      * @return all loaded recipes for exactly that station kind
@@ -37,9 +37,9 @@ public interface CookingCatalog {
     List<CookingRecipeView> recipes(@Nullable CookingStationType stationType);
 
     /**
-     * Looks up one recipe by id within a single station's loader.
+     * Looks up one recipe by id within a single station's loader
      *
-     * <p>The id is matched case-insensitively; ids from another station kind are not consulted.
+     * <p>The id is matched case-insensitively; ids from another station kind are not consulted
      *
      * @param stationType station kind
      * @param recipeId   recipe id
@@ -49,12 +49,12 @@ public interface CookingCatalog {
     Optional<CookingRecipeView> recipe(@Nullable CookingStationType stationType, @Nullable String recipeId);
 
     /**
-     * Matches a single-input recipe.
+     * Matches a single-input recipe
      *
      * <p><strong>Thread:</strong> the player entity-owner thread when {@code player} is non-null, because
      * recipe availability can inspect permissions and conditions. Wok and fermentation recipes use
      * multi-input state and therefore return {@code REJECTED} rather than pretending a single item can
-     * be matched.
+     * be matched
      *
      * @param stationType station kind
      * @param input       input item
@@ -67,10 +67,10 @@ public interface CookingCatalog {
                                                @Nullable Player player);
 
     /**
-     * Reads any of the seven station snapshots at a block location.
+     * Reads any of the seven station snapshots at a block location
      *
      * <p><strong>Thread:</strong> the location-owner thread. Unknown locations return
-     * {@code NOT_FOUND}; they are never reinterpreted as a wok.
+     * {@code NOT_FOUND}; they are never reinterpreted as a wok
      *
      * @param location block location to inspect
      * @return the station snapshot
@@ -80,7 +80,7 @@ public interface CookingCatalog {
 
     /**
      * Returns the location most recently reported through
-     * {@link emaki.jiuwu.craft.cooking.api.event.CookingStationInteractEvent} for a player.
+     * {@link emaki.jiuwu.craft.cooking.api.event.CookingStationInteractEvent} for a player
      *
      * @param playerId player id
      * @return recent station block centre, or empty when none is tracked

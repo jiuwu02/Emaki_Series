@@ -2,11 +2,11 @@ package emaki.jiuwu.craft.strengthen.api.model;
 
 
 /**
- * A single cost line of a strengthen attempt.
+ * A single cost line of a strengthen attempt
  *
  * <p>Describes who provides the currency (e.g. {@code "items"}, {@code "vault"},
  * an economy provider id), the specific currency id, a display name and the
- * amount required.
+ * amount required
  *
  * @param provider    the cost provider id (lower-cased)
  * @param currencyId  the currency identifier within the provider
@@ -18,7 +18,7 @@ public record AttemptCost(String provider,
         String displayName,
         long amount) {
 
-    /** Canonical constructor; normalizes text fields and clamps the amount. */
+    /** Canonical constructor; normalizes text fields and clamps the amount */
     public AttemptCost {
         provider = StrengthenApiValues.lower(provider);
         currencyId = StrengthenApiValues.toStringSafe(currencyId);

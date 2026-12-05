@@ -9,15 +9,15 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Fired before items are moved into a player's storage.
+ * Fired before items are moved into a player's storage
  *
  * <p>This is a plain Bukkit event for third-party consumption, not a CoreLib gameplay fact.
  * It is always fired on the owning entity thread, immediately before the inventory removal and
  * entry-table mutation. Cancelling aborts the whole transaction: nothing is removed from the
- * player's inventory and no entry is changed.
+ * player's inventory and no entry is changed
  *
  * <p>{@link #template()} returns a copy with {@code amount == 1}; mutating it has no effect on
- * the stored data.
+ * the stored data
  */
 public class StorageDepositEvent extends Event implements Cancellable {
 
@@ -31,7 +31,7 @@ public class StorageDepositEvent extends Event implements Cancellable {
 
     /**
      * Constructs the event. Called by EmakiStorage's transaction service; listeners receive instances
-     * rather than creating them.
+     * rather than creating them
      *
      * @param playerId        the storage owner
      * @param template        the item being deposited; defensively copied, so later mutation by the

@@ -3,7 +3,7 @@ package emaki.jiuwu.craft.team.api;
 import java.util.UUID;
 
 /**
- * Immutable view over one team member.
+ * Immutable view over one team member
  *
  * @param playerId the member's unique id
  * @param name the last known player name

@@ -21,8 +21,6 @@ public final class TopologyFactory {
         }
         Set<Integer> known = new HashSet<>();
         known.add(0);
-        // 走廊成为链接端点后, 拓扑图若直接把走廊 nodeId 当端点, 会出现"节点表里没有的 id"。
-        // 这里把走廊折叠掉: 只保留两端都是房间的边, 让拓扑图仍然是房间之间的图。
         java.util.Set<Integer> roomIds = new HashSet<>();
         for (RoomPlacement room : layout.rooms()) {
             roomIds.add(room.nodeId());

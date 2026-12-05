@@ -4,7 +4,7 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Result of a committed gem inlay.
+ * Result of a committed gem inlay
  *
  * @param operationId     stable id shared by the pre-event and eventual completed event
  * @param updatedEquipment equipment with the gem layer applied

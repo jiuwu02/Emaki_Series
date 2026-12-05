@@ -6,13 +6,13 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Where a submission takes its materials from, and where a refund goes back to.
+ * Where a submission takes its materials from, and where a refund goes back to
  *
  * <p>The two channels are not interchangeable: {@link #BACKPACK} is bounded by vanilla stack sizes
  * and needs the player online and holding the items in the station's input slots, while
  * {@link #STORAGE} reads {@code long} amounts straight out of EmakiStorage and never routes items
  * through the inventory. A refund always returns to the channel the materials were taken from, which
- * is why every consumed-material record carries its own channel rather than inheriting one.
+ * is why every consumed-material record carries its own channel rather than inheriting one
  */
 public enum MaterialChannel {
 
@@ -28,7 +28,7 @@ public enum MaterialChannel {
     }
 
     /**
-     * Parses a configuration token, falling back when the value is absent or unknown.
+     * Parses a configuration token, falling back when the value is absent or unknown
      *
      * @param raw      the configured token; {@code null} and blank are treated as absent
      * @param fallback the value to use when {@code raw} does not name a channel

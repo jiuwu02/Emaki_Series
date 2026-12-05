@@ -10,15 +10,15 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * An immutable, owner-scoped animation definition: a duration, a loop flag, a priority, and a set of
- * {@link AnimationKeyframe}s that fire at fixed tick offsets.
+ * {@link AnimationKeyframe}s that fire at fixed tick offsets
  *
  * <p>The definition carries no model reference. It describes <em>timing and behaviour</em> only; the
  * actual model/animation rendering is delegated to whichever model backend the consumer attaches. The
  * consumer plays the underlying engine animation itself (typically through a {@code 0t} keyframe), and
- * uses the later keyframes to schedule particle, sound, attribute, or state events at the right moment.</p>
+ * uses the later keyframes to schedule particle, sound, attribute, or state events at the right moment</p>
  *
  * <p>Ids are normalised to lower {@link Locale#ROOT}. Keyframes are defensively copied, sorted by tick,
- * and clamped to {@code [0, duration]}.</p>
+ * and clamped to {@code [0, duration]}</p>
  *
  * @param id              stable identifier, lower-cased; must be non-blank
  * @param engineAnimation the model-backend animation name to render while this definition plays; empty
@@ -49,7 +49,7 @@ public record AnimationDefinition(@NotNull String id,
     }
 
     /**
-     * Builds a definition from raw inputs, normalising the id and keyframes.
+     * Builds a definition from raw inputs, normalising the id and keyframes
      *
      * @param id              identifier; blank input yields an invalid definition the registry rejects
      * @param engineAnimation model-backend animation name; {@code null} selects empty

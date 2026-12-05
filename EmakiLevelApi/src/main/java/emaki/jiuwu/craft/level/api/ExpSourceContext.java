@@ -5,7 +5,7 @@ import java.util.Map;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
-/** Immutable gameplay-trigger context supplied to an {@link ExpSourceProvider}. */
+/** Immutable gameplay-trigger context supplied to an {@link ExpSourceProvider} */
 public record ExpSourceContext(@NotNull Player player,
         @NotNull String trigger,
         @NotNull Map<String, Object> variables) {

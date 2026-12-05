@@ -7,7 +7,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Result of a committed gem extraction.
+ * Result of a committed gem extraction
  *
  * @param operationId      stable id shared by the pre-event and eventual completed event
  * @param updatedEquipment equipment with the socket cleared

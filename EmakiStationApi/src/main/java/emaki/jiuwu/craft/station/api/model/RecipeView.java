@@ -5,7 +5,7 @@ import java.util.List;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Read-only view of one crafting recipe.
+ * Read-only view of one crafting recipe
  *
  * @param id                the recipe id, unique across the whole recipe directory
  * @param displayName       the configured display name, unrendered
@@ -32,7 +32,7 @@ public record RecipeView(@NotNull String id,
         boolean displayConditional) {
 
     /**
-     * Creates a recipe view with defensively copied collections.
+     * Creates a recipe view with defensively copied collections
      *
      * @param id                the recipe id
      * @param displayName       the configured display name; {@code null} becomes the id

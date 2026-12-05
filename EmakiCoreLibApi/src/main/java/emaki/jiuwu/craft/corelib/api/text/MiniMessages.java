@@ -62,7 +62,7 @@ public final class MiniMessages {
     }
 
     /**
-     * 套用全局文本默认值.仅在未显式声明时生效, 文本内写出的 {@code <i>} 不会被覆盖
+     * 套用全局文本默认值. 仅在未显式声明时生效, 文本内写出的 {@code <i>} 不会被覆盖
      */
     private static Component applyDefaults(Component component) {
         if (component == null) {
@@ -176,7 +176,7 @@ public final class MiniMessages {
     }
 
     /**
-     * 返回底层 MiniMessage 实例.直接用它反序列化不会套用
+     * 返回底层 MiniMessage 实例. 直接用它反序列化不会套用
      * {@code minimessage.default_no_italic} 等全局默认值, 需要默认值时请使用 {@link #parse(String)}
      */
     public static MiniMessage miniMessage() {

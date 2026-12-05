@@ -3,18 +3,18 @@ package emaki.jiuwu.craft.level.api;
 import java.util.Map;
 
 /**
- * Outcome record of one recorded level operation.
+ * Outcome record of one recorded level operation
  *
  * <p>Every state-changing level call resolves to one of these records. {@link #success()} is the
  * primary outcome flag; {@code reason} carries a stable machine-readable key ({@code "success"}
  * for applied operations, a diagnostic token for refusals) meant for message placeholders and
  * logging rather than exhaustive enum switching. The before/after snapshots ({@code oldLevel},
  * {@code newLevel}, {@code oldExp}, {@code newExp}) are only meaningful when {@code success} is
- * {@code true}; results built by {@link #failure} zero them.
+ * {@code true}; results built by {@link #failure} zero them
  *
  * <p>The compact constructor normalizes a {@code null} {@code reason} or {@code typeId} to an
  * empty string and a {@code null} {@code data} map to an empty immutable map. Instances are
- * immutable and safe to share across threads.
+ * immutable and safe to share across threads
  *
  * @param success       whether the operation was applied
  * @param reason        stable machine-readable outcome key; {@code null} becomes an empty string
@@ -40,7 +40,7 @@ public record LevelOperationResult(boolean success,
         Map<String, Object> data) {
 
     /**
-     * Normalizes nullable identity fields and freezes the payload map.
+     * Normalizes nullable identity fields and freezes the payload map
      *
      * @param success       whether the operation was applied
      * @param reason        outcome key; {@code null} becomes an empty string
@@ -60,10 +60,10 @@ public record LevelOperationResult(boolean success,
     }
 
     /**
-     * Creates a successful result carrying the before/after snapshot of the touched entry.
+     * Creates a successful result carrying the before/after snapshot of the touched entry
      *
      * <p>{@code reason} is fixed to {@code "success"} and {@code data} starts empty; attach a
-     * payload with {@link #withData}.
+     * payload with {@link #withData}
      *
      * @param operationType the operation that was applied
      * @param typeId        the targeted level type
@@ -85,7 +85,7 @@ public record LevelOperationResult(boolean success,
     }
 
     /**
-     * Creates a failed result with zeroed snapshots.
+     * Creates a failed result with zeroed snapshots
      *
      * @param reason        stable machine-readable failure key
      * @param operationType the operation that was refused
@@ -98,7 +98,7 @@ public record LevelOperationResult(boolean success,
     }
 
     /**
-     * Returns a copy carrying a different diagnostic payload; every other component is kept.
+     * Returns a copy carrying a different diagnostic payload; every other component is kept
      *
      * @param values the payload to attach; {@code null} becomes an empty immutable map
      * @return a new result with {@code data} replaced

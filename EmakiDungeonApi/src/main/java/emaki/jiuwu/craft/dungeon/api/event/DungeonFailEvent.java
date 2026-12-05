@@ -4,29 +4,29 @@ import org.bukkit.event.HandlerList;
 
 /**
  * Completion event fired when an instance fails, e.g. every member died or
- * the run timer expired.
+ * the run timer expired
  *
  * <p>This is a completion event: the failure has been accepted and teardown
  * is scheduled when listeners run. The event does not implement
- * {@link org.bukkit.event.Cancellable}; cancelling is not observed.
+ * {@link org.bukkit.event.Cancellable}; cancelling is not observed
  *
  * <p>Fired synchronously on the thread that detected the failure: the
  * instance event loop for death and crash reports, the global failure tick
  * timer for timeouts, or the flow or script dispatch that requested the
- * failure.
+ * failure
  *
  * <p>Coverage is instance-wide and fires at most once: later fail requests
  * for the same instance are ignored. The payload carries the mapped
- * {@link Reason} and the raw reason string.
+ * {@link Reason} and the raw reason string
  *
  * <p>Not fired when the instance has no registered life state, is already
- * settling after a completion, or was already marked failed.
+ * settling after a completion, or was already marked failed
  */
 public class DungeonFailEvent extends DungeonEvent {
 
     /**
      * Coarse cause of an instance failure, mapped from the raw reason
-     * string reported by the implementation.
+     * string reported by the implementation
      */
     public enum Reason {
         /** Every party member has exhausted their lives. */
@@ -47,7 +47,7 @@ public class DungeonFailEvent extends DungeonEvent {
     private final String detail;
 
     /**
-     * Creates a failure event for one instance.
+     * Creates a failure event for one instance
      *
      * @param instanceId the failing instance
      * @param dungeonId the dungeon definition the instance ran

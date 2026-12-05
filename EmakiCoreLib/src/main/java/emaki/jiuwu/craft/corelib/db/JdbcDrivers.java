@@ -6,9 +6,6 @@ import java.sql.SQLException;
 
 final class JdbcDrivers {
 
-    // MySQL 驱动与连接池自 5.0.16 起由 RuntimeLibraryLoader 在运行期准备, 不在插件 Jar 内。
-    // 这里一律用字符串类名 + Class.forName, 不用类字面量, 避免驱动缺席时在方法解析阶段
-    // 直接抛 NoClassDefFoundError (那是 Error 不是 Exception, 会绕过 startup_policy 的 try/catch)。
     private static final String MYSQL_DRIVER = "com.mysql.cj.jdbc.Driver";
     private static final String POSTGRES_DRIVER = "org.postgresql.Driver";
     private static final String SQLITE_DRIVER = "org.sqlite.JDBC";

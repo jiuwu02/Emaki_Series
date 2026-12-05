@@ -11,10 +11,10 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Public result payload for a generic enhancement attempt.
+ * Public result payload for a generic enhancement attempt
  *
  * <p>Committed failures are valid completed attempts: costs and materials were consumed, but the target
- * did not advance. Rejected attempts are returned as {@code EmakiResult.Failure} instead of this payload.
+ * did not advance. Rejected attempts are returned as {@code EmakiResult.Failure} instead of this payload
  */
 public record EnhancementAttemptOutcome(@NotNull AttemptOutcome outcome,
         boolean success,
@@ -41,7 +41,7 @@ public record EnhancementAttemptOutcome(@NotNull AttemptOutcome outcome,
     }
 
     /**
-     * Compatibility constructor retaining the original scalar pity payload.
+     * Compatibility constructor retaining the original scalar pity payload
      */
     public EnhancementAttemptOutcome(@NotNull AttemptOutcome outcome,
             boolean success,
@@ -61,7 +61,7 @@ public record EnhancementAttemptOutcome(@NotNull AttemptOutcome outcome,
     }
 
     /**
-     * Constructs an outcome from the multi-track pity payload and derives the legacy scalar fields.
+     * Constructs an outcome from the multi-track pity payload and derives the legacy scalar fields
      */
     public EnhancementAttemptOutcome(@NotNull AttemptOutcome outcome,
             boolean success,

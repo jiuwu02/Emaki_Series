@@ -14,13 +14,13 @@ import emaki.jiuwu.craft.corelib.api.text.Texts;
 
 /**
  * {@link YamlSection} backed by an in-memory map: a detached snapshot that neither reads nor
- * writes any document.
+ * writes any document
  *
  * <p>The constructor normalizes the source (string keys, recursively plain maps and lists),
  * reads and writes address entries by dot paths while creating missing intermediate sections on
  * {@link #set}, and returns immutable copies from the collection getters. Each instance owns a
  * plain {@link LinkedHashMap} and is not synchronized; give every thread its own instance (or
- * synchronize externally) when a section is mutated concurrently.
+ * synchronize externally) when a section is mutated concurrently
  */
 public final class MapYamlSection implements YamlSection {
 
@@ -32,7 +32,7 @@ public final class MapYamlSection implements YamlSection {
     }
 
     /**
-     * Creates a section from a source map.
+     * Creates a section from a source map
      *
      * @param values source data; {@code null} yields an empty section, keys are stringified,
      *               null keys are skipped, and nested maps and lists are normalized
@@ -46,7 +46,7 @@ public final class MapYamlSection implements YamlSection {
      * {@inheritDoc}
      *
      * <p>This snapshot unwraps nested nodes into plain maps and lists rather than returning
-     * nested sections; ask {@link #getSection} for a section view.
+     * nested sections; ask {@link #getSection} for a section view
      */
     @Override
     public Object get(String path) {
@@ -89,7 +89,7 @@ public final class MapYamlSection implements YamlSection {
     /**
      * {@inheritDoc}
      *
-     * <p>Every value type is accepted: non-text nodes are read with {@code String.valueOf}.
+     * <p>Every value type is accepted: non-text nodes are read with {@code String.valueOf}
      */
     @Override
     public String getString(String path, String defaultValue) {
@@ -101,7 +101,7 @@ public final class MapYamlSection implements YamlSection {
      * {@inheritDoc}
      *
      * <p>{@link Number} nodes are narrowed with {@code intValue()} (fractions truncate) and text
-     * nodes must be integer literals.
+     * nodes must be integer literals
      */
     @Override
     public Integer getInt(String path, Integer defaultValue) {
@@ -123,7 +123,7 @@ public final class MapYamlSection implements YamlSection {
      * {@inheritDoc}
      *
      * <p>{@link Number} nodes are read with {@code doubleValue()} and text nodes are parsed with
-     * {@link Double#parseDouble}.
+     * {@link Double#parseDouble}
      */
     @Override
     public Double getDouble(String path, Double defaultValue) {
@@ -146,7 +146,7 @@ public final class MapYamlSection implements YamlSection {
      *
      * <p>A present non-boolean node is read with {@code Boolean.parseBoolean} rules: only the
      * text {@code "true"} (ignoring case) is {@code true}, every other text becomes
-     * {@code false} rather than the default.
+     * {@code false} rather than the default
      */
     @Override
     public Boolean getBoolean(String path, Boolean defaultValue) {
@@ -163,7 +163,7 @@ public final class MapYamlSection implements YamlSection {
     /**
      * {@inheritDoc}
      *
-     * <p>Only actual list nodes match; any other node type falls back to the default.
+     * <p>Only actual list nodes match; any other node type falls back to the default
      */
     @Override
     public List<?> getList(String path, List<?> defaultValue) {
@@ -177,7 +177,7 @@ public final class MapYamlSection implements YamlSection {
     /**
      * {@inheritDoc}
      *
-     * <p>Null elements are dropped instead of being stringified.
+     * <p>Null elements are dropped instead of being stringified
      */
     @Override
     public List<String> getStringList(String path) {
@@ -193,7 +193,7 @@ public final class MapYamlSection implements YamlSection {
     /**
      * {@inheritDoc}
      *
-     * <p>Elements that are not maps after unwrapping are dropped.
+     * <p>Elements that are not maps after unwrapping are dropped
      */
     @Override
     public List<Map<?, ?>> getMapList(String path) {
@@ -210,7 +210,7 @@ public final class MapYamlSection implements YamlSection {
     /**
      * {@inheritDoc}
      *
-     * <p>The result is a fresh copy: writes to it never affect this section.
+     * <p>The result is a fresh copy: writes to it never affect this section
      */
     @Override
     public YamlSection getSection(String path) {
@@ -230,7 +230,7 @@ public final class MapYamlSection implements YamlSection {
     /**
      * {@inheritDoc}
      *
-     * <p>Deep mode walks nested maps and returns their dotted routes; every key is stringified.
+     * <p>Deep mode walks nested maps and returns their dotted routes; every key is stringified
      */
     @Override
     public Set<String> getKeys(boolean deep) {
@@ -255,7 +255,7 @@ public final class MapYamlSection implements YamlSection {
      * {@inheritDoc}
      *
      * <p>A blank path replaces the whole content: the map is cleared and refilled only when
-     * {@code value} is itself a map.
+     * {@code value} is itself a map
      */
     @Override
     public void set(String path, Object value) {
@@ -297,7 +297,7 @@ public final class MapYamlSection implements YamlSection {
     /**
      * {@inheritDoc}
      *
-     * <p>The returned map is a fresh normalized copy; mutating it does not affect this section.
+     * <p>The returned map is a fresh normalized copy; mutating it does not affect this section
      */
     @Override
     public Map<String, Object> asMap() {
@@ -336,10 +336,10 @@ public final class MapYamlSection implements YamlSection {
     }
 
     /**
-     * Normalizes a map into plain form.
+     * Normalizes a map into plain form
      *
      * <p>Null keys are skipped, the remaining keys are stringified, and nested values are
-     * normalized recursively; a {@code null} map yields an empty map.
+     * normalized recursively; a {@code null} map yields an empty map
      *
      * @param map source map; may be {@code null}
      * @return a fresh {@link LinkedHashMap} in the source's iteration order; never {@code null}
@@ -370,11 +370,11 @@ public final class MapYamlSection implements YamlSection {
     }
 
     /**
-     * Normalizes one value into plain form.
+     * Normalizes one value into plain form
      *
      * <p>Strings, numbers and booleans pass through unchanged, {@link YamlSection} values become
      * maps, maps and collections are normalized recursively, and any other type is returned
-     * as-is.
+     * as-is
      *
      * @param value value to normalize; may be {@code null}
      * @return the plain equivalent of the value; may be {@code null}
@@ -399,10 +399,10 @@ public final class MapYamlSection implements YamlSection {
     }
 
     /**
-     * Unwraps section-shaped values into plain maps and lists.
+     * Unwraps section-shaped values into plain maps and lists
      *
      * <p>Scalar values and unrecognized types pass through unchanged, so the result never holds
-     * a nested {@link YamlSection}.
+     * a nested {@link YamlSection}
      *
      * @param value value to unwrap; may be {@code null}
      * @return a plain map, list or scalar; may be {@code null}

@@ -10,14 +10,6 @@ import emaki.jiuwu.craft.chat.config.AppConfig;
 import emaki.jiuwu.craft.corelib.api.data.ReadonlyQuery;
 import emaki.jiuwu.craft.corelib.api.data.TableWriter;
 
-/**
- * 审计留存清理: 四层独立时钟, 批量删除, 先记后删, 失败整批不删。
- *
- * <p>每层独立运行互不级联: 单层失败只影响该层本轮, 其余层照常。
- * 流程: 先 SELECT 到期 id 批 → 写清理审计 (先记后删) → DELETE 该批; DELETE 失败则该批
- * 一条不删并停止该层本轮 (批量 IN 天然原子, 失败整批回滚)。只删到期记录:
- * {@code occurred_at < now - 留存天数}。</p>
- */
 public final class RetentionCleaner {
 
     private final ReadonlyQuery query;
@@ -33,13 +25,6 @@ public final class RetentionCleaner {
         this.config = config;
     }
 
-    /**
-     * 清理一层的到期记录 (定时器每层独立调用)。
-     *
-     * @param layer      层名 {@code l1}/{@code l2}/{@code l3}/{@code l4}
-     * @param tableLayer 表名后缀 ({@code 1} 至 {@code 4})
-     * @return 本轮删除的记录数; 负数表示中途失败已停止
-     */
     public int cleanLayer(String layer, int tableLayer) {
         Map<String, Integer> retention = config.get().audit().retention();
         Integer days = retention.get(layer);
@@ -57,7 +42,6 @@ public final class RetentionCleaner {
                         "SELECT id FROM " + table + " WHERE occurred_at < ? ORDER BY id LIMIT " + batchSize,
                         threshold);
             } catch (Throwable exception) {
-                // 查询失败 (表损坏/不可达) 同样整批不删并停止该层, 其余层不受影响
                 audit.logL1("audit.clean_failed", "system", table, String.valueOf(exception.getMessage()));
                 return -1;
             }
@@ -73,7 +57,6 @@ public final class RetentionCleaner {
                 }
                 placeholders.append('?');
             }
-            // 先记后删: 清理动作先写审计, 再执行删除
             audit.logL1("audit.clean", "system", table,
                     "清理 " + rows.size() + " 条 (阈值 " + threshold + ")");
             try {
@@ -83,7 +66,6 @@ public final class RetentionCleaner {
                         "DELETE FROM " + table + " WHERE id IN (" + placeholders + ")", batchParams).join();
                 total += deleted;
             } catch (Throwable exception) {
-                // 失败整批不删, 停止该层本轮 (其余层不受影响)
                 audit.logL1("audit.clean_failed", "system", table, String.valueOf(exception.getMessage()));
                 return -1;
             }
@@ -93,7 +75,6 @@ public final class RetentionCleaner {
         }
     }
 
-    /** 四层默认清理入口 (供调度按层分发)。 */
     public Map<String, Integer> cleanAll() {
         Map<String, Integer> result = new LinkedHashMap<>();
         result.put("l1", cleanLayer("l1", 1));

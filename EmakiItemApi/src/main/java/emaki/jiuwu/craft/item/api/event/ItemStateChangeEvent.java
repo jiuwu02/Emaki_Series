@@ -21,7 +21,7 @@ public final class ItemStateChangeEvent extends Event {
     }
 
     /**
-     * Creates an event that also names the player holding the mutated stack.
+     * Creates an event that also names the player holding the mutated stack
      *
      * @param item the mutated stack, copied defensively
      * @param mutation the committed mutation result
@@ -40,7 +40,7 @@ public final class ItemStateChangeEvent extends Event {
      * {@return the player that held the stack when the mutation ran, or {@code null}}
      *
      * <p>{@code null} means the holder was unknown to the mutating call site, not that the stack
-     * is unheld.
+     * is unheld
      */
     public @Nullable Player getHolder() { return holder; }
     public ItemStateKey<?> getKey() { return mutation == null ? null : mutation.key(); }

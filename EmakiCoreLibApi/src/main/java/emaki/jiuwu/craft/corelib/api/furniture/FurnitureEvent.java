@@ -10,11 +10,11 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Normalised furniture event shared by all third-party furniture sources.
+ * Normalised furniture event shared by all third-party furniture sources
  *
  * <p>Both identity forms are carried: {@code rawId} keeps the source's own id verbatim (what
  * subscribers match multiblock members and build {@code ItemSourceRef} values from), while
- * {@link #furnitureId()} is the lower-cased {@code namespace:id} form used by reverse look-ups.
+ * {@link #furnitureId()} is the lower-cased {@code namespace:id} form used by reverse look-ups
  *
  * @param type         the normalised event kind
  * @param source       which furniture source raised the event

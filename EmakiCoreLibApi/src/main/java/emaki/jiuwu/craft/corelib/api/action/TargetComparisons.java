@@ -7,11 +7,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Reads a numeric comparison written as {@code op} plus {@code value}.
+ * Reads a numeric comparison written as {@code op} plus {@code value}
  *
  * <p>Shared by target conditions so every numeric field answers an unknown operator or an unreadable
  * value the same way: an empty optional, which callers turn into {@link CoreTargetOutcome#UNKNOWN}
- * instead of a permissive default.</p>
+ * instead of a permissive default</p>
  */
 public final class TargetComparisons {
 
@@ -19,7 +19,7 @@ public final class TargetComparisons {
     }
 
     /**
-     * Compares two doubles.
+     * Compares two doubles
      *
      * @param actual   the value read from the target
      * @param operator one of {@code ==}, {@code !=}, {@code <}, {@code <=}, {@code >}, {@code >=}
@@ -42,7 +42,7 @@ public final class TargetComparisons {
     }
 
     /**
-     * Reads {@code op} and {@code value} from a condition node and compares them against {@code actual}.
+     * Reads {@code op} and {@code value} from a condition node and compares them against {@code actual}
      *
      * @param arguments the node fields
      * @param actual    the value read from the target

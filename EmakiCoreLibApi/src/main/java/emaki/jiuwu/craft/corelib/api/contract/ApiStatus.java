@@ -3,10 +3,10 @@ package emaki.jiuwu.craft.corelib.api.contract;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Availability and identity metadata for an Emaki API facade.
+ * Availability and identity metadata for an Emaki API facade
  *
  * <p>{@link #installed()} only means the bridge exists; business calls require {@link #usable()}.
- * Version fields are diagnostic only and must not gate optional features.
+ * Version fields are diagnostic only and must not gate optional features
  */
 public record ApiStatus(boolean installed,
                         boolean ready,
@@ -17,7 +17,7 @@ public record ApiStatus(boolean installed,
     private static final ApiStatus NOT_INSTALLED = new ApiStatus(false, false, "", "", "");
 
     /**
-     * Creates a status value.
+     * Creates a status value
      *
      * @param installed     whether the owning plugin has installed its API bridge
      * @param ready         whether the owning plugin's subsystems have finished loading
@@ -52,7 +52,7 @@ public record ApiStatus(boolean installed,
     }
 
     /**
-     * Creates a status for a bridge that is installed and whose subsystems are ready.
+     * Creates a status for a bridge that is installed and whose subsystems are ready
      *
      * @param pluginName    the owning plugin's name
      * @param pluginVersion the owning plugin's version
@@ -66,7 +66,7 @@ public record ApiStatus(boolean installed,
     }
 
     /**
-     * Creates a status for a bridge that is installed but whose subsystems are still loading.
+     * Creates a status for a bridge that is installed but whose subsystems are still loading
      *
      * @param pluginName    the owning plugin's name
      * @param pluginVersion the owning plugin's version

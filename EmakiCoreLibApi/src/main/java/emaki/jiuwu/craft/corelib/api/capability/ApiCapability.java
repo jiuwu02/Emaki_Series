@@ -6,16 +6,16 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Stable optional-API identifier in {@code namespace:id} form.
+ * Stable optional-API identifier in {@code namespace:id} form
  *
  * <p>Build soft-dependency ids with {@link #of(String)} from this API jar, not typed constants from
  * the optional provider jar. Keep optional calls inside the capability guard; eager references can
- * fail class loading with {@link NoClassDefFoundError} or {@link NoSuchMethodError} before the guard.
+ * fail class loading with {@link NoClassDefFoundError} or {@link NoSuchMethodError} before the guard
  */
 public record ApiCapability(@NotNull String namespace, @NotNull String id) {
 
     /**
-     * Normalises both segments with {@link Locale#ROOT}.
+     * Normalises both segments with {@link Locale#ROOT}
      *
      * @throws IllegalArgumentException when either segment is blank or contains {@code :}
      */
@@ -30,7 +30,7 @@ public record ApiCapability(@NotNull String namespace, @NotNull String id) {
     }
 
     /**
-     * Parses a canonical {@code namespace:id} identifier.
+     * Parses a canonical {@code namespace:id} identifier
      *
      * @param key the identifier text
      * @return the parsed capability

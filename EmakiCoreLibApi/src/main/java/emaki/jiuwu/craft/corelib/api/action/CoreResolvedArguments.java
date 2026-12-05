@@ -9,13 +9,13 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Typed view over one stage's arguments, after placeholders have been substituted.
+ * Typed view over one stage's arguments, after placeholders have been substituted
  *
  * <p>Replaces the v1 {@code Map<String, String>} plus per-action {@code ActionParsers.parseDouble(...)}
  * boilerplate. Every accessor returns the declared default when the argument is absent, so stages do
- * not repeat null handling.</p>
+ * not repeat null handling</p>
  *
- * <p>Implemented by EmakiCoreLib; third-party code consumes it and does not implement it.</p>
+ * <p>Implemented by EmakiCoreLib; third-party code consumes it and does not implement it</p>
  */
 public interface CoreResolvedArguments {
 
@@ -44,7 +44,7 @@ public interface CoreResolvedArguments {
     boolean getBoolean(@Nullable String name, boolean fallback);
 
     /**
-     * Reads a duration argument in ticks.
+     * Reads a duration argument in ticks
      *
      * @param name argument name
      * @param fallbackTicks value when absent or unparseable
@@ -53,7 +53,7 @@ public interface CoreResolvedArguments {
     long getDurationTicks(@Nullable String name, long fallbackTicks);
 
     /**
-     * Reads a probability argument as a fraction in {@code [0, 1]}.
+     * Reads a probability argument as a fraction in {@code [0, 1]}
      *
      * @param name argument name
      * @param fallback value when absent or unparseable
@@ -70,7 +70,7 @@ public interface CoreResolvedArguments {
     Optional<Material> getMaterial(@Nullable String name);
 
     /**
-     * Evaluates an arithmetic expression argument.
+     * Evaluates an arithmetic expression argument
      *
      * @param name argument name
      * @param fallback value when absent or not evaluable

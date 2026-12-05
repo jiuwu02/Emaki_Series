@@ -10,18 +10,18 @@ import org.jetbrains.annotations.NotNull;
 import emaki.jiuwu.craft.station.api.model.PendingOutput;
 
 /**
- * Fired after a craft settled and its outputs were routed.
+ * Fired after a craft settled and its outputs were routed
  *
  * <p><strong>Not cancellable.</strong> By the time it fires the materials are long gone and the
- * outputs have already been handed out or parked for a claim, so there is nothing left to veto.
+ * outputs have already been handed out or parked for a claim, so there is nothing left to veto
  *
- * <p><strong>Thread:</strong> the crafting player's owner thread.
+ * <p><strong>Thread:</strong> the crafting player's owner thread
  *
  * <p><strong>Coverage:</strong> settlement of a queued entry and immediate settlement of a
  * zero-duration recipe. {@link #getPendingOutputs()} is non-empty when no configured destination could
  * take the outputs and they now await a manual claim, which means "completed" here describes the craft,
  * not necessarily a successful delivery. It does <em>not</em> fire when a player later claims parked
- * outputs, and it is not an audit log: a cancelled entry never reaches this event.
+ * outputs, and it is not an audit log: a cancelled entry never reaches this event
  */
 public class StationCraftCompletedEvent extends Event {
 
@@ -35,7 +35,7 @@ public class StationCraftCompletedEvent extends Event {
     private final List<PendingOutput> pendingOutputs;
 
     /**
-     * Creates the event with defensively copied output lists.
+     * Creates the event with defensively copied output lists
      *
      * @param player           the crafting player
      * @param stationId        the station that produced the craft

@@ -5,11 +5,11 @@ import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 
 /**
- * Fired when a single-type or combo nutrition threshold changes between met and unmet.
+ * Fired when a single-type or combo nutrition threshold changes between met and unmet
  *
  * <p>Runs synchronously on the player's owner thread and is edge-triggered, not emitted for unchanged state.
  * It is informational and cannot override or cancel configured threshold actions. Single-threshold fields
- * and combo-count fields are mutually exclusive as indicated by {@link Kind}.
+ * and combo-count fields are mutually exclusive as indicated by {@link Kind}
  */
 public final class NutritionThresholdChangeEvent extends Event {
 
@@ -34,7 +34,7 @@ public final class NutritionThresholdChangeEvent extends Event {
     private final int requiredCount;
 
     /**
-     * Creates a nutrition threshold change event.
+     * Creates a nutrition threshold change event
      *
      * @param player        the player whose nutrition changed
      * @param kind          the threshold kind

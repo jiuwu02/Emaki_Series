@@ -3,7 +3,7 @@ package emaki.jiuwu.craft.cooking.api.model;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Immutable identity view of a cooking recipe.
+ * Immutable identity view of a cooking recipe
  *
  * @param id          canonical lowercase recipe id
  * @param displayName display name; falls back to the id when unset
@@ -14,7 +14,7 @@ public record CookingRecipeView(@NotNull String id,
                                 @NotNull CookingStationType stationType) {
 
     /**
-     * Normalises the identity components and requires a station type.
+     * Normalises the identity components and requires a station type
      *
      * @param id          canonical lowercase recipe id
      * @param displayName display name

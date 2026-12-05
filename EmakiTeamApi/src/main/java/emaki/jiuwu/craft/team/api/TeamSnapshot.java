@@ -4,11 +4,11 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Immutable snapshot over one team.
+ * Immutable snapshot over one team
  *
  * <p>Snapshots are pure memory views: reading them never touches disk and the
  * member list is immutable. {@link #empty()} stands for "player has no team"
- * and is returned instead of a failure code by query calls.
+ * and is returned instead of a failure code by query calls
  *
  * @param teamId the team's unique id
  * @param name the team name

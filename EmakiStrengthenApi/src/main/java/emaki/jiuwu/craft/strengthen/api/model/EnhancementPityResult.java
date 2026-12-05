@@ -7,11 +7,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Immutable multi-track pity result for one enhancement attempt.
+ * Immutable multi-track pity result for one enhancement attempt
  *
  * <p>The first track is the compatibility primary track used by the legacy scalar accessors on
  * {@link EnhancementAttemptOutcome}. New callers should inspect {@link #tracks()} when more than one
- * pity counter may participate.
+ * pity counter may participate
  */
 public record EnhancementPityResult(@NotNull List<EnhancementPityTrack> tracks) {
 
@@ -28,12 +28,12 @@ public record EnhancementPityResult(@NotNull List<EnhancementPityTrack> tracks) 
     }
 
     /**
-     * Builds a result from every pity track that participated in one attempt.
+     * Builds a result from every pity track that participated in one attempt
      *
      * <p>This is the multi-track entry point. {@code null} entries are dropped rather than rejected, so a
      * caller assembling tracks from optional counters does not have to pre-filter. Track order is
      * preserved and the first surviving track becomes the compatibility primary track read by
-     * {@link #primaryCounter()} and {@link #primaryTrack()}.
+     * {@link #primaryCounter()} and {@link #primaryTrack()}
      *
      * @param tracks the participating tracks, in the order the runtime evaluated them; {@code null} or an
      *               all-{@code null} list yields {@link #empty()}
@@ -53,7 +53,7 @@ public record EnhancementPityResult(@NotNull List<EnhancementPityTrack> tracks) 
     }
 
     /**
-     * Finds one track by its configured group.
+     * Finds one track by its configured group
      *
      * @param group the counter group to look for; matched case-sensitively against
      *              {@link EnhancementPityTrack#group()}

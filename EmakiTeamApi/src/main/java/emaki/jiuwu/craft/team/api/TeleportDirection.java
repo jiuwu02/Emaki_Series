@@ -1,7 +1,7 @@
 package emaki.jiuwu.craft.team.api;
 
 /**
- * Direction of a team teleport request.
+ * Direction of a team teleport request
  */
 public enum TeleportDirection {
 

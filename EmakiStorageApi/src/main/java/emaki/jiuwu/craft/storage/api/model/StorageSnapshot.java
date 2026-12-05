@@ -6,10 +6,10 @@ import java.util.UUID;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Immutable snapshot of one player's storage.
+ * Immutable snapshot of one player's storage
  *
  * <p>Entries are ordered by logical slot index. The snapshot is detached from live state: it
- * never observes later deposits or withdrawals.
+ * never observes later deposits or withdrawals
  *
  * @param playerId          the owning player
  * @param entries           entries in slot order

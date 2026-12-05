@@ -5,14 +5,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A node in a strengthen recipe's branching star tree.
+ * A node in a strengthen recipe's branching star tree
  *
  * <p>Each node owns a set of {@link StrengthenRecipe.StarStage star stages} and
  * may fork into named child branches after {@code forkAfterStar}. Branch paths
  * are slash-separated child ids (e.g. {@code "fire/blaze"}). The navigation
  * helpers resolve a path to a node, collect the stages reachable along a path up
  * to a star, compute the maximum reachable star and determine whether a fork
- * selection is pending. Stage and child maps are defensively copied and immutable.
+ * selection is pending. Stage and child maps are defensively copied and immutable
  *
  * @param branchId     this node's branch id ({@code "root"} when {@code null})
  * @param displayName  the display name; never {@code null}
@@ -29,7 +29,7 @@ public record StrengthenBranchNode(
         Map<String, StrengthenBranchNode> children
 ) {
 
-    /** Canonical constructor; applies defaults and copies the maps. */
+    /** Canonical constructor; applies defaults and copies the maps */
     public StrengthenBranchNode {
         branchId = branchId == null ? "root" : branchId;
         displayName = displayName == null ? "" : displayName;
@@ -39,7 +39,7 @@ public record StrengthenBranchNode(
     }
 
     /**
-     * Resolves the node reached by following a branch path from this node.
+     * Resolves the node reached by following a branch path from this node
      *
      * @param branchPath the slash-separated branch path; blank returns this node
      * @return the resolved node, or the deepest reachable node if the path runs
@@ -66,7 +66,7 @@ public record StrengthenBranchNode(
     }
 
     /**
-     * Collects all star stages reachable along a branch path up to a star level.
+     * Collects all star stages reachable along a branch path up to a star level
      *
      * @param branchPath the slash-separated branch path; blank uses the root
      *                   chain only
@@ -151,7 +151,7 @@ public record StrengthenBranchNode(
     }
 
     /**
-     * Determines whether the player must choose a fork to continue.
+     * Determines whether the player must choose a fork to continue
      *
      * @param branchPath  the current slash-separated branch path
      * @param currentStar the current star level
@@ -177,7 +177,7 @@ public record StrengthenBranchNode(
     }
 
     /**
-     * Appends a child branch id to a branch path.
+     * Appends a child branch id to a branch path
      *
      * @param currentPath the existing branch path; blank starts a new path
      * @param childId     the child branch id to append
@@ -191,7 +191,7 @@ public record StrengthenBranchNode(
     }
 
     /**
-     * Splits a branch path into its individual segment ids.
+     * Splits a branch path into its individual segment ids
      *
      * @param branchPath the slash-separated branch path
      * @return the ordered segment list; empty when the path is blank

@@ -8,7 +8,6 @@ import org.jetbrains.annotations.NotNull;
 import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 
-/** {@link BasicCommand} 适配器：把 Paper 命令桥接到 {@link ChatCommandRouter}。 */
 public final class ChatCommandAdapter implements BasicCommand {
 
     private final ChatCommandRouter router;

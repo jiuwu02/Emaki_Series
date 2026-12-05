@@ -12,10 +12,10 @@ import emaki.jiuwu.craft.accessory.api.model.AccessoryPartView;
 import emaki.jiuwu.craft.accessory.api.model.EquippedAccessoryView;
 
 /**
- * Stable no-op layer returned while no EmakiAccessory bridge is installed.
+ * Stable no-op layer returned while no EmakiAccessory bridge is installed
  *
  * <p>Exists so {@link EmakiAccessoryApi} never returns {@code null} and callers never have to tell
- * "plugin missing" apart from "empty answer" by catching an exception.
+ * "plugin missing" apart from "empty answer" by catching an exception
  */
 final class UnavailableAccessory {
 

@@ -9,15 +9,15 @@ import org.bukkit.event.entity.EntityDamageEvent;
 
 /**
  * Immutable description of a single damage interaction fed into the
- * EmakiAttribute damage pipeline.
+ * EmakiAttribute damage pipeline
  *
  * <p>Bundles the combatants (attacker, target, optional projectile), the Bukkit
  * damage cause, the resolved damage type id, the source and base damage values,
  * pre-collected attribute snapshots for both sides, and arbitrary
- * {@link DamageContextVariables} used by stage expressions.
+ * {@link DamageContextVariables} used by stage expressions
  *
  * <p>Instances are immutable; use the {@code withXxx} helpers to derive a copy
- * with one field changed.
+ * with one field changed
  *
  * @param attacker         the attacking entity, may be {@code null}
  * @param target           the damaged entity, may be {@code null}
@@ -46,7 +46,7 @@ public record DamageContext(LivingEntity attacker,
     /**
      * Canonical constructor; normalizes the damage type id, clamps damage
      * values to be non-negative and substitutes empty defaults for {@code null}
-     * snapshots/variables.
+     * snapshots/variables
      */
     public DamageContext          {
         damageTypeId = AttributeApiValues.normalizeId(damageTypeId);
@@ -75,7 +75,7 @@ public record DamageContext(LivingEntity attacker,
 
     /**
      * Builds a context where {@code sourceDamage} equals {@code baseDamage},
-     * taking variables from a plain map.
+     * taking variables from a plain map
      *
      * @return the new context
      */
@@ -93,7 +93,7 @@ public record DamageContext(LivingEntity attacker,
 
     /**
      * Builds a context where {@code sourceDamage} equals {@code baseDamage},
-     * taking structured variables.
+     * taking structured variables
      *
      * @return the new context
      */
@@ -111,7 +111,7 @@ public record DamageContext(LivingEntity attacker,
 
     /**
      * Builds a context with distinct source and base damage, taking variables
-     * from a plain map.
+     * from a plain map
      *
      * @return the new context
      */
@@ -130,7 +130,7 @@ public record DamageContext(LivingEntity attacker,
 
     /**
      * Builds a context with distinct source and base damage, taking structured
-     * variables.
+     * variables
      *
      * @return the new context
      */

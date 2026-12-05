@@ -8,13 +8,13 @@ import org.bukkit.inventory.ItemStack;
 
 /**
  * Fired after an enhancement attempt passes preview and condition checks, immediately before its success
- * roll and cost charge.
+ * roll and cost charge
  *
  * <p>Runs synchronously on the player's owner thread. Cancellation prevents the roll, rebuild and charge;
  * {@link #setSuccessRate(double)} is clamped to {@code [0, 100]} and the last listener write is rolled.
  * The target item is exposed as a defensive copy. This event is emitted only for attempts that reach the
  * pre-roll stage; invalid targets/recipes, maxed or unpaid inputs, failed conditions, duplicate operation
- * ids, shutdown rejection, internal errors and wrong-thread calls do not emit it.
+ * ids, shutdown rejection, internal errors and wrong-thread calls do not emit it
  *
  * @see StrengthenAttemptEvent
  */
@@ -32,7 +32,7 @@ public final class StrengthenPreAttemptEvent extends Event implements Cancellabl
     private boolean cancelled;
 
     /**
-     * Creates a pre-attempt event.
+     * Creates a pre-attempt event
      *
      * @param player      the player performing the attempt
      * @param targetItem  the item being strengthened, may be {@code null}
@@ -51,7 +51,7 @@ public final class StrengthenPreAttemptEvent extends Event implements Cancellabl
     }
 
     /**
-     * Creates a pre-attempt event with an operation id.
+     * Creates a pre-attempt event with an operation id
      *
      * @param player      the player performing the attempt
      * @param targetItem  the item being strengthened, may be {@code null}; stored as a defensive copy,
@@ -90,7 +90,7 @@ public final class StrengthenPreAttemptEvent extends Event implements Cancellabl
      * carried no usable target stack}
      *
      * <p>Each call returns a fresh copy, so mutating it does not change the real attempt input. To stop
-     * an attempt, cancel the event.
+     * an attempt, cancel the event
      */
     public ItemStack getTargetItem() {
         return cloneItem(targetItem);
@@ -117,12 +117,12 @@ public final class StrengthenPreAttemptEvent extends Event implements Cancellabl
     }
 
     /**
-     * Overrides the success rate used for the roll.
+     * Overrides the success rate used for the roll
      *
      * <p>The argument is a percentage, not a {@code [0, 1]} probability. It is clamped to
      * {@code [0, 100]} and any non-finite value becomes {@code 0}, so this never throws. When several
      * listeners write in turn the last write wins, and that final value is the one rolled against unless
-     * the event is cancelled.
+     * the event is cancelled
      *
      * @param successRate the new success rate in percent (0-100)
      */
@@ -134,7 +134,7 @@ public final class StrengthenPreAttemptEvent extends Event implements Cancellabl
      * {@return the operation id used for tracing and idempotency, empty when none was supplied}
      *
      * <p>Reusing an id lets the runtime return an earlier result instead of rolling twice, so it is the
-     * reliable way to correlate this event with the matching {@link StrengthenAttemptEvent}.
+     * reliable way to correlate this event with the matching {@link StrengthenAttemptEvent}
      */
     public String getOperationId() {
         return operationId;

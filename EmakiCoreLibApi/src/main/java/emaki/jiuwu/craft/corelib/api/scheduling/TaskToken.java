@@ -3,10 +3,10 @@ package emaki.jiuwu.craft.corelib.api.scheduling;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * Cancellable handle for a task submitted through {@link EmakiScheduling}.
+ * Cancellable handle for a task submitted through {@link EmakiScheduling}
  *
  * <p>Store the token if the task must be stopped before it completes, typically in your plugin's
- * {@code onDisable}. Cancelling an already finished or already cancelled task is a no-op.
+ * {@code onDisable}. Cancelling an already finished or already cancelled task is a no-op
  */
 @ApiStatus.NonExtendable
 public interface TaskToken {
@@ -22,7 +22,7 @@ public interface TaskToken {
 
         @Override
         public void cancel() {
-            // Nothing was scheduled.
+            // Nothing was scheduled
         }
 
         @Override

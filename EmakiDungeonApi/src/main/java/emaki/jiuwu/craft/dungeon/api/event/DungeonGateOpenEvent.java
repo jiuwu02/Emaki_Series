@@ -3,21 +3,21 @@ package emaki.jiuwu.craft.dungeon.api.event;
 import org.bukkit.event.HandlerList;
 
 /**
- * Completion event fired when a dungeon gate is opened.
+ * Completion event fired when a dungeon gate is opened
  *
  * <p>This is a completion event: the opening has been accepted when
  * listeners run; the gate's block changes are submitted immediately
  * afterwards. The event does not implement
- * {@link org.bukkit.event.Cancellable}; cancelling is not observed.
+ * {@link org.bukkit.event.Cancellable}; cancelling is not observed
  *
  * <p>Fired synchronously on the thread dispatching the flow action or
  * script call that opened the gate (the instance event loop for flow
- * events).
+ * events)
  *
  * <p>Coverage is gate-wide: one event per opening, carrying the gate id
- * and the gate's logic condition.
+ * and the gate's logic condition
  *
- * <p>Not fired when the gate id does not match a gate definition.
+ * <p>Not fired when the gate id does not match a gate definition
  */
 public class DungeonGateOpenEvent extends DungeonEvent {
 
@@ -27,7 +27,7 @@ public class DungeonGateOpenEvent extends DungeonEvent {
     private final String condition;
 
     /**
-     * Creates a gate open event.
+     * Creates a gate open event
      *
      * @param instanceId the instance the gate belongs to
      * @param dungeonId the dungeon definition the gate belongs to

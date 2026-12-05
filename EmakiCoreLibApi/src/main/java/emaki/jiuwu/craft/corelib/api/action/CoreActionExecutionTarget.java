@@ -4,7 +4,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Detached scheduler target declared by a third-party action.
+ * Detached scheduler target declared by a third-party action
  */
 public record CoreActionExecutionTarget(
         @NotNull CoreActionExecutionDomain domain,

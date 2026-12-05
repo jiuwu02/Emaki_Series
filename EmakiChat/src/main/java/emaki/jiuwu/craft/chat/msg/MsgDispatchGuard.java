@@ -10,14 +10,6 @@ import org.bukkit.entity.Player;
 import emaki.jiuwu.craft.chat.config.AppConfig;
 import emaki.jiuwu.craft.corelib.api.command.CommandMapGuard;
 
-/**
- * 私聊派发兜底: 经 {@link CommandMapGuard} 安装拦截器, 让插件代发的
- * {@code /msg /tell /w} 同样走本插件私聊链路, 不绕过注册直接命中原版命令。
- *
- * <p>硬约束: 拦截器在发出派发的任意线程被调用 —— 本实现只解析命令行文本并调用
- * {@link MsgService} 的线程安全入口 (并发快照 + Adventure 投递 + 非阻塞审计), 不触碰
- * Bukkit 世界/实体对象。守卫句柄在停用流程 {@link #close} 撤销。</p>
- */
 public final class MsgDispatchGuard implements AutoCloseable {
 
     private static final String[] TARGETS = { "msg", "tell", "w" };
@@ -31,7 +23,6 @@ public final class MsgDispatchGuard implements AutoCloseable {
         this.config = config;
     }
 
-    /** 安装派发拦截器; 无 CommandMapGuard 能力时跳过 (第一层命令仍可用)。 */
     public void install() {
         CommandMapGuard guard = emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi.commandMapGuard();
         if (guard == null) {
@@ -40,13 +31,11 @@ public final class MsgDispatchGuard implements AutoCloseable {
         handle = guard.install(interceptor());
     }
 
-    /** 拦截器本体 (线程安全)。 */
     private BiPredicate<CommandSender, String> interceptor() {
         return (sender, rawCommandLine) -> {
             try {
                 return intercept(sender, rawCommandLine);
             } catch (Throwable ignored) {
-                // 拦截器异常绝不能中断派发: 放行给原命令处理
                 return false;
             }
         };
@@ -87,7 +76,6 @@ public final class MsgDispatchGuard implements AutoCloseable {
         return false;
     }
 
-    /** 撤销守卫句柄 (onDisable 收尾)。 */
     @Override
     public void close() {
         if (handle != null) {

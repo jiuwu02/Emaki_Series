@@ -6,7 +6,7 @@ import org.jetbrains.annotations.ApiStatus;
 /**
  * 按实体查询 MythicMobs 怪物元数据的统一入口
  *
- * <p>只覆盖"读取某个 Bukkit 实体对应的 Mythic 怪物信息"这一件事.施放 Mythic 技能,
+ * <p>只覆盖"读取某个 Bukkit 实体对应的 Mythic 怪物信息"这一件事. 施放 Mythic 技能,
  * 注册 mechanic/condition 属于各业务模块的领域职责, 不经过本桥
  */
 @ApiStatus.Experimental

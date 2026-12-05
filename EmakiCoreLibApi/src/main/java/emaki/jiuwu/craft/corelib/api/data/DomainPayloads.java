@@ -7,11 +7,11 @@ import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 
 /**
- * Decoding helpers for the payload bytes carried by {@link DomainSnapshot}.
+ * Decoding helpers for the payload bytes carried by {@link DomainSnapshot}
  *
  * <p>The database backends store a YAML document per player domain. Every domain repository that
  * reads one needs the same empty-payload rule, so the rule lives here instead of being repeated in
- * each plugin's store class.
+ * each plugin's store class
  */
 public final class DomainPayloads {
 
@@ -19,7 +19,7 @@ public final class DomainPayloads {
     }
 
     /**
-     * Decodes the YAML payload of one snapshot.
+     * Decodes the YAML payload of one snapshot
      *
      * @param snapshot stored row snapshot; {@code null} and an empty payload both decode to an
      *                 empty section

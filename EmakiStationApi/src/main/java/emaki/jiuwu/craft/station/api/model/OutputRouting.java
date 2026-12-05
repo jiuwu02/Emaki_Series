@@ -6,11 +6,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Where finished outputs are delivered, in preference order.
+ * Where finished outputs are delivered, in preference order
  *
  * <p>The {@code _FIRST} values fall back to the other target when the preferred one cannot take the
  * items; the {@code _ONLY} values never do. When no configured target can take the outputs the entry
- * becomes {@link QueueEntryState#PENDING_CLAIM} rather than dropping or destroying anything.
+ * becomes {@link QueueEntryState#PENDING_CLAIM} rather than dropping or destroying anything
  */
 public enum OutputRouting {
 
@@ -47,7 +47,7 @@ public enum OutputRouting {
     }
 
     /**
-     * Parses a configuration token, falling back when the value is absent or unknown.
+     * Parses a configuration token, falling back when the value is absent or unknown
      *
      * @param raw      the configured token; {@code null} and blank are treated as absent
      * @param fallback the value to use when {@code raw} does not name a routing

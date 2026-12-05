@@ -12,7 +12,7 @@ import emaki.jiuwu.craft.corelib.api.action.CoreActionFailureKind;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionSubject;
 
 /**
- * Immutable result returned for one action execution request.
+ * Immutable result returned for one action execution request
  *
  * @param status overall execution status
  * @param failureKind coarse runtime failure classification, or {@code null} when not applicable

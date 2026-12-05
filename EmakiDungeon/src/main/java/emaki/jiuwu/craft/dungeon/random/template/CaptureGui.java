@@ -119,7 +119,6 @@ public final class CaptureGui implements Listener {
         this.chatInput = chatInput;
     }
 
-    /** 按副本 ID 取该副本 world config 的 random 段配置。 */
     public void bindConfigSupplier(java.util.function.Function<String, RandomConfig> configSupplier) {
         this.configSupplier = configSupplier;
     }
@@ -787,7 +786,6 @@ public final class CaptureGui implements Listener {
                 CaptureService.Result result = captures.retypeStructure(player, templateId, next);
                 report(player, result);
                 refreshEditorMarkers(session);
-                // 切换类型会改名, 留在结构页并跟随新 id, 否则玩家会掉回主面板而看不到结果
                 String followed = result.ok() ? result.params().getOrDefault("id", templateId) : templateId;
                 open(player, new Holder(Panel.STRUCTURE, new String[] {followed}, 0));
             }
@@ -953,7 +951,6 @@ public final class CaptureGui implements Listener {
         open(player, holder);
     }
 
-    /** 结构类型的循环顺序: room <-> corridor。 */
     private String nextStructureType(String current) {
         return TemplateModel.TYPE_ROOM.equals(current)
                 ? TemplateModel.TYPE_CORRIDOR : TemplateModel.TYPE_ROOM;

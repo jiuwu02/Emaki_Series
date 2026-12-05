@@ -4,16 +4,16 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Atomic cross-server shared state: claims, counters, key-value rows and sequences.
+ * Atomic cross-server shared state: claims, counters, key-value rows and sequences
  *
  * <p>All operations are single-statement atomic in the shared database, so several
  * sub-servers can claim, count and store against the same keys without a data lease.
- * Namespaces partition key spaces, for example {@code kits.claim} or {@code dungeon.board.<id>}.
+ * Namespaces partition key spaces, for example {@code kits.claim} or {@code dungeon.board.<id>}
  */
 public interface SharedStateRepository {
 
     /**
-     * Atomically claims a key once across the network.
+     * Atomically claims a key once across the network
      *
      * @param namespace key namespace
      * @param key key to claim
@@ -22,7 +22,7 @@ public interface SharedStateRepository {
     CompletableFuture<Boolean> claimOnce(String namespace, String key);
 
     /**
-     * Atomically adds to a counter, creating it at zero first.
+     * Atomically adds to a counter, creating it at zero first
      *
      * @param namespace key namespace
      * @param key counter key
@@ -32,7 +32,7 @@ public interface SharedStateRepository {
     CompletableFuture<Long> incrementCounter(String namespace, String key, long delta);
 
     /**
-     * Reads a counter without modifying it.
+     * Reads a counter without modifying it
      *
      * @param namespace key namespace
      * @param key counter key
@@ -41,7 +41,7 @@ public interface SharedStateRepository {
     CompletableFuture<Long> getCounter(String namespace, String key);
 
     /**
-     * Stores a string value, overwriting any previous value.
+     * Stores a string value, overwriting any previous value
      *
      * @param namespace key namespace
      * @param key row key
@@ -51,7 +51,7 @@ public interface SharedStateRepository {
     CompletableFuture<Void> put(String namespace, String key, String value);
 
     /**
-     * Reads one stored value.
+     * Reads one stored value
      *
      * @param namespace key namespace
      * @param key row key
@@ -60,7 +60,7 @@ public interface SharedStateRepository {
     CompletableFuture<String> get(String namespace, String key);
 
     /**
-     * Lists every row in one namespace, in insertion order.
+     * Lists every row in one namespace, in insertion order
      *
      * @param namespace key namespace
      * @return future completing with the rows, possibly empty
@@ -68,7 +68,7 @@ public interface SharedStateRepository {
     CompletableFuture<List<SharedEntry>> list(String namespace);
 
     /**
-     * Removes one row or counter.
+     * Removes one row or counter
      *
      * @param namespace key namespace
      * @param key row key
@@ -77,7 +77,7 @@ public interface SharedStateRepository {
     CompletableFuture<Boolean> remove(String namespace, String key);
 
     /**
-     * Atomically advances a named sequence.
+     * Atomically advances a named sequence
      *
      * @param name sequence name
      * @return future completing with the new sequence value, starting at 1

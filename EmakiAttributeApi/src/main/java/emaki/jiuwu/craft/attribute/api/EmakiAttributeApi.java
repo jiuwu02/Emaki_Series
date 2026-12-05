@@ -8,12 +8,12 @@ import org.jetbrains.annotations.Nullable;
 import emaki.jiuwu.craft.attribute.api.extension.AttributeExtensions;
 
 /**
- * Static public facade for EmakiAttribute.
+ * Static public facade for EmakiAttribute
  *
  * <p>Use {@link #catalog()} for read-only queries, {@link #operations()} for resource, damage and
  * synchronization writes, and {@link #extensions()} for contribution providers, item gates and PDC.
  * Every accessor is non-null and degrades to an unavailable implementation when the runtime bridge is
- * absent.
+ * absent
  */
 public final class EmakiAttributeApi {
 
@@ -23,7 +23,7 @@ public final class EmakiAttributeApi {
     }
 
     /**
-     * Installs the runtime bridge. Intended for EmakiAttribute lifecycle code only.
+     * Installs the runtime bridge. Intended for EmakiAttribute lifecycle code only
      *
      * @param bridge the runtime implementation to publish
      */
@@ -34,7 +34,7 @@ public final class EmakiAttributeApi {
 
     /**
      * Removes the bridge only when it is still the active instance, so a stale instance from a previous
-     * reload cannot uninstall its replacement.
+     * reload cannot uninstall its replacement
      *
      * @param bridge the instance attempting to uninstall; a non-matching or {@code null} value is ignored
      */
@@ -69,7 +69,7 @@ public final class EmakiAttributeApi {
         return resolved == null ? UnavailableAttribute.EXTENSIONS : resolved.extensions();
     }
 
-    /** Runtime contract implemented by EmakiAttribute; third-party plugins must not implement it. */
+    /** Runtime contract implemented by EmakiAttribute; third-party plugins must not implement it */
     @ApiStatus.NonExtendable
     public interface Bridge {
 

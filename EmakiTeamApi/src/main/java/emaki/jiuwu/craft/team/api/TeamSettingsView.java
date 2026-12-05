@@ -3,7 +3,7 @@ package emaki.jiuwu.craft.team.api;
 import java.util.UUID;
 
 /**
- * Immutable view over one team's settings.
+ * Immutable view over one team's settings
  *
  * @param teamId the team's unique id
  * @param displayName the leader-chosen display name; empty when unset

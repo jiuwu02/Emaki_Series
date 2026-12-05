@@ -8,10 +8,10 @@ import org.jetbrains.annotations.NotNull;
  * JavaScript 脚本引擎契约, 隐藏 GraalVM Polyglot 实现细节
  *
  * <p>该接口允许业务模块在 YAML 配置中执行 JavaScript 脚本, 以扩展 DSL 无法表达的复杂逻辑
- * 脚本执行在受控环境中, 仅暴露白名单标注的 API, 并支持超时强制中断.</p>
+ * 脚本执行在受控环境中, 仅暴露白名单标注的 API, 并支持超时强制中断</p>
  *
  * <p>线程安全性由实现保证: 多个 Folia 区域线程可能并发调用 {@link #eval},
- * 实现必须确保每次调用使用独立的执行上下文.</p>
+ * 实现必须确保每次调用使用独立的执行上下文</p>
  *
  * @since 4.7.1
  */
@@ -35,7 +35,7 @@ public interface ScriptEngine {
      *   <li>ECMAScript 2026 标准库 (Math, Promise, Array 等)</li>
      * </ul>
      *
-     * <p>{@code Java.type()} 被禁止, 脚本无法访问任意 Java 类.</p>
+     * <p>{@code Java.type()} 被禁止, 脚本无法访问任意 Java 类</p>
      *
      * @param code 要执行的 JavaScript 代码
      * @param bindings 注入脚本全局作用域的对象 (键为变量名, 值为 Java 对象)

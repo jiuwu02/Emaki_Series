@@ -3,13 +3,13 @@ package emaki.jiuwu.craft.corelib.api.file;
 import java.nio.file.Path;
 
 /**
- * Resolves user-supplied relative paths against a trusted root without letting them escape it.
+ * Resolves user-supplied relative paths against a trusted root without letting them escape it
  *
  * <p>Every check happens on the strings before any file is touched: backslashes are treated as
  * separators, a colon (Windows drive letters or stream separators) is refused outright, and the
  * normalized result must still start with the normalized absolute root. The helper only computes
  * paths; it never touches the file system, so a non-{@code null} result does not imply the file
- * exists.
+ * exists
  */
 public final class SafePaths {
 
@@ -17,7 +17,7 @@ public final class SafePaths {
     }
 
     /**
-     * Resolves {@code relativePath} inside {@code root}.
+     * Resolves {@code relativePath} inside {@code root}
      *
      * @param root directory the result must stay inside; may be {@code null}
      * @param relativePath candidate relative path; may be {@code null}

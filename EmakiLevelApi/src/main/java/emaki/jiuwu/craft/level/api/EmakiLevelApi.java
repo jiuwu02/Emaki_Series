@@ -6,11 +6,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Static public facade for EmakiLevel.
+ * Static public facade for EmakiLevel
  *
  * <p>Use {@link #catalog()} for read-only queries, {@link #operations()} for player-scoped writes,
  * and {@link #extensions()} for experience source registration. Every accessor is non-null and
- * degrades to an unavailable implementation when the runtime bridge is absent.
+ * degrades to an unavailable implementation when the runtime bridge is absent
  */
 public final class EmakiLevelApi {
 
@@ -20,7 +20,7 @@ public final class EmakiLevelApi {
     }
 
     /**
-     * Installs the runtime bridge. Intended for EmakiLevel lifecycle code only.
+     * Installs the runtime bridge. Intended for EmakiLevel lifecycle code only
      *
      * @param bridge the runtime implementation to publish; replaces any previously installed bridge
      */
@@ -30,10 +30,10 @@ public final class EmakiLevelApi {
     }
 
     /**
-     * Removes the bridge only when it is still the active instance.
+     * Removes the bridge only when it is still the active instance
      *
      * <p>Passing a superseded instance is a no-op, so a late uninstall from an old plugin instance
-     * cannot detach the bridge published by a newer one after a reload.
+     * cannot detach the bridge published by a newer one after a reload
      *
      * @param bridge the instance to retire; ignored when it is not the currently active bridge, and
      *               {@code null} never detaches an active bridge
@@ -69,7 +69,7 @@ public final class EmakiLevelApi {
         return resolved == null ? UnavailableLevel.INSTANCE : resolved.extensions();
     }
 
-    /** Runtime contract implemented by EmakiLevel; third-party plugins must not implement it. */
+    /** Runtime contract implemented by EmakiLevel; third-party plugins must not implement it */
     @ApiStatus.NonExtendable
     public interface Bridge {
 

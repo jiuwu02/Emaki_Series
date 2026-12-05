@@ -6,12 +6,12 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Static public API facade for the EmakiStorage warehouse.
+ * Static public API facade for the EmakiStorage warehouse
  *
  * <p>Use {@link #status()} to inspect availability and {@link #operations()} for all storage queries,
  * mutations, and GUI opening. Accessors never return {@code null}; while EmakiStorage is absent the
  * operation layer returns explicit
- * {@link emaki.jiuwu.craft.corelib.api.contract.FailureKind#UNAVAILABLE} results.
+ * {@link emaki.jiuwu.craft.corelib.api.contract.FailureKind#UNAVAILABLE} results
  */
 public final class EmakiStorageApi {
 
@@ -21,7 +21,7 @@ public final class EmakiStorageApi {
     }
 
     /**
-     * Installs the backing bridge. Intended for EmakiStorage's lifecycle only.
+     * Installs the backing bridge. Intended for EmakiStorage's lifecycle only
      *
      * @param bridge the active bridge implementation supplied by EmakiStorage
      */
@@ -31,7 +31,7 @@ public final class EmakiStorageApi {
     }
 
     /**
-     * Removes the backing bridge when it is still the active bridge.
+     * Removes the backing bridge when it is still the active bridge
      *
      * @param bridge the bridge to remove; ignored when it is not the active bridge
      */

@@ -25,7 +25,7 @@ public interface ItemSourceRegistration extends AutoCloseable {
     void close();
 
     /**
-     * Creates a failed handle, used when EmakiCoreLib is absent or the request was refused.
+     * Creates a failed handle, used when EmakiCoreLib is absent or the request was refused
      *
      * @param kind the kind the caller aimed at
      * @param reasonKey stable language key

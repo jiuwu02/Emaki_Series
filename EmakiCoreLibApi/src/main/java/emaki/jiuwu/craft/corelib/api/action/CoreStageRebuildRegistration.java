@@ -2,13 +2,13 @@ package emaki.jiuwu.craft.corelib.api.action;
 
 import org.jetbrains.annotations.NotNull;
 
-/** Revocable registration for one independent stage-registry rebuild callback. */
+/** Revocable registration for one independent stage-registry rebuild callback */
 public interface CoreStageRebuildRegistration extends AutoCloseable {
 
     /** {@return whether this callback is still registered} */
     boolean active();
 
-    /** Removes this callback. Repeated calls are no-ops. */
+    /** Removes this callback. Repeated calls are no-ops */
     @Override
     void close();
 

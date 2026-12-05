@@ -8,14 +8,14 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Fired after EmakiMobs has finished applying its experience and configured drop handling for a
- * managed mob death.
+ * managed mob death
  *
  * <p>This completion event is observational and cannot change or cancel the death. It is fired only
  * when the dying entity still has a managed mob id whose definition remains loaded. Entities with a
- * stale PDC id or no managed id do not fire it.
+ * stale PDC id or no managed id do not fire it
  *
  * <p>The event is fired synchronously on the dying entity's owner thread. On Paper this is normally
- * the main server thread; on Folia it is the entity's region thread.
+ * the main server thread; on Folia it is the entity's region thread
  */
 public final class EmakiMobDeathEvent extends Event {
 
@@ -26,7 +26,7 @@ public final class EmakiMobDeathEvent extends Event {
     private final LivingEntity killer;
 
     /**
-     * Creates a managed mob death event.
+     * Creates a managed mob death event
      *
      * @param entity the dying managed entity
      * @param mobId the loaded mob definition id

@@ -130,7 +130,7 @@ final class UnavailableItem implements ItemCatalog, ItemOperations, ItemRepair, 
 
     @Override
     public void unregisterLayerPreviews(Plugin owner) {
-        // No registrations exist in the unavailable implementation.
+        // No registrations exist in the unavailable implementation
     }
 
     @Override
@@ -140,7 +140,7 @@ final class UnavailableItem implements ItemCatalog, ItemOperations, ItemRepair, 
 
     @Override
     public void unregisterEffectTypes(Plugin owner) {
-        // No registrations exist in the unavailable implementation.
+        // No registrations exist in the unavailable implementation
     }
 
     @Override

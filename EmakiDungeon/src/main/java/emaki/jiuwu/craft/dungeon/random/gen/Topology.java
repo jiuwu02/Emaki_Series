@@ -26,7 +26,6 @@ public record Topology(List<Node> nodes, List<Edge> edges, int root, int deepest
         }
     }
 
-    /** 每个节点的度数 (= 该节点需要接出的连接数)。 */
     public Map<Integer, Integer> degrees() {
         Map<Integer, Integer> degrees = new HashMap<>();
         for (Node node : nodes) {

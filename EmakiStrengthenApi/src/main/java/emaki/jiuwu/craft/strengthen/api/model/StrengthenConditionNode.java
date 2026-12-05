@@ -3,7 +3,7 @@ package emaki.jiuwu.craft.strengthen.api.model;
 import java.util.Map;
 
 /**
- * Lightweight API-side condition node DTO for strengthen recipes.
+ * Lightweight API-side condition node DTO for strengthen recipes
  */
 public record StrengthenConditionNode(String type,
         String expression,

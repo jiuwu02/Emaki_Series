@@ -118,7 +118,7 @@ public final class ConfigNodes {
     /**
      * Lenient enum parsing for configuration: unknown or blank values fall back to
      * {@code defaultValue}. Use for admin-authored config where a bad value should
-     * not break loading.
+     * not break loading
      */
     public static <E extends Enum<E>> E enumOrDefault(Object value, E defaultValue) {
         if (defaultValue == null) {
@@ -137,7 +137,7 @@ public final class ConfigNodes {
 
     /**
      * Strict enum parsing for persisted data: blank or unknown values throw.
-     * Use when silently substituting a default would corrupt stored state.
+     * Use when silently substituting a default would corrupt stored state
      *
      * @throws IllegalArgumentException when the value is blank or not a member of {@code type}
      */

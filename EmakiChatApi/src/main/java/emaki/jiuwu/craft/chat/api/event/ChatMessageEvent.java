@@ -3,7 +3,7 @@ package emaki.jiuwu.craft.chat.api.event;
 import emaki.jiuwu.craft.chat.api.message.ChatMessage;
 
 /**
- * 频道消息投递事件: 一条消息成功投递到会话后派发。
+ * 频道消息投递事件: 一条消息成功投递到会话后派发
  *
  * <p><strong>调用示例:</strong></p>
  * <pre>{@code

@@ -7,13 +7,13 @@ import org.jetbrains.annotations.Nullable;
 import emaki.jiuwu.craft.corelib.api.contract.ApiStatus;
 
 /**
- * Static public API facade for the EmakiStrengthen strengthening system.
+ * Static public API facade for the EmakiStrengthen strengthening system
  *
  * <p>Capabilities are grouped behind {@link #mastery()} for provider-owned item mastery snapshots,
  * {@link #catalog()} for strengthening queries, and {@link #operations()} for state-changing work.
  * All accessors are non-null. When the runtime bridge
  * is absent, catalog collections are empty and result-bearing calls return
- * {@link emaki.jiuwu.craft.corelib.api.contract.EmakiResult#unavailable()}.
+ * {@link emaki.jiuwu.craft.corelib.api.contract.EmakiResult#unavailable()}
  */
 public final class EmakiStrengthenApi {
 
@@ -23,7 +23,7 @@ public final class EmakiStrengthenApi {
     }
 
     /**
-     * Installs the backing bridge. Intended for EmakiStrengthen's lifecycle only.
+     * Installs the backing bridge. Intended for EmakiStrengthen's lifecycle only
      *
      * @param bridge the active runtime bridge
      */
@@ -33,7 +33,7 @@ public final class EmakiStrengthenApi {
     }
 
     /**
-     * Removes the backing bridge when it is still active.
+     * Removes the backing bridge when it is still active
      *
      * @param bridge the bridge to remove
      */
@@ -76,7 +76,7 @@ public final class EmakiStrengthenApi {
         return resolved == null ? UnavailableStrengthen.OPERATIONS : resolved.operations();
     }
 
-    /** Bridge contract implemented by the EmakiStrengthen runtime. */
+    /** Bridge contract implemented by the EmakiStrengthen runtime */
     @org.jetbrains.annotations.ApiStatus.NonExtendable
     public interface Bridge {
 

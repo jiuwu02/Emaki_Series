@@ -8,13 +8,13 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The item layout offered to a forging attempt, keyed by slot index.
+ * The item layout offered to a forging attempt, keyed by slot index
  *
  * <p>This mirrors EmakiForge's internal GUI item container without exposing it, so third parties can
- * validate or match a recipe without opening a GUI.
+ * validate or match a recipe without opening a GUI
  *
  * <p>The target and every map value are cloned on construction and again on access, so asynchronous
- * forging always observes a detached escrow snapshot rather than caller-owned mutable stacks.
+ * forging always observes a detached escrow snapshot rather than caller-owned mutable stacks
  *
  * @param targetItem        the item in the target slot, or {@code null} when the recipe needs none
  * @param blueprints        slot index to blueprint item
@@ -27,7 +27,7 @@ public record ForgeInputs(@Nullable ItemStack targetItem,
                           @NotNull Map<Integer, ItemStack> optionalMaterials) {
 
     /**
-     * Normalises every map so no accessor can return {@code null}.
+     * Normalises every map so no accessor can return {@code null}
      *
      * @param targetItem        the target slot item
      * @param blueprints        blueprint items by slot
@@ -66,7 +66,7 @@ public record ForgeInputs(@Nullable ItemStack targetItem,
     }
 
     /**
-     * Creates inputs consisting only of required materials.
+     * Creates inputs consisting only of required materials
      *
      * @param requiredMaterials required material items by slot
      * @return the inputs

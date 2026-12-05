@@ -6,7 +6,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Read-only view of one configured crafting station.
+ * Read-only view of one configured crafting station
  *
  * @param id             the station id, which is also its configuration file name
  * @param displayName    the configured display name, unrendered
@@ -31,7 +31,7 @@ public record StationView(@NotNull String id,
         boolean storageChannel) {
 
     /**
-     * Creates a station view with a defensively copied recipe list.
+     * Creates a station view with a defensively copied recipe list
      *
      * @param id             the station id
      * @param displayName    the configured display name; {@code null} becomes the id
@@ -70,7 +70,7 @@ public record StationView(@NotNull String id,
     }
 
     /**
-     * Resolves the permission a player needs to open this station.
+     * Resolves the permission a player needs to open this station
      *
      * @param basePermission the plugin-wide fallback node
      * @return the station's own node when configured, otherwise {@code basePermission}

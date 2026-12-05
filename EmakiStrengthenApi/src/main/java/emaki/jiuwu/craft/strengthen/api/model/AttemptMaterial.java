@@ -3,7 +3,7 @@ package emaki.jiuwu.craft.strengthen.api.model;
 
 /**
  * Describes one material requirement of a strengthen attempt and how it is
- * satisfied by the player's supplied inputs.
+ * satisfied by the player's supplied inputs
  *
  * @param item            the material item id
  * @param requiredAmount  the amount required (defaults to 1 when 0; a negative
@@ -34,7 +34,7 @@ public record AttemptMaterial(String item,
         int inputIndex,
         String sourceToken) {
 
-    /** Canonical constructor; normalizes identities and clamps counts. */
+    /** Canonical constructor; normalizes identities and clamps counts */
     public AttemptMaterial {
         item = StrengthenApiValues.toStringSafe(item);
         requiredAmount = requiredAmount == 0 ? 1 : requiredAmount;
@@ -47,7 +47,7 @@ public record AttemptMaterial(String item,
         sourceToken = StrengthenApiValues.toStringSafe(sourceToken);
     }
 
-    /** Creates the legacy item-keyed view. */
+    /** Creates the legacy item-keyed view */
     public AttemptMaterial(String item,
             int requiredAmount,
             int availableAmount,

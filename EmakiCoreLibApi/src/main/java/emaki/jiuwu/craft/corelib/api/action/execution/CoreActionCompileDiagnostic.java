@@ -7,7 +7,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * One stable diagnostic produced while compiling an action request.
+ * One stable diagnostic produced while compiling an action request
  *
  * @param reasonKey language key describing the problem
  * @param source source text or source identifier associated with the problem
@@ -39,7 +39,7 @@ public record CoreActionCompileDiagnostic(@NotNull String reasonKey,
     }
 
     /**
-     * Creates a diagnostic without structured details or replacement candidates.
+     * Creates a diagnostic without structured details or replacement candidates
      *
      * @param reasonKey language key describing the problem
      * @param source source text or identifier

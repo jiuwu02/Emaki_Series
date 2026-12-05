@@ -18,12 +18,12 @@ import emaki.jiuwu.craft.station.api.model.StationView;
 import emaki.jiuwu.craft.station.api.model.SubmitOutcome;
 
 /**
- * Stable no-op layers returned while no EmakiStation bridge is installed.
+ * Stable no-op layers returned while no EmakiStation bridge is installed
  *
  * <p>These exist so {@link EmakiStationApi} never returns {@code null} and callers never have to
  * distinguish "plugin missing" from "empty answer" by catching an exception: every query returns an
  * empty value and every operation returns
- * {@link emaki.jiuwu.craft.corelib.api.contract.FailureKind#UNAVAILABLE}.
+ * {@link emaki.jiuwu.craft.corelib.api.contract.FailureKind#UNAVAILABLE}
  */
 final class UnavailableStation {
 

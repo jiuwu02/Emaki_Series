@@ -5,12 +5,12 @@ import org.jetbrains.annotations.NotNull;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
 
 /**
- * One output that a finished craft still owes the player.
+ * One output that a finished craft still owes the player
  *
  * <p>Outputs are stored as an identity plus a {@code long} count, never as rendered
  * {@link org.bukkit.inventory.ItemStack}s. Delivery rebuilds the stacks from the identity at hand-out
  * time and splits them by the item's own maximum stack size, which is what keeps display-only lore and
- * rewritten stack-size components from ever being burned into an item a player receives.
+ * rewritten stack-size components from ever being burned into an item a player receives
  *
  * @param source the item identity to deliver
  * @param amount the units still owed; always positive
@@ -18,7 +18,7 @@ import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
 public record PendingOutput(@NotNull ItemSourceRef source, long amount) {
 
     /**
-     * Creates a pending-output record.
+     * Creates a pending-output record
      *
      * @param source the item identity to deliver
      * @param amount the units still owed
@@ -35,7 +35,7 @@ public record PendingOutput(@NotNull ItemSourceRef source, long amount) {
     }
 
     /**
-     * Returns a copy owing a different amount.
+     * Returns a copy owing a different amount
      *
      * @param newAmount the remaining units
      * @return a new record carrying {@code newAmount}

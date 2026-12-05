@@ -1,7 +1,7 @@
 package emaki.jiuwu.craft.item.api.preview;
 
 /**
- * Supplies one optional transformation layer for EmakiItem previews.
+ * Supplies one optional transformation layer for EmakiItem previews
  */
 public interface ItemLayerPreviewProvider {
 
@@ -9,7 +9,7 @@ public interface ItemLayerPreviewProvider {
     String id();
 
     /**
-     * Returns the layer order. Lower values are applied first.
+     * Returns the layer order. Lower values are applied first
      *
      * @return the layer order
      */
@@ -18,7 +18,7 @@ public interface ItemLayerPreviewProvider {
     }
 
     /**
-     * Builds a preview for this layer.
+     * Builds a preview for this layer
      *
      * @param request the defensive preview request snapshot
      * @return the preview result

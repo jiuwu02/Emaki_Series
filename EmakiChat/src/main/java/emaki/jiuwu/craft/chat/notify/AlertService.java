@@ -11,13 +11,6 @@ import org.bukkit.entity.Player;
 import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 
-/**
- * 审核员告警: 高危命中推送, 告警不丢、顺序与发生顺序一致。
- *
- * <p>与处置通知 (即时遍历在线管理员, 可能乱序) 不同: 告警进入 FIFO 队列, 单消费者
- * 按序投递给持 {@code emakichat.mod.alert} 的在线审核员; 消费者退出前不丢弃,
- * 离线审核员自然收不到即时推送 (告警语义为在线推送, 事件本体另有审计留痕)。</p>
- */
 public final class AlertService implements AutoCloseable {
 
     private record Alert(long seq, String text) {
@@ -32,7 +25,6 @@ public final class AlertService implements AutoCloseable {
         this.messages = messages;
     }
 
-    /** 启动按序投递线程。 */
     public void start() {
         if (worker != null) {
             return;
@@ -42,11 +34,6 @@ public final class AlertService implements AutoCloseable {
         worker.start();
     }
 
-    /**
-     * 推送一条告警 (FIFO 保序, 调用线程只入队)。
-     *
-     * @param text 告警文本 (MiniMessage)
-     */
     public void push(String text) {
         if (text == null || text.isBlank() || !running.get()) {
             return;
@@ -54,7 +41,6 @@ public final class AlertService implements AutoCloseable {
         queue.offer(new Alert(System.nanoTime(), text));
     }
 
-    /** 待投递告警数。 */
     public int pendingCount() {
         return queue.size();
     }

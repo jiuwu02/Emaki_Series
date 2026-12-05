@@ -8,11 +8,11 @@ import java.util.UUID;
 
 /**
  * Fired synchronously whenever EmakiStructure accepts a multiblock trigger from a player
- * (after condition and cooldown checks pass, right before the configured actions run).
+ * (after condition and cooldown checks pass, right before the configured actions run)
  *
  * <p>The event is informational and non-cancellable: cancelling it has no effect on action
  * execution. It is fired on the thread that handled the interaction, which on Folia is the
- * region thread owning the clicked block.
+ * region thread owning the clicked block
  */
 public final class MultiblockTriggerEvent extends Event {
 
@@ -27,7 +27,7 @@ public final class MultiblockTriggerEvent extends Event {
     private final String facing;
 
     /**
-     * Creates a new trigger event.
+     * Creates a new trigger event
      *
      * @param multiblockId the multiblock definition id that triggered
      * @param player       the player whose interaction triggered the structure

@@ -3,11 +3,11 @@ package emaki.jiuwu.craft.storage.api.model;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Immutable breakdown of a player's storage capacity.
+ * Immutable breakdown of a player's storage capacity
  *
  * <p>The four sources are persisted separately so lowering {@code base_slots} never consumes
  * slots a player was granted or purchased. {@code effectiveSlots} is the clamped total actually
- * available to the player.
+ * available to the player
  *
  * @param baseSlots      slots granted by {@code capacity.base_slots}
  * @param permissionSlots slots granted by the highest {@code emakistorage.slots.<n>} permission

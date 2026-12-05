@@ -16,34 +16,12 @@ public final class RandomConfig {
     public record MandatoryRule(String tag, int minCount, int maxCount, String placementRule, int percentile) {
     }
 
-    /**
-     * 房间模板登记项。
-     *
-     * @param priority 生成优先级: 数字越小越早生成, 0 表示不指定 (与未登记同等对待)。
-     *                 只影响"先铺谁"的顺序, 不改变权重; 想让某个结构最后才出现就给它大数字
-     */
     public record RoomType(String typeId, Integer weight, int minCount, int maxCount, int priority) {
     }
 
-    /** 走廊模板登记项, 与 RoomType 同构; 走廊按权重抽样, 支持多个模板共存。 */
     public record CorridorType(String typeId, Integer weight) {
     }
 
-    /**
-     * 自定义连接规则: 一条规则 = 「在什么位置 (from) → 连出去的必须是 (to)」。
-     *
-     * <p>三种 kind:
-     * <ul>
-     *   <li>{@code corridor} —— 必须经过走廊, 禁止贴边直连与上下叠接; 可用 corridor-types 限定模板,
-     *       可用 to-types 限定走廊另一端的房间</li>
-     *   <li>{@code room} —— 不限制中间形态, 只要求另一端是指定房间</li>
-     *   <li>{@code direct} —— 必须贴边直连 (无走廊), 且另一端是指定房间</li>
-     * </ul>
-     *
-     * @param fromType   作用模板 id (与 fromTag 二选一)
-     * @param fromDoor   作用的门 id; 空 = 该模板任意一扇门
-     * @param fromTag    作用标签 (与 fromType 二选一)
-     */
     public record LinkRule(String id, String fromType, String fromDoor, String fromTag,
             String kind, List<String> toTypes, List<String> toTags, List<String> corridorTypes) {
 
@@ -57,7 +35,6 @@ public final class RandomConfig {
             corridorTypes = corridorTypes == null ? List.of() : List.copyOf(corridorTypes);
         }
 
-        /** 该规则是否作用于这间房的这扇门。 */
         public boolean appliesTo(String typeId, List<String> tags, String doorId) {
             boolean typeHit = !fromType.isEmpty() && fromType.equals(typeId);
             boolean tagHit = !fromTag.isEmpty() && tags != null && tags.contains(fromTag);
@@ -67,7 +44,6 @@ public final class RandomConfig {
             return fromDoor.isEmpty() || fromDoor.equals(doorId);
         }
 
-        /** 另一端房间是否命中 to-types / to-tags (任一即可; 两者都为空表示不限制)。 */
         public boolean allowsRoom(String typeId, List<String> tags) {
             if (toTypes.isEmpty() && toTags.isEmpty()) {
                 return true;
@@ -86,13 +62,6 @@ public final class RandomConfig {
         }
     }
 
-    /**
-     * 走廊规则。
-     *
-     * <p>走廊几何完全由走廊模板自身的两扇门局部坐标差决定, 因此不再有 length-min /
-     * length-max / max-turns 这类长度参数: 房间间距是模板几何的推论, 不是自由参数。
-     * 截面宽高同样不由配置声明, 一律跟随所用门锚点的实测宽高。
-     */
     public record Corridor(String linkMode, String templateRef, int maxHeightDiff, String overlapPolicy,
             boolean multiDoor) {
 
@@ -100,22 +69,14 @@ public final class RandomConfig {
         public static final String LINK_DEFAULT = "default";
         public static final String LINK_OFF = "off";
 
-        /**
-         * 单个结构最多允许多少个门被连接。
-         *
-         * <p>{@code multiDoor=true} 时按模板门数放开 (3 门房间可以三门全接);
-         * {@code false} 时一律只允许 2 个门被连接, 第三个门要接就判定该路线非法并回退。
-         */
         public int maxDoorsPerStructure() {
             return multiDoor ? Integer.MAX_VALUE : 2;
         }
 
-        /** 房间之间是否允许贴边直连。force 只走走廊, off 只走直连。 */
         public boolean directAllowed() {
             return !LINK_FORCE.equals(linkMode);
         }
 
-        /** 房间之间是否允许走廊连接。off 关闭走廊。 */
         public boolean corridorEnabled() {
             return !LINK_OFF.equals(linkMode);
         }
@@ -124,13 +85,6 @@ public final class RandomConfig {
     public record Orientation(boolean rotatable, String mirrorAxis) {
     }
 
-    /**
-     * 空间生成规则。
-     *
-     * <p>楼层概念已彻底移除: 楼层不再由配置声明, 而是由门锚点在结构内的 Y 轴位置经空间
-     * 计算推导出来。竖向连接由门的 vertical-delta 声明驱动, 不再有 floor-count /
-     * floor-spacing / floor-max-slope / mode 这些楼层参数。
-     */
     public record Spatial(boolean templateConnections, boolean proceduralConnections, int loopChance,
             int verticalChance, int horizontalMargin, int verticalMargin, int maxSearchStates) {
     }
@@ -149,12 +103,6 @@ public final class RandomConfig {
     public record EditorPolicy(long maxTemplateBytes, boolean allowEntityCapture, String overwritePolicy) {
     }
 
-    /**
-     * 生成期资源上限。
-     *
-     * <p>这些是全服性能预算, 已上提到插件级 config.yml 的 limits 段, 不再随副本下放。
-     * build-budget-ticks 与 max-layout-backtracks 在 Java 侧无任何引用, 属死配置, 已删除。
-     */
     public record Limits(int blocksPerTick, int computeBudgetMs, long maxTemplateBlocks,
             int concurrentInstances) {
 
@@ -163,7 +111,6 @@ public final class RandomConfig {
             return new Limits(blocksPerTick, computeBudgetMs, maxTemplateBlocks, concurrentInstances);
         }
 
-        /** 全局默认值; 插件 config.yml 缺段时使用。 */
         public static Limits defaults() {
             return new Limits(8192, 500, 2_000_000L, 4);
         }
@@ -180,9 +127,7 @@ public final class RandomConfig {
     public final Map<String, MandatoryRule> mandatory;
     public final Map<String, RoomType> roomTypes;
     public final Map<String, CorridorType> corridorTypes;
-    /** 逐模板的多门连接上限; 未登记的模板用 corridor.multi-door 全局开关。 */
     public final Map<String, Integer> multiDoors;
-    /** 自定义连接规则; 键为用户自定义规则 id, 保持声明顺序; 为空表示不启用。 */
     public final Map<String, LinkRule> linkRules;
     public final Corridor corridor;
     public final Orientation orientation;
@@ -191,7 +136,6 @@ public final class RandomConfig {
     public final SeedPolicy seed;
     public final WorldPolicy world;
     public final EditorPolicy editor;
-    /** 生成期资源上限; 由插件级 config.yml 注入, 未注入时为默认值。 */
     private volatile Limits limits;
     public final String canonical;
     public final String configHash;
@@ -222,14 +166,8 @@ public final class RandomConfig {
 
     public static final String[] ICON_KEYS = {"star", "skull", "chest", "flag", "dot", "gate", "stairs", "ring"};
 
-    /** 副本世界 config.yml 中承载随机生成参数的段名。 */
     public static final String SECTION = "random";
 
-    /**
-     * 从**副本世界** config.yml 解析随机生成配置。
-     *
-     * <p>该段随副本下放, 每个副本独立配置, 不再从插件顶层 config.yml 读取。
-     */
     public static Loaded parse(YamlSection root) {
         List<String> errors = new ArrayList<>();
         if (root == null || root.isEmpty()) {
@@ -288,8 +226,6 @@ public final class RandomConfig {
             errors.add("room-count: base/min/max 区间非法");
             return null;
         }
-        // base == 0 是合法的: 表示不用确定性公式, 改为在 [min, max] 内取随机房量。
-        // 只有 base > 0 时才要求它落在区间内。
         if (base < 0 || base > 0 && (base < min || base > max)) {
             errors.add("room-count: base/min/max 区间非法");
             return null;
@@ -359,9 +295,6 @@ public final class RandomConfig {
         return types;
     }
 
-    /**
-     * 走廊模板登记。缺省为空表示不显式登记, 此时走廊模板按其自带 weight 参与抽样。
-     */
     private static Map<String, CorridorType> parseCorridorTypes(YamlSection section, List<String> errors) {
         Map<String, CorridorType> types = new LinkedHashMap<>();
         YamlSection node = section.getSection("corridor-types");
@@ -404,7 +337,6 @@ public final class RandomConfig {
                 loopChance, verticalChance, horizontalMargin, verticalMargin, maxSearchStates);
     }
 
-    /** 逐模板的多门连接上限: 结构 id -> 允许被连接的门数。 */
     private static Map<String, Integer> parseMultiDoors(YamlSection section, List<String> errors) {
         Map<String, Integer> result = new LinkedHashMap<>();
         YamlSection node = section.getSection("multi-doors");
@@ -425,12 +357,6 @@ public final class RandomConfig {
         return result;
     }
 
-    /**
-     * 自定义连接规则: 规则 id -> 规则; 缺省为空表示不启用。
-     *
-     * <p>from 支持 {@code type:<模板ID>[#door:<门ID>]} 与 {@code tag:<标签>} 两种粒度;
-     * kind 为 corridor / room / direct 三选一。格式错误只报错该副本, 不影响其它副本。
-     */
     private static Map<String, LinkRule> parseLinkRules(YamlSection section, List<String> errors) {
         Map<String, LinkRule> result = new LinkedHashMap<>();
         YamlSection node = section.getSection("link-rules");
@@ -586,21 +512,12 @@ public final class RandomConfig {
         return limits;
     }
 
-    /** 由插件级 config.yml 注入全服资源上限。 */
     public void bindLimits(Limits value) {
         if (value != null) {
             this.limits = value;
         }
     }
 
-    /**
-     * 本次生成的房量。
-     *
-     * <p>{@code base > 0}: 沿用确定性公式 {@code base + (players-1)*growth}, min/max 只做钳位,
-     * 单人时恒等于 base —— 这也是"8-40 区间一次都没出现过"的原因, 因为它本来就不随机。
-     *
-     * <p>{@code base == 0}: 启用随机区间, 每次生成在 [min, max] 内取随机值, players 不参与。
-     */
     public int roomCountFor(int players) {
         int base = roomCount.base();
         if (base == 0) {

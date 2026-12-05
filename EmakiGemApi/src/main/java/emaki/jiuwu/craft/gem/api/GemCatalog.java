@@ -19,18 +19,18 @@ import emaki.jiuwu.craft.gem.api.model.GemStateView;
 import java.util.UUID;
 
 /**
- * Read-only queries against EmakiGem's loaded definitions and item gem layers.
+ * Read-only queries against EmakiGem's loaded definitions and item gem layers
  *
- * <p>Reached through {@link EmakiGemApi#catalog()}.
+ * <p>Reached through {@link EmakiGemApi#catalog()}
  *
  * <p><strong>Thread:</strong> any thread, provided the caller does not mutate an inspected
- * {@link ItemStack} concurrently.
+ * {@link ItemStack} concurrently
  */
 @ApiStatus.NonExtendable
 public interface GemCatalog {
 
     /**
-     * Reads the gem layer resolved for an equipment item.
+     * Reads the gem layer resolved for an equipment item
      *
      * @param equipment the equipment to inspect
      * @return the resolved state, or an empty optional when the item is not socketable
@@ -39,11 +39,11 @@ public interface GemCatalog {
     Optional<GemStateView> readState(@Nullable ItemStack equipment);
 
     /**
-     * Tests whether a stack carries EmakiGem's loose-gem data.
+     * Tests whether a stack carries EmakiGem's loose-gem data
      *
      * <p>Identification reads the item's gem payload, not its display name or lore. {@code null}, air,
      * and stacks without that payload all return {@code false}, and so does an unavailable runtime, so
-     * {@code false} means "not recognised as a gem here and now" rather than "definitely not a gem".
+     * {@code false} means "not recognised as a gem here and now" rather than "definitely not a gem"
      *
      * @param itemStack the item to identify; {@code null} and air are accepted and yield {@code false}
      * @return whether the item is a loose gem item
@@ -51,11 +51,11 @@ public interface GemCatalog {
     boolean isGemItem(@Nullable ItemStack itemStack);
 
     /**
-     * Tests whether a stack matches one of the socket openers declared in EmakiGem's configuration.
+     * Tests whether a stack matches one of the socket openers declared in EmakiGem's configuration
      *
      * <p>Only openers that are currently loaded and enabled can match, so a configuration reload that
      * disables an opener flips this to {@code false} for stacks players already hold. As with
-     * {@link #isGemItem}, {@code null}, air, and an unavailable runtime return {@code false}.
+     * {@link #isGemItem}, {@code null}, air, and an unavailable runtime return {@code false}
      *
      * @param itemStack the item to identify; {@code null} and air are accepted and yield {@code false}
      * @return whether the item is a configured socket opener
@@ -63,7 +63,7 @@ public interface GemCatalog {
     boolean isOpenerItem(@Nullable ItemStack itemStack);
 
     /**
-     * Resolves one gem definition at its configured base level.
+     * Resolves one gem definition at its configured base level
      *
      * @param gemId the gem id
      * @return the definition, or an empty optional when it is unknown
@@ -76,11 +76,11 @@ public interface GemCatalog {
     List<GemDefinitionView> definitions();
 
     /**
-     * Checks whether the supplied loose gem can be inlaid into at least one currently available socket.
+     * Checks whether the supplied loose gem can be inlaid into at least one currently available socket
      *
      * <p>A rule rejection is returned as a successful result whose
      * {@link GemRelationshipCheck#allowed()} is {@code false}. Invalid items, unavailable services, and
-     * unknown gem definitions are failures rather than false successes.
+     * unknown gem definitions are failures rather than false successes
      *
      * @param equipment the target equipment
      * @param gemItem   the loose gem item
@@ -90,7 +90,7 @@ public interface GemCatalog {
     EmakiResult<GemRelationshipCheck> canInlay(@Nullable ItemStack equipment, @Nullable ItemStack gemItem);
 
     /**
-     * Checks whether the gem in one socket can be extracted.
+     * Checks whether the gem in one socket can be extracted
      *
      * @param equipment the target equipment
      * @param slotIndex the socket index
@@ -100,10 +100,10 @@ public interface GemCatalog {
     EmakiResult<GemRelationshipCheck> canExtract(@Nullable ItemStack equipment, int slotIndex);
 
     /**
-     * Resolves the highest-priority active resonance on an equipment item.
+     * Resolves the highest-priority active resonance on an equipment item
      *
      * <p>The runtime may activate more than one non-exclusive resonance. This method follows the
-     * runtime's resolution order and returns the first one, which is the highest-priority active entry.
+     * runtime's resolution order and returns the first one, which is the highest-priority active entry
      *
      * @param equipment the equipment to inspect
      * @return the active resonance, or {@code NOT_FOUND} when none is active
@@ -112,14 +112,14 @@ public interface GemCatalog {
     EmakiResult<GemResonanceView> resonance(@Nullable ItemStack equipment);
 
     /**
-     * Sums the attribute contributions of every gem currently inlaid in an equipment item.
+     * Sums the attribute contributions of every gem currently inlaid in an equipment item
      *
      * <p>Each gem contributes the values resolved for the level it was inlaid at, and equal attribute
      * ids are added together. Sockets holding a gem whose definition is no longer loaded are skipped
-     * silently, so a configuration change can shrink the result without any error surfacing here.
+     * silently, so a configuration change can shrink the result without any error surfacing here
      *
      * <p>This reflects only EmakiGem's own layer; it does not include the base item's attributes or
-     * contributions from other Emaki modules.
+     * contributions from other Emaki modules
      *
      * @param equipment the equipment to inspect; {@code null}, air, and non-socketable items yield an
      *                  empty map
@@ -130,11 +130,11 @@ public interface GemCatalog {
     Map<String, Double> aggregatedAttributes(@Nullable ItemStack equipment);
 
     /**
-     * Collects the distinct skill ids granted by the gems currently inlaid in an equipment item.
+     * Collects the distinct skill ids granted by the gems currently inlaid in an equipment item
      *
      * <p>Two gems granting the same skill appear once. As with {@link #aggregatedAttributes}, sockets
      * whose gem definition is no longer loaded are skipped silently, and an empty result does not
-     * distinguish "grants no skills" from "runtime unavailable".
+     * distinguish "grants no skills" from "runtime unavailable"
      *
      * @param equipment the equipment to inspect; {@code null}, air, and non-socketable items yield an
      *                  empty set
@@ -145,7 +145,7 @@ public interface GemCatalog {
     Set<String> aggregatedSkillIds(@Nullable ItemStack equipment);
 
     /**
-     * Reads the active reroll candidate session for an operator.
+     * Reads the active reroll candidate session for an operator
      *
      * @param operatorId operator UUID
      * @return the current candidate session, empty when none is open

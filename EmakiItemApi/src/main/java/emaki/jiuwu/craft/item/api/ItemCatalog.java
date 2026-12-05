@@ -12,11 +12,11 @@ import emaki.jiuwu.craft.corelib.api.contract.EmakiResult;
 import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemDefinition;
 
 /**
- * Read-only access to loaded EmakiItem definitions and item conditions.
+ * Read-only access to loaded EmakiItem definitions and item conditions
  *
  * <p>Definition lookups may be called from any thread. Item inspection is safe for detached stacks;
  * stacks owned by a live inventory must be inspected on that holder's owner thread. Condition evaluation
- * touches player state and must run on the player's entity-owner thread.
+ * touches player state and must run on the player's entity-owner thread
  */
 @ApiStatus.NonExtendable
 public interface ItemCatalog {
@@ -26,7 +26,7 @@ public interface ItemCatalog {
     Set<String> definitionIds();
 
     /**
-     * Resolves a configured item definition by canonical id.
+     * Resolves a configured item definition by canonical id
      *
      * @param id canonical definition id
      * @return the definition, {@code NOT_FOUND} for an unknown id, or {@code UNAVAILABLE}
@@ -35,7 +35,7 @@ public interface ItemCatalog {
     EmakiResult<ConfiguredItemDefinition> definition(@Nullable String id);
 
     /**
-     * Identifies the definition recorded on a concrete stack.
+     * Identifies the definition recorded on a concrete stack
      *
      * @param itemStack stack to inspect
      * @return the canonical id, or {@code NOT_FOUND} when the stack is not managed by EmakiItem
@@ -44,7 +44,7 @@ public interface ItemCatalog {
     EmakiResult<String> identify(@Nullable ItemStack itemStack);
 
     /**
-     * Resolves the effective rendered display name for a definition without firing a creation event.
+     * Resolves the effective rendered display name for a definition without firing a creation event
      *
      * @param id canonical definition id
      * @return the effective name as MiniMessage text
@@ -53,10 +53,10 @@ public interface ItemCatalog {
     EmakiResult<String> displayName(@Nullable String id);
 
     /**
-     * Checks whether a canonical id resolves to a loaded definition.
+     * Checks whether a canonical id resolves to a loaded definition
      *
      * <p>When the bridge is unavailable this returns {@code false}; use {@link EmakiItemApi#status()} when
-     * availability must be distinguished from a genuine miss.
+     * availability must be distinguished from a genuine miss
      *
      * @param id canonical definition id
      * @return whether the definition exists
@@ -64,10 +64,10 @@ public interface ItemCatalog {
     boolean exists(@Nullable String id);
 
     /**
-     * Evaluates a definition's configured conditions through the real runtime condition service.
+     * Evaluates a definition's configured conditions through the real runtime condition service
      *
      * <p>This method intentionally uses the normal condition path: pass/fail actions and the configured
-     * denial message may run. It must be called on the player's entity-owner thread.
+     * denial message may run. It must be called on the player's entity-owner thread
      *
      * @param player player used by conditions and placeholders
      * @param itemId canonical definition id
@@ -82,17 +82,17 @@ public interface ItemCatalog {
                                          @Nullable ItemStack itemStack);
 
     /**
-     * Silently evaluates the conditions configured on a concrete stack's recorded definition.
+     * Silently evaluates the conditions configured on a concrete stack's recorded definition
      *
      * <p>Unlike {@link #conditionPasses(Player, String, String, ItemStack)} this variant never runs the
      * configured pass/fail actions and never sends the denial message, so it stays safe for contribution
      * gating and GUI rendering, where it may be evaluated repeatedly. A definition without conditions
-     * counts as satisfied.
+     * counts as satisfied
      *
      * <p>A definition that cannot be resolved is reported as a failure rather than {@code false}, so
-     * callers can tell "conditions not met" apart from "not evaluated" and decide their own fallback.
+     * callers can tell "conditions not met" apart from "not evaluated" and decide their own fallback
      *
-     * <p>Must be called on the player's entity-owner thread.
+     * <p>Must be called on the player's entity-owner thread
      *
      * @param player    player used by conditions and placeholders
      * @param itemStack concrete stack whose recorded definition is evaluated

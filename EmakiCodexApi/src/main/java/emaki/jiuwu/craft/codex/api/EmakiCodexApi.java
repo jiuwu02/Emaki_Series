@@ -6,15 +6,15 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Static public facade for EmakiCodex. Accessors never return {@code null}.
+ * Static public facade for EmakiCodex. Accessors never return {@code null}
  *
  * <p>With no installed bridge every accessor hands back a stable no-op layer: catalog queries return empty
  * collections and empty optionals, result-bearing calls return {@code UNAVAILABLE}, and extension
  * registration returns an inactive closeable handle. Never test availability by catching
- * {@link NullPointerException}; call {@link #status()} instead.
+ * {@link NullPointerException}; call {@link #status()} instead
  *
  * <p>Depend on this artifact with {@code provided} or {@code compileOnly} and do not shade it, because
- * Bukkit event delivery and bridge installation both rely on class identity.
+ * Bukkit event delivery and bridge installation both rely on class identity
  */
 public final class EmakiCodexApi {
 
@@ -23,7 +23,7 @@ public final class EmakiCodexApi {
     private EmakiCodexApi() { }
 
     /**
-     * Installs the runtime bridge. Intended for EmakiCodex's own lifecycle only.
+     * Installs the runtime bridge. Intended for EmakiCodex's own lifecycle only
      *
      * @param bridge the active bridge implementation supplied by EmakiCodex
      */
@@ -33,7 +33,7 @@ public final class EmakiCodexApi {
     }
 
     /**
-     * Removes the runtime bridge when it is still the active instance. Runtime use only.
+     * Removes the runtime bridge when it is still the active instance. Runtime use only
      *
      * @param bridge the bridge to remove; ignored when it is not the active bridge, so a stale instance
      *               from a previous reload cannot uninstall the current one
@@ -82,11 +82,11 @@ public final class EmakiCodexApi {
     }
 
     /**
-     * Bridge contract implemented only by EmakiCodex.
+     * Bridge contract implemented only by EmakiCodex
      *
      * <p>Every accessor must return a usable layer rather than {@code null}: the facade only substitutes
      * its own no-op layers when no bridge is installed at all, so a bridge returning {@code null} would
-     * break the never-{@code null} contract the accessors above are documented under.
+     * break the never-{@code null} contract the accessors above are documented under
      */
     @ApiStatus.NonExtendable
     public interface Bridge {

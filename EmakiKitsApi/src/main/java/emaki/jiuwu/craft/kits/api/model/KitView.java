@@ -5,11 +5,11 @@ import org.jetbrains.annotations.NotNull;
 import java.util.List;
 
 /**
- * Immutable, thread-safe snapshot of one loaded kit definition.
+ * Immutable, thread-safe snapshot of one loaded kit definition
  *
  * <p>The view carries no Bukkit, world or player references and never exposes reward payloads,
  * economy state or stored idempotency keys. It is a projection of the configuration as currently
- * loaded by the runtime, so a reload can change the answer of a later {@code kit(id)} call.
+ * loaded by the runtime, so a reload can change the answer of a later {@code kit(id)} call
  *
  * @param id              normalized kit id, matching the {@code id} field in {@code kits/*.yml}
  * @param type            the kit category
@@ -34,7 +34,7 @@ public record KitView(@NotNull String id,
                       @NotNull List<String> rewardEntryIds) {
 
     /**
-     * Creates a view with defensive copies.
+     * Creates a view with defensive copies
      *
      * @throws NullPointerException when {@code id}, {@code type}, {@code displayName},
      *                              {@code permission} or {@code rewardEntryIds} is {@code null}

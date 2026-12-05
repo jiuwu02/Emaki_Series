@@ -6,7 +6,7 @@ import java.util.Set;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Immutable read-only snapshot of mastery bound to one item instance.
+ * Immutable read-only snapshot of mastery bound to one item instance
  *
  * @param instanceId        stable item-instance identity; empty when the provider has not assigned one
  * @param currentExperience experience accumulated toward the next level

@@ -2,12 +2,12 @@ package emaki.jiuwu.craft.attribute.api.extension;
 
 import org.jetbrains.annotations.ApiStatus;
 
-/** Closeable handle for an attribute contribution provider registration. */
+/** Closeable handle for an attribute contribution provider registration */
 @ApiStatus.NonExtendable
 @FunctionalInterface
 public interface ContributionProviderRegistration extends AutoCloseable {
 
-    /** Releases this registration. Repeated closes and superseded handles have no effect. */
+    /** Releases this registration. Repeated closes and superseded handles have no effect */
     @Override
     void close();
 

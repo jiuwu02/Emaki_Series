@@ -3,7 +3,7 @@ package emaki.jiuwu.craft.strengthen.api.model;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Immutable public view of one pity counter involved in an enhancement attempt.
+ * Immutable public view of one pity counter involved in an enhancement attempt
  *
  * @param scope     counter scope, for example {@code player} or {@code item}
  * @param group     configured counter group identifying the track

@@ -38,7 +38,7 @@ import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 
 /**
  * Central YAML file utilities for plugin configuration: plain and versioned reads, bundled
- * resource bootstrap, version synchronization, missing-default merging and block-style writes.
+ * resource bootstrap, version synchronization, missing-default merging and block-style writes
  *
  * <p>All reads are UTF-8 and all writes go through {@link #saveText}, which creates missing
  * parent directories first. A one-shot startup handoff cache holds the documents opened during
@@ -46,7 +46,7 @@ import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
  * ({@link #pollStartupCache}, {@link #load(File)}, {@link #loadCurrentResource}) remove them on
  * first access, so later reads see the already-opened document instead of re-reading disk.
  * Failures surface as {@link YamlLoadException} on reads and {@link IOException} on writes;
- * {@link #dump(Map)} is the only entry that never throws.
+ * {@link #dump(Map)} is the only entry that never throws
  */
 public final class YamlFiles {
 
@@ -72,10 +72,10 @@ public final class YamlFiles {
     }
 
     /**
-     * Takes the cached startup document for a file out of the handoff cache.
+     * Takes the cached startup document for a file out of the handoff cache
      *
      * <p>Consuming is destructive: a second call for the same file answers {@code null} again,
-     * which is what gives post-bootstrap reads their read-disk-later semantics.
+     * which is what gives post-bootstrap reads their read-disk-later semantics
      *
      * @param target file whose cached document is wanted; {@code null} yields {@code null}
      * @return the cached document keyed by the normalized absolute path, or {@code null} when
@@ -100,10 +100,10 @@ public final class YamlFiles {
     }
 
     /**
-     * Reads a YAML file into a detached section.
+     * Reads a YAML file into a detached section
      *
      * <p>The startup handoff cache is consulted first (and consumed when it hits), so a file
-     * synced during bootstrap is not read from disk twice.
+     * synced during bootstrap is not read from disk twice
      *
      * @param file file to read; {@code null} or a missing file yields an empty section
      * @return the parsed content as a plain map-backed section; never {@code null}
@@ -127,7 +127,7 @@ public final class YamlFiles {
     }
 
     /**
-     * Reads YAML text from a stream.
+     * Reads YAML text from a stream
      *
      * @param inputStream source to read; {@code null} yields an empty section
      * @return the parsed content as a plain map-backed section; never {@code null}
@@ -138,7 +138,7 @@ public final class YamlFiles {
     }
 
     /**
-     * Reads YAML text.
+     * Reads YAML text
      *
      * @param payload document text; {@code null} yields an empty section
      * @return the parsed content as a plain map-backed section; never {@code null}
@@ -149,7 +149,7 @@ public final class YamlFiles {
     }
 
     /**
-     * Reads a bundled YAML resource shipped inside the plugin jar.
+     * Reads a bundled YAML resource shipped inside the plugin jar
      *
      * @param plugin plugin owning the resource; {@code null} yields an empty section
      * @param resourcePath jar-relative resource path; blank yields an empty section
@@ -174,10 +174,10 @@ public final class YamlFiles {
     }
 
     /**
-     * Opens a bundled YAML resource as a versioned document without touching disk.
+     * Opens a bundled YAML resource as a versioned document without touching disk
      *
      * <p>The returned view has no runtime file ({@link VersionedYamlFile#file()} is
-     * {@code null}), so it must not be saved; use it to read the bundled version and defaults.
+     * {@code null}), so it must not be saved; use it to read the bundled version and defaults
      *
      * @param plugin plugin owning the resource; {@code null} yields {@code null}
      * @param resourcePath jar-relative resource path; blank yields {@code null}
@@ -207,11 +207,11 @@ public final class YamlFiles {
 
     /**
      * Opens a versioned resource against its runtime file, bootstrapping the file from the jar
-     * when it does not exist yet.
+     * when it does not exist yet
      *
      * <p>The startup handoff cache is consumed when it still holds the target, so a document
      * synced during bootstrap is not reopened. When the bundled resource itself is missing, the
-     * target file is still created on disk by the loader.
+     * target file is still created on disk by the loader
      *
      * @param plugin plugin owning the bundled resource; may be {@code null} (then the method
      *               answers {@code null})
@@ -236,9 +236,9 @@ public final class YamlFiles {
     }
 
     /**
-     * Synchronizes a versioned resource without a post-update hook.
+     * Synchronizes a versioned resource without a post-update hook
      *
-     * <p>Shorthand for the five-argument overload with no {@code afterUpdate} callback.
+     * <p>Shorthand for the five-argument overload with no {@code afterUpdate} callback
      *
      * @param plugin plugin owning the bundled resource
      * @param target runtime file to open or update
@@ -257,14 +257,14 @@ public final class YamlFiles {
 
     /**
      * Opens a versioned resource, merges missing bundled keys into the runtime file when its
-     * stored version is older, and republishes the result to the startup handoff cache.
+     * stored version is older, and republishes the result to the startup handoff cache
      *
      * <p>The comparison is numeric per dot- or dash-separated segment. A blank or older runtime
      * version triggers the BoostedYAML update (keep all keys, no auto-save), then
      * {@code afterUpdate} runs when given, then the version key is stamped with the bundled
      * version and the document is saved once; the returned view reports
      * {@link VersionedYamlFile#versionUpdated()} as {@code true}. An up-to-date file is
-     * returned unchanged with the flag still {@code false}.
+     * returned unchanged with the flag still {@code false}
      *
      * @param plugin plugin owning the bundled resource; may be {@code null} (then the method
      *               answers {@code null})
@@ -323,7 +323,7 @@ public final class YamlFiles {
     }
 
     /**
-     * Writes a section to a file as block-style YAML.
+     * Writes a section to a file as block-style YAML
      *
      * @param file target file; created together with its parent directories
      * @param section content to write; {@code null} is rejected
@@ -336,7 +336,7 @@ public final class YamlFiles {
     }
 
     /**
-     * Writes a map to a file as block-style YAML.
+     * Writes a map to a file as block-style YAML
      *
      * @param file target file; created together with its parent directories
      * @param values content to write; {@code null} renders an empty document
@@ -348,7 +348,7 @@ public final class YamlFiles {
     }
 
     /**
-     * Writes raw text to a file in UTF-8, creating missing parent directories first.
+     * Writes raw text to a file in UTF-8, creating missing parent directories first
      *
      * @param file target file; must not be {@code null}
      * @param content text to write; {@code null} is rejected
@@ -362,10 +362,10 @@ public final class YamlFiles {
     }
 
     /**
-     * Renders a map as block-style YAML without touching disk.
+     * Renders a map as block-style YAML without touching disk
      *
      * <p>Shorthand for {@link BoostedYamlSupport#dump(Map)}; an empty string is returned when
-     * the document cannot be rendered.
+     * the document cannot be rendered
      *
      * @param values values to render; {@code null} renders an empty document
      * @return the YAML text, possibly empty; never {@code null} and never throws
@@ -375,7 +375,7 @@ public final class YamlFiles {
     }
 
     /**
-     * Copies a bundled resource only when the target file does not exist yet.
+     * Copies a bundled resource only when the target file does not exist yet
      *
      * @param plugin plugin owning the resource
      * @param resourcePath jar-relative resource path
@@ -392,7 +392,7 @@ public final class YamlFiles {
     }
 
     /**
-     * Copies a bundled resource to a target file.
+     * Copies a bundled resource to a target file
      *
      * @param plugin plugin owning the resource
      * @param resourcePath jar-relative resource path
@@ -425,13 +425,13 @@ public final class YamlFiles {
     }
 
     /**
-     * Lists the YAML files shipped under a directory of the plugin jar.
+     * Lists the YAML files shipped under a directory of the plugin jar
      *
      * <p>The directory is resolved through the classpath first and falls back to the plugin's
      * code source, so the listing works both from an exploded directory and from a packaged
      * jar. Both path separators and surrounding slashes are accepted in
      * {@code resourceDirectory}, only {@code .yml}/{@code .yaml} files are reported, and the
-     * result is sorted case-insensitively.
+     * result is sorted case-insensitively
      *
      * @param plugin plugin owning the resources; {@code null} yields an empty list
      * @param resourceDirectory jar-relative directory; blank yields an empty list
@@ -466,7 +466,7 @@ public final class YamlFiles {
     }
 
     /**
-     * Creates a directory and any missing parent directories.
+     * Creates a directory and any missing parent directories
      *
      * @param path directory to create; {@code null} yields {@code false} without touching disk
      * @return {@code true} when the directory exists after the call
@@ -481,10 +481,10 @@ public final class YamlFiles {
     }
 
     /**
-     * Copies every default value whose key is missing from the runtime section.
+     * Copies every default value whose key is missing from the runtime section
      *
      * <p>The walk is recursive: nested default sections are traversed and each missing leaf is
-     * written into {@code runtime} in place, creating intermediate sections as needed.
+     * written into {@code runtime} in place, creating intermediate sections as needed
      *
      * @param runtime section to fill; mutated directly; {@code null} yields {@code 0}
      * @param defaults section supplying the missing values; {@code null} yields {@code 0}
@@ -498,10 +498,10 @@ public final class YamlFiles {
     }
 
     /**
-     * Counts default keys that are missing from the runtime section, without changing it.
+     * Counts default keys that are missing from the runtime section, without changing it
      *
      * <p>Same recursive walk as {@link #mergeMissingValues(YamlSection, YamlSection)}, but
-     * read-only: nested sections are descended into and only missing leaves are counted.
+     * read-only: nested sections are descended into and only missing leaves are counted
      *
      * @param runtime section to inspect; {@code null} yields {@code 0}
      * @param defaults section supplying the reference keys; {@code null} yields {@code 0}
@@ -516,12 +516,12 @@ public final class YamlFiles {
 
     /**
      * Merges the bundled defaults of a versioned resource into its runtime file when keys are
-     * missing.
+     * missing
      *
      * <p>The file is opened through {@link #loadCurrentResource}; when the runtime root lacks
      * any default key, the BoostedYAML updater pulls the missing entries in and the document is
      * saved once. An already-complete file (or one that cannot be opened together with its
-     * defaults) is left untouched.
+     * defaults) is left untouched
      *
      * @param plugin plugin owning the bundled resource
      * @param target runtime file

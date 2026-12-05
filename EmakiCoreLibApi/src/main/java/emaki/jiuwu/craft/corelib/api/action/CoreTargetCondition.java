@@ -3,17 +3,17 @@ package emaki.jiuwu.craft.corelib.api.action;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * A named condition type that a target selector can evaluate.
+ * A named condition type that a target selector can evaluate
  *
  * <p>Conditions are the typed counterpart of expression nodes. A selector's {@code condition} block
  * lists expressions, nested groups, or nodes carrying {@code type: <id>}; the last form is resolved
  * against the registered conditions, CoreLib's built-ins first and third-party registrations after
- * them.</p>
+ * them</p>
  *
  * <p>Implementations are registered through
  * {@link emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi#registerTargetCondition} and run on the
  * subject's owner thread. A condition reads the subject it is handed; it must not schedule work and
- * must not touch another entity's state.</p>
+ * must not touch another entity's state</p>
  */
 public interface CoreTargetCondition {
 
@@ -28,7 +28,7 @@ public interface CoreTargetCondition {
     }
 
     /**
-     * Tests one subject.
+     * Tests one subject
      *
      * @param subject   the candidate target, never {@code null}
      * @param context   read-only pipeline context, useful for the origin location

@@ -80,7 +80,6 @@ public final class RandomDungeonService {
             String layoutHash, String templatePoolHash, String generatorId, int algorithmVersion) {
     }
 
-    /** 预览时每份副本最多尝试的种子数; 实际几何通过率远高于此, 触及上限说明配置本身有硬缺口。 */
     private static final int PREVIEW_SEED_RETRIES = 64;
 
     private final JavaPlugin plugin;
@@ -98,11 +97,8 @@ public final class RandomDungeonService {
     private final InstanceStore instanceStore;
     private final TreasureMapService mapService = new TreasureMapService();
     private final Map<String, RandomInstance> instances = new ConcurrentHashMap<>();
-    /** 预览世界 -> 发起预览的玩家, 退出时据此销毁世界。 */
     private final Map<String, UUID> previewEntries = new ConcurrentHashMap<>();
-    /** 进入预览时玩家的精确位置, 退出预览时原样送回 (从哪来回哪去, 不是世界出生点)。 */
     private final Map<String, Location> previewReturn = new ConcurrentHashMap<>();
-    /** 玩家域状态机; 预览是编辑域的一个子状态, 迁移必须经它登记。 */
     private volatile emaki.jiuwu.craft.dungeon.editor.PlayerDomain domains;
     private final Map<String, TemplateStore> stores = new ConcurrentHashMap<>();
     private final Map<String, Map<String, TemplateMeta>> metasByDungeon = new ConcurrentHashMap<>();
@@ -111,9 +107,7 @@ public final class RandomDungeonService {
     private final Map<String, RandomConfig> configs = new ConcurrentHashMap<>();
     private volatile List<String> configErrors = List.of();
     private volatile Function<String, emaki.jiuwu.craft.dungeon.config.DungeonConfig> configOf;
-    /** 全局生成期资源上限, 来自插件级 config.yml 的 limits 段。 */
     private volatile RandomConfig.Limits globalLimits = RandomConfig.Limits.defaults();
-    /** 预览份数上限, 来自插件级 config.yml 的 limits.preview-max-copies。 */
     private volatile int previewMaxCopies = 9;
     private TaskToken sweepTask = TaskToken.UNAVAILABLE;
 
@@ -121,19 +115,16 @@ public final class RandomDungeonService {
         this.configOf = configOf;
     }
 
-    /** 注入插件级资源上限; 未注入时使用默认值。 */
     public void bindGlobalLimits(RandomConfig.Limits limits) {
         if (limits != null) {
             this.globalLimits = limits;
         }
     }
 
-    /** 注入预览份数上限; 小于 1 时按 1 处理。 */
     public void bindPreviewMaxCopies(int maxCopies) {
         this.previewMaxCopies = Math.max(1, maxCopies);
     }
 
-    /** 当前预览份数上限; 命令层用它截断玩家传入的份数。 */
     public int previewMaxCopies() {
         return previewMaxCopies;
     }
@@ -141,14 +132,12 @@ public final class RandomDungeonService {
     private volatile emaki.jiuwu.craft.corelib.debug.DebugLogger debugLogger;
     private volatile java.util.function.Supplier<Boolean> debugEnabled;
 
-    /** 绑定 debug 日志器; 只有 debug 模块开启时才会创建布局追踪, 关闭时零开销。 */
     public void bindDebug(emaki.jiuwu.craft.corelib.debug.DebugLogger logger,
             java.util.function.Supplier<Boolean> enabled) {
         this.debugLogger = logger;
         this.debugEnabled = enabled;
     }
 
-    /** 注入玩家域状态机; 预览的进入/离开必须经它登记, 未注入时预览退化为无域记录。 */
     public void bindDomains(emaki.jiuwu.craft.dungeon.editor.PlayerDomain domains) {
         this.domains = domains;
     }
@@ -186,10 +175,6 @@ public final class RandomDungeonService {
         }
     }
 
-    /**
-     * 逐个副本读取它自己 world/<副本ID>/config.yml 里的 random 段。
-     * 任何一个副本配置非法都只影响该副本, 不再整份拒绝。
-     */
     public void reloadConfig() {
         configs.clear();
         List<String> errors = new ArrayList<>();
@@ -217,12 +202,10 @@ public final class RandomDungeonService {
         configErrors = List.copyOf(errors);
     }
 
-    /** 取指定副本的随机生成配置; null 表示该副本未配置或配置非法。 */
     public RandomConfig configFor(String dungeonId) {
         return dungeonId == null ? null : configs.get(dungeonId);
     }
 
-    /** 只重载单个副本的随机配置 (编辑世界保存模板后调用)。 */
     public void reloadConfigFor(String dungeonId) {
         if (dungeonId == null || dungeonId.isBlank()) {
             return;
@@ -266,7 +249,6 @@ public final class RandomDungeonService {
                 if (meta == null) {
                     continue;
                 }
-                // transition 已下线: 楼层由门锚点的 Y 位置决定, 不再需要专门的跨层结构模板
                 if (TemplateModel.TYPE_LEGACY_TRANSITION.equals(meta.structureType())) {
                     messages.warning(LogTag.CONFIG, "console.random_transition_retired", Map.of(
                             "dungeon", dungeonId, "id", id));
@@ -283,13 +265,6 @@ public final class RandomDungeonService {
         }
     }
 
-    /**
-     * 只重载单个副本的模板缓存。
-     *
-     * <p>编辑器保存后调用: 模板内容 (方块、尺寸、门位置) 都可能被玩家改过, 而生成器
-     * 读的是 metasByDungeon / templatesByDungeon 这两份内存快照, 不刷新就会继续用旧模板,
-     * 表现为"改了方块但 preview 还是老样子"。
-     */
     public void reloadTemplates(String dungeonId) {
         TemplateStore store = storeOf(dungeonId);
         Map<String, TemplateMeta> dungeonMetas = new ConcurrentHashMap<>();
@@ -357,10 +332,6 @@ public final class RandomDungeonService {
         return instances.get(instanceId);
     }
 
-    /**
-     * 编辑器测试专用: 生成随机副本, 标记为测试实例, READY 后把发起者传送进去。
-     * 生成是异步分帧的, 因此在 finishBuild 完成后回调。
-     */
     public Result createForTest(String dungeonId, Player player, long seedOverride) {
         Result result = create(dungeonId, 1, seedOverride, player.getUniqueId());
         if (!result.ok()) {
@@ -403,7 +374,6 @@ public final class RandomDungeonService {
         if (metas.isEmpty()) {
             return Result.fail("random.no_templates", Map.of());
         }
-        // force 要求房间之间必须走走廊: 既没有走廊模板也没开程序化地板时, 生成必然凑不满房量
         if (requiresCorridorButMissing(config, metas)) {
             return Result.fail("random.no_corridor_template", Map.of());
         }
@@ -440,14 +410,12 @@ public final class RandomDungeonService {
                 "diagnostic", lastDiagnostic.isBlank() ? "-" : lastDiagnostic));
     }
 
-    /** 最近一次布局失败的具体原因, 供上层诊断与 debug 日志使用。 */
     private volatile String lastLayoutFailure = "";
 
     public String lastLayoutFailure() {
         return lastLayoutFailure;
     }
 
-    /** debug 关闭时返回 null, 引擎走完全无追踪开销的路径。 */
     private ConstraintLayoutEngine.Trace traceFor(long seed) {
         emaki.jiuwu.craft.corelib.debug.DebugLogger logger = debugLogger;
         java.util.function.Supplier<Boolean> enabled = debugEnabled;
@@ -480,8 +448,6 @@ public final class RandomDungeonService {
 
             @Override
             public void onPrune(int nodeId, String anchorId, String reason) {
-                // 只累计计数, 不逐条写日志: 剪枝在搜索里可能发生几十万次,
-                // 逐条输出会把日志撑爆并卡死主线程
                 pruneReasons.merge(reason, 1, Integer::sum);
             }
 
@@ -513,7 +479,6 @@ public final class RandomDungeonService {
                 roomCount, metas, options, mandatoryRules(config), config, config.limits(), 64,
                 traceFor(seed));
         if (result.layout() == null) {
-            // 把引擎的真实失败原因带出来, 不要一律报 constraint-search
             lastLayoutFailure = result.failure() == null || result.failure().isBlank()
                     ? "constraint-search" : result.failure();
             return null;
@@ -523,10 +488,6 @@ public final class RandomDungeonService {
                 GENERATOR_ID, GENERATOR_VERSION);
     }
 
-    /**
-     * 预览: 在同一个临时世界里并排生成 count 份完整副本, 每份间隔约一个区块。
-     * 只造方块结构, 不建 flow、不注册实例、不生成出生点。
-     */
     public Result preview(Player player, String dungeonId, int count, Long seedOverride, int spacingBlocks) {
         if (dungeonId == null || dungeonId.isBlank()) {
             return Result.fail("random.create_no_dungeon", Map.of());
@@ -549,7 +510,6 @@ public final class RandomDungeonService {
         long baseSeed = seedOverride != null ? seedOverride
                 : java.util.concurrent.ThreadLocalRandom.current().nextLong();
         List<Layout> layouts = new ArrayList<>(count);
-        // 每份预览推进种子直到成功: 某个种子搜索不可行不该让整次预览失败
         String lastDiagnostic = "";
         int cursor = 0;
         int maxAttempts = count * PREVIEW_SEED_RETRIES;
@@ -582,8 +542,6 @@ public final class RandomDungeonService {
             for (Layout layout : layouts) {
                 BuildPipeline.Plan plan = BuildPipeline.plan(layout, List.of(), metas, templates,
                         "stone_bricks");
-                // 按该份副本的真实包围盒平移, 保证相邻两份不重叠。
-                // 必须把走廊也算进来: 走廊伸出房间之外, 只算房间会让两份副本的走廊相互重叠
                 int minX = Integer.MAX_VALUE;
                 int maxX = Integer.MIN_VALUE;
                 for (RoomPlacement room : layout.rooms()) {
@@ -609,7 +567,6 @@ public final class RandomDungeonService {
                     merged.add(new BuildPipeline.PlannedBlock(block.x() + shift, block.y(), block.z(), block.data()));
                 }
                 if (entryX == Integer.MIN_VALUE) {
-                    // 落点取第一份副本的根房间中心, 站在房间里而不是虚空
                     for (RoomPlacement room : layout.rooms()) {
                         if (room.nodeId() != 0) {
                             continue;
@@ -627,8 +584,6 @@ public final class RandomDungeonService {
             BuildPipeline.Plan shifted = new BuildPipeline.Plan(merged, List.of(), List.of(), merged.size());
             previewEntries.put(worldName, player.getUniqueId());
             previewReturn.put(worldName, player.getLocation().clone());
-            // 域迁移: 玩家若持有编辑会话, 从编辑域进入预览域 (会话原样保留, 预览期间不响应交互);
-            // 在主世界直接 preview 是合法用法, 此时没有编辑域可迁, 不登记
             if (domains != null && domains.hasEditor(player.getUniqueId())) {
                 domains.toPreview(player.getUniqueId(), worldName);
             }
@@ -671,30 +626,19 @@ public final class RandomDungeonService {
         return leavePreview(player, null);
     }
 
-    /**
-     * 离开预览世界, 回到进预览那一刻的精确位置。
-     *
-     * <p>传送与销毁在玩家实体线程上异步执行; {@code done} 在传送<b>完成后</b>调用 (仍在实体线程),
-     * 供调用方接着做后续动作 (例如 editor exit 的合并路径), 不依赖调度顺序猜测。
-     *
-     * @param done 完成回调, 可为 null; 参数为是否成功离开
-     */
     public Result leavePreview(Player player, java.util.function.Consumer<Boolean> done) {
         String worldName = player.getWorld() == null ? null : player.getWorld().getName();
         if (worldName == null || previewEntries.remove(worldName) == null) {
             return Result.fail("random.not_in_instance", Map.of());
         }
         UUID playerId = player.getUniqueId();
-        // 从哪来回哪去: 回到进预览那一刻的精确坐标 (通常是编辑世界里的原位), 不是世界出生点
         Location back = previewReturn.remove(worldName);
         if (back == null || back.getWorld() == null) {
             World fallback = Bukkit.getWorlds().isEmpty() ? null : Bukkit.getWorlds().get(0);
             back = fallback == null ? null : fallback.getSpawnLocation();
         }
-        // 预览结束回到编辑域: 编辑会话一直没动过, 这里只是把域切回去
         final boolean wasEditing = domains != null && domains.previewingIn(playerId, worldName);
         final Location target = back;
-        // 先传送出世界再销毁, 否则玩家会卡在被卸载的世界里
         dispatcher.runEntity(plugin, player, () -> {
             if (target != null) {
                 player.teleport(target);
@@ -714,7 +658,6 @@ public final class RandomDungeonService {
         return Result.ok("random.preview_left", Map.of("world", worldName));
     }
 
-    /** 房间候选: 只含 structure-type=room 的模板, 走廊模板不参与房间抽样。 */
     private List<Assigner.TemplateOption> templateOptions(Map<String, TemplateMeta> metas, RandomConfig config) {
         List<Assigner.TemplateOption> options = new ArrayList<>();
         for (Map.Entry<String, TemplateMeta> entry : metas.entrySet()) {
@@ -733,13 +676,6 @@ public final class RandomDungeonService {
         return options;
     }
 
-    /** 布局内已选定的走廊模板; 该布局没有可用走廊模板时返回 null (回退纯程序化地板)。 */
-    /**
-     * link-mode=force 但既无走廊模板也没开程序化地板。
-     *
-     * <p>这种情况下房间之间一条边也连不出来, 生成必然凑不满房量, 提前拒绝比让搜索
-     * 空转到预算耗尽更有用。
-     */
     private static boolean requiresCorridorButMissing(RandomConfig config, Map<String, TemplateMeta> metas) {
         if (!RandomConfig.Corridor.LINK_FORCE.equals(config.corridor.linkMode())) {
             return false;

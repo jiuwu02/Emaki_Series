@@ -1,16 +1,16 @@
 package emaki.jiuwu.craft.corelib.api.data;
 
 /**
- * Cross-database DDL / SQL dialect capability exposed to plugin modules.
+ * Cross-database DDL / SQL dialect capability exposed to plugin modules
  *
  * <p>CoreLib keeps the concrete engine implementation internal; this interface down-levels the
  * dialect so a module can generate engine-correct {@code CREATE TABLE} / index / upsert SQL for
  * tables it declares through {@link SchemaMigrationContributor}. Methods return SQL fragments, not
  * full statements, so a module composes its own DDL while staying portable across MySQL / MariaDB /
- * PostgreSQL / SQLite.</p>
+ * PostgreSQL / SQLite</p>
  *
  * <p>Obtain the active instance from CoreLib's service registry
- * ({@code coreLib.getService(SchemaDialect.class)}); never construct one directly.</p>
+ * ({@code coreLib.getService(SchemaDialect.class)}); never construct one directly</p>
  */
 public interface SchemaDialect {
 
@@ -34,7 +34,7 @@ public interface SchemaDialect {
 
     /**
      * Inline index clause for MySQL-family engines, empty for engines that need a separate
-     * {@link #indexDdl} instead.
+     * {@link #indexDdl} instead
      */
     String inlineIndex(String name, String columns);
 

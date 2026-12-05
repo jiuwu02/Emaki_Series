@@ -7,7 +7,7 @@ import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Fired after a team is created and persisted.
+ * Fired after a team is created and persisted
  */
 public class TeamCreateEvent extends Event {
 

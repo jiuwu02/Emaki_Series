@@ -18,14 +18,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
-/**
- * 文件审计输出端: 按层追加 JSONL 文件, 异步批量刷盘, 断盘缓冲。
- *
- * <p>线程模型: {@link #offer} 只入内存队列、永不阻塞; 单条守护线程按
- * {@code flush_interval_ms} 批量刷盘。写失败时整批回滚文件到写前长度并保序保留待重试
- * (恢复无重复: 回滚保证文件只含成功批; 无丢失: 失败记录留在重试队列直到写成功)。
- * 队列满时丢弃并累计计数, 刷盘轮次合并告警。</p>
- */
 public final class FileAuditSink implements AuditSink {
 
     private final Path directory;
@@ -39,13 +31,6 @@ public final class FileAuditSink implements AuditSink {
     private final Consumer<String> notice;
     private Thread worker;
 
-    /**
-     * @param directory      审计文件目录 (逐层写 {@code audit-l1.jsonl} 等)
-     * @param bufferCapacity 断盘缓冲容量 (条)
-     * @param flushIntervalMs 刷盘间隔 (毫秒)
-     * @param batchSize      单批写入条数
-     * @param notice         异常与溢出告警回调 (如日志输出), 不得为空
-     */
     public FileAuditSink(Path directory, int bufferCapacity, long flushIntervalMs, int batchSize,
             Consumer<String> notice) {
         this.directory = directory;
@@ -55,7 +40,6 @@ public final class FileAuditSink implements AuditSink {
         this.notice = notice == null ? message -> { } : notice;
     }
 
-    /** 启动后台刷盘线程。 */
     public void start() {
         if (worker != null) {
             return;
@@ -77,7 +61,6 @@ public final class FileAuditSink implements AuditSink {
 
     @Override
     public void flush() {
-        // 失败批次保留在重试缓冲即停, 避免持续断盘时死循环 (尽力刷盘语义)
         boolean[] lastWriteFailed = new boolean[]{false};
         while (flushOnce(lastWriteFailed)) {
             if (lastWriteFailed[0]) {
@@ -101,14 +84,12 @@ public final class FileAuditSink implements AuditSink {
         flush();
     }
 
-    /** 待刷盘记录数 (含断盘重试), 供状态摘要与探针断言。 */
     public int pendingCount() {
         synchronized (flushLock) {
             return queue.size() + retry.size();
         }
     }
 
-    /** 本次运行累计丢弃条数。 */
     public long droppedCount() {
         return dropped.get();
     }
@@ -125,12 +106,6 @@ public final class FileAuditSink implements AuditSink {
         }
     }
 
-    /**
-     * 执行一轮刷盘。
-     *
-     * @param writeFailed 输出参数: 本轮是否发生写失败 (失败批次保序留在重试缓冲)
-     * @return 是否处理了一批记录 ({@code false} 表示队列与重试缓冲均为空)
-     */
     boolean flushOnce(boolean[] writeFailed) {
         List<AuditRecord> batch = pollBatch();
         if (batch.isEmpty()) {
@@ -150,7 +125,6 @@ public final class FileAuditSink implements AuditSink {
         return true;
     }
 
-    /** 无失败输出参数的单轮刷盘 (runLoop 用)。 */
     boolean flushOnce() {
         return flushOnce(null);
     }
@@ -158,7 +132,6 @@ public final class FileAuditSink implements AuditSink {
     private List<AuditRecord> pollBatch() {
         synchronized (flushLock) {
             List<AuditRecord> batch = new ArrayList<>(batchSize);
-            // 断盘重试批优先, 保序补写
             while (!retry.isEmpty() && batch.size() < batchSize) {
                 batch.add(retry.pollFirst());
             }
@@ -200,7 +173,6 @@ public final class FileAuditSink implements AuditSink {
         }
     }
 
-    /** 写失败后把文件回滚到写前长度, 避免半行残留导致补写重复。 */
     private void rollback(Path file, long sizeBefore) {
         if (sizeBefore < 0) {
             return;
@@ -211,7 +183,6 @@ public final class FileAuditSink implements AuditSink {
                 channel.truncate(sizeBefore);
             }
         } catch (IOException ignored) {
-            // 回滚失败时保序重写由重复记录幂等兜底, 单文件追加场景极罕见
         }
     }
 

@@ -4,22 +4,22 @@ import org.bukkit.event.HandlerList;
 
 /**
  * Completion event fired when the instance's room progress advances to a
- * room.
+ * room
  *
  * <p>This is a completion event: the room has been entered in flow order
  * when listeners run. The event does not implement
- * {@link org.bukkit.event.Cancellable}; cancelling is not observed.
+ * {@link org.bukkit.event.Cancellable}; cancelling is not observed
  *
  * <p>Fired synchronously on the thread dispatching the flow event that
  * reported the region entry (the instance event loop), or the thread
- * running a script's room entry call.
+ * running a script's room entry call
  *
  * <p>Coverage is room-wide: one event per room advance, carrying the room
- * id; the triggering player is not part of the payload.
+ * id; the triggering player is not part of the payload
  *
  * <p>Not fired when the room is unknown, the player has not entered its
  * region, the room does not immediately follow the current room in order,
- * or the runtime is under script takeover.
+ * or the runtime is under script takeover
  */
 public class DungeonRoomClearEvent extends DungeonEvent {
 
@@ -28,7 +28,7 @@ public class DungeonRoomClearEvent extends DungeonEvent {
     private final String roomId;
 
     /**
-     * Creates a room clear event.
+     * Creates a room clear event
      *
      * @param instanceId the instance the room belongs to
      * @param dungeonId the dungeon definition the room belongs to

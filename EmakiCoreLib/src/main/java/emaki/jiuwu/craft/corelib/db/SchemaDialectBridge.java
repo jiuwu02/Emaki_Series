@@ -2,13 +2,6 @@ package emaki.jiuwu.craft.corelib.db;
 
 import emaki.jiuwu.craft.corelib.api.data.SchemaDialect;
 
-/**
- * Exposes the internal {@link DatabaseDialect} through the public {@link SchemaDialect} contract.
- *
- * <p>Keeps {@code DatabaseDialect} itself package-private while handing modules a stable public
- * view for rendering engine-correct DDL. Instances are created by {@code DatabaseService} and
- * published through CoreLib's service registry.</p>
- */
 final class SchemaDialectBridge implements SchemaDialect {
 
     private final DatabaseDialect dialect;

@@ -11,7 +11,7 @@ import emaki.jiuwu.craft.corelib.api.action.CoreStageParameter;
 import emaki.jiuwu.craft.corelib.api.action.CoreTargetRequirement;
 
 /**
- * Immutable metadata snapshot for one registered action pipeline stage.
+ * Immutable metadata snapshot for one registered action pipeline stage
  *
  * @param id globally registered stage id
  * @param kind source, gate, or action role

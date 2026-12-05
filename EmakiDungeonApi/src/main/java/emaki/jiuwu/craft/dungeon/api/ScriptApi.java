@@ -3,13 +3,13 @@ package emaki.jiuwu.craft.dungeon.api;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Facade for compiling flow scripts and subscribing to dungeon triggers.
+ * Facade for compiling flow scripts and subscribing to dungeon triggers
  */
 public interface ScriptApi {
 
     /**
      * Compiles {@code source} as the flow script of {@code dungeonId} and
-     * stages it for the dungeon's future instances.
+     * stages it for the dungeon's future instances
      *
      * @param dungeonId the dungeon the script is loaded for; must exist
      * @param source the script source to compile
@@ -20,10 +20,10 @@ public interface ScriptApi {
     @NotNull Result<ScriptId> loadFlowScript(@NotNull String dungeonId, @NotNull String source);
 
     /**
-     * Subscribes {@code handler} to a dungeon trigger event.
+     * Subscribes {@code handler} to a dungeon trigger event
      *
      * <p>The handler is invoked when the named event fires, with the
-     * {@code triggerId} passed here and the trigger context.
+     * {@code triggerId} passed here and the trigger context
      *
      * @param triggerId a non-blank id, unique among registered triggers
      * @param event the name of a {@code TriggerType} constant, such as

@@ -7,16 +7,16 @@ import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 
 /**
- * Fired by EmakiAccessory when the equipped piece count of an accessory set changes for a player.
+ * Fired by EmakiAccessory when the equipped piece count of an accessory set changes for a player
  *
  * <p>This is an edge-triggered notification: the accessory contribution snapshot is recomputed on
  * every GUI change, data load and reload, but this event only fires when a set's equipped piece count
  * actually changes. The set bonus has already been folded into the attribute and skill contributions
- * by the time listeners run, so the event is informational and cannot be cancelled.
+ * by the time listeners run, so the event is informational and cannot be cancelled
  *
  * <p>Fired on the player's entity-owner thread. Orphaned accessory slots never count toward a piece
  * total, so removing a part from the configuration can lower the count reported here. Accessory sets
- * only count items inside accessory slots; they never mix with EmakiItem equipment sets.
+ * only count items inside accessory slots; they never mix with EmakiItem equipment sets
  */
 public final class AccessorySetBonusChangeEvent extends Event {
 
@@ -30,7 +30,7 @@ public final class AccessorySetBonusChangeEvent extends Event {
     private final List<Integer> activeThresholds;
 
     /**
-     * Creates an accessory set bonus change event.
+     * Creates an accessory set bonus change event
      *
      * @param player           the player whose accessory set state changed
      * @param setId            the accessory set id

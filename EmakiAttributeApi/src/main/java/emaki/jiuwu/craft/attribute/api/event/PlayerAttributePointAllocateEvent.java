@@ -6,11 +6,11 @@ import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 
 /**
- * Fired after an attribute-point allocation is validated and before points are spent.
+ * Fired after an attribute-point allocation is validated and before points are spent
  *
  * <p>Runs synchronously on the player's owner thread. Cancellation leaves the balance and allocation
  * unchanged. Listeners may override the amount; EmakiAttribute revalidates the replacement against the
- * available balance before committing it.
+ * available balance before committing it
  */
 public final class PlayerAttributePointAllocateEvent extends Event implements Cancellable {
 
@@ -24,7 +24,7 @@ public final class PlayerAttributePointAllocateEvent extends Event implements Ca
     private boolean cancelled;
 
     /**
-     * Creates a point allocation event.
+     * Creates a point allocation event
      *
      * @param player          the player allocating points
      * @param attributeId     the parent attribute id receiving the points
@@ -72,7 +72,7 @@ public final class PlayerAttributePointAllocateEvent extends Event implements Ca
     /**
      * Overrides the point count to allocate. The value is re-validated against
      * the available balance after the event; an amount greater than the balance
-     * aborts the allocation.
+     * aborts the allocation
      *
      * @param amount the new allocation amount
      */

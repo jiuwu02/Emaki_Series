@@ -12,15 +12,15 @@ import emaki.jiuwu.craft.mobs.api.loot.LootRoll;
 
 /**
  * Fired once per managed mob death after the loot table candidates are extracted and before each
- * candidate's chance test is applied.
+ * candidate's chance test is applied
  *
  * <p>Handlers may mutate the rolls (item, amount and chance) to take over drop post-processing at
  * the extraction stage. The rolls are then rolled against their (possibly adjusted) chance and the
  * survivors are added to the death drops. This event is fired only when the mob has configured loot
- * pools with at least one resolved candidate.
+ * pools with at least one resolved candidate
  *
  * <p>The event is fired synchronously on the dying entity's owner thread. On Paper this is normally
- * the main server thread; on Folia it is the entity's region thread.
+ * the main server thread; on Folia it is the entity's region thread
  */
 public final class EmakiMobLootExtractEvent extends Event {
 
@@ -32,7 +32,7 @@ public final class EmakiMobLootExtractEvent extends Event {
     private final List<LootRoll> rolls;
 
     /**
-     * Creates a loot extraction event.
+     * Creates a loot extraction event
      *
      * @param entity the dying managed entity
      * @param mobId the loaded mob definition id

@@ -23,10 +23,10 @@ public interface CookingNutrition {
     boolean enabled();
 
     /**
-     * Reads one nutrition value for a player, falling back to the type's configured default.
+     * Reads one nutrition value for a player, falling back to the type's configured default
      *
      * <p>Validation, disabled-subsystem and availability failures use the shared {@link EmakiResult}
-     * contract.
+     * contract
      *
      * @param playerId player id
      * @param typeId   nutrition type id
@@ -48,17 +48,17 @@ public interface CookingNutrition {
     EmakiResult<NutritionChange> set(@Nullable UUID playerId, @Nullable String typeId, double amount);
 
     /**
-     * Applies all nutrition rules matching one food item.
+     * Applies all nutrition rules matching one food item
      *
-     * <p><strong>Thread:</strong> the player's entity-owner thread.
+     * <p><strong>Thread:</strong> the player's entity-owner thread
      */
     @NotNull
     EmakiResult<Unit> applyFood(@Nullable Player player, @Nullable ItemStack itemStack);
 
     /**
-     * Re-evaluates configured thresholds for cached player data.
+     * Re-evaluates configured thresholds for cached player data
      *
-     * <p><strong>Thread:</strong> the player's entity-owner thread.
+     * <p><strong>Thread:</strong> the player's entity-owner thread
      */
     @NotNull
     EmakiResult<Unit> recheckThresholds(@Nullable Player player);
@@ -68,10 +68,10 @@ public interface CookingNutrition {
     List<NutritionTypeView> types();
 
     /**
-     * Looks up one registered nutrition type definition.
+     * Looks up one registered nutrition type definition
      *
      * <p>Matching does not depend on whether nutrition gameplay is currently enabled; an empty optional
-     * is returned for a blank id or when the type registry is unavailable.
+     * is returned for a blank id or when the type registry is unavailable
      *
      * @param typeId nutrition type id
      * @return its definition, or empty when unknown

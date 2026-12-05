@@ -15,7 +15,7 @@ import emaki.jiuwu.craft.skills.api.model.SkillDefinitionView;
 import emaki.jiuwu.craft.skills.api.model.SkillUpgradeOutcome;
 import emaki.jiuwu.craft.skills.api.model.SkillUpgradePreview;
 
-/** No-op layers returned while EmakiSkills is absent. */
+/** No-op layers returned while EmakiSkills is absent */
 final class UnavailableSkills implements SkillCatalog, SkillOperations, SkillExtensions {
 
     private static final UnavailableSkills INSTANCE = new UnavailableSkills();

@@ -6,14 +6,14 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Static public facade for EmakiCooking recipes, stations and nutrition.
+ * Static public facade for EmakiCooking recipes, stations and nutrition
  *
  * <p>Accessors never return {@code null}: while the bridge is absent, queries are empty and result-bearing
  * calls are unavailable. Runtime readiness does not imply nutrition is enabled; check
- * {@link CookingNutrition#enabled()} separately.
+ * {@link CookingNutrition#enabled()} separately
  *
  * <p>Depend on this API as {@code provided} or {@code compileOnly}; do not shade it, because bridge and event
- * delivery require a single class identity.
+ * delivery require a single class identity
  */
 public final class EmakiCookingApi {
 
@@ -23,7 +23,7 @@ public final class EmakiCookingApi {
     }
 
     /**
-     * Installs the backing bridge. Intended for EmakiCooking's lifecycle only.
+     * Installs the backing bridge. Intended for EmakiCooking's lifecycle only
      *
      * @param bridge the active bridge implementation supplied by EmakiCooking
      */
@@ -33,7 +33,7 @@ public final class EmakiCookingApi {
     }
 
     /**
-     * Removes the backing bridge when it is still the active bridge.
+     * Removes the backing bridge when it is still the active bridge
      *
      * @param bridge the bridge to remove; ignored when it is not the active bridge
      */
@@ -82,7 +82,7 @@ public final class EmakiCookingApi {
     }
 
     /**
-     * Bridge contract implemented by EmakiCooking. Third-party plugins must not implement it.
+     * Bridge contract implemented by EmakiCooking. Third-party plugins must not implement it
      */
     @ApiStatus.NonExtendable
     public interface Bridge {

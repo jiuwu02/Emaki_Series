@@ -6,16 +6,16 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * How a queue advances its head entry over time.
+ * How a queue advances its head entry over time
  *
  * <p>{@link #OFFLINE} counts wall-clock time and keeps running while the owner is away;
  * {@link #ONLINE} only accumulates while the owner is connected. Both modes share one persisted
- * shape so a station can switch between them without migrating data.
+ * shape so a station can switch between them without migrating data
  *
  * <p><strong>Offline does not mean unattended delivery.</strong> EmakiStorage refuses every mutating
  * call for an offline player, so an entry that reaches its duration while the owner is away is merely
  * <em>due</em>; the actual settlement happens on their next join or when they open the station GUI.
- * Player-facing text must say this plainly, otherwise "offline progress" reads as "offline delivery".
+ * Player-facing text must say this plainly, otherwise "offline progress" reads as "offline delivery"
  */
 public enum ProgressMode {
 
@@ -31,7 +31,7 @@ public enum ProgressMode {
     }
 
     /**
-     * Parses a configuration token, falling back when the value is absent or unknown.
+     * Parses a configuration token, falling back when the value is absent or unknown
      *
      * @param raw      the configured token; {@code null} and blank are treated as absent
      * @param fallback the value to use when {@code raw} does not name a mode

@@ -6,7 +6,7 @@ import java.util.Map;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * Immutable result returned by an item layer preview provider.
+ * Immutable result returned by an item layer preview provider
  */
 public record ItemLayerPreviewResult(
         String id,

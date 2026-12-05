@@ -6,15 +6,15 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A reference to one item from one item source, replacing the old {@code ItemSource} value object.
+ * A reference to one item from one item source, replacing the old {@code ItemSource} value object
  *
  * <p>Equality is {@code kind} plus normalised {@code identifier}, so two references written
  * differently in config &mdash; {@code minecraft-IRON_INGOT} and {@code mc-iron_ingot} &mdash; compare
- * equal once parsed.
+ * equal once parsed
  *
  * <p>Identifier normalisation here is deliberately shallow: trim, lower-case with {@link Locale#ROOT},
  * and turn spaces into underscores. Anything kind-specific (rejecting namespaced vanilla ids, stripping
- * a provider's own prefix) belongs to the provider that owns the kind, not to this type.
+ * a provider's own prefix) belongs to the provider that owns the kind, not to this type
  *
  * @param kind which item source this reference belongs to
  * @param identifier the item id within that source, normalised
@@ -22,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
 public record ItemSourceRef(@NotNull ItemSourceKind kind, @NotNull String identifier) {
 
     /**
-     * Normalises the identifier.
+     * Normalises the identifier
      *
      * @throws IllegalArgumentException when {@code kind} is {@code null} or {@code identifier} is blank
      */
@@ -37,10 +37,10 @@ public record ItemSourceRef(@NotNull ItemSourceKind kind, @NotNull String identi
     }
 
     /**
-     * Creates a reference, returning {@code null} instead of throwing when the input is unusable.
+     * Creates a reference, returning {@code null} instead of throwing when the input is unusable
      *
      * <p>Parsing config is the main caller here, and a malformed entry is an expected outcome there
-     * rather than a programming error.
+     * rather than a programming error
      *
      * @param kind the item source kind
      * @param identifier the raw identifier

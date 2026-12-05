@@ -8,13 +8,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Small dependency-free JSON writer and lenient reader for diagnostic and persistence payloads.
+ * Small dependency-free JSON writer and lenient reader for diagnostic and persistence payloads
  *
  * <p>{@link #stringify(Object)} builds JSON from plain data (maps, collections, arrays, strings,
  * numbers and booleans), while {@link #parse(String)} tolerates malformed input: it returns what
  * it could read (partial objects and arrays, raw text in place of a number) instead of throwing.
  * Both sides preserve map iteration order and keep no shared state, so they are safe to call
- * from any thread.
+ * from any thread
  */
 public final class Jsons {
 
@@ -22,13 +22,13 @@ public final class Jsons {
     }
 
     /**
-     * Writes plain data as JSON text.
+     * Writes plain data as JSON text
      *
      * <p>{@code null} becomes the literal {@code null}, strings are quoted, numbers and booleans
      * are written as-is, maps become objects keyed by {@code String.valueOf}, and collections
      * and object arrays become arrays in iteration order. Any other value is quoted through its
      * string form. Primitive arrays are not supported and fail with
-     * {@link ClassCastException}.
+     * {@link ClassCastException}
      *
      * @param value value to write; may be {@code null}
      * @return the JSON text, never {@code null}
@@ -81,11 +81,11 @@ public final class Jsons {
     }
 
     /**
-     * Quotes and escapes a JSON string.
+     * Quotes and escapes a JSON string
      *
      * <p>The quote, backslash, backspace, form feed, newline, carriage return and tab characters
      * use their two-character escapes; every other control character below {@code 0x20} is
-     * written as a four-digit hexadecimal escape.
+     * written as a four-digit hexadecimal escape
      *
      * @param value text to quote; {@code null} yields the literal {@code null}
      * @return the quoted text
@@ -118,7 +118,7 @@ public final class Jsons {
     }
 
     /**
-     * Reads one top-level value out of a JSON object as text.
+     * Reads one top-level value out of a JSON object as text
      *
      * @param json JSON text; {@code null} yields an empty string
      * @param key top-level key to read; {@code null} yields an empty string
@@ -131,10 +131,10 @@ public final class Jsons {
     }
 
     /**
-     * Reads one top-level value out of a JSON object.
+     * Reads one top-level value out of a JSON object
      *
      * <p>A missing key, an explicit JSON {@code null} and an unreadable document are
-     * indistinguishable: all three answer {@code null}.
+     * indistinguishable: all three answer {@code null}
      *
      * @param json JSON text; {@code null} yields {@code null}
      * @param key top-level key to read; {@code null} yields {@code null}
@@ -154,13 +154,13 @@ public final class Jsons {
     }
 
     /**
-     * Parses JSON text leniently.
+     * Parses JSON text leniently
      *
      * <p>Objects become {@link LinkedHashMap} and arrays become {@link ArrayList}, so key and
      * element order survive a round trip. Numbers become {@code Long} or {@code Double}
      * depending on whether they carry a decimal point or exponent, while text that is not a
      * valid value comes back as a raw {@code String} instead of throwing; a truncated document
-     * yields whatever was read so far.
+     * yields whatever was read so far
      *
      * @param json JSON text; {@code null} or blank input yields {@code null}
      * @return the parsed value, or {@code null} for null or blank input

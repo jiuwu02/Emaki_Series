@@ -7,10 +7,10 @@ import emaki.jiuwu.craft.corelib.api.text.Texts;
 
 /**
  * Lenient parsing, clamping and formatting helpers for values that arrive from configuration,
- * chat input or placeholders as {@code Object}.
+ * chat input or placeholders as {@code Object}
  *
  * <p>All {@code tryParse*} methods treat {@code null} and unparsable input as "use the default"
- * instead of throwing, and trim the candidate string before parsing.
+ * instead of throwing, and trim the candidate string before parsing
  */
 public final class Numbers {
 
@@ -18,11 +18,11 @@ public final class Numbers {
     }
 
     /**
-     * Reads an int from a number or an integer string.
+     * Reads an int from a number or an integer string
      *
      * <p>A {@link Number} is narrowed with {@code intValue()} (fractional parts are truncated);
      * any other value must be an integer literal, so a string such as {@code "3.7"} falls back to
-     * {@code defaultValue}.
+     * {@code defaultValue}
      *
      * @param value value to read; {@code null} yields {@code defaultValue}
      * @param defaultValue value to return when the input is {@code null} or unparsable
@@ -43,10 +43,10 @@ public final class Numbers {
     }
 
     /**
-     * Reads a long from a number or an integer string.
+     * Reads a long from a number or an integer string
      *
      * <p>A {@link Number} is narrowed with {@code longValue()} (fractional parts are truncated);
-     * any other value must be an integer literal.
+     * any other value must be an integer literal
      *
      * @param value value to read; {@code null} yields {@code defaultValue}
      * @param defaultValue value to return when the input is {@code null} or unparsable
@@ -67,11 +67,11 @@ public final class Numbers {
     }
 
     /**
-     * Reads a double from a number or a numeric string.
+     * Reads a double from a number or a numeric string
      *
      * <p>The string form is trimmed first and is accepted whenever
      * {@link Double#parseDouble(String)} accepts it, which includes forms such as
-     * {@code "1e3"}, {@code "1.5f"}, {@code "NaN"} and {@code "Infinity"}.
+     * {@code "1e3"}, {@code "1.5f"}, {@code "NaN"} and {@code "Infinity"}
      *
      * @param value value to read; {@code null} yields {@code defaultValue}
      * @param defaultValue value to return when the input is {@code null} or unparsable
@@ -92,10 +92,10 @@ public final class Numbers {
     }
 
     /**
-     * Checks whether the value can be read as a double.
+     * Checks whether the value can be read as a double
      *
      * <p>Every {@link Number} instance qualifies (even one holding {@code NaN}), and so does any
-     * string {@link Double#parseDouble(String)} accepts; no range or finiteness check happens.
+     * string {@link Double#parseDouble(String)} accepts; no range or finiteness check happens
      *
      * @param value value to test; {@code null} yields {@code false}
      * @return {@code true} when {@link #tryParseDouble(Object, Double)} would return a value
@@ -105,9 +105,9 @@ public final class Numbers {
     }
 
     /**
-     * Clamps an int into {@code [min, max]}.
+     * Clamps an int into {@code [min, max]}
      *
-     * <p>When {@code min} is greater than {@code max}, the result is {@code min}.
+     * <p>When {@code min} is greater than {@code max}, the result is {@code min}
      *
      * @param value value to clamp
      * @param min lower bound
@@ -119,11 +119,11 @@ public final class Numbers {
     }
 
     /**
-     * Clamps a double into {@code [min, max]}.
+     * Clamps a double into {@code [min, max]}
      *
      * <p>When {@code min} is greater than {@code max}, the result is {@code min}. A
      * {@code NaN} input or bound produces {@code NaN}; with normal bounds an infinite input
-     * lands on the closest bound.
+     * lands on the closest bound
      *
      * @param value value to clamp
      * @param min lower bound
@@ -135,11 +135,11 @@ public final class Numbers {
     }
 
     /**
-     * Renders a double without scientific notation.
+     * Renders a double without scientific notation
      *
      * <p>Finite values go through {@link BigDecimal#toPlainString()} (so {@code 1.0E-7} becomes
      * {@code 0.0000001}), while {@code NaN} and the infinities are rendered with
-     * {@link Double#toString(double)} because {@link BigDecimal} cannot represent them.
+     * {@link Double#toString(double)} because {@link BigDecimal} cannot represent them
      *
      * @param value value to render
      * @return the plain decimal text
@@ -152,7 +152,7 @@ public final class Numbers {
     }
 
     /**
-     * Formats a double with a {@link DecimalFormat} pattern.
+     * Formats a double with a {@link DecimalFormat} pattern
      *
      * @param value value to format
      * @param pattern {@link DecimalFormat} pattern; blank falls back to {@code "0.##"} (up to two
@@ -169,7 +169,7 @@ public final class Numbers {
     }
 
     /**
-     * Rounds a double to the nearest int, with halves rounding toward positive infinity.
+     * Rounds a double to the nearest int, with halves rounding toward positive infinity
      *
      * @param value value to round
      * @return the {@link Math#round(double)} result narrowed to {@code int}
@@ -179,7 +179,7 @@ public final class Numbers {
     }
 
     /**
-     * Floors a double and narrows the result to int.
+     * Floors a double and narrows the result to int
      *
      * @param value value to floor
      * @return the greatest int less than or equal to {@code value}
@@ -189,7 +189,7 @@ public final class Numbers {
     }
 
     /**
-     * Ceils a double and narrows the result to int.
+     * Ceils a double and narrows the result to int
      *
      * @param value value to ceil
      * @return the least int greater than or equal to {@code value}
@@ -199,10 +199,10 @@ public final class Numbers {
     }
 
     /**
-     * Divides with a fallback for a zero denominator.
+     * Divides with a fallback for a zero denominator
      *
      * <p>An exactly zero denominator (including {@code -0.0}) yields {@code defaultValue}, so
-     * {@code 0 / 0} never surfaces as {@code NaN}; every other input follows IEEE 754 semantics.
+     * {@code 0 / 0} never surfaces as {@code NaN}; every other input follows IEEE 754 semantics
      *
      * @param numerator dividend
      * @param denominator divisor
@@ -217,11 +217,11 @@ public final class Numbers {
     }
 
     /**
-     * Reads a percentage such as {@code "50%"} into its number.
+     * Reads a percentage such as {@code "50%"} into its number
      *
      * <p>One trailing {@code %} is stripped and the remainder is parsed as a double; the value is
      * not divided by 100, so {@code "50%"} yields {@code 50.0}. A bare number without the sign
-     * parses the same way.
+     * parses the same way
      *
      * @param value value to read; {@code null} yields {@code null}
      * @return the parsed percentage, or {@code null} when the input is {@code null}, blank or

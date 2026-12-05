@@ -2,7 +2,7 @@ package emaki.jiuwu.craft.skills.api;
 
 import org.jetbrains.annotations.NotNull;
 
-/** One skill unlocked for a player by a registered external source. */
+/** One skill unlocked for a player by a registered external source */
 public record SkillSourceEntry(@NotNull String skillId,
                                @NotNull String sourceSlot,
                                @NotNull String displayHint) {

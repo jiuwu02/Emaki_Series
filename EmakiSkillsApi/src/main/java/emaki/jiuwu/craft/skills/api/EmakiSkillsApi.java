@@ -6,16 +6,16 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Static public facade for EmakiSkills.
+ * Static public facade for EmakiSkills
  *
  * <p>Use {@link #catalog()} for read-only definition and player queries, {@link #operations()} for casting
  * and state changes, and {@link #extensions()} to register an external skill source. Every accessor is
  * non-null and degrades to a stable unavailable implementation when the runtime bridge is absent, so callers
  * must test {@link #status()} or classify on {@code FailureKind} instead of catching
- * {@code NullPointerException}.
+ * {@code NullPointerException}
  *
  * <p>Accessors are cheap and the backing bridge is replaced across a reload, so resolve the layer at the
- * point of use rather than caching it in a field.
+ * point of use rather than caching it in a field
  */
 public final class EmakiSkillsApi {
 
@@ -25,7 +25,7 @@ public final class EmakiSkillsApi {
     }
 
     /**
-     * Installs the runtime bridge. Intended for EmakiSkills lifecycle code only.
+     * Installs the runtime bridge. Intended for EmakiSkills lifecycle code only
      *
      * @param bridge the runtime implementation to publish
      */
@@ -36,7 +36,7 @@ public final class EmakiSkillsApi {
 
     /**
      * Removes the bridge only when it is still the active instance, so a stale instance from a previous
-     * reload cannot uninstall its replacement.
+     * reload cannot uninstall its replacement
      *
      * @param bridge the instance attempting to uninstall; a non-matching or {@code null} value is ignored
      */
@@ -80,7 +80,7 @@ public final class EmakiSkillsApi {
         return resolved == null ? UnavailableSkills.EXTENSIONS : resolved.extensions();
     }
 
-    /** Runtime contract implemented only by EmakiSkills; third-party plugins must not implement it. */
+    /** Runtime contract implemented only by EmakiSkills; third-party plugins must not implement it */
     @ApiStatus.NonExtendable
     public interface Bridge {
 

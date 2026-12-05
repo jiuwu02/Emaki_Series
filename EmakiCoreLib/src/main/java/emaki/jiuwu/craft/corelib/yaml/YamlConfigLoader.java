@@ -27,10 +27,6 @@ public final class YamlConfigLoader<T> {
     private final Supplier<T> defaultsSupplier;
     private final Function<YamlSection, T> parser;
     private final String loadFailureKey;
-    /**
-     * 版本键; 非空时加载前先做版本同步, 把内置资源的缺省键合并进运行时文件并盖版本号。
-     * 留空则保持只读行为 (文件存在即原样打开), 用于没有 version 字段的文件 (如 database.yml)。
-     */
     private final String versionKey;
     private final Consumer<VersionedYamlFile> afterUpdate;
     private volatile T current;
@@ -51,14 +47,6 @@ public final class YamlConfigLoader<T> {
         this(plugin, relativePath, resourcePath, defaultsSupplier, parser, loadFailureKey, "");
     }
 
-    /**
-     * 带版本同步的构造器。
-     *
-     * <p>{@code versionKey} 非空时, 每次加载先按版本比对合并内置缺省键并盖版本号,
-     * 因此升版本后运行时文件会自动补齐新增配置项, 不再需要手工部署。
-     *
-     * @param versionKey 版本字段键名, 传 {@code "version"} 即启用同步; 空白表示不同步
-     */
     public YamlConfigLoader(JavaPlugin plugin,
             String relativePath,
             String resourcePath,
@@ -69,12 +57,6 @@ public final class YamlConfigLoader<T> {
         this(plugin, relativePath, resourcePath, defaultsSupplier, parser, loadFailureKey, versionKey, null);
     }
 
-    /**
-     * 带版本同步与更新钩子的构造器。
-     *
-     * <p>{@code afterUpdate} 在合并缺省键之后、盖版本号并保存之前执行, 供模块处理
-     * 需要在版本升级时同步迁移的业务字段 (例如把旧档案名改写成新档案名)。
-     */
     public YamlConfigLoader(JavaPlugin plugin,
             String relativePath,
             String resourcePath,
@@ -123,7 +105,6 @@ public final class YamlConfigLoader<T> {
         }
     }
 
-    /** 版本更新时在控制台留一行记录, 便于确认配置已自动补齐。 */
     private void logVersionUpdate(VersionedYamlFile versionedFile) {
         String oldVersion = versionedFile.previousVersion().isBlank() ? "未知" : versionedFile.previousVersion();
         Map<String, Object> replacements = Map.of(

@@ -11,12 +11,12 @@ import org.jetbrains.annotations.NotNull;
 import emaki.jiuwu.craft.storage.api.model.StorageBatchOp;
 
 /**
- * Fired once after all batch pre-checks pass and before any storage increment is applied.
+ * Fired once after all batch pre-checks pass and before any storage increment is applied
  *
  * <p>Runs synchronously on the storage owner's entity-owner thread. Cancellation aborts the entire batch,
  * regardless of {@link #allOrNothing()}, and no per-operation deposit/withdraw events are emitted. The event
  * is a read-only transaction snapshot: {@link #ops()} is immutable and each template is defensive-copied
- * with amount {@code 1}.
+ * with amount {@code 1}
  */
 public class StorageBatchEvent extends Event implements Cancellable {
 
@@ -29,7 +29,7 @@ public class StorageBatchEvent extends Event implements Cancellable {
     private boolean cancelled;
 
     /**
-     * Creates the event for a pre-checked batch.
+     * Creates the event for a pre-checked batch
      *
      * @param playerId the storage owner
      * @param ops the pre-checked increments, in application order

@@ -4,7 +4,7 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-/** Owner-scoped trigger registration; close is idempotent and should run on disable. */
+/** Owner-scoped trigger registration; close is idempotent and should run on disable */
 @ApiStatus.Experimental
 public interface CoreTriggerRegistration extends AutoCloseable {
 
@@ -22,12 +22,12 @@ public interface CoreTriggerRegistration extends AutoCloseable {
     /** {@return whether this handle still holds a live registration} */
     boolean active();
 
-    /** Revokes this registration. Idempotent. */
+    /** Revokes this registration. Idempotent */
     @Override
     void close();
 
     /**
-     * Creates a failed handle, used when EmakiCoreLib is absent or the registry is not built yet.
+     * Creates a failed handle, used when EmakiCoreLib is absent or the registry is not built yet
      *
      * @param reasonKey stable language key
      * @return an inactive handle

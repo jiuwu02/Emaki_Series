@@ -5,24 +5,24 @@ import org.bukkit.event.HandlerList;
 
 /**
  * Completion event fired when an active challenge session is aborted and
- * removed.
+ * removed
  *
  * <p>This is a completion event: the session has already been removed from
  * the challenge service and its UI cleaned up when listeners run. The event
  * does not implement {@link org.bukkit.event.Cancellable}; cancelling is not
- * observed.
+ * observed
  *
  * <p>Fired synchronously on the thread that aborted the session: the
  * global challenge tick timer, the command or GUI callback that requested
- * cancellation, or the entry path that failed its checks.
+ * cancellation, or the entry path that failed its checks
  *
  * <p>Coverage is challenge-wide: one event per aborted session, carrying
  * the dungeon id and a machine-readable abort reason such as
  * {@code window_timeout} or {@code challenge_start_cancelled}. It carries
- * no instance id because an aborted session never reached an instance.
+ * no instance id because an aborted session never reached an instance
  *
  * <p>Not fired when the session is no longer the active one for its party,
- * so repeated abort requests for the same session fire only once.
+ * so repeated abort requests for the same session fire only once
  */
 public class DungeonChallengeCancelEvent extends Event {
 
@@ -32,7 +32,7 @@ public class DungeonChallengeCancelEvent extends Event {
     private final String reason;
 
     /**
-     * Creates a challenge cancel event.
+     * Creates a challenge cancel event
      *
      * @param dungeonId the dungeon the aborted session was starting for
      * @param reason the abort reason; {@code null} is normalized to empty

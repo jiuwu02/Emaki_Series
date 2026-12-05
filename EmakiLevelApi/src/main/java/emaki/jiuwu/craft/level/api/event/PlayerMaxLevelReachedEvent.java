@@ -7,14 +7,14 @@ import org.bukkit.event.HandlerList;
 
 /**
  * Fired by EmakiLevel when a player reaches the maximum level of a level type
- * for the first time through an experience-driven level up.
+ * for the first time through an experience-driven level up
  *
  * <p>This is an informational milestone event: it fires once, on the level up
  * that takes the player to the configured max level. It is suitable for
- * announcements, achievements and capstone rewards. Listeners cannot revert the level.
+ * announcements, achievements and capstone rewards. Listeners cannot revert the level
  *
  * <p><strong>Thread:</strong> synchronously on the player's owner thread. Player data persistence may
- * complete asynchronously after this event.
+ * complete asynchronously after this event
  */
 public final class PlayerMaxLevelReachedEvent extends Event {
 
@@ -26,7 +26,7 @@ public final class PlayerMaxLevelReachedEvent extends Event {
     private final LevelUpCause cause;
 
     /**
-     * Creates a max-level-reached event.
+     * Creates a max-level-reached event
      *
      * @param player   the player who reached max level, may be {@code null}
      * @param typeId   the level type id

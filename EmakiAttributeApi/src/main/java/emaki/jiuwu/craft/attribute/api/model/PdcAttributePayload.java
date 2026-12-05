@@ -5,13 +5,13 @@ import java.util.Map;
 
 
 /**
- * Immutable attribute payload stored on an item under a single source id.
+ * Immutable attribute payload stored on an item under a single source id
  *
  * <p>Holds the attribute id/value pairs granted by the source, free-form string
  * metadata, optional per-attribute activation conditions, a schema version and
  * a last-updated timestamp. Maps are normalized and defensively copied; non-positive schema versions and
  * timestamps select current defaults. Use
- * {@link emaki.jiuwu.craft.attribute.api.PdcAttributeAccess} to persist and read these payloads.
+ * {@link emaki.jiuwu.craft.attribute.api.PdcAttributeAccess} to persist and read these payloads
  *
  * @param sourceId      the owning source id (normalized)
  * @param attributes    attribute id to value mapping (normalized keys)
@@ -27,12 +27,12 @@ public record PdcAttributePayload(String sourceId,
         int schemaVersion,
         long updatedAt) {
 
-    /** Current payload schema version. */
+    /** Current payload schema version */
     public static final int CURRENT_SCHEMA_VERSION = 2;
 
     /**
      * Canonical constructor; normalizes ids, defaults the schema version and
-     * stamps {@code updatedAt} when not supplied.
+     * stamps {@code updatedAt} when not supplied
      */
     public PdcAttributePayload {
         sourceId = AttributeApiValues.normalizeId(sourceId);
@@ -44,7 +44,7 @@ public record PdcAttributePayload(String sourceId,
     }
 
     /**
-     * Convenience constructor without explicit conditions.
+     * Convenience constructor without explicit conditions
      *
      * @param sourceId      the owning source id
      * @param attributes    attribute id to value mapping
@@ -61,7 +61,7 @@ public record PdcAttributePayload(String sourceId,
     }
 
     /**
-     * Builds a payload with the current schema version and timestamp.
+     * Builds a payload with the current schema version and timestamp
      *
      * @param sourceId   the owning source id
      * @param attributes attribute id to value mapping
@@ -76,7 +76,7 @@ public record PdcAttributePayload(String sourceId,
 
     /**
      * Builds a payload including activation conditions, with the current schema
-     * version and timestamp.
+     * version and timestamp
      *
      * @param sourceId   the owning source id
      * @param attributes attribute id to value mapping
@@ -123,7 +123,7 @@ public record PdcAttributePayload(String sourceId,
     }
 
     /**
-     * Reconstructs a payload from a map produced by {@link #toMap()}.
+     * Reconstructs a payload from a map produced by {@link #toMap()}
      *
      * @param map the serialized form; may be {@code null}
      * @return the reconstructed payload, or {@code null} if {@code map} is

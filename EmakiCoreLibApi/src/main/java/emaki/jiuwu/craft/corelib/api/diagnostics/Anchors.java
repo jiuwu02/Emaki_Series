@@ -11,8 +11,8 @@ import java.util.Map;
  *
  * <h2>为什么只做格式化, 不做输出</h2>
  *
- * 本类**不写日志, 不持状态, 不判断开关**.是否输出由调用方的 {@code DebugLogger} 决定
- * (模块级 + 玩家级开关, **默认关闭**).这样锚点字段可以进 api 契约供各模块共享,
+ * 本类**不写日志, 不持状态, 不判断开关**. 是否输出由调用方的 {@code DebugLogger} 决定
+ * (模块级 + 玩家级开关, **默认关闭**). 这样锚点字段可以进 api 契约供各模块共享,
  * 而运行期的输出控制仍留在 CoreLib 实现侧 -- 与既有职责边界一致
  *
  * <h2>字段约定</h2>
@@ -23,43 +23,43 @@ import java.util.Map;
  */
 public final class Anchors {
 
-    /** 操作关联 id, 与业务事件的 operationId 同值, 用于串联一次操作的全部锚点. */
+    /** 操作关联 id, 与业务事件的 operationId 同值, 用于串联一次操作的全部锚点 */
     public static final String OP = "op";
 
-    /** 持久化世代号, 用于识别迟到回写: 世代不匹配即应拒绝. */
+    /** 持久化世代号, 用于识别迟到回写: 世代不匹配即应拒绝 */
     public static final String GENERATION = "gen";
 
-    /** 状态迁移的目标阶段, 如 {@code begin} / {@code charged} / {@code committed}. */
+    /** 状态迁移的目标阶段, 如 {@code begin} / {@code charged} / {@code committed} */
     public static final String PHASE = "phase";
 
-    /** 线程归属判定结果, 取 {@link #THREAD_OWNER} 等常量. */
+    /** 线程归属判定结果, 取 {@link #THREAD_OWNER} 等常量 */
     public static final String THREAD = "thread";
 
-    /** 调度类别, 如 {@code global} / {@code entity} / {@code location} / {@code async}. */
+    /** 调度类别, 如 {@code global} / {@code entity} / {@code location} / {@code async} */
     public static final String LANE = "lane";
 
-    /** 耗时, 毫秒. */
+    /** 耗时, 毫秒 */
     public static final String ELAPSED_MS = "elapsed";
 
-    /** 失败原因; 成功时应省略而非写空串. */
+    /** 失败原因; 成功时应省略而非写空串 */
     public static final String CAUSE = "cause";
 
-    /** 受影响条目数, 如 drain 汇总的任务数. */
+    /** 受影响条目数, 如 drain 汇总的任务数 */
     public static final String COUNT = "count";
 
-    /** {@link #THREAD} 的取值: 当前线程持有该实体/区域的所有权. */
+    /** {@link #THREAD} 的取值: 当前线程持有该实体/区域的所有权 */
     public static final String THREAD_OWNER = "owner";
 
-    /** {@link #THREAD} 的取值: 当前线程不持有所有权, 操作应改为调度提交. */
+    /** {@link #THREAD} 的取值: 当前线程不持有所有权, 操作应改为调度提交 */
     public static final String THREAD_FOREIGN = "foreign";
 
-    /** {@link #PHASE} 的取值: 调度已提交但尚未执行. */
+    /** {@link #PHASE} 的取值: 调度已提交但尚未执行 */
     public static final String PHASE_SUBMITTED = "submitted";
 
-    /** {@link #PHASE} 的取值: future 已完成. */
+    /** {@link #PHASE} 的取值: future 已完成 */
     public static final String PHASE_COMPLETED = "completed";
 
-    /** {@link #PHASE} 的取值: 迟到任务被拒绝, 未产生副作用. */
+    /** {@link #PHASE} 的取值: 迟到任务被拒绝, 未产生副作用 */
     public static final String PHASE_REJECTED_LATE = "rejected_late";
 
     private Anchors() {
@@ -72,7 +72,7 @@ public final class Anchors {
         return new Builder();
     }
 
-    /** 按插入序累积锚点字段, {@link #render()} 产出稳定字符串. */
+    /** 按插入序累积锚点字段, {@link #render()} 产出稳定字符串 */
     public static final class Builder {
 
         private final Map<String, String> fields = new LinkedHashMap<>();

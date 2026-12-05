@@ -7,15 +7,15 @@ import org.bukkit.event.HandlerList;
 import emaki.jiuwu.craft.level.api.LevelUpCause;
 
 /**
- * Fired by EmakiLevel after a player has successfully gained a level.
+ * Fired by EmakiLevel after a player has successfully gained a level
  *
  * <p>This event is informational: the level has already been applied, rewards
  * and success actions have run, and the new level cannot be reverted by
  * listeners. It is suitable for achievements, announcements, particle effects
- * and other downstream reactions.
+ * and other downstream reactions
  *
  * <p><strong>Thread:</strong> synchronously on the player's owner thread. Player data persistence may
- * complete asynchronously after this event.
+ * complete asynchronously after this event
  */
 public final class PlayerLevelUpEvent extends Event {
 
@@ -28,7 +28,7 @@ public final class PlayerLevelUpEvent extends Event {
     private final LevelUpCause cause;
 
     /**
-     * Creates a level up event.
+     * Creates a level up event
      *
      * @param player   the player who levelled up, may be {@code null} when
      *                 offline

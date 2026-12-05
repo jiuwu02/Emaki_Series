@@ -7,19 +7,19 @@ import org.jetbrains.annotations.Nullable;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
 
 /**
- * One material debit recorded when a craft took materials from a player.
+ * One material debit recorded when a craft took materials from a player
  *
  * <p>Each record names the item identity taken ({@code source}), how much was taken, and the
  * {@link MaterialChannel} it came from, which is also the channel any refund returns to. The
  * identity triple {@code materialId} / {@code requirementId} / {@code countKey} preserves what
  * the recipe requirement declared, or the legacy placeholders for debits produced without a
  * recipe requirement, and {@code position} keeps the inventory slot the stack was taken from
- * when a slot applies ({@code -1} otherwise).
+ * when a slot applies ({@code -1} otherwise)
  *
  * <p>The compact constructor rejects a {@code null} {@code materialId}, {@code requirementId},
  * {@code countKey}, {@code source} or {@code channel}, requires a positive {@code amount}, clamps
  * {@code refundedAmount} into {@code [0, amount]}, and clones a non-null {@code itemSnapshot} so
- * the record never shares the caller's stack. Instances are immutable.
+ * the record never shares the caller's stack. Instances are immutable
  *
  * @param materialId     material identity declared by the requirement, or {@code "legacy"}
  * @param requirementId  requirement identity declared by the recipe, or {@code "legacy"}
@@ -44,7 +44,7 @@ public record ConsumedMaterial(@NotNull String materialId,
         @Nullable ItemStack itemSnapshot) {
 
     /**
-     * Validates the identity fields, clamps the refund, and clones the snapshot.
+     * Validates the identity fields, clamps the refund, and clones the snapshot
      *
      * @param materialId     material identity
      * @param requirementId  requirement identity
@@ -84,7 +84,7 @@ public record ConsumedMaterial(@NotNull String materialId,
     }
 
     /**
-     * Creates a record without an item snapshot.
+     * Creates a record without an item snapshot
      *
      * @param materialId     material identity
      * @param requirementId  requirement identity
@@ -111,7 +111,7 @@ public record ConsumedMaterial(@NotNull String materialId,
     /**
      * Creates a legacy record for debits produced without a recipe requirement: the identity
      * triple is fixed to {@code "legacy"}, {@code position} to {@code -1}, and nothing has been
-     * refunded yet.
+     * refunded yet
      *
      * @param source  the item identity taken
      * @param amount  units taken
@@ -124,7 +124,7 @@ public record ConsumedMaterial(@NotNull String materialId,
     }
 
     /**
-     * Returns a copy recording a different refunded amount.
+     * Returns a copy recording a different refunded amount
      *
      * @param value the new refunded amount; the constructor clamps it into {@code [0, amount]}
      * @return a new record with {@code refundedAmount} replaced, keeping every other component

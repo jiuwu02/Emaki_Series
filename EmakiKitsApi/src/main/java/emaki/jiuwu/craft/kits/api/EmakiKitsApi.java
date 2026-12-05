@@ -8,23 +8,23 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Static public API facade for the EmakiKits kit, reward and CDK system.
+ * Static public API facade for the EmakiKits kit, reward and CDK system
  *
  * <p>Capabilities are grouped behind four accessors rather than flattened onto this class:
  * {@link #status()} for availability, {@link #catalog()} for read-only kit and play-time queries,
  * {@link #operations()} for claiming, purchasing and redeeming, and {@link #extensions()} for the
- * reserved extension layer.
+ * reserved extension layer
  *
  * <p>Check {@code status().usable()} before relying on results. The accessors never return
  * {@code null}: while EmakiKits is absent they return no-op implementations whose queries yield
  * empty answers and whose operations yield
  * {@link emaki.jiuwu.craft.corelib.api.contract.EmakiResult#unavailable()}. Resolve accessors at
  * the point of use rather than caching them in a field, because the backing bridge is replaced
- * across a reload.
+ * across a reload
  *
  * <p>Depend on {@code emaki-kits-api} with {@code provided} (Maven) or {@code compileOnly}
  * (Gradle). EmakiKits' jar already carries an un-relocated copy of these classes; a second copy
- * would make your event listeners silently unreachable.
+ * would make your event listeners silently unreachable
  */
 public final class EmakiKitsApi {
 
@@ -34,7 +34,7 @@ public final class EmakiKitsApi {
     }
 
     /**
-     * Installs the backing bridge. Intended for the EmakiKits lifecycle only.
+     * Installs the backing bridge. Intended for the EmakiKits lifecycle only
      *
      * @param bridge the active bridge implementation supplied by EmakiKits
      */
@@ -44,7 +44,7 @@ public final class EmakiKitsApi {
     }
 
     /**
-     * Removes the backing bridge when it is still the active bridge.
+     * Removes the backing bridge when it is still the active bridge
      *
      * @param bridge the bridge to remove; ignored when it is not the active bridge
      */
@@ -89,7 +89,7 @@ public final class EmakiKitsApi {
     }
 
     /**
-     * Bridge contract implemented by EmakiKits. Third-party plugins must not implement it.
+     * Bridge contract implemented by EmakiKits. Third-party plugins must not implement it
      */
     @NonExtendable
     public interface Bridge {

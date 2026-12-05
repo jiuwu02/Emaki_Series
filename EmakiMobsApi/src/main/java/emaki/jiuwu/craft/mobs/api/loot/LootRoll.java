@@ -5,12 +5,12 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * One mutable candidate roll from an EmakiMobs loot table extraction.
+ * One mutable candidate roll from an EmakiMobs loot table extraction
  *
  * <p>A roll carries the resolved item, the resolved amount and the entry's drop chance. Handlers of
  * {@code EmakiMobLootExtractEvent} may adjust all three fields before the chance test is applied;
  * after the event, each surviving roll is rolled against {@link #getChance()} and, when it passes,
- * added to the death drops with {@link #getAmount()} capped to the item's max stack size.
+ * added to the death drops with {@link #getAmount()} capped to the item's max stack size
  */
 public final class LootRoll {
 
@@ -19,7 +19,7 @@ public final class LootRoll {
     private double chance;
 
     /**
-     * Creates a candidate roll.
+     * Creates a candidate roll
      *
      * @param item the resolved item, may be replaced by handlers
      * @param amount the resolved amount before stacking, must be positive
@@ -37,7 +37,7 @@ public final class LootRoll {
     }
 
     /**
-     * Replaces the resolved item.
+     * Replaces the resolved item
      *
      * @param item the new item, or {@code null} to suppress the roll
      */
@@ -51,7 +51,7 @@ public final class LootRoll {
     }
 
     /**
-     * Replaces the resolved amount; {@code 0} or negative suppresses the roll.
+     * Replaces the resolved amount; {@code 0} or negative suppresses the roll
      *
      * @param amount the new amount
      */
@@ -65,7 +65,7 @@ public final class LootRoll {
     }
 
     /**
-     * Replaces the drop chance.
+     * Replaces the drop chance
      *
      * @param chance the new chance; values above {@code 1} are treated as {@code 1}
      */

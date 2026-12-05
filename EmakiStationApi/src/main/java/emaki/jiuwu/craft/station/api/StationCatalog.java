@@ -15,19 +15,19 @@ import emaki.jiuwu.craft.station.api.model.RecipeView;
 import emaki.jiuwu.craft.station.api.model.StationView;
 
 /**
- * Read-only queries over configured stations, recipes, and player queues.
+ * Read-only queries over configured stations, recipes, and player queues
  *
  * <p>Reached through {@link EmakiStationApi#catalog()}. The synchronous methods read already-loaded
  * configuration and are safe from any thread; the queue query is asynchronous because a queue that is
- * not cached has to be read from disk.
+ * not cached has to be read from disk
  */
 @ApiStatus.NonExtendable
 public interface StationCatalog {
 
     /**
-     * Lists every loaded station.
+     * Lists every loaded station
      *
-     * <p><strong>Thread:</strong> any thread.
+     * <p><strong>Thread:</strong> any thread
      *
      * @return the stations in stable id order; empty while the runtime is unavailable
      */
@@ -35,9 +35,9 @@ public interface StationCatalog {
     List<StationView> stations();
 
     /**
-     * Looks up one station by id.
+     * Looks up one station by id
      *
-     * <p><strong>Thread:</strong> any thread.
+     * <p><strong>Thread:</strong> any thread
      *
      * @param stationId the station id; matched case-insensitively
      * @return the station, or an empty optional when it is unknown
@@ -46,9 +46,9 @@ public interface StationCatalog {
     Optional<StationView> station(@Nullable String stationId);
 
     /**
-     * Lists every loaded recipe.
+     * Lists every loaded recipe
      *
-     * <p><strong>Thread:</strong> any thread.
+     * <p><strong>Thread:</strong> any thread
      *
      * @return the recipes in stable id order; empty while the runtime is unavailable
      */
@@ -56,9 +56,9 @@ public interface StationCatalog {
     List<RecipeView> recipes();
 
     /**
-     * Looks up one recipe by id.
+     * Looks up one recipe by id
      *
-     * <p><strong>Thread:</strong> any thread.
+     * <p><strong>Thread:</strong> any thread
      *
      * @param recipeId the recipe id; matched case-insensitively
      * @return the recipe, or an empty optional when it is unknown
@@ -67,12 +67,12 @@ public interface StationCatalog {
     Optional<RecipeView> recipe(@Nullable String recipeId);
 
     /**
-     * Lists the recipes a station resolved from its include/exclude rules.
+     * Lists the recipes a station resolved from its include/exclude rules
      *
      * <p>Permission and condition filtering is <em>not</em> applied: this is the station's configured
-     * recipe set, not one particular player's visible subset.
+     * recipe set, not one particular player's visible subset
      *
-     * <p><strong>Thread:</strong> any thread.
+     * <p><strong>Thread:</strong> any thread
      *
      * @param stationId the station id
      * @return the station's recipes, or an empty list when the station is unknown
@@ -81,12 +81,12 @@ public interface StationCatalog {
     List<RecipeView> recipesOf(@Nullable String stationId);
 
     /**
-     * Reads a detached snapshot of one player's queue at one station.
+     * Reads a detached snapshot of one player's queue at one station
      *
      * <p>Works for offline players: queue data is per-player file state and does not need the owner
-     * present. Returns an empty queue rather than a failure when the player simply has no entries.
+     * present. Returns an empty queue rather than a failure when the player simply has no entries
      *
-     * <p><strong>Thread:</strong> any thread. Do not assume the future completes on an owner thread.
+     * <p><strong>Thread:</strong> any thread. Do not assume the future completes on an owner thread
      *
      * @param playerId  the queue owner
      * @param stationId the station id

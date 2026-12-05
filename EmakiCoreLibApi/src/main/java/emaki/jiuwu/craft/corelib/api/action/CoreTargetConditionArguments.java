@@ -18,11 +18,11 @@ import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 
 /**
- * Read-only view over the fields of one condition node.
+ * Read-only view over the fields of one condition node
  *
  * <p>Field names are matched case-insensitively. Accessors that return an {@link Optional} stay empty
  * both when a field is absent and when it cannot be read as the asked shape, so an implementation can
- * answer {@link CoreTargetOutcome#UNKNOWN} instead of substituting a permissive default.</p>
+ * answer {@link CoreTargetOutcome#UNKNOWN} instead of substituting a permissive default</p>
  */
 public final class CoreTargetConditionArguments {
 
@@ -35,7 +35,7 @@ public final class CoreTargetConditionArguments {
     }
 
     /**
-     * Creates a view over the fields of one condition node.
+     * Creates a view over the fields of one condition node
      *
      * @param fields the node fields, possibly {@code null}
      * @return the arguments view, empty when no field is readable
@@ -90,10 +90,10 @@ public final class CoreTargetConditionArguments {
     }
 
     /**
-     * Reads {@code key} as a list of strings.
+     * Reads {@code key} as a list of strings
      *
      * <p>A single scalar is returned as a one-element list, so {@code value: ZOMBIE} and
-     * {@code value: [ZOMBIE, SKELETON]} read the same way.</p>
+     * {@code value: [ZOMBIE, SKELETON]} read the same way</p>
      *
      * @param key field name
      * @return the values, never {@code null}

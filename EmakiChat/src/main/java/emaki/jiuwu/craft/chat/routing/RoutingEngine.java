@@ -16,13 +16,6 @@ import emaki.jiuwu.craft.chat.state.PlayerChannelStateStore;
 import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 
-/**
- * 消息路由引擎：五类范围（全局/世界/半径/权限组/队伍）接收者计算 + 渲染投递。
- *
- * <p>线程模型：只做内存计算（读在线玩家状态），渲染一次（ViewerUnaware，格式对全体相同）
- * 后经 Adventure 投递。易错点半径内仅发送者→提示「附近无人」；世界未加载→丢弃并记录；队伍范围
- * 依赖缺失→降级世界并告警一次。</p>
- */
 public final class RoutingEngine {
 
     private static final String FALLBACK_FORMAT = "<white>%player%</white>: %message%";
@@ -39,14 +32,10 @@ public final class RoutingEngine {
         this.messages = messages;
     }
 
-    /** 接入 API 事件派发 (可空; API 未启用时不影响路由)。 */
     public void attachApiService(emaki.jiuwu.craft.chat.apiimpl.ChatApiService apiService) {
         this.apiService = apiService;
     }
 
-    /**
-     * 投递一条频道消息：计算接收者、渲染一次、发送给接收者（全局含控制台），并处理易错点。
-     */
     public void deliver(Player sender, ChannelDefinition channel, String message) {
         String scopeType = channel.scopeType() == null ? "" : channel.scopeType().trim().toLowerCase();
         if (channel.scopeType() != null && channel.scopeType().equalsIgnoreCase("team") && !teamLookup.available()) {
@@ -61,7 +50,6 @@ public final class RoutingEngine {
             case "team" -> teamReceivers(sender, channel);
             default -> worldReceivers(sender, channel);
         };
-        // 半径内除发送者无人时提示「附近无人」，不是静默丢弃
         if ("radius".equals(scopeType) && receivers.stream().allMatch(p -> p.equals(sender))) {
             messages.send(sender, LogTag.CHAT, "chat.nearby_empty", Map.of());
         }
@@ -72,7 +60,6 @@ public final class RoutingEngine {
         if ("global".equals(scopeType)) {
             messages.sendComponent(Bukkit.getConsoleSender(), component);
         }
-        // API 事件: 投递完成后派发消息事件 (ChatMessageEvent)
         if (apiService != null) {
             apiService.fireMessage(new emaki.jiuwu.craft.chat.api.message.ChatMessage(
                     String.valueOf(System.nanoTime()), channel.id(), sender.getUniqueId(),
@@ -113,14 +100,12 @@ public final class RoutingEngine {
             }
         }
         if (result.isEmpty()) {
-            result.add(sender); // 至少含发送者
+            result.add(sender);
         }
         return result;
     }
 
     private Set<Player> permissionReceivers(Player sender, ChannelDefinition channel) {
-        // 权限组频道的接收权限取 scope_value (配置注释: permission 类型时为权限节点),
-        // channel.permission() 是发送权限字段, 不能用作接收者过滤
         String permission = channel.scopeValue();
         if (permission == null || permission.isBlank()) {
             permission = channel.permission();
@@ -146,12 +131,10 @@ public final class RoutingEngine {
         return result;
     }
 
-    /** 接收可见性：未关闭该频道接收，或频道强制（不可隐藏）。 */
     private boolean visible(Player player, ChannelDefinition channel) {
         return channel.isForced() || !stateStore.get(player.getUniqueId()).hidden(channel.id());
     }
 
-    /** 渲染一次（ViewerUnaware） 占位符替换并对用户输入转义，防 MiniMessage 注入。 */
     private net.kyori.adventure.text.Component render(Player sender, ChannelDefinition channel, String message) {
         String template = channel.format() == null || channel.format().isBlank() ? FALLBACK_FORMAT : channel.format();
         String filled = template

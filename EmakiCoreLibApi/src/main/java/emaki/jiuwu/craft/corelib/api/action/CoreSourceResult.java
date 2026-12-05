@@ -7,15 +7,15 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * What a source stage produced.
+ * What a source stage produced
  *
  * <p>{@link Empty} and {@link Invalid} are deliberately separate: finding no target is a normal
  * gameplay state, while a bad source argument is a configuration error. The v1
- * {@code KillEntityAction} reported both as skipped, so server owners could not see their own typos.</p>
+ * {@code KillEntityAction} reported both as skipped, so server owners could not see their own typos</p>
  */
 public sealed interface CoreSourceResult {
 
-    /** The source selected these subjects, in a stable order. */
+    /** The source selected these subjects, in a stable order */
     record Selected(@NotNull List<CoreActionSubject> subjects) implements CoreSourceResult {
 
         public Selected {
@@ -23,7 +23,7 @@ public sealed interface CoreSourceResult {
         }
     }
 
-    /** The source ran correctly and found nothing. Leads to {@code Skipped}. */
+    /** The source ran correctly and found nothing. Leads to {@code Skipped} */
     record Empty(@NotNull String reasonKey) implements CoreSourceResult {
 
         public Empty {
@@ -31,7 +31,7 @@ public sealed interface CoreSourceResult {
         }
     }
 
-    /** The source arguments are wrong. Leads to {@code Failure}. */
+    /** The source arguments are wrong. Leads to {@code Failure} */
     record Invalid(@NotNull String reasonKey, @NotNull Map<String, Object> args) implements CoreSourceResult {
 
         public Invalid {

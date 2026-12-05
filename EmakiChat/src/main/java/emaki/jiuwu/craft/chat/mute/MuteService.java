@@ -16,15 +16,6 @@ import emaki.jiuwu.craft.chat.config.DurationParser;
 import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 
-/**
- * 禁言服务: 施加、解除、查询与到期自动解除。
- *
- * <p>作用域叠加取并集: 全局禁言与频道禁言同时存在时两个都生效。到期判定以
- * {@link MuteRecord#expiresAt} 的持久化时刻为准, {@link #sweepExpired} 定时扫描执行
- * 自动解除并写入审计, 查询路径同步做懒惰过期兜底。
- * 处置通知: 被处置者收到含原因与到期时间的通知, 持 {@code emakichat.mod.notify}
- * 的在线管理员收到处置播报。</p>
- */
 public final class MuteService {
 
     private final MuteStore store;
@@ -39,12 +30,6 @@ public final class MuteService {
         this.config = config;
     }
 
-    /**
-     * 施加禁言; 同作用域重复施加即替换。
-     *
-     * @param durationSeconds 时长秒数, {@code 0} 为永久
-     * @return 错误描述, 空表示成功
-     */
     public Optional<String> mute(UUID playerId, String playerName, String scopeType, String scopeChannel,
             long durationSeconds, String reason, UUID issuerId, String issuerName) {
         long max = config.get().mute().maxDurationSeconds();
@@ -78,12 +63,6 @@ public final class MuteService {
         return Optional.empty();
     }
 
-    /**
-     * 解除禁言。
-     *
-     * @param scopeKey 作用域键; {@code null} 解除该玩家全部禁言
-     * @return 错误描述, 空表示成功
-     */
     public Optional<String> unmute(UUID playerId, String playerName, String scopeKey,
             UUID issuerId, String issuerName) {
         List<MuteRecord> removed = new ArrayList<>();
@@ -119,11 +98,6 @@ public final class MuteService {
         return Optional.empty();
     }
 
-    /**
-     * 判定玩家在目标频道是否被禁言。
-     *
-     * @return 生效中的禁言记录; 全局禁言优先于频道禁言
-     */
     public Optional<MuteRecord> activeMute(UUID playerId, String channel) {
         long now = System.currentTimeMillis();
         Map<String, MuteRecord> byScope = store.recordsOf(playerId);
@@ -140,12 +114,6 @@ public final class MuteService {
         return Optional.empty();
     }
 
-    /**
-     * 查询禁言记录。
-     *
-     * @param playerId {@code null} 查全服
-     * @param scopeType {@code global} / {@code channel} / {@code null} 不过滤
-     */
     public List<MuteRecord> query(UUID playerId, String scopeType) {
         List<MuteRecord> source = playerId == null
                 ? store.allRecords()
@@ -162,11 +130,6 @@ public final class MuteService {
         return result;
     }
 
-    /**
-     * 到期扫描: 移除过期记录、写审计、通知在线玩家。
-     *
-     * @return 本次自动解除的记录数
-     */
     public int sweepExpired() {
         long now = System.currentTimeMillis();
         int released = 0;
@@ -187,7 +150,6 @@ public final class MuteService {
         return released;
     }
 
-    /** 供聊天拦截提示使用: 剩余时长文本 (永久为 perm)。 */
     public String remaining(MuteRecord record) {
         return record.remaining(System.currentTimeMillis());
     }

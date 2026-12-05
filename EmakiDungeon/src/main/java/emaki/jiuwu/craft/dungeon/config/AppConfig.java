@@ -46,7 +46,6 @@ public record AppConfig(
         int editorBackupKeep
 ) {
 
-    /** 供随机生成读取的全局资源上限视图; 属全服性能预算, 与单个副本无关。 */
     public RandomConfig.Limits generationLimits() {
         return RandomConfig.Limits.of(buildBlocksPerTick, buildComputeBudgetMs, buildMaxTemplateBlocks,
                 buildConcurrentInstances);

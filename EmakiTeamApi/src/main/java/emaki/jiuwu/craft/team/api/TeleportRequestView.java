@@ -3,7 +3,7 @@ package emaki.jiuwu.craft.team.api;
 import java.util.UUID;
 
 /**
- * Immutable view over one teleport request.
+ * Immutable view over one teleport request
  *
  * @param requestId the request's unique id
  * @param direction the request direction

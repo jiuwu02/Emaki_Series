@@ -5,10 +5,10 @@ import emaki.jiuwu.craft.chat.api.message.MessageQueueService;
 import emaki.jiuwu.craft.chat.api.session.ChatSessionService;
 
 /**
- * EmakiChat API 静态门面: 外部插件获取各类服务的唯一入口。
+ * EmakiChat API 静态门面: 外部插件获取各类服务的唯一入口
  *
  * <p>依赖 EmakiChatApi 并在 {@code paper-plugin.yml} 声明对 {@code EmakiChat} 的软依赖,
- * 在 EmakiChat 启用后调用 {@link #available()} 判定能力可用性, 再取用具体服务。</p>
+ * 在 EmakiChat 启用后调用 {@link #available()} 判定能力可用性, 再取用具体服务</p>
  *
  * <p><strong>调用示例:</strong></p>
  * <pre>{@code
@@ -28,7 +28,7 @@ public final class EmakiChatApi {
     }
 
     /**
-     * 安装运行时服务桥 (仅 EmakiChat 插件调用; 重复安装以最后一次为准)。
+     * 安装运行时服务桥 (仅 EmakiChat 插件调用; 重复安装以最后一次为准)
      *
      * @param newBridge 服务桥实现; {@code null} 表示卸载 (插件停用)
      */
@@ -42,7 +42,7 @@ public final class EmakiChatApi {
     }
 
     /**
-     * 会话状态查询与资源释放。
+     * 会话状态查询与资源释放
      *
      * @return 会话服务
      * @throws IllegalStateException EmakiChat 未就绪 (先判 {@link #available()})
@@ -52,7 +52,7 @@ public final class EmakiChatApi {
     }
 
     /**
-     * 会话消息队列管理。
+     * 会话消息队列管理
      *
      * @return 消息队列服务
      * @throws IllegalStateException EmakiChat 未就绪 (先判 {@link #available()})
@@ -62,7 +62,7 @@ public final class EmakiChatApi {
     }
 
     /**
-     * 会话事件订阅与取消。
+     * 会话事件订阅与取消
      *
      * @return 事件总线
      * @throws IllegalStateException EmakiChat 未就绪 (先判 {@link #available()})

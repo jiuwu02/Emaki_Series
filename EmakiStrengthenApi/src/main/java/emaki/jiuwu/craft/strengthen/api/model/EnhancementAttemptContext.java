@@ -9,10 +9,10 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Public input for one generic enhancement attempt.
+ * Public input for one generic enhancement attempt
  *
  * <p>The target and material stacks are defensively copied so callers can keep their GUI/session state
- * authoritative until the returned outcome is applied.
+ * authoritative until the returned outcome is applied
  */
 public record EnhancementAttemptContext(@NotNull String recipeId,
         @Nullable ItemStack targetItem,

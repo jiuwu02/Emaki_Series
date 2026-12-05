@@ -4,11 +4,11 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Immutable outcome of an EmakiAttribute damage calculation.
+ * Immutable outcome of an EmakiAttribute damage calculation
  *
  * <p>Carries the final damage produced by the attribute pipeline along with the
  * diagnostic breakdown (per-stage values, critical flag and the random roll)
- * and the {@link DamageContext} the calculation was performed against. Stage values are defensively copied.
+ * and the {@link DamageContext} the calculation was performed against. Stage values are defensively copied
  *
  * @param damageTypeId  the resolved damage type id; never {@code null}
  * @param finalDamage   the computed final damage; clamped to be {@code >= 0}
@@ -28,7 +28,7 @@ public record DamageResult(String damageTypeId,
     /**
      * Canonical constructor; normalizes {@code null} fields, clamps
      * {@code finalDamage} to be non-negative and defensively copies
-     * {@code stageValues}.
+     * {@code stageValues}
      */
     public DamageResult      {
         damageTypeId = damageTypeId == null ? "" : damageTypeId;

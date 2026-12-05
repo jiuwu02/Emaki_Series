@@ -6,18 +6,18 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Static public API facade for EmakiAccessory.
+ * Static public API facade for EmakiAccessory
  *
  * <p>Use {@link #status()} to inspect availability and {@link #catalog()} for part, slot and equipped
  * queries. Accessors never return {@code null}; while EmakiAccessory is absent the catalog returns
  * empty answers instead, so callers must not treat a {@link NullPointerException} as an availability
- * signal.
+ * signal
  *
  * <p>Accessories grant attributes and skills by pushing contributions into EmakiAttribute and
  * EmakiSkills through their existing owner-scoped extension points, so this module deliberately
  * exposes no operation or extension layer: there is no accessory-specific combat or skill pipeline for
  * a third party to hook. Resolve the layer at the point of use rather than caching it in a field,
- * because the backing bridge is replaced across a reload.
+ * because the backing bridge is replaced across a reload
  */
 public final class EmakiAccessoryApi {
 
@@ -27,7 +27,7 @@ public final class EmakiAccessoryApi {
     }
 
     /**
-     * Installs the backing bridge. Intended for EmakiAccessory's lifecycle only.
+     * Installs the backing bridge. Intended for EmakiAccessory's lifecycle only
      *
      * @param bridge the active bridge implementation supplied by EmakiAccessory
      */
@@ -37,7 +37,7 @@ public final class EmakiAccessoryApi {
     }
 
     /**
-     * Removes the backing bridge when it is still the active bridge.
+     * Removes the backing bridge when it is still the active bridge
      *
      * @param bridge the bridge to remove; ignored when it is not the active bridge
      */

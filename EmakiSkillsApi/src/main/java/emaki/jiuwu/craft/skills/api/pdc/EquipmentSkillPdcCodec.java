@@ -32,7 +32,7 @@ import org.bukkit.persistence.PersistentDataType;
  * </ul>
  *
  * <p><strong>三个 key 是同一份 payload 的组成部分</strong>: {@code clear} 会一并移除三者,
- * 只写其中一个会得到不完整的 payload.判断物品是否携带 payload 用
+ * 只写其中一个会得到不完整的 payload. 判断物品是否携带 payload 用
  * {@link #hasPayload(ItemStack)}, 它对三个 key 取或
  *
  * <h2>规范化语义</h2>
@@ -40,7 +40,7 @@ import org.bukkit.persistence.PersistentDataType;
  * 写入前一律先经 {@link #normalize(Iterable, String, Map)}: 技能 id 去空白, 转小写, 空格转
  * 下划线并去重排序; 触发器 id 在此基础上再把 {@code -} 转为 {@code _}
  * {@code boundTriggers} 的 key 会被并入技能 id 集合, 因此绑定了触发器的技能不必再单独列入
- * {@code skillIds}.规范化后若技能集合为空, 写入等价于 {@code clear}
+ * {@code skillIds}. 规范化后若技能集合为空, 写入等价于 {@code clear}
  *
  * <p>槽位匹配见 {@link #matchesSlot(String, String)}: {@code all} 匹配一切,
  * 而 {@code hand} 同时匹配 {@code main_hand} 与 {@code off_hand}

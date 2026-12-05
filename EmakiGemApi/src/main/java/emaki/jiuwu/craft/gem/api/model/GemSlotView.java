@@ -4,7 +4,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Read-only view of one socket slot on a piece of equipment.
+ * Read-only view of one socket slot on a piece of equipment
  *
  * @param index       zero-based slot index
  * @param socketType  the socket type this slot accepts; empty when it accepts anything
@@ -22,7 +22,7 @@ public record GemSlotView(int index,
 
     /**
      * Normalises every reference component so no accessor except {@code gemId} can return
-     * {@code null}.
+     * {@code null}
      *
      * @param index       zero-based slot index
      * @param socketType  accepted socket type

@@ -17,12 +17,12 @@ import org.jetbrains.annotations.Nullable;
  * {@code org.bukkit.entity.Entity}. That is not a stylistic choice: a pipeline may be compiled long
  * before it runs, and CoreLib's existing {@code CoreActionKeys#TRIGGER} deliberately stores a name or
  * UUID string for the same reason — a live entity held in a context key cannot be collected. The
- * {@code trigger} source segment resolves the name back to an online player itself.</p>
+ * {@code trigger} source segment resolves the name back to an online player itself</p>
  *
  * <h2>What it does not carry</h2>
  * <p>There is no target list. A trigger declares the moment; the pipeline's own source segment decides
  * what the moment acts on. Passing targets in would make the same trigger behave differently depending
- * on the caller and defeat the point of configurable pipelines.</p>
+ * on the caller and defeat the point of configurable pipelines</p>
  *
  * @param phase phase name within the trigger, matched against the trigger's declared phase contracts
  * @param casterId the acting player's unique id, or {@code null} for server-side moments

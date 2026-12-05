@@ -4,9 +4,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Immutable metadata view of one registered advancement.
+ * Immutable metadata view of one registered advancement
  *
- * <p>Reference components are normalized so only {@code parentKey} may be {@code null}.
+ * <p>Reference components are normalized so only {@code parentKey} may be {@code null}
  *
  * @param key         the fully qualified advancement key in the form {@code namespace:path}
  * @param nodeId      the local advancement id within its page
@@ -34,7 +34,7 @@ public record AdvancementView(@NotNull String key,
 
     /**
      * Normalises every reference component so no accessor except {@code parentKey} can return
-     * {@code null}.
+     * {@code null}
      *
      * @param key         fully qualified advancement key
      * @param nodeId      local advancement id

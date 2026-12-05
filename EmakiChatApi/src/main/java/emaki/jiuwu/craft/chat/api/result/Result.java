@@ -1,12 +1,12 @@
 package emaki.jiuwu.craft.chat.api.result;
 
 /**
- * EmakiChat API 统一响应结构 (所有接口的返回值)。
+ * EmakiChat API 统一响应结构 (所有接口的返回值)
  *
  * <p>成功时 {@code error} 为 {@link ApiErrorCode#OK} 且 {@code value} 携带结果
  * (无返回值的操作为 {@code null}); 失败时 {@code value} 为 {@code null}, {@code error}
- * 给出可分支的错误码, {@code message} 给出人类可读细节。接口不抛业务异常
- * (仅参数为 {@code null} 等编程错误时可能抛 {@link IllegalArgumentException})。</p>
+ * 给出可分支的错误码, {@code message} 给出人类可读细节. 接口不抛业务异常
+ * (仅参数为 {@code null} 等编程错误时可能抛 {@link IllegalArgumentException})</p>
  *
  * <p><strong>调用示例:</strong></p>
  * <pre>{@code
@@ -35,7 +35,7 @@ public record Result<T>(boolean success, T value, ApiErrorCode error, String mes
     }
 
     /**
-     * 构造成功响应。
+     * 构造成功响应
      *
      * @param value 成功值; 无值操作传 {@code null}
      * @return 成功结果
@@ -45,7 +45,7 @@ public record Result<T>(boolean success, T value, ApiErrorCode error, String mes
     }
 
     /**
-     * 构造失败响应。
+     * 构造失败响应
      *
      * @param error   错误码 (不得为 {@code OK})
      * @param message 错误细节

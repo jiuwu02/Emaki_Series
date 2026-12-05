@@ -15,24 +15,24 @@ import emaki.jiuwu.craft.attribute.api.model.ResourceDefinitionView;
 import emaki.jiuwu.craft.corelib.api.contract.EmakiResult;
 
 /**
- * Read-only Attribute definitions, resource state and snapshot queries.
+ * Read-only Attribute definitions, resource state and snapshot queries
  *
  * <p>Result-bearing methods use the shared {@link EmakiResult} failure contract. Collection queries return
- * immutable empty values while the runtime is unavailable.
+ * immutable empty values while the runtime is unavailable
  *
  * <p><strong>Thread:</strong> live-entity queries must run on that entity's owner thread. Definition queries
- * use immutable snapshots and may run from any thread.
+ * use immutable snapshots and may run from any thread
  *
  * <p>Attribute, resource and damage-type ids are normalized before matching (trimmed, lower-cased with
- * {@code Locale.ROOT}, spaces folded to {@code _}).
+ * {@code Locale.ROOT}, spaces folded to {@code _})
  */
 @ApiStatus.NonExtendable
 public interface AttributeCatalog {
 
     /**
-     * Reads one fully resolved attribute value for a player, combining every active contribution source.
+     * Reads one fully resolved attribute value for a player, combining every active contribution source
      *
-     * <p><strong>Thread:</strong> the player's owner thread.
+     * <p><strong>Thread:</strong> the player's owner thread
      *
      * @param player      the player to read
      * @param attributeId the attribute to resolve
@@ -43,9 +43,9 @@ public interface AttributeCatalog {
     EmakiResult<Double> attributeValue(@Nullable Player player, @Nullable String attributeId);
 
     /**
-     * Reads one resource's current value.
+     * Reads one resource's current value
      *
-     * <p><strong>Thread:</strong> the player's owner thread.
+     * <p><strong>Thread:</strong> the player's owner thread
      *
      * @param player     the player to read
      * @param resourceId the resource to read
@@ -56,9 +56,9 @@ public interface AttributeCatalog {
 
     /**
      * Reads one resource's current maximum, which is the live derived maximum rather than the configured
-     * default.
+     * default
      *
-     * <p><strong>Thread:</strong> the player's owner thread.
+     * <p><strong>Thread:</strong> the player's owner thread
      *
      * @param player     the player to read
      * @param resourceId the resource to read
@@ -69,9 +69,9 @@ public interface AttributeCatalog {
 
     /**
      * Collects every Lore and PDC attribute contribution carried by one item, without consulting item gates
-     * or any player context.
+     * or any player context
      *
-     * <p><strong>Thread:</strong> the owner thread of whatever holds the item.
+     * <p><strong>Thread:</strong> the owner thread of whatever holds the item
      *
      * @param itemStack the stack to inspect
      * @return the item's contribution snapshot; a successful empty snapshot means the item carries no
@@ -82,9 +82,9 @@ public interface AttributeCatalog {
 
     /**
      * Collects the combat snapshot EmakiAttribute would use for one entity right now, merging equipment,
-     * providers and the entity's own profile.
+     * providers and the entity's own profile
      *
-     * <p><strong>Thread:</strong> the entity's owner thread.
+     * <p><strong>Thread:</strong> the entity's owner thread
      *
      * @param entity the entity to inspect
      * @return the entity's combat snapshot through the shared result contract
@@ -114,18 +114,18 @@ public interface AttributeCatalog {
     Set<String> damageTypeIds();
 
     /**
-     * Returns whether every registered item gate accepts a contribution.
+     * Returns whether every registered item gate accepts a contribution
      *
      * <p>This deliberately degrades to {@code true} when the API is unavailable or the item is empty,
      * so consulting the optional integration never disables an otherwise working item. A gate that throws is
-     * likewise treated as accepting, so one broken third-party gate cannot strip an item's attributes.
+     * likewise treated as accepting, so one broken third-party gate cannot strip an item's attributes
      *
      * <p>Because the answer collapses "accepted" and "nothing could be checked" into the same {@code true},
      * do not use this method to test whether EmakiAttribute is installed; use
-     * {@code EmakiAttributeApi.status()} for that.
+     * {@code EmakiAttributeApi.status()} for that
      *
      * <p><strong>Thread:</strong> gates receive the player and item as given, so call this on the owner
-     * thread of the player whose equipment is being evaluated.
+     * thread of the player whose equipment is being evaluated
      *
      * @param player    the player the item is being evaluated for; gates may accept {@code null} for
      *                  contexts without a player

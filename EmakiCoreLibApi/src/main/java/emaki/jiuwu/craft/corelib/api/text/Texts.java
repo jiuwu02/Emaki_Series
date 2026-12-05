@@ -123,13 +123,13 @@ public final class Texts {
     }
 
     /**
-     * Expands a single template line into one or more lines.
+     * Expands a single template line into one or more lines
      *
      * <p>When the whole line is exactly one placeholder (for example {@code "%materials%"}) and the
      * matching replacement value is a collection, every collection element becomes its own line. This
      * lets a fixed-length YAML lore list render a variable number of entries. Every other shape falls
      * back to {@link #formatTemplate(String, Map)} and yields exactly one line, so a mixed line such as
-     * {@code "cost: %materials%"} keeps its prefix instead of losing it.
+     * {@code "cost: %materials%"} keeps its prefix instead of losing it
      *
      * @param template     the template line; may be {@code null}
      * @param replacements the placeholder replacements
@@ -150,7 +150,7 @@ public final class Texts {
     /**
      * {@return the replacement value when the trimmed template is exactly one placeholder, otherwise
      * {@code null}} Key lookup order matches {@link #formatTemplate(String, Map)}: exact key first, then
-     * the lower-cased key.
+     * the lower-cased key
      */
     private static Object solePlaceholderValue(String template, Map<String, ?> replacements) {
         if (template == null || replacements == null || replacements.isEmpty()) {

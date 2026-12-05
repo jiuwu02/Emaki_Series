@@ -15,13 +15,6 @@ import emaki.jiuwu.craft.corelib.api.data.DomainSaveResult;
 import emaki.jiuwu.craft.corelib.api.data.DomainSnapshot;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
 
-/**
- * 玩家频道状态仓储：内存快照 + CoreLib 数据库持久化。
- *
- * <p>读写都按玩家粒度走 {@link ConcurrentHashMap}（无锁读、整体替换），持久化经
- * {@link PlayerDomainRepository} 的异步接口；乐观锁失败时以观测到的 revision 重试一次。
- * 数据库不可用（repository 为 {@code null}）时降级为纯内存，插件功能不受影响（仅重启后不保持）。</p>
- */
 public final class PlayerChannelStateStore {
 
     private static final String DOMAIN = "emakichat_channel";
@@ -37,12 +30,10 @@ public final class PlayerChannelStateStore {
         this.defaultChannel = defaultChannel;
     }
 
-    /** 读取玩家当前状态；无缓存时返回默认（当前频道=默认频道、无隐藏）。 */
     public PlayerChannelState get(UUID player) {
         return states.computeIfAbsent(player, id -> new PlayerChannelState(id, defaultChannel, Set.of()));
     }
 
-    /** 异步加载玩家状态并缓存；数据库不可用或无记录时落默认。 */
     public void load(UUID player, String playerName) {
         if (repository == null) {
             states.putIfAbsent(player, new PlayerChannelState(player, defaultChannel, Set.of()));
@@ -60,12 +51,10 @@ public final class PlayerChannelStateStore {
         });
     }
 
-    /** 切换当前频道。 */
     public void setCurrentChannel(UUID player, String playerName, String channel) {
         mutate(player, playerName, state -> state.withCurrentChannel(channel));
     }
 
-    /** 翻转频道接收开关。 */
     public void toggleHidden(UUID player, String playerName, String channel) {
         mutate(player, playerName, state -> state.withHiddenToggled(channel));
     }

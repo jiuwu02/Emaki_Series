@@ -11,18 +11,18 @@ import emaki.jiuwu.craft.corelib.api.contract.Unit;
 import emaki.jiuwu.craft.item.api.model.ItemRefreshSummary;
 
 /**
- * Item creation, refresh, and repair-GUI operations.
+ * Item creation, refresh, and repair-GUI operations
  *
  * <p>{@link #create} must run on the global-region owner thread so the synchronous cancellable creation
  * event is always fired before the item is returned. Player-scoped methods require the player's
  * entity-owner thread. Detached-stack refreshes do not provide enough context for the bridge to verify an
- * owner; callers are responsible for invoking them on the owner of any live inventory holding the stack.
+ * owner; callers are responsible for invoking them on the owner of any live inventory holding the stack
  */
 @ApiStatus.NonExtendable
 public interface ItemOperations {
 
     /**
-     * Builds a fresh item and fires {@code EmakiItemCreateEvent} before returning it.
+     * Builds a fresh item and fires {@code EmakiItemCreateEvent} before returning it
      *
      * @param id canonical definition id
      * @param amount requested amount; must be positive
@@ -32,7 +32,7 @@ public interface ItemOperations {
     EmakiResult<ItemStack> create(@Nullable String id, int amount);
 
     /**
-     * Refreshes a stack only when its update policy and revision require it.
+     * Refreshes a stack only when its update policy and revision require it
      *
      * @param itemStack stack to refresh
      * @return the resulting stack; the original stack is a legitimate success when already current
@@ -41,7 +41,7 @@ public interface ItemOperations {
     EmakiResult<ItemStack> refresh(@Nullable ItemStack itemStack);
 
     /**
-     * Forces a rebuild through the runtime update service.
+     * Forces a rebuild through the runtime update service
      *
      * @param itemStack stack to rebuild
      * @return the resulting stack; a disabled update policy is {@code REJECTED}
@@ -50,9 +50,9 @@ public interface ItemOperations {
     EmakiResult<ItemStack> forceRefresh(@Nullable ItemStack itemStack);
 
     /**
-     * Refreshes every relevant inventory slot for a player.
+     * Refreshes every relevant inventory slot for a player
      *
-     * <p>Compare-before-write conflicts produce {@link EmakiResult.Partial} carrying the actual summary.
+     * <p>Compare-before-write conflicts produce {@link EmakiResult.Partial} carrying the actual summary
      *
      * @param player player whose items are refreshed
      * @param trigger runtime trigger name, such as {@code command} or {@code join}
@@ -62,10 +62,10 @@ public interface ItemOperations {
     EmakiResult<ItemRefreshSummary> refreshPlayer(@Nullable Player player, @Nullable String trigger);
 
     /**
-     * Recomputes and reapplies equipped item-set presentation and bonuses.
+     * Recomputes and reapplies equipped item-set presentation and bonuses
      *
      * <p>Compare-before-write conflicts produce {@link EmakiResult.Partial} carrying the actual summary.
-     * A disabled set-bonus subsystem or trigger is {@code REJECTED} with a stable reason key.
+     * A disabled set-bonus subsystem or trigger is {@code REJECTED} with a stable reason key
      *
      * @param player player whose equipped sets are refreshed
      * @param trigger runtime trigger name
@@ -75,7 +75,7 @@ public interface ItemOperations {
     EmakiResult<ItemRefreshSummary> refreshEquippedSets(@Nullable Player player, @Nullable String trigger);
 
     /**
-     * Opens the real EmakiItem repair GUI.
+     * Opens the real EmakiItem repair GUI
      *
      * @param player target player
      * @return success, or a classified failure when the GUI cannot open

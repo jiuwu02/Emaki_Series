@@ -12,11 +12,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Paper/Folia-safe scheduling view.
+ * Paper/Folia-safe scheduling view
  *
  * <p>{@code owns*} methods test the calling thread. Use the matching {@code run*} method to hop to
  * global, entity, or location ownership; async tasks must not touch Bukkit state. Unavailable calls
- * return cancelled tokens, while {@link #submitGlobal} returns a failed future.
+ * return cancelled tokens, while {@link #submitGlobal} returns a failed future
  */
 @ApiStatus.NonExtendable
 public interface EmakiScheduling {
@@ -26,15 +26,15 @@ public interface EmakiScheduling {
 
     /**
      * Tests entity ownership from any thread. On Paper this is the main thread; on Folia it is the
-     * entity's region thread. {@code null} returns {@code false}.
+     * entity's region thread. {@code null} returns {@code false}
      */
     boolean ownsEntity(@Nullable Entity entity);
 
     /**
-     * Tests location ownership before touching blocks, block entities, or chunk state directly.
+     * Tests location ownership before touching blocks, block entities, or chunk state directly
      *
      * <p>Callable from any thread and answers about the calling thread only. A {@code false} answer
-     * means you must hop through {@link #runAtLocation} rather than proceed.
+     * means you must hop through {@link #runAtLocation} rather than proceed
      *
      * @param location the location to test; {@code null} yields {@code false}
      * @return whether the calling thread owns the given location's region
@@ -42,7 +42,7 @@ public interface EmakiScheduling {
     boolean ownsLocation(@Nullable Location location);
 
     /**
-     * Runs a task on the global region as soon as possible.
+     * Runs a task on the global region as soon as possible
      *
      * @param owner the plugin that owns the task lifecycle
      * @param task  the work to perform
@@ -52,7 +52,7 @@ public interface EmakiScheduling {
     TaskToken runGlobal(@NotNull Plugin owner, @NotNull Runnable task);
 
     /**
-     * Runs a task on the global region after a tick delay.
+     * Runs a task on the global region after a tick delay
      *
      * @param owner      the plugin that owns the task lifecycle
      * @param task       the work to perform
@@ -63,7 +63,7 @@ public interface EmakiScheduling {
     TaskToken runGlobalLater(@NotNull Plugin owner, @NotNull Runnable task, long delayTicks);
 
     /**
-     * Runs a repeating task on the global region.
+     * Runs a repeating task on the global region
      *
      * @param owner       the plugin that owns the task lifecycle
      * @param task        the work to perform each period
@@ -75,7 +75,7 @@ public interface EmakiScheduling {
     TaskToken runGlobalTimer(@NotNull Plugin owner, @NotNull Runnable task, long delayTicks, long periodTicks);
 
     /**
-     * Runs a task on the region that owns the given entity.
+     * Runs a task on the region that owns the given entity
      *
      * @param owner   the plugin that owns the task lifecycle
      * @param entity  the entity whose region should execute the task
@@ -91,7 +91,7 @@ public interface EmakiScheduling {
                            @Nullable Runnable retired);
 
     /**
-     * Runs a delayed task on the region that owns the given entity.
+     * Runs a delayed task on the region that owns the given entity
      *
      * @param owner      the plugin that owns the task lifecycle
      * @param entity     the entity whose region should execute the task
@@ -109,7 +109,7 @@ public interface EmakiScheduling {
                              long delayTicks);
 
     /**
-     * Runs a task on the region that owns the given location.
+     * Runs a task on the region that owns the given location
      *
      * @param owner    the plugin that owns the task lifecycle
      * @param location the location whose region should execute the task
@@ -120,7 +120,7 @@ public interface EmakiScheduling {
     TaskToken runAtLocation(@NotNull Plugin owner, @NotNull Location location, @NotNull Runnable task);
 
     /**
-     * Runs a task off any region thread. Never touch Bukkit state from the task body.
+     * Runs a task off any region thread. Never touch Bukkit state from the task body
      *
      * @param owner the plugin that owns the task lifecycle
      * @param task  the work to perform
@@ -130,7 +130,7 @@ public interface EmakiScheduling {
     TaskToken runAsync(@NotNull Plugin owner, @NotNull Runnable task);
 
     /**
-     * Runs a task off any region thread after a wall-clock delay.
+     * Runs a task off any region thread after a wall-clock delay
      *
      * @param owner the plugin that owns the task lifecycle
      * @param task  the work to perform
@@ -143,7 +143,7 @@ public interface EmakiScheduling {
 
     /**
      * Runs a supplier on the global owner thread. The future completes on that execution thread, or
-     * exceptionally when CoreLib cannot schedule it.
+     * exceptionally when CoreLib cannot schedule it
      */
     @NotNull
     <T> CompletableFuture<T> submitGlobal(@NotNull Plugin owner, @NotNull Supplier<T> task);

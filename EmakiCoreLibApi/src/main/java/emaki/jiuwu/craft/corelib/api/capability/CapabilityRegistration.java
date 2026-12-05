@@ -27,7 +27,7 @@ public interface CapabilityRegistration extends AutoCloseable {
     void close();
 
     /**
-     * Creates a failed handle, used when EmakiCoreLib is absent or the request was rejected.
+     * Creates a failed handle, used when EmakiCoreLib is absent or the request was rejected
      *
      * @param reasonKey stable language key
      * @return an inactive handle

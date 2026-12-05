@@ -6,11 +6,11 @@ import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 
 /**
- * Fired after a public resource-consume request is validated and before the resource is spent.
+ * Fired after a public resource-consume request is validated and before the resource is spent
  *
  * <p>Runs synchronously on the player's owner thread. Cancellation leaves the resource unchanged. Listeners
  * may override the amount; EmakiAttribute revalidates the replacement against the current balance before
- * committing it.
+ * committing it
  */
 public final class PlayerResourceConsumeEvent extends Event implements Cancellable {
 
@@ -24,7 +24,7 @@ public final class PlayerResourceConsumeEvent extends Event implements Cancellab
     private boolean cancelled;
 
     /**
-     * Creates a resource consume event.
+     * Creates a resource consume event
      *
      * @param player       the player whose resource is being consumed
      * @param resourceId   the resource id
@@ -72,7 +72,7 @@ public final class PlayerResourceConsumeEvent extends Event implements Cancellab
     /**
      * Overrides the amount to consume. The value is re-validated against the
      * current balance after the event; an amount greater than the balance
-     * aborts the consumption.
+     * aborts the consumption
      *
      * @param amount the new consume amount
      */

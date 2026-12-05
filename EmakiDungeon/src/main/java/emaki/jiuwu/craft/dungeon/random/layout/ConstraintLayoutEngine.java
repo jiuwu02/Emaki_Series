@@ -29,34 +29,23 @@ import emaki.jiuwu.craft.dungeon.random.model.TemplateModel.DoorAnchor;
 
 public final class ConstraintLayoutEngine {
 
-    /**
-     * 布局搜索的逐步追踪钩子, 供 debug 模块输出"哪一步、触发什么、做了什么"。
-     *
-     * <p>实现方必须自己保证线程安全 (搜索在异步线程内执行)。不追踪时传 null 即可。
-     */
     public interface Trace {
-        /** 搜索启动: 种子、目标房量、可用模板数。 */
         default void onStart(long seed, int targetRooms, int templateCount) {
         }
 
-        /** 选门: 哪个节点的哪扇门被选中, 该门有几个候选。 */
         default void onChoosePort(int nodeId, String typeId, String anchorId, int candidates) {
         }
 
-        /** 应用一条扩展: 父门 -> 子节点, 形态 (direct/corridor/staircase/template)。 */
         default void onApply(int parentNodeId, String parentAnchor, int childNodeId, String childType,
                 String form) {
         }
 
-        /** 回滚一条扩展。 */
         default void onUndo(int childNodeId, String reason) {
         }
 
-        /** 搜索结束: 是否成功、失败原因、消耗的搜索状态数。 */
         default void onFinish(boolean success, String failure, int searchStates) {
         }
 
-        /** 候选被剪掉: 哪个节点哪扇门、被什么规则剪掉。 */
         default void onPrune(int nodeId, String anchorId, String reason) {
         }
     }
@@ -82,14 +71,6 @@ public final class ConstraintLayoutEngine {
         return search.run();
     }
 
-    /**
-     * 一条候选扩展。
-     *
-     * <p>{@code parentIsPort} 为 true 时, 这条扩展是从<b>走廊端口</b>展开的: {@code parent}
-     * 不是节点而是"端口视图"(nodeId 为负, 见 {@link #portNodeKey}), {@code parentAnchor}
-     * 是走廊模板上那扇尚未使用的门。此时不会再套第二段走廊 —— 子房间门直接贴到端口门
-     * 外侧一格, 形态为 {@code direct}。
-     */
     private record Expansion(Placement.Node parent, DoorAnchor parentAnchor,
             Placement.Node child, DoorAnchor childAnchor, CorridorRun corridor,
             String form, int heightDiff, boolean loop, double weight, boolean parentIsPort,
@@ -143,14 +124,12 @@ public final class ConstraintLayoutEngine {
         private final Set<String> usedPorts = new HashSet<>();
         private final Set<String> linkedPairs = new HashSet<>();
         private final Map<String, Integer> counts = new HashMap<>();
-        /** 走廊模板候选 (id 与权重), 每段走廊按权重抽一个; 为空时走纯程序化地板。 */
         private final List<Assigner.TemplateOption> corridorOptions = new ArrayList<>();
         private int searchStates;
         private int evaluations;
         private String failure = "";
         private boolean terminal;
         private final long deadline;
-        /** 逐步追踪钩子; 为 null 时完全不产生追踪开销。 */
         private final Trace trace;
 
         private Search(long seed, int targetRooms, Map<String, TemplateMeta> metas,
@@ -172,7 +151,6 @@ public final class ConstraintLayoutEngine {
             collectCorridorOptions();
         }
 
-        /** 收集合格直走廊模板: 显式 template-ref 优先, 否则按 corridor-types 或模板自带 weight。 */
         private void collectCorridorOptions() {
             String configured = config.corridor.templateRef();
             if (configured != null && !configured.isBlank()) {
@@ -200,7 +178,6 @@ public final class ConstraintLayoutEngine {
             corridorOptions.sort((left, right) -> left.typeId().compareTo(right.typeId()));
         }
 
-        /** 按权重抽一个走廊模板 id; 无候选返回 null。 */
         private String pickCorridorTemplate() {
             if (corridorOptions.isEmpty()) {
                 return null;
@@ -255,12 +232,6 @@ public final class ConstraintLayoutEngine {
             return new Result(null, reason, searchStates);
         }
 
-        /**
-         * 候选去重: 同一扇门对着同一个子节点原点 + 同一形态, 只保留一个。
-         *
-         * <p>走廊节点化后, 一条连接会同时从"父门"和"走廊门"两个方向产出语义相同的候选,
-         * 不去重会让 apply/undo 成对翻倍, 白白烧掉搜索预算。
-         */
         private List<Expansion> dedupeExpansions(List<Expansion> source) {
             if (source.size() < 2) {
                 return source;
@@ -311,7 +282,6 @@ public final class ConstraintLayoutEngine {
                     trace.onPrune(-1, "", "no-compatible-anchor");
                 }
                 if (!terminal) {
-                    // 把"被哪条自定义规则堵死"带出去, 否则用户只看到 no-compatible-anchor
                     failure = lastLinkRuleReject.isEmpty()
                             ? "no-compatible-anchor" : "link-rule:" + lastLinkRuleReject;
                 }
@@ -346,8 +316,6 @@ public final class ConstraintLayoutEngine {
                 return null;
             }
             Port best = null;
-            // 遍历全部节点 (房间) 的门 + 全部走廊端口: 走廊剩余的门与房间的门一样参与抽取,
-            // 用完的门被 usedPorts 自动闭合, 不再出现在候选里
             for (Placement.Node node : allNodes()) {
                 for (DoorAnchor anchor : node.meta().anchors()) {
                     String key = roomPortKey(node.nodeId(), anchor.id());
@@ -370,7 +338,6 @@ public final class ConstraintLayoutEngine {
                     }
                 }
             }
-            // 走廊端口: 每段走廊登记的未使用门, 与房间门同等参与选门
             for (CorridorRun run : corridors) {
                 TemplateMeta corridorMeta = run.templateId() == null ? null : metas.get(run.templateId());
                 if (corridorMeta == null) {
@@ -405,7 +372,6 @@ public final class ConstraintLayoutEngine {
             return best;
         }
 
-        /** 走廊端口的"节点视图": 以走廊模板为元数据、以端口门为锚点的只读投影, 仅供 expansions 使用。 */
         private Placement.Node portView(CorridorRun run, TemplateMeta corridorMeta, DoorAnchor anchor) {
             int[] origin = CorridorAssembler.placementOf(run, corridorMeta);
             Transforms.Variant variant = run.variant() == null ? new Transforms.Variant(0, false) : run.variant();
@@ -416,7 +382,6 @@ public final class ConstraintLayoutEngine {
                     originX, originY, originZ);
         }
 
-        /** 走廊端口在搜索里的虚拟节点号: 负数, 与房间 nodeId (>=0) 永不冲突。 */
         private int portNodeKey(int edgeIndex) {
             return -edgeIndex - 1;
         }
@@ -454,21 +419,8 @@ public final class ConstraintLayoutEngine {
             return result.isEmpty() ? List.of() : prioritized(weighted(result));
         }
 
-        /**
-         * 按 room-types 的 priority 给候选排序: 数字小的先被尝试。
-         *
-         * <p>只影响"先铺谁", 不改变权重 —— 同一优先级内部仍按权重随机。未登记 priority
-         * 的按 0 处理, 与不指定优先级同序。
-         */
-        /** 最近一次被哪条 link-rule 拒绝, 用于把失败原因报给用户。 */
         private String lastLinkRuleReject = "";
 
-        /**
-         * 该候选连接是否满足作用在两端门上的全部 link-rules。
-         *
-         * <p>规则绑定的是"from 那一端的门", 而回溯搜索中 parent/child 角色随扩展方向而定,
-         * 因此两侧都要校验一次: 从 parent 侧看一次, 从 child 侧看一次。
-         */
         private boolean linkRulesSatisfied(Expansion expansion) {
             if (config.linkRules.isEmpty()) {
                 return true;
@@ -526,7 +478,6 @@ public final class ConstraintLayoutEngine {
             if (source.size() < 2) {
                 return source;
             }
-            // 先按优先级分组, 组内保持 weighted() 已算好的权重随机序
             Map<Integer, List<Expansion>> groups = new java.util.TreeMap<>();
             for (Expansion expansion : source) {
                 groups.computeIfAbsent(priorityOf(expansion.child().typeId()),
@@ -647,9 +598,6 @@ public final class ConstraintLayoutEngine {
                 if (targetRooms - roomCount() <= 0) {
                     continue;
                 }
-                // 多门连接上限: 父节点已用门数加上本次要接的这一扇达到上限时, 不再接出。
-                // usedPorts 只在 apply 时写入, 因此这里要把当前这扇门预判进去。
-                // 超限时不产生这条候选, 搜索自然回退到其它分支重算该路线。
                 if (usedDoorsOf(parent.nodeId()) + 1 > maxDoorsFor(parent.meta())) {
                     continue;
                 }
@@ -698,7 +646,6 @@ public final class ConstraintLayoutEngine {
                 }
             }
             if (config.spatial.proceduralConnections()) {
-                // 程序楼梯: 每层抬升一格, 层数由门锚点 vertical-delta 声明, 无声明时固定 1 层
                 int rise = 1 + Math.abs(valueOrZero(childAnchor.verticalDelta(), parentAnchor.verticalDelta()));
                 if (rise > 0 && rise <= config.corridor.maxHeightDiff()) {
                     int length = Math.max(2, rise + 2);
@@ -723,7 +670,6 @@ public final class ConstraintLayoutEngine {
                                         parentAnchor.height(), null), parent, child)) {
                             continue;
                         }
-                        // 程序楼梯不使用走廊模板: 楼梯几何由步数与抬升决定, 模板铺不出斜向段
                         result.add(new Expansion(parent, parentAnchor, child, childAnchor,
                                 new CorridorRun(-1, List.copyOf(path),
                                         parentAnchor.width(), parentAnchor.height(), null),
@@ -739,11 +685,7 @@ public final class ConstraintLayoutEngine {
                 int[] from, String facing, TemplateMeta childMeta,
                 Transforms.Variant variant, DoorAnchor childAnchor, int weight) {
             String childFacing = Transforms.transformFacing(variant, childAnchor.facing());
-            // 直连与无模板走廊: 子房间门必须正对父门 (朝向相反)
             boolean straightAligned = TemplateModel.oppositeFacing(facing).equals(childFacing);
-            // 有模板走廊: 走廊出口朝向由模板自身决定 (直角弯的出口是侧向), 子房间门只要
-            // 与走廊出口相对即可, 不能在这里就按"必须正对父门"筛掉 —— 那样所有弯道模板
-            // 连进入匹配的机会都没有
             String corridorId = config.corridor.templateRef();
             boolean corridorTemplateInPlay = (corridorId != null && !corridorId.isBlank())
                     || !corridorOptions.isEmpty();
@@ -769,15 +711,12 @@ public final class ConstraintLayoutEngine {
             if (Math.abs(heightDiff) > config.corridor.maxHeightDiff()) {
                 return;
             }
-            // 走廊几何完全由模板决定: 取模板两扇门的局部坐标差作为 delta, 房间间距是
-            // 模板几何的推论, 不再由 length-min/length-max 随机决定。
             String templateId = pickCorridorTemplate();
             TemplateMeta corridorMeta = templateId == null ? null : metas.get(templateId);
             int dx = TemplateModel.facingDx(facing);
             int dz = TemplateModel.facingDz(facing);
             int stairs = Math.abs(heightDiff);
             if (corridorMeta == null) {
-                // 无走廊模板: 回退纯程序化地板, 距离仍由门与门的净空决定
                 int length = Math.max(2, stairs + 2);
                 List<CorridorCell> path = new ArrayList<>();
                 int x = from[0];
@@ -804,19 +743,11 @@ public final class ConstraintLayoutEngine {
                 }
                 return;
             }
-            // 一切以门为准: 入口门是变换后朝向为"行进反方向"的那扇, 出口门是其余任意
-            // 一扇门。两扇门不必相对, 也不必共线 —— 直角弯模板的两扇门朝向互相垂直,
-            // 走到出口门位置后按出口门自己的朝向把子房间接出去, 走廊因此自然拐弯。
-            // 与 room_1 三扇互不相对的门各自往外接房间是同一套规则。
-            // 变体按该模板实际存在的门来选, 而不是先验地要求"模板必须能旋出某个固定朝向":
-            // 直角弯模板在某个朝向下可能没有任何门指向行进反方向, 这时换变体而不是丢弃模板。
             Transforms.Variant corridorVariant = corridorVariantFor(corridorMeta, facing);
             if (corridorVariant == null) {
                 return;
             }
             int[] entryWorld = {from[0] + dx, from[1] - 1, from[2] + dz};
-            // 走廊是父门与子门之间的连接体: 入口门贴父门, 出口门贴子房间门, 一次成型。
-            // 入口与出口都按门朝向枚举, 不要求两门相对或共线, 直角弯也能接。
             for (DoorAnchor entry : entryAnchorsOf(corridorMeta, corridorVariant, facing)) {
                 for (DoorAnchor exit : exitAnchorsOf(corridorMeta, corridorVariant, facing, entry)) {
                     Expansion expansion = corridorEdgeExpansion(parent, parentAnchor, childMeta, variant,
@@ -830,16 +761,6 @@ public final class ConstraintLayoutEngine {
             }
         }
 
-        /**
-         * 父门 → 走廊 → 子房间, 一步到位。
-         *
-         * <p>走廊保持"边"的语义: 它是父房间与子房间之间的一段连接体, 不单独成为可展开
-         * 节点。这样一次连接只有一次 apply, 不产生"走廊已落地、房间还没接上"的中间态,
-         * 搜索不会在两阶段之间反复回滚。
-         *
-         * <p>走廊模板的入口门贴父门, 出口门(按朝向选定)贴子房间门, 两扇门各自登记到
-         * usedPorts, 因此走廊两侧的门都不会被重复使用。
-         */
         private Expansion corridorEdgeExpansion(Placement.Node parent, DoorAnchor parentAnchor,
                 TemplateMeta childMeta, Transforms.Variant childVariant, DoorAnchor childAnchor,
                 String facing, int[] entryWorld, TemplateMeta corridorMeta,
@@ -854,7 +775,6 @@ public final class ConstraintLayoutEngine {
             int[] exitWorld = {origin[0] + exitLocal[0], origin[1] + exitLocal[1],
                     origin[2] + exitLocal[2]};
             String exitFacing = Transforms.transformFacing(corridorVariant, exit.facing());
-            // 子房间门必须与走廊出口相对
             if (!TemplateModel.oppositeFacing(exitFacing)
                     .equals(Transforms.transformFacing(childVariant, childAnchor.facing()))) {
                 return null;
@@ -866,7 +786,6 @@ public final class ConstraintLayoutEngine {
                 return null;
             }
             List<CorridorCell> path = cellsAlongDoor(entryWorld, exitWorld, exitFacing);
-            // 入口与出口两扇门在落地时即被占用, 其余的门登记为端口, 之后与房间的门一样参与选门
             List<String> ports = new ArrayList<>();
             for (DoorAnchor spare : corridorMeta.anchors()) {
                 if (!spare.id().equals(entry.id()) && !spare.id().equals(exit.id())) {
@@ -883,13 +802,6 @@ public final class ConstraintLayoutEngine {
                     stairs == 0 ? "corridor" : "staircase", heightDiff, false, weight);
         }
 
-        /**
-         * 按模板自身的两扇门几何拼出一段走廊, 并把子房间放到出口门外。
-         *
-         * <p>平移量由入口门唯一确定: origin = entryWorld - 变换后的入口门局部坐标。
-         * 出口门的世界坐标随平移自动带出, 子房间门落在其正前方一格。全程只看门,
-         * 不假设模板是直线、直角弯还是斜坡。
-         */
         private Expansion straightExpansion(Placement.Node parent, DoorAnchor parentAnchor,
                 TemplateMeta childMeta, Transforms.Variant childVariant, DoorAnchor childAnchor,
                 String facing, int[] entryWorld, TemplateMeta corridorMeta,
@@ -904,13 +816,10 @@ public final class ConstraintLayoutEngine {
             int[] exitWorld = {origin[0] + exitLocal[0], origin[1] + exitLocal[1],
                     origin[2] + exitLocal[2]};
             String exitFacing = Transforms.transformFacing(corridorVariant, exit.facing());
-            // 子房间的门必须与走廊出口相对: 弯道模板的出口是侧向的, 子房间门也随之侧向,
-            // 走廊因此拐弯。这里的判定只看走廊出口, 不看父门朝向。
             if (!TemplateModel.oppositeFacing(exitFacing)
                     .equals(Transforms.transformFacing(childVariant, childAnchor.facing()))) {
                 return null;
             }
-            // exitWorld 已是可行走面 (origin 含 +1 抬升), 子房间门直接落在同高, 不再 +1
             int[] target = {exitWorld[0] + TemplateModel.facingDx(exitFacing),
                     exitWorld[1], exitWorld[2] + TemplateModel.facingDz(exitFacing)};
             List<CorridorCell> path = cellsAlongDoor(entryWorld, exitWorld, exitFacing);
@@ -929,18 +838,10 @@ public final class ConstraintLayoutEngine {
                     stairs == 0 ? "corridor" : "staircase", heightDiff, false, weight);
         }
 
-        /**
-         * 按行进方向给走廊模板选变体。
-         *
-         * <p>变体只决定"哪扇门旋到哪边", 不决定形状: 找到一个变体能让模板上存在朝向为
-         * 行进反方向的门即可。四个旋转逐一试, 全都试不到说明该模板在当前朝向下没有
-         * 可接入的门 (例如纯竖向模板), 不是模板不合格。
-         */
         private Transforms.Variant corridorVariantFor(String facing) {
             return corridorVariantFor(null, facing);
         }
 
-        /** 同上, 但同时要求该变体下模板确有可用的入口门。 */
         private Transforms.Variant corridorVariantFor(TemplateMeta meta, String facing) {
             String tail = TemplateModel.oppositeFacing(facing);
             for (Transforms.Variant variant : new Transforms.Variant[] {
@@ -961,11 +862,6 @@ public final class ConstraintLayoutEngine {
             return null;
         }
 
-        /**
-         * 该变体下所有可当入口的门: 变换后朝向等于行进反方向。
-         *
-         * <p>可能有多个 (模板对称时), 每个都是独立候选, 引擎按权重选。
-         */
         private List<DoorAnchor> entryAnchorsOf(TemplateMeta meta, Transforms.Variant variant, String facing) {
             String tail = TemplateModel.oppositeFacing(facing);
             List<DoorAnchor> result = new ArrayList<>();
@@ -977,18 +873,6 @@ public final class ConstraintLayoutEngine {
             return result;
         }
 
-        /**
-         * 该变体下所有可当出口的门: 除入口本身以外的任意一扇门。
-         *
-         * <p>出口门不再要求"朝向指向行进正方向"。直角弯模板的两扇门朝向互相垂直,
-         * 入口门朝向行进反方向之后, 另一扇门指向的是侧向 —— 而这正是弯道: 走到出口门
-         * 的位置, 再按<b>出口门自己的朝向</b>把子房间接出去, 走廊因此自然拐弯。
-         * 与 room_1 三扇互不相对的门各自往外接房间是同一套规则。
-         *
-         * <p>四门十字走廊的出口按权重在正对门与侧向门之间随机, 不做人为偏置 (用户裁决):
-         * 十字走廊若从正对门出, 两侧端口接出的房间会与入口/出口房间在拐角处打架, 这是
-         * 模板几何的固有约束, 由模板尺寸解决 (门距拐角足够大), 引擎不替模板做选择。
-         */
         private List<DoorAnchor> exitAnchorsOf(TemplateMeta meta, Transforms.Variant variant,
                 String facing, DoorAnchor entry) {
             List<DoorAnchor> result = new ArrayList<>();
@@ -1001,23 +885,6 @@ public final class ConstraintLayoutEngine {
             return result;
         }
 
-        /** 走廊模板占据的格子序列; 按 entry→exit 的行进方向逐格生成。 */
-        /**
-         * 走廊模板占据的格子序列, 从入口门到出口门逐格推进。
-         *
-         * <p>Y 跟随行进比例从入口高度过渡到出口高度: 走廊模板的两扇门可以不同高
-         * (例如 corridor_2 一扇 y=0 一扇 y=4), 这段高差就是斜坡/台阶, 不能像过去那样
-         * 把整条路径钉在入口高度上, 否则路径铺在低处而出口门在高处, 子房间接不上,
-         * 该模板就永远验证失败、永远进不了成品。
-         */
-        /**
-         * 走廊占位格: 从入口门沿出口门朝向推进到出口门。
-         *
-         * <p>占位格只用于引擎登记与冲突校验, 真正铺出的方块由模板真实掩码决定
-         * (见 {@link CorridorAssembler#occupiedCells}), 因此这里不必复刻模板形状:
-         * 只需沿门的延伸方向生成一条覆盖入口到出口的直线段。直角弯模板的入口与出口
-         * 不共线时, 用"先沿入口行进轴、再沿出口朝向"的两段折线覆盖, 保证占位不漏。
-         */
         private List<CorridorCell> cellsAlongDoor(int[] entry, int[] exit, String exitFacing) {
             int entryFloorY = entry[1];
             int exitFloorY = exit[1] - 1;
@@ -1028,7 +895,6 @@ public final class ConstraintLayoutEngine {
             int x = entry[0];
             int z = entry[2];
             int total = Math.abs(dx) + Math.abs(dz);
-            // 沿 x 与 z 两轴依次推进, 每一格按已走路程占比插值高度
             int stepX = Integer.signum(dx);
             int stepZ = Integer.signum(dz);
             int done = 0;
@@ -1051,13 +917,6 @@ public final class ConstraintLayoutEngine {
             return path;
         }
 
-        /**
-         * 从走廊端口展开: 走廊剩余的门接出<b>新房间</b>, 或与已有房间的门直连闭环。
-         *
-         * <p>端口与房间门走同一套规则 —— 唯一差别是端口外侧不再套第二段走廊: 走廊已经是
-         * 连接体, 再接一段走廊就成了"走廊接走廊", 刚性模板之间没有几何能保证对齐, 因此
-         * 从端口出去的形态只有 {@code direct}。这样一次连接仍然只有一次 apply。
-         */
         private List<Expansion> portExpansions(CorridorRun run, TemplateMeta corridorMeta, DoorAnchor port) {
             if (++evaluations > config.spatial.maxSearchStates() * 4) {
                 failure = "search-exhausted";
@@ -1113,7 +972,6 @@ public final class ConstraintLayoutEngine {
             return result;
         }
 
-        /** 走廊端口与已有房间未用门正对且相邻一格时直连闭环; 不做走廊接走廊。 */
         private void portLoops(List<Expansion> result, CorridorRun run, Placement.Node view, DoorAnchor port,
                 int[] from, String facing) {
             if (!config.corridor.directAllowed()) {
@@ -1141,13 +999,6 @@ public final class ConstraintLayoutEngine {
             }
         }
 
-        /**
-         * 走廊端口的只读节点视图。
-         *
-         * <p>只实现 {@link Placement.Node} 的坐标换算 (门世界坐标、门朝向), 不进入 rooms 表、
-         * 不占位、不计入房量; 它存在的唯一目的是让端口展开复用 {@code expansions} 那套
-         * "门外一格 = 子房间门落点"的几何。
-         */
         private record CorridorPortView(int nodeId, String typeId, TemplateMeta meta,
                 Transforms.Variant variant, int originX, int originY, int originZ)
                 implements Placement.Node {
@@ -1164,8 +1015,6 @@ public final class ConstraintLayoutEngine {
                 if (other.nodeId() == parent.nodeId() || linkedPairs.contains(pairKey(parent.nodeId(), other.nodeId()))) {
                     continue;
                 }
-                // 环路闭合同样受多门上限约束: 父节点与目标节点任一侧再接一扇就超限时, 这条
-                // 闭环候选不产生, 搜索回退重算其它路线。只拦单侧会让 multi-door=false 失效。
                 if (usedDoorsOf(parent.nodeId()) + 1 > maxDoorsFor(parent.meta())
                         || usedDoorsOf(other.nodeId()) + 1 > maxDoorsFor(other.meta())) {
                     continue;
@@ -1210,14 +1059,6 @@ public final class ConstraintLayoutEngine {
             }
         }
 
-        /**
-         * 用走廊模板闭合一条环路。
-         *
-         * <p>环路同样只能由模板自身的几何决定: 整块模板按父门平移一次, 出口门落在哪就是哪。
-         * 出口必须正好压在另一扇门的坐标上才算连上, 否则这条环不存在 —— 刚性模板掰不弯,
-         * 过去那种「先按起止点算 L 形/直线路径, 再拿模板去铺」的做法在新模型下已无意义
-         * (且会产出带 templateId 却没有 entry 的走廊段, 让占位校验解引用空指针)。
-         */
         private CorridorRun fixedCorridor(int[] from, String fromFacing, int[] to,
                 Placement.Node parent, Placement.Node other, DoorAnchor parentAnchor) {
             if (Math.abs(from[1] - to[1]) > config.corridor.maxHeightDiff()) {
@@ -1229,8 +1070,6 @@ public final class ConstraintLayoutEngine {
             }
             int[] entryWorld = {from[0] + TemplateModel.facingDx(fromFacing), from[1] - 1,
                     from[2] + TemplateModel.facingDz(fromFacing)};
-            // 刚性模板的出口落在哪由模板自己决定, 因此要挨个试候选, 找那块出口正好压在
-            // 目标门上的模板; 全都对不上说明这两间房之间放不下走廊, 该环路不成立。
             for (Assigner.TemplateOption option : corridorOptions) {
                 CorridorRun run = straightRun(option.typeId(), metas.get(option.typeId()), variant,
                         fromFacing, entryWorld, to, parentAnchor);
@@ -1241,11 +1080,6 @@ public final class ConstraintLayoutEngine {
             return null;
         }
 
-        /**
-         * 按模板自身两门几何拼一段走廊; 出口落不到 to 或越出高差上限时返回 null。
-         *
-         * <p>入口与出口都按门朝向枚举, 不要求两门相对或共线。
-         */
         private CorridorRun straightRun(String templateId, TemplateMeta meta, Transforms.Variant variant,
                 String entryFacing, int[] entryWorld, int[] to, DoorAnchor parentAnchor) {
             if (meta == null) {
@@ -1271,7 +1105,6 @@ public final class ConstraintLayoutEngine {
             return null;
         }
 
-        /** 按入口门与出口门拼一段走廊; 几何不合法时返回 null。 */
         private CorridorRun runForDoors(String templateId, TemplateMeta meta, Transforms.Variant variant,
                 DoorAnchor entry, DoorAnchor exit, int[] entryWorld, DoorAnchor parentAnchor) {
             int[] exitDoorWorld = exitDoorWorldOf(meta, variant, entry, exit, entryWorld);
@@ -1288,7 +1121,6 @@ public final class ConstraintLayoutEngine {
                     new CorridorRun.Entry(entry.x(), entry.y(), entry.z()));
         }
 
-        /** 按入口门平移后, 出口门在世界中的坐标 (可行走面层)。 */
         private int[] exitDoorWorldOf(TemplateMeta meta, Transforms.Variant variant,
                 DoorAnchor entry, DoorAnchor exit, int[] entryWorld) {
             int[] entryLocal = Transforms.transform(meta, variant, entry.x(), entry.y(), entry.z());
@@ -1313,8 +1145,6 @@ public final class ConstraintLayoutEngine {
                     counts.put(expansion.child().typeId(), oldCount + 1);
                 }
             }
-            // 从端口展开时, 链接的父端记为走廊端口键 (corridor:<edge>:<door>), 让下游
-            // (烘焙/校验/拓扑) 能分辨"这条边的父端是走廊的门"而不是房间门
             LinkRecord link = new LinkRecord(links.size(), expansion.parent().nodeId(),
                     expansion.child().nodeId(), expansion.parentAnchor().id(), expansion.childAnchor().id(),
                     expansion.form(), expansion.heightDiff());
@@ -1330,7 +1160,6 @@ public final class ConstraintLayoutEngine {
                         corridor.variant(), corridor.entry(), corridor.ports());
                 corridors.add(corridor);
             }
-            // 端口展开: 把用掉的端口从走廊的端口列表移除 —— 该分支到此闭合
             List<String> oldPorts = List.of();
             if (expansion.parentIsPort()) {
                 int edge = expansion.portEdgeIndex();
@@ -1379,7 +1208,6 @@ public final class ConstraintLayoutEngine {
             return List.copyOf(result);
         }
 
-        /** 把房间登记进节点表。 */
         private void registerNode(Placement.Node node) {
             RoomPlacement room = (RoomPlacement) node;
             rooms.add(room);
@@ -1441,13 +1269,6 @@ public final class ConstraintLayoutEngine {
             return added;
         }
 
-        /**
-         * 登记一段走廊在世界里占据的方块。
-         *
-         * <p>按走廊模板的真实体素登记, 而不是只登记路径中心线: 模板宽度通常大于 1,
-         * 只登记中心线会让两侧体素既不登记也不校验, 直接盖进相邻房间。
-         * 无模板的程序化地板退化为「中心线 + 门高」的柱体。
-         */
         private List<Long> occupyPath(CorridorRun run, int sectionHeight) {
             List<Long> added = new ArrayList<>();
             for (int[] cell : corridorFootprint(run, sectionHeight)) {
@@ -1459,12 +1280,6 @@ public final class ConstraintLayoutEngine {
             return added;
         }
 
-        /**
-         * 该段走廊实际占据的世界坐标。
-         *
-         * <p>有模板时用 {@link CorridorAssembler#occupiedCells}, 与最终铺装共用同一份原点与
-         * 旋转, 保证「占位范围」与「铺出的方块」完全一致; 无模板时退化为路径柱体。
-         */
         private List<int[]> corridorFootprint(CorridorRun run, int sectionHeight) {
             TemplateMeta meta = run.templateId() == null ? null : metas.get(run.templateId());
             if (meta != null) {
@@ -1482,28 +1297,18 @@ public final class ConstraintLayoutEngine {
             return cells;
         }
 
-        /**
-         * 校验一个节点能否落在这里。
-         *
-         * <p>房间与走廊共用, 差异只有一条: <b>走廊不受水平间距 (horizontalMargin) 约束</b>。
-         * 走廊必须紧贴房间门才能连通, 若也按房间间距判定, 所有合法的走廊连接都会被判死。
-         * 走廊仍受垂直间距与真实掩码重叠约束, 不能穿进任何已有节点。
-         */
         private boolean validRoom(Placement.Node candidate, Placement.Node parent, boolean direct) {
             if (candidate.meta().mask() == null || outOfBounds(candidate)) {
                 return false;
             }
             boolean corridor = !candidate.isRoom();
             for (Placement.Node existing : allNodes()) {
-                // parent 为 null 表示从走廊端口展开: 父端是走廊而非房间, 走廊占位已在
-                // corridorCells 里登记, 这里没有任何房间需要跳过
                 if (direct && parent != null && existing.nodeId() == parent.nodeId()) {
                     continue;
                 }
                 if (maskOverlaps(candidate, existing)) {
                     return false;
                 }
-                // 贴边直连允许与 parent 共面; 走廊贴房间门同样是共面关系
                 boolean touches = sharesBoundary(candidate, existing);
                 if (direct && touches) {
                     continue;
@@ -1527,7 +1332,6 @@ public final class ConstraintLayoutEngine {
             return true;
         }
 
-        /** 两个节点的真实掩码是否有体素相交。 */
         private boolean maskOverlaps(Placement.Node a, Placement.Node b) {
             if (a.meta().mask() == null || b.meta().mask() == null) {
                 return false;
@@ -1547,7 +1351,6 @@ public final class ConstraintLayoutEngine {
             return false;
         }
 
-        /** 两个节点是否贴面 (任一方向相隔一格且在另外两轴上有重叠)。 */
         private boolean sharesBoundary(Placement.Node a, Placement.Node b) {
             int aMaxX = a.originX() + Transforms.footprintX(a.meta(), a.variant()) - 1;
             int aMaxZ = a.originZ() + Transforms.footprintZ(a.meta(), a.variant()) - 1;
@@ -1565,7 +1368,6 @@ public final class ConstraintLayoutEngine {
                     || (yTouch && xOverlap && zOverlap);
         }
 
-        /** 走廊只按垂直间距判定, 水平方向必须允许紧贴。 */
         private boolean separatedBoxVerticalConflict(Placement.Node a, Placement.Node b) {
             int marginY = config.spatial.verticalMargin();
             int aMaxY = a.originY() + a.meta().sizeY() - 1;
@@ -1594,12 +1396,6 @@ public final class ConstraintLayoutEngine {
                     && a.originZ() - marginX <= bMaxZ && aMaxZ + marginX >= b.originZ();
         }
 
-        /**
-         * 校验一段走廊能否落在这里。
-         *
-         * <p>校验范围是该段走廊模板的真实体素 (见 {@link #corridorFootprint}), 不是路径中心线。
-         * 只校验中心线会漏掉模板两侧, 让走廊盖进房间却判为合法。
-         */
         private boolean validPath(CorridorRun run, Placement.Node parent, Placement.Node child) {
             Set<Long> seen = new HashSet<>();
             for (int[] cell : corridorFootprint(run, run.sectionHeight())) {
@@ -1614,7 +1410,6 @@ public final class ConstraintLayoutEngine {
                 if (maskAt(parent, cell[0], cell[1], cell[2])) {
                     return false;
                 }
-                // child 是走廊节点本身时, 这段占位就是它自己的掩码, 不能拿"压在 child 掩码上"判它非法
                 if (child.isRoom() && maskAt(child, cell[0], cell[1], cell[2])) {
                     return false;
                 }
@@ -1633,7 +1428,6 @@ public final class ConstraintLayoutEngine {
                 failure = "mandatory-capacity";
                 return false;
             }
-            // 房间与走廊都有门, 未接上的门同样要按 door-policy 判定, 否则会静默留洞
             for (Placement.Node node : allNodes()) {
                 for (DoorAnchor anchor : node.meta().anchors()) {
                     if (!usedPorts.contains(roomPortKey(node.nodeId(), anchor.id()))
@@ -1669,7 +1463,6 @@ public final class ConstraintLayoutEngine {
                             node.anchorFacing(anchor), anchor.width(), anchor.height(), anchor.connectionKind()));
                 }
             }
-            // 走廊剩余端口与房间未用门同样进入 unconnected, 由建造期按 door-policy 封堵/保留
             for (CorridorRun run : corridors) {
                 if (run.ports().isEmpty()) {
                     continue;
@@ -1793,7 +1586,6 @@ public final class ConstraintLayoutEngine {
         }
 
         private int nodeCapacity() {
-            // 走廊节点化后每段连接占一个节点, 容量按"每房间 1-2 段走廊"放宽, 否则容易触顶
             return targetRooms * 3 + 2;
         }
 
@@ -1801,7 +1593,6 @@ public final class ConstraintLayoutEngine {
             return rooms.size() >= nodeCapacity();
         }
 
-        /** 全部可展开节点: 走廊保持"边"的语义, 不作为节点参与选门。 */
         private List<Placement.Node> allNodes() {
             return new ArrayList<>(rooms);
         }
@@ -1815,15 +1606,11 @@ public final class ConstraintLayoutEngine {
                     || second.verticalDelta() != null && second.verticalDelta() != 0;
         }
 
-        /**
-         * 该结构允许的最大被连接门数: 逐模板配置优先, 否则用全局 multi-door。
-         */
         private int maxDoorsFor(TemplateMeta meta) {
             Integer perTemplate = config.multiDoors.get(meta.id());
             return perTemplate != null ? perTemplate : config.corridor.maxDoorsPerStructure();
         }
 
-        /** 该节点当前已被占用的门数 (房间按 nodeId, 走廊端口按负数虚拟号)。 */
         private int usedDoorsOf(int nodeId) {
             String prefix = nodeId < 0 ? "corridor:" + (-nodeId - 1) + ":" : nodeId + ":";
             int count = 0;
@@ -1835,12 +1622,10 @@ public final class ConstraintLayoutEngine {
             return count;
         }
 
-        /** 房间门的端口键。 */
         private String roomPortKey(int nodeId, String anchorId) {
             return nodeId + ":" + anchorId;
         }
 
-        /** 走廊端口的端口键: edgeIndex 为走廊在 layout.corridors 里的下标。 */
         private String corridorPortKey(int edgeIndex, String anchorId) {
             return "corridor:" + edgeIndex + ":" + anchorId;
         }
@@ -1863,7 +1648,6 @@ public final class ConstraintLayoutEngine {
             return result;
         }
 
-        /** 按门锚点落位一个房间节点: 原点 = 目标 - 变换后的门局部坐标。 */
         private Placement.Node placeAt(int nodeId, TemplateMeta meta, Transforms.Variant variant,
                 DoorAnchor anchor, int[] target) {
             int[] local = Transforms.transform(meta, variant, anchor.x(), anchor.y(), anchor.z());
@@ -1871,24 +1655,11 @@ public final class ConstraintLayoutEngine {
                     target[0] - local[0], target[1] - local[1], target[2] - local[2]);
         }
 
-        /**
-         * 水平走廊两端门的高差。
-         *
-         * <p>默认恒为 0: 门与门必须完整贴合, 同层房间的地板与门洞绝对齐平。楼层与高度差
-         * 只由模板自身的门锚点 Y 位置决定 (例如玩家做的双层走廊, 两层门 Y 不同), 引擎不再
-         * 随机抬升走廊, 否则同一层的房间会高矮不一且门与门错位。
-         */
         private int chooseHeight(DoorAnchor parent, DoorAnchor child) {
             Integer explicit = parent.verticalDelta() != null ? parent.verticalDelta() : child.verticalDelta();
             return explicit != null ? explicit : 0;
         }
 
-        /**
-         * 该门锚点能否走走廊。
-         *
-         * <p>不再与固定配置截面比对: 门宽高由采集框选实测, 走廊截面直接跟随所用门,
-         * 因此不同尺寸的门可以各自生成对应截面的走廊。
-         */
         private boolean corridorAllowed(DoorAnchor anchor) {
             if (anchor == null || anchor.width() < 1 || anchor.height() < 1) {
                 return false;
@@ -1907,7 +1678,6 @@ public final class ConstraintLayoutEngine {
             return false;
         }
 
-        /** 展开候选的抽样权重; 竖向连接按 vertical-chance 缩放, 避免跨层段挤掉水平段。 */
         private double expansionWeight(int weight, boolean vertical) {
             double base = Math.max(1, weight);
             if (vertical) {

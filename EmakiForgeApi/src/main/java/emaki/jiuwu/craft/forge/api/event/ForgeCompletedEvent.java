@@ -7,24 +7,24 @@ import org.bukkit.inventory.ItemStack;
 
 /**
  * Fired by EmakiForge after a forge attempt has fully resolved and any result item has been
- * delivered.
+ * delivered
  *
  * <p>Informational only: the outcome is already committed, so this event is not cancellable. Use
- * {@link #isSuccess()} to distinguish a failed attempt from a successful one.
+ * {@link #isSuccess()} to distinguish a failed attempt from a successful one
  *
 
  * The attempt itself resolves on an async chain, but EmakiForge hops back to the thread that owns the
  * forging player before firing, so listeners may safely touch the player, their inventory, and the
- * surrounding world.
+ * surrounding world
  *
 
  * It is skipped when the player's owner thread is unavailable, when the GUI session has gone stale,
  * when the completion task is rejected during shutdown drain, and when execution ends in an
  * unexpected exception. Do not use it as an exhaustive audit trail; treat a missing event as
- * "outcome unknown" rather than "no attempt happened".
+ * "outcome unknown" rather than "no attempt happened"
  *
  * <p>Both the GUI forging path and
- * {@link emaki.jiuwu.craft.forge.api.ForgeOperations#forgeAsync} fire this event.
+ * {@link emaki.jiuwu.craft.forge.api.ForgeOperations#forgeAsync} fire this event
  *
  * @see ForgeStartEvent
  */
@@ -40,7 +40,7 @@ public final class ForgeCompletedEvent extends Event {
     private final double multiplier;
 
     /**
-     * Creates a forge completed event.
+     * Creates a forge completed event
      *
      * @param player     the player who performed the attempt
      * @param recipeId   the forge recipe id

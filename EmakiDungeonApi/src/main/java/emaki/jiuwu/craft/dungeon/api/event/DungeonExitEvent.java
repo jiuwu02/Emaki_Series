@@ -4,22 +4,22 @@ import org.bukkit.event.HandlerList;
 
 /**
  * Completion event fired when a player leaves a dungeon instance and their
- * pre-entry state has been restored.
+ * pre-entry state has been restored
  *
  * <p>This is a completion event: inventory, temporary items, and position
  * are already rolled back when listeners run. The event does not implement
- * {@link org.bukkit.event.Cancellable}; cancelling is not observed.
+ * {@link org.bukkit.event.Cancellable}; cancelling is not observed
  *
  * <p>Fired synchronously on the server thread that performed the exit
  * handling: the leave command, the completion settlement, or the failure
- * settlement.
+ * settlement
  *
  * <p>Coverage is per player: one event per member who leaves, carrying the
  * player's name and the exit reason, such as {@code voluntary},
- * {@code complete}, or a {@code fail:} prefixed reason.
+ * {@code complete}, or a {@code fail:} prefixed reason
  *
  * <p>Not fired for a player who has no dungeon pointer, i.e. never entered
- * an instance or has already been restored.
+ * an instance or has already been restored
  */
 public class DungeonExitEvent extends DungeonEvent {
 
@@ -29,7 +29,7 @@ public class DungeonExitEvent extends DungeonEvent {
     private final String reason;
 
     /**
-     * Creates an exit event for one player.
+     * Creates an exit event for one player
      *
      * @param instanceId the instance being left; the restored pointer
      * @param dungeonId the dungeon definition; empty when already unknown

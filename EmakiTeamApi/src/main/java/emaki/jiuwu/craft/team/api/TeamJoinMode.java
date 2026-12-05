@@ -3,7 +3,7 @@ package emaki.jiuwu.craft.team.api;
 import java.util.Locale;
 
 /**
- * Join policy chosen per team by its leader.
+ * Join policy chosen per team by its leader
  */
 public enum TeamJoinMode {
 
@@ -28,7 +28,7 @@ public enum TeamJoinMode {
     }
 
     /**
-     * Resolves a configuration identifier to a mode.
+     * Resolves a configuration identifier to a mode
      *
      * @param id configuration identifier, matched case-insensitively
      * @return the matching mode, or {@code null} when the identifier is unknown

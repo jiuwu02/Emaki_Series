@@ -9,11 +9,11 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Fired before items are moved out of a player's storage.
+ * Fired before items are moved out of a player's storage
  *
  * <p>This is a plain Bukkit event for third-party consumption, not a CoreLib gameplay fact.
  * It is always fired on the owning entity thread, before the entry amount is debited.
- * Cancelling aborts the whole transaction; the stored amount is left untouched.
+ * Cancelling aborts the whole transaction; the stored amount is left untouched
  */
 public class StorageWithdrawEvent extends Event implements Cancellable {
 
@@ -28,7 +28,7 @@ public class StorageWithdrawEvent extends Event implements Cancellable {
 
     /**
      * Constructs the event. Called by EmakiStorage's transaction service; listeners receive instances
-     * rather than creating them.
+     * rather than creating them
      *
      * @param playerId        the storage owner
      * @param template        the item being withdrawn; defensively copied, so later mutation by the

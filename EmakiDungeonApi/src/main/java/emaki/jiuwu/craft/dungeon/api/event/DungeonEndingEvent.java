@@ -3,22 +3,22 @@ package emaki.jiuwu.craft.dungeon.api.event;
 import org.bukkit.event.HandlerList;
 
 /**
- * Completion event fired when a run reaches one of its authored endings.
+ * Completion event fired when a run reaches one of its authored endings
  *
  * <p>This is a completion event: the ending is decided, and settlement of
  * the instance begins right after listeners run. The event does not
  * implement {@link org.bukkit.event.Cancellable}; cancelling is not
- * observed.
+ * observed
  *
  * <p>Fired synchronously on the thread that reached the ending: the server
  * execution thread that dispatched the confirmed option pick, or the thread
- * running the script call that requested the ending.
+ * running the script call that requested the ending
  *
  * <p>Coverage is instance-wide: one event per reached ending, carrying the
- * ending id and the option case that selected it.
+ * ending id and the option case that selected it
  *
  * <p>Not fired when the option's ending map resolves no ending id or no
- * ending handler is bound.
+ * ending handler is bound
  */
 public class DungeonEndingEvent extends DungeonEvent {
 
@@ -28,7 +28,7 @@ public class DungeonEndingEvent extends DungeonEvent {
     private final String optionCase;
 
     /**
-     * Creates an ending event for one reached ending.
+     * Creates an ending event for one reached ending
      *
      * @param instanceId the instance that reached the ending
      * @param dungeonId the dungeon definition the instance ran

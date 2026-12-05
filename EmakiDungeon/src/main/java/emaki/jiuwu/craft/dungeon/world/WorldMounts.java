@@ -34,15 +34,6 @@ public final class WorldMounts {
         return mounted == null ? Bukkit.unloadWorld(world, save) : mounted.unload(world, save);
     }
 
-    /**
-     * 保存世界。
-     *
-     * <p>必须在主线程调用: Paper/Leaf 的 {@code AsyncCatcher} 会直接拒绝非主线程的
-     * {@code world.save()}, 因此这里不能为了"不卡"把它丢到异步线程 —— 那会抛
-     * "failed main thread check"。要缩短保存耗时只能从"少保存"入手
-     * (见 EditorService 只在区块文件确实变化时回写), 不能从并行入手。
-     * Folia 下仍走 WorldMountSupport (它自己处理区域线程)。
-     */
     public static void save(World world, Runnable afterSave) {
         WorldMountSupport mounted = support();
         if (mounted == null) {

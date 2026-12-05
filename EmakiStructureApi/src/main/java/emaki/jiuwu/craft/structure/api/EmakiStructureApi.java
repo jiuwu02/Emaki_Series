@@ -6,15 +6,15 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Static public API facade for EmakiStructure.
+ * Static public API facade for EmakiStructure
  *
  * <p>Use {@link #status()} to check availability and {@link #catalog()} to query the loaded
  * structure templates. Accessors never return {@code null}: while EmakiStructure is absent the
  * catalog returns empty answers, so callers must not treat a {@link NullPointerException} as an
- * availability signal.
+ * availability signal
  *
  * <p>Resolve the accessors at the point of use rather than caching them in a field, because the
- * backing bridge is replaced across a reload.
+ * backing bridge is replaced across a reload
  */
 public final class EmakiStructureApi {
 

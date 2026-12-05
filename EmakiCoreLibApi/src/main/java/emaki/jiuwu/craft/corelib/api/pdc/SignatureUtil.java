@@ -15,13 +15,13 @@ import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 
 /**
- * SHA-256 content signatures for cache keys, definition fingerprints and change detection.
+ * SHA-256 content signatures for cache keys, definition fingerprints and change detection
  *
  * <p>Signatures are the lower-case hex form of the digest. {@link #stableSignature(Object)}
  * canonicalizes the value first: map keys are sorted, so map iteration order never changes the
  * result; integral numbers render without a fraction; floating numbers without trailing zeros;
  * collections keep their iteration order deliberately. Every call builds its own digest, so the
- * class is safe to use from any thread.
+ * class is safe to use from any thread
  */
 public final class SignatureUtil {
 
@@ -29,7 +29,7 @@ public final class SignatureUtil {
     }
 
     /**
-     * Hashes text with SHA-256.
+     * Hashes text with SHA-256
      *
      * @param value text to hash; {@code null} is treated as an empty string
      * @return the 64-character lower-case hex digest, never {@code null}
@@ -46,10 +46,10 @@ public final class SignatureUtil {
     }
 
     /**
-     * Hashes the canonical form of a value.
+     * Hashes the canonical form of a value
      *
      * <p>Two values that canonicalize to the same text (for example maps that differ only in
-     * iteration order) produce the same signature.
+     * iteration order) produce the same signature
      *
      * @param value value to canonicalize; {@code null} canonicalizes to the text {@code null}
      * @return the signature of the canonical text
@@ -60,7 +60,7 @@ public final class SignatureUtil {
 
     /**
      * Convenience overload of {@link #stableSignature(Object)} for maps; the behavior is
-     * identical.
+     * identical
      *
      * @param values map to sign; {@code null} is accepted
      * @return the signature of the canonical map form
@@ -71,7 +71,7 @@ public final class SignatureUtil {
 
     /**
      * Convenience overload of {@link #stableSignature(Object)} for collections; the behavior is
-     * identical and the element order is part of the signature.
+     * identical and the element order is part of the signature
      *
      * @param values collection to sign; {@code null} is accepted
      * @return the signature of the canonical collection form
@@ -81,11 +81,11 @@ public final class SignatureUtil {
     }
 
     /**
-     * Signs several strings as one ordered list.
+     * Signs several strings as one ordered list
      *
      * <p>Each element is stringified ({@code null} becomes an empty string) and the digest is
      * taken over the canonical list form, so reordering the arguments changes the result. A
-     * {@code null} or empty array is hashed as the empty text.
+     * {@code null} or empty array is hashed as the empty text
      *
      * @param values ordered parts; may be {@code null} or empty
      * @return the combined signature

@@ -8,13 +8,13 @@ import emaki.jiuwu.craft.corelib.api.text.Texts;
 
 /**
  * One templated name fragment contributed by a namespace layer and rendered either before or
- * after the item's base display name.
+ * after the item's base display name
  *
  * <p>The compact constructor normalizes the components: a blank {@code slotId} becomes
  * {@code unknown}, a {@code null} {@code position} becomes {@link NamePosition#POSTFIX},
  * {@code order} is clamped to {@code >= 0}, and {@code contentTemplate} and {@code sourceNamespace}
  * are stringified ({@code null} becomes an empty string). Within one position the renderer sorts
- * contributions ascending by {@code order}.
+ * contributions ascending by {@code order}
  *
  * @param slotId stable identifier of the contributing slot
  * @param position whether the fragment renders before or after the base name
@@ -52,7 +52,7 @@ public record EmakiNameContribution(String slotId,
     }
 
     /**
-     * Reads a contribution back from its {@link #toMap()} form.
+     * Reads a contribution back from its {@link #toMap()} form
      *
      * @param map plain map; {@code null} and empty are accepted
      * @return the parsed contribution, or {@code null} when the map is {@code null}, empty, or

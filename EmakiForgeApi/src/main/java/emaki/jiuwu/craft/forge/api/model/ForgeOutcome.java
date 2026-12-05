@@ -5,12 +5,12 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Successful committed result of a programmatic forge operation.
+ * Successful committed result of a programmatic forge operation
  *
  * <p>A normal chance failure, validation rejection, event cancellation, runtime unavailability, or
  * execution error is represented by the outer
  * {@link emaki.jiuwu.craft.corelib.api.contract.EmakiResult}; this value is created only after the
- * result item has been delivered and the runtime commit boundary has been crossed.
+ * result item has been delivered and the runtime commit boundary has been crossed
  *
  * @param recipeId   canonical recipe id
  * @param resultItem delivered forged item snapshot

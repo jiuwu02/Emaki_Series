@@ -6,10 +6,10 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Parse-time view of one custom {@code effects} entry.
+ * Parse-time view of one custom {@code effects} entry
  *
  * <p>Supplied by EmakiItem; third-party plugins must not implement it. The raw effect map is a defensive copy
- * of plain data and must not be mutated.
+ * of plain data and must not be mutated
  */
 @ApiStatus.NonExtendable
 public interface ItemEffectParseContext {

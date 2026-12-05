@@ -3,17 +3,17 @@ package emaki.jiuwu.craft.team.api;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Static access point for the EmakiTeam runtime.
+ * Static access point for the EmakiTeam runtime
  *
  * <p>EmakiTeam installs one {@link Bridge} on enable and removes it on
  * disable. Consumers check {@link #available()} first and treat {@code false}
  * as "team features are not served", never as an exception path. The bridge is
- * the single contract surface: queries, full writes and teleport requests.
+ * the single contract surface: queries, full writes and teleport requests
  */
 public final class EmakiTeamApi {
 
     /**
-     * The combined contract served by the EmakiTeam runtime.
+     * The combined contract served by the EmakiTeam runtime
      */
     public interface Bridge extends TeamQueryApi, TeamApi, TeamTeleportApi {
 
@@ -29,7 +29,7 @@ public final class EmakiTeamApi {
     }
 
     /**
-     * Installs the runtime bridge.
+     * Installs the runtime bridge
      *
      * @param bridge the bridge instance, must not be {@code null}
      */
@@ -38,7 +38,7 @@ public final class EmakiTeamApi {
     }
 
     /**
-     * Removes the runtime bridge when it is the one currently installed.
+     * Removes the runtime bridge when it is the one currently installed
      *
      * @param bridge the bridge instance to remove
      */

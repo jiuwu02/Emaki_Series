@@ -11,27 +11,27 @@ import java.util.Set;
 
 /**
  * A fully resolved strengthen recipe: the rules, economy, limits, per-star
- * stages and optional branch tree that drive a strengthening profile.
+ * stages and optional branch tree that drive a strengthening profile
  *
  * <p>This is an API model carrying already-parsed data; it does not read
  * configuration itself. It exposes cumulative calculations (stats, attributes,
  * skills) up to a given star, optionally along a branch path, plus per-star cost
- * and success-rate lookups.
+ * and success-rate lookups
  *
  * <p>Which items a recipe accepts is decided by the declarative
  * {@link #matcherConfig()} together with the top-level {@link #slotGroups()},
  * {@link #statsAny()} and {@link #sourcePatterns()} criteria, all combined as a
- * logical AND.
+ * logical AND
  *
  * <p>The nested records ({@link CurrencyEntry},
  * {@link EconomyConfig}, {@link Limits}, {@link StatLineDefinition},
  * {@link EconomyOverride}, {@link StarStageMaterial}, {@link StarStage}) model
- * the individual configuration sections. Nested collection components are defensively copied and immutable.
+ * the individual configuration sections. Nested collection components are defensively copied and immutable
  */
 public final class StrengthenRecipe {
 
     /**
-     * A single currency cost entry.
+     * A single currency cost entry
      *
      * @param provider    the economy provider id (lower-cased)
      * @param currencyId  the currency id within the provider
@@ -45,7 +45,7 @@ public final class StrengthenRecipe {
             String costFormula,
             String displayName) {
 
-        /** Canonical constructor; normalizes fields and defaults the formula. */
+        /** Canonical constructor; normalizes fields and defaults the formula */
         public CurrencyEntry {
             provider = StrengthenApiValues.lower(provider);
             currencyId = StrengthenApiValues.toStringSafe(currencyId);
@@ -56,21 +56,21 @@ public final class StrengthenRecipe {
     }
 
     /**
-     * The recipe-level economy configuration.
+     * The recipe-level economy configuration
      *
      * @param enabled    whether currency costs apply by default
      * @param currencies the default currency entries; never {@code null}
      */
     public record EconomyConfig(boolean enabled, List<CurrencyEntry> currencies) {
 
-        /** Canonical constructor; copies the currency list. */
+        /** Canonical constructor; copies the currency list */
         public EconomyConfig {
             currencies = currencies == null ? List.of() : List.copyOf(currencies);
         }
     }
 
     /**
-     * Numeric limits and global tuning for the recipe.
+     * Numeric limits and global tuning for the recipe
      *
      * @param maxStar                   maximum reachable star (at least 1)
      * @param maxTemper                 maximum temper level
@@ -82,7 +82,7 @@ public final class StrengthenRecipe {
             double temperChanceBonusPerLevel,
             double successChanceCap) {
 
-        /** Canonical constructor; clamps each limit to a sane range. */
+        /** Canonical constructor; clamps each limit to a sane range */
         public Limits {
             maxStar = Math.max(1, maxStar);
             maxTemper = Math.max(0, maxTemper);
@@ -97,7 +97,7 @@ public final class StrengthenRecipe {
     }
 
     /**
-     * Definition of a generated stat display line.
+     * Definition of a generated stat display line
      *
      * @param template     the line template
      * @param sectionId    the display section id
@@ -105,7 +105,7 @@ public final class StrengthenRecipe {
      */
     public record StatLineDefinition(String template, String sectionId, int sectionOrder) {
 
-        /** Canonical constructor; normalizes text and clamps the order. */
+        /** Canonical constructor; normalizes text and clamps the order */
         public StatLineDefinition {
             template = StrengthenApiValues.toStringSafe(template);
             sectionId = StrengthenApiValues.toStringSafe(sectionId);
@@ -114,20 +114,20 @@ public final class StrengthenRecipe {
     }
 
     /**
-     * A per-stage override of the economy currencies.
+     * A per-stage override of the economy currencies
      *
      * @param currencies the overriding currency entries; never {@code null}
      */
     public record EconomyOverride(List<CurrencyEntry> currencies) {
 
-        /** Canonical constructor; copies the currency list. */
+        /** Canonical constructor; copies the currency list */
         public EconomyOverride {
             currencies = currencies == null ? List.of() : List.copyOf(currencies);
         }
     }
 
     /**
-     * A material requirement of a single star stage.
+     * A material requirement of a single star stage
      *
      * @param item          the legacy material item id view
      * @param amount        the amount required (defaults to 1 when 0)
@@ -202,7 +202,7 @@ public final class StrengthenRecipe {
     /**
      * A single star stage of the recipe, holding the stats, attributes, skills,
      * materials, economy override and success/failure actions applied when the
-     * stage is reached.
+     * stage is reached
      *
      * @param targetStar      the star level this stage represents
      * @param name            the stage display name; never {@code null}
@@ -228,7 +228,7 @@ public final class StrengthenRecipe {
             Object nameActions,
             Object loreActions) {
 
-        /** Canonical constructor; normalizes and copies every collection field. */
+        /** Canonical constructor; normalizes and copies every collection field */
         public StarStage {
             name = StrengthenApiValues.toStringSafe(name);
             stats = stats == null ? Map.of() : Map.copyOf(new LinkedHashMap<>(stats));
@@ -264,7 +264,7 @@ public final class StrengthenRecipe {
 
     /**
      * Creates a recipe carrying only its structural configuration, with no
-     * matching criteria and no name/lore actions.
+     * matching criteria and no name/lore actions
      *
      * @param id                    the recipe id
      * @param displayName           the display name
@@ -297,7 +297,7 @@ public final class StrengthenRecipe {
     }
 
     /**
-     * Full constructor.
+     * Full constructor
      *
      * @param id                    the recipe id
      * @param displayName           the display name
@@ -362,7 +362,7 @@ public final class StrengthenRecipe {
 
 
     /**
-     * Computes the cumulative stat variables granted up to a star level.
+     * Computes the cumulative stat variables granted up to a star level
      *
      * @param currentStar the inclusive star ceiling
      * @return resolved stat id to value mapping
@@ -380,7 +380,7 @@ public final class StrengthenRecipe {
 
     /**
      * Computes the cumulative variables as text-aware values for operation templates.
-     * Numeric stat calculations should continue using {@link #cumulativeVariables(int)}.
+     * Numeric stat calculations should continue using {@link #cumulativeVariables(int)}
      *
      * @param currentStar the inclusive star ceiling
      * @return resolved variable id to value mapping
@@ -397,7 +397,7 @@ public final class StrengthenRecipe {
     }
 
     /**
-     * Computes the cumulative attributes granted up to a star level.
+     * Computes the cumulative attributes granted up to a star level
      *
      * @param currentStar the inclusive star ceiling
      * @return attribute id to value mapping
@@ -414,7 +414,7 @@ public final class StrengthenRecipe {
     }
 
     /**
-     * Collects the distinct skill ids granted up to a star level.
+     * Collects the distinct skill ids granted up to a star level
      *
      * @param currentStar the inclusive star ceiling
      * @return the ordered, de-duplicated skill ids
@@ -431,7 +431,7 @@ public final class StrengthenRecipe {
     }
 
     /**
-     * Computes the stat delta between two star levels.
+     * Computes the stat delta between two star levels
      *
      * @param fromStar the starting star level
      * @param toStar   the ending star level
@@ -479,13 +479,13 @@ public final class StrengthenRecipe {
     }
 
     /**
-     * Branch-aware variant of {@link #stage(int)}.
+     * Branch-aware variant of {@link #stage(int)}
      *
      * <p>Branching recipes may declare their star stages inside {@code branch_tree}
      * instead of the top-level {@code stars} block, in which case {@link #stage(int)}
      * resolves nothing. This variant falls back to the stage owned by the node
      * reached along {@code branchPath}, so a star defined only on a branch is still
-     * found.
+     * found
      *
      * @param targetStar the target star level
      * @param branchPath the slash-separated branch path
@@ -521,7 +521,7 @@ public final class StrengthenRecipe {
 
     /**
      * Resolves the effective currencies for a target star, preferring a stage
-     * override, then the recipe economy (when enabled).
+     * override, then the recipe economy (when enabled)
      *
      * @param targetStar the target star level
      * @return the applicable currency entries; empty when economy is disabled
@@ -539,7 +539,7 @@ public final class StrengthenRecipe {
 
     /**
      * Resolves the success rate for a target star, preferring the recipe-level
-     * rate over the supplied global rates.
+     * rate over the supplied global rates
      *
      * @param globalSuccessRates global per-star rates, may be {@code null}
      * @param targetStar         the target star level
@@ -574,7 +574,7 @@ public final class StrengthenRecipe {
      * {@return the accepted slot groups, empty when unrestricted}
      *
      * <p>Combined with {@link #matcherConfig()}, {@link #statsAny()} and
-     * {@link #sourcePatterns()} as a logical AND.
+     * {@link #sourcePatterns()} as a logical AND
      */
     public List<String> slotGroups() { return new StrengthenRecipeDelegate(this).slotGroups(); }
 
@@ -582,7 +582,7 @@ public final class StrengthenRecipe {
      * {@return the any-of stat ids that must be present, empty when unrestricted}
      *
      * <p>Combined with {@link #matcherConfig()}, {@link #slotGroups()} and
-     * {@link #sourcePatterns()} as a logical AND.
+     * {@link #sourcePatterns()} as a logical AND
      */
     public List<String> statsAny() { return new StrengthenRecipeDelegate(this).statsAny(); }
 
@@ -590,7 +590,7 @@ public final class StrengthenRecipe {
      * {@return the accepted item source shorthand patterns, empty when unrestricted}
      *
      * <p>Combined with {@link #matcherConfig()}, {@link #slotGroups()} and
-     * {@link #statsAny()} as a logical AND.
+     * {@link #statsAny()} as a logical AND
      */
     public List<String> sourcePatterns() { return new StrengthenRecipeDelegate(this).sourcePatterns(); }
 
@@ -643,7 +643,7 @@ public final class StrengthenRecipe {
      * {@return the raw {@code matcher} configuration, or {@code null} when absent}
      *
      * <p>Evaluated as a logical AND together with {@link #slotGroups()},
-     * {@link #statsAny()} and {@link #sourcePatterns()}.
+     * {@link #statsAny()} and {@link #sourcePatterns()}
      */
     public Object matcherConfig() { return new StrengthenRecipeDelegate(this).matcherConfig(); }
 
@@ -653,7 +653,7 @@ public final class StrengthenRecipe {
     }
 
     /**
-     * Collects recipe-level and reached star-stage name actions up to a star.
+     * Collects recipe-level and reached star-stage name actions up to a star
      *
      * @param currentStar the inclusive star ceiling
      * @param branchPath  the slash-separated branch path
@@ -664,7 +664,7 @@ public final class StrengthenRecipe {
     }
 
     /**
-     * Collects recipe-level and reached star-stage lore actions up to a star.
+     * Collects recipe-level and reached star-stage lore actions up to a star
      *
      * @param currentStar the inclusive star ceiling
      * @param branchPath  the slash-separated branch path
@@ -695,7 +695,7 @@ public final class StrengthenRecipe {
     }
 
     /**
-     * Branch-aware variant of {@link #cumulativeVariables(int)}.
+     * Branch-aware variant of {@link #cumulativeVariables(int)}
      *
      * @param currentStar the inclusive star ceiling
      * @param branchPath  the slash-separated branch path
@@ -716,7 +716,7 @@ public final class StrengthenRecipe {
     }
 
     /**
-     * Branch-aware variant of {@link #cumulativeMixedVariables(int)}.
+     * Branch-aware variant of {@link #cumulativeMixedVariables(int)}
      *
      * @param currentStar the inclusive star ceiling
      * @param branchPath  the slash-separated branch path
@@ -737,7 +737,7 @@ public final class StrengthenRecipe {
     }
 
     /**
-     * Branch-aware variant of {@link #cumulativeAttributes(int)}.
+     * Branch-aware variant of {@link #cumulativeAttributes(int)}
      *
      * @param currentStar the inclusive star ceiling
      * @param branchPath  the slash-separated branch path
@@ -758,7 +758,7 @@ public final class StrengthenRecipe {
     }
 
     /**
-     * Branch-aware variant of {@link #cumulativeSkillIds(int)}.
+     * Branch-aware variant of {@link #cumulativeSkillIds(int)}
      *
      * @param currentStar the inclusive star ceiling
      * @param branchPath  the slash-separated branch path

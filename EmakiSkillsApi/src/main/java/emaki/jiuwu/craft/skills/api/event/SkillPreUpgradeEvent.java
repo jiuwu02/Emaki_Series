@@ -7,12 +7,12 @@ import org.bukkit.event.HandlerList;
 
 /**
  * Fired by EmakiSkills after a skill upgrade request has passed validation but
- * before any cost is charged and the success roll decides the outcome.
+ * before any cost is charged and the success roll decides the outcome
  *
  * <p>Listeners may inspect the player, the skill id and the current/target
  * level, override the success rate via {@link #setSuccessRate(double)}, or
  * cancel the upgrade entirely. A cancelled event stops EmakiSkills from
- * charging and rolling. This event is fired synchronously on the player's owner thread.
+ * charging and rolling. This event is fired synchronously on the player's owner thread
  */
 public final class SkillPreUpgradeEvent extends Event implements Cancellable {
 
@@ -27,7 +27,7 @@ public final class SkillPreUpgradeEvent extends Event implements Cancellable {
     private boolean cancelled;
 
     /**
-     * Creates a pre-upgrade event.
+     * Creates a pre-upgrade event
      *
      * @param player       the player performing the upgrade
      * @param skillId      the skill id
@@ -81,7 +81,7 @@ public final class SkillPreUpgradeEvent extends Event implements Cancellable {
     }
 
     /**
-     * Overrides the success rate used for the roll.
+     * Overrides the success rate used for the roll
      *
      * @param successRate the new success rate in percent (0-100)
      */

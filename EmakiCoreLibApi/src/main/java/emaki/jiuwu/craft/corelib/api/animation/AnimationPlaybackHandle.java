@@ -6,20 +6,20 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Handle for one in-flight playback of an {@link AnimationDefinition} on a single entity.
+ * Handle for one in-flight playback of an {@link AnimationDefinition} on a single entity
  *
  * <p>Obtained from a successful {@code playAnimationAsync} call. All methods are safe from any thread;
- * {@link #cancel()} is idempotent and never throws after the playback has already finished.</p>
+ * {@link #cancel()} is idempotent and never throws after the playback has already finished</p>
  */
 public interface AnimationPlaybackHandle {
 
-    /** Lifecycle state of a playback. */
+    /** Lifecycle state of a playback */
     enum State {
-        /** The playback is scheduled and advancing. */
+        /** The playback is scheduled and advancing */
         PLAYING,
-        /** The playback ran to its full duration (a non-looping animation finished normally). */
+        /** The playback ran to its full duration (a non-looping animation finished normally) */
         FINISHED,
-        /** The playback was cancelled, pre-empted by a higher-priority animation, or its entity became invalid. */
+        /** The playback was cancelled, pre-empted by a higher-priority animation, or its entity became invalid */
         CANCELLED
     }
 
@@ -40,11 +40,11 @@ public interface AnimationPlaybackHandle {
         return state() == State.PLAYING;
     }
 
-    /** Cancels this playback; keyframes stop firing. Idempotent. */
+    /** Cancels this playback; keyframes stop firing. Idempotent */
     void cancel();
 
     /**
-     * Creates an inert handle used when CoreLib is unavailable.
+     * Creates an inert handle used when CoreLib is unavailable
      *
      * @param definitionId definition id to echo back, {@code null} selects empty
      * @return a handle already in {@link State#CANCELLED} whose {@link #cancel()} is a no-op

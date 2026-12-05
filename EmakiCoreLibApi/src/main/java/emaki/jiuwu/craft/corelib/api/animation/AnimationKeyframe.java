@@ -4,12 +4,12 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * One timed marker inside an {@link AnimationDefinition}.
+ * One timed marker inside an {@link AnimationDefinition}
  *
  * <p>A keyframe fires at {@link #tick()} ticks after playback started. Its {@link #actionLine()} is a
  * single EmakiCoreLib action pipeline line (for example {@code spawn_particle ... | play_sound ...});
  * the shared action engine compiles and runs it with the playing entity as caster. A blank action line
- * is a legal no-op marker used purely to notify {@link AnimationListener}s.</p>
+ * is a legal no-op marker used purely to notify {@link AnimationListener}s</p>
  *
  * @param tick       tick offset from playback start, clamped to {@code [0, duration]} by the definition
  * @param actionLine one action pipeline line, or blank for a pure marker
@@ -18,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
 public record AnimationKeyframe(int tick, @NotNull String actionLine, @NotNull String label) {
 
     /**
-     * Canonicalises a keyframe: clamps a negative tick to zero and normalises null text to empty strings.
+     * Canonicalises a keyframe: clamps a negative tick to zero and normalises null text to empty strings
      *
      * @param tick       tick offset from playback start
      * @param actionLine action pipeline line, {@code null} treated as blank

@@ -57,7 +57,6 @@ public final class RandomInstance {
         return instanceId;
     }
 
-    /** 创建该实例的副本 ID, 用于回溯到 world/<副本ID>/config.yml 的 random 段。 */
     public String dungeonId() {
         return dungeonId;
     }
@@ -130,7 +129,6 @@ public final class RandomInstance {
         this.dungeonInstance = dungeonInstance;
     }
 
-    /** 编辑器测试实例: 生成完成后把该玩家传送进去; null 表示普通实例。 */
     public UUID testPlayer() {
         return testPlayer;
     }

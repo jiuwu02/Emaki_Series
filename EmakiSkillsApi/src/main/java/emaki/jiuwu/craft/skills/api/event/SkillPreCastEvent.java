@@ -7,13 +7,13 @@ import org.bukkit.event.HandlerList;
 
 /**
  * Fired by EmakiSkills after a skill cast has passed all cooldown, resource and
- * condition checks but before the skill effect is executed.
+ * condition checks but before the skill effect is executed
  *
  * <p>This is the central pre-cast hook for both active and passive triggers.
  * Listeners may inspect the casting player, the skill id and the trigger id,
  * and cancel the cast to prevent execution. A cancelled event stops EmakiSkills
  * from running the skill (no resources are consumed and no cooldown is
- * recorded). This event is fired synchronously on the casting player's owner thread.
+ * recorded). This event is fired synchronously on the casting player's owner thread
  */
 public final class SkillPreCastEvent extends Event implements Cancellable {
 
@@ -25,7 +25,7 @@ public final class SkillPreCastEvent extends Event implements Cancellable {
     private boolean cancelled;
 
     /**
-     * Creates a pre-cast event.
+     * Creates a pre-cast event
      *
      * @param player    the casting player
      * @param skillId   the id of the skill about to be cast

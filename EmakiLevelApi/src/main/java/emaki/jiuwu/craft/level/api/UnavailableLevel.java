@@ -11,7 +11,7 @@ import org.bukkit.plugin.Plugin;
 import emaki.jiuwu.craft.corelib.api.contract.EmakiResult;
 import emaki.jiuwu.craft.corelib.api.contract.Unit;
 
-/** Shared non-null unavailable implementation used while no runtime bridge is installed. */
+/** Shared non-null unavailable implementation used while no runtime bridge is installed */
 enum UnavailableLevel implements LevelCatalog, LevelOperations, LevelExtensions {
 
     INSTANCE;

@@ -5,11 +5,11 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Shared retry loop for acquiring a {@link PlayerDataLease}.
+ * Shared retry loop for acquiring a {@link PlayerDataLease}
  *
  * <p>The loop retries every two seconds and fails with {@link IllegalStateException} once the
  * attempt budget is exhausted, so that a server which cannot win the single-writer lease reports
- * a load failure instead of blocking a player session forever.
+ * a load failure instead of blocking a player session forever
  */
 public final class PlayerDataLeases {
 
@@ -17,7 +17,7 @@ public final class PlayerDataLeases {
     }
 
     /**
-     * Acquires the lease, retrying on refusal until the attempt budget is spent.
+     * Acquires the lease, retrying on refusal until the attempt budget is spent
      *
      * @param lease lease implementation to drive; must not be {@code null}
      * @param playerId player UUID used for the lease row and the failure message

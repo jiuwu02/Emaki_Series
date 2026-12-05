@@ -347,7 +347,6 @@ final class EmakiCoreLibPluginDelegate {
     CoreLibConfig loadConfigModel() {
         try {
             File file = new File(ownerRef.getDataFolder(), "config.yml");
-            // 优先复用启动期已打开的文档, 避免重复读盘; 未命中时走统一加载器做版本同步
             VersionedYamlFile versionedFile = YamlFiles.pollStartupCache(file);
             if (versionedFile != null) {
                 ownerRef.logVersionUpdate("config.yml", versionedFile);

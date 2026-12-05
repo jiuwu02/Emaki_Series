@@ -5,9 +5,9 @@ import emaki.jiuwu.craft.chat.api.message.MessageQueueService;
 import emaki.jiuwu.craft.chat.api.session.ChatSessionService;
 
 /**
- * EmakiChat 运行时向 API 层安装的服务桥 (由 EmakiChat 插件在启用时安装)。
+ * EmakiChat 运行时向 API 层安装的服务桥 (由 EmakiChat 插件在启用时安装)
  *
- * <p>外部插件不实现本接口; 仅 {@link EmakiChatApi} 使用它持有运行时服务引用。</p>
+ * <p>外部插件不实现本接口; 仅 {@link EmakiChatApi} 使用它持有运行时服务引用</p>
  */
 public interface EmakiChatApiBridge {
 

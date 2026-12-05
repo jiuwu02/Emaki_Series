@@ -10,18 +10,18 @@ import org.bukkit.event.entity.EntityDamageEvent;
 
 /**
  * Immutable, normalized bag of context variables attached to a
- * {@link DamageContext}.
+ * {@link DamageContext}
  *
  * <p>Keys are normalized (lower-cased identifier form) and values are reduced to
  * plain data so they can safely back damage-stage expressions, debug output and
  * serialization. Provides typed accessors with fallbacks and a {@link Builder}
- * for incremental construction.
+ * for incremental construction
  *
  * @param values the underlying immutable, normalized key/value map
  */
 public record DamageContextVariables(Map<String, Object> values) {
 
-    /** Canonical constructor; normalizes keys and values to plain data. */
+    /** Canonical constructor; normalizes keys and values to plain data */
     public DamageContextVariables {
         values = normalize(values);
     }
@@ -32,7 +32,7 @@ public record DamageContextVariables(Map<String, Object> values) {
     }
 
     /**
-     * Creates an instance from an arbitrary map, normalizing its contents.
+     * Creates an instance from an arbitrary map, normalizing its contents
      *
      * @param values the source map; may be {@code null}
      * @return the new instance
@@ -74,7 +74,7 @@ public record DamageContextVariables(Map<String, Object> values) {
     }
 
     /**
-     * Merges another variable set on top of this one.
+     * Merges another variable set on top of this one
      *
      * @param other the variables to overlay; {@code null}/empty returns
      *              {@code this}
@@ -123,7 +123,7 @@ public record DamageContextVariables(Map<String, Object> values) {
     }
 
     /**
-     * Alias for {@link #doubleValue(String, double)}.
+     * Alias for {@link #doubleValue(String, double)}
      *
      * @param key      the variable key
      * @param fallback value returned when the key is missing or unparsable
@@ -134,10 +134,10 @@ public record DamageContextVariables(Map<String, Object> values) {
     }
 
     /**
-     * Resolves the first boolean-like value among the given keys.
+     * Resolves the first boolean-like value among the given keys
      *
      * <p>Recognizes {@link Boolean} values as well as the strings
-     * {@code true/false}, {@code yes/no} and {@code 1/0} (case-insensitive).
+     * {@code true/false}, {@code yes/no} and {@code 1/0} (case-insensitive)
      *
      * @param fallback value returned when no key yields a recognizable boolean
      * @param keys     the keys to probe, in priority order
@@ -171,7 +171,7 @@ public record DamageContextVariables(Map<String, Object> values) {
 
     /**
      * Extracts a Bukkit damage cause from the {@code cause},
-     * {@code damage_cause} or {@code damage_cause_id} variables.
+     * {@code damage_cause} or {@code damage_cause_id} variables
      *
      * @return the resolved cause, or {@code null} if none is present or parsable
      */
@@ -242,7 +242,7 @@ public record DamageContextVariables(Map<String, Object> values) {
 
     /**
      * Mutable builder for {@link DamageContextVariables}. Keys are normalized
-     * and {@code null} keys/values are ignored.
+     * and {@code null} keys/values are ignored
      */
     public static final class Builder {
 
@@ -252,7 +252,7 @@ public record DamageContextVariables(Map<String, Object> values) {
         }
 
         /**
-         * Adds or replaces a single entry.
+         * Adds or replaces a single entry
          *
          * @param key   the variable key; ignored when blank
          * @param value the value; ignored when {@code null}
@@ -267,7 +267,7 @@ public record DamageContextVariables(Map<String, Object> values) {
         }
 
         /**
-         * Adds all entries from a plain map.
+         * Adds all entries from a plain map
          *
          * @param entries the entries to add; {@code null}/empty is a no-op
          * @return this builder
@@ -283,7 +283,7 @@ public record DamageContextVariables(Map<String, Object> values) {
         }
 
         /**
-         * Adds all entries from another variable set.
+         * Adds all entries from another variable set
          *
          * @param variables the variables to add; {@code null}/empty is a no-op
          * @return this builder

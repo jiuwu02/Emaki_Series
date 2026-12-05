@@ -13,13 +13,6 @@ import emaki.jiuwu.craft.chat.config.AppConfig.ChannelDefinition;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 
-/**
- * 频道注册表：写时复制不可变快照 + channels.yml 运行时持久化。
- *
- * <p>任何线程可无锁读取 {@link #snapshot()}（整体替换引用）；增删改/启停产生新快照并落盘到
- * {@code channels.yml}（config.yml 仅作首启种子，注释永不回写）。加载期对频道定义做全错误校验，
- * 命中定义错误即拒启。守卫：不可停用最后一个可用频道、不可删除默认频道。</p>
- */
 public final class ChannelRegistry {
 
     private static final Set<String> SCOPE_TYPES = Set.of("global", "world", "radius", "permission", "team");
@@ -33,7 +26,6 @@ public final class ChannelRegistry {
         this.seed = new LinkedHashMap<>(seed);
     }
 
-    /** 当前频道快照（不可变）。 */
     public Map<String, ChannelDefinition> snapshot() {
         return channels;
     }
@@ -42,11 +34,6 @@ public final class ChannelRegistry {
         return Optional.ofNullable(channels.get(id));
     }
 
-    /**
-     * 加载频道：channels.yml 存在则以其为准，否则用 config 种子并落盘。
-     *
-     * @return 校验问题列表；非空表示存在频道定义错误
-     */
     public synchronized List<String> load() {
         Map<String, ChannelDefinition> loaded = read();
         if (loaded.isEmpty()) {
@@ -60,7 +47,6 @@ public final class ChannelRegistry {
         return issues;
     }
 
-    /** 新建频道。返回错误信息，空表示成功。 */
     public synchronized Optional<String> create(ChannelDefinition definition) {
         if (channels.containsKey(definition.id())) {
             return Optional.of("频道已存在: " + definition.id());
@@ -71,7 +57,6 @@ public final class ChannelRegistry {
         return issues.isEmpty() ? commit(next) : Optional.of(issues.get(0));
     }
 
-    /** 整体替换频道定义。 */
     public synchronized Optional<String> update(ChannelDefinition definition) {
         if (!channels.containsKey(definition.id())) {
             return Optional.of("频道不存在: " + definition.id());
@@ -82,7 +67,6 @@ public final class ChannelRegistry {
         return issues.isEmpty() ? commit(next) : Optional.of(issues.get(0));
     }
 
-    /** 删除频道；默认频道拒绝删除。 */
     public synchronized Optional<String> delete(String id) {
         ChannelDefinition existing = channels.get(id);
         if (existing == null) {
@@ -96,7 +80,6 @@ public final class ChannelRegistry {
         return commit(next);
     }
 
-    /** 启用/停用频道；停用最后一个可用频道拒绝。 */
     public synchronized Optional<String> setEnabled(String id, boolean enabled) {
         ChannelDefinition existing = channels.get(id);
         if (existing == null) {
@@ -110,7 +93,6 @@ public final class ChannelRegistry {
         return commit(next);
     }
 
-    /** 修改单字段。字段值校验失败返回错误。 */
     public synchronized Optional<String> setField(String id, String field, String value) {
         ChannelDefinition existing = channels.get(id);
         if (existing == null) {
@@ -142,7 +124,6 @@ public final class ChannelRegistry {
         return count;
     }
 
-    /** 全错误校验：一次列出全部问题。 */
     public static List<String> validate(Map<String, ChannelDefinition> definitions) {
         List<String> issues = new ArrayList<>();
         int defaults = 0;
@@ -180,7 +161,6 @@ public final class ChannelRegistry {
         }
     }
 
-    // ---- channels.yml 读写 ----
 
     private Map<String, ChannelDefinition> read() {
         if (!storageFile.isFile()) {

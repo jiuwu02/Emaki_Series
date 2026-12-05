@@ -12,19 +12,19 @@ import emaki.jiuwu.craft.corelib.api.contract.EmakiResult;
 import emaki.jiuwu.craft.cooking.api.model.CookingStationType;
 
 /**
- * Cooking output construction and recipe completion checks.
+ * Cooking output construction and recipe completion checks
  *
- * <p>Reached through {@link EmakiCookingApi#operations()}.
+ * <p>Reached through {@link EmakiCookingApi#operations()}
  */
 @ApiStatus.NonExtendable
 public interface CookingOperations {
 
     /**
-     * Creates detached success-output items for one recipe.
+     * Creates detached success-output items for one recipe
      *
      * <p><strong>Thread:</strong> any thread that may safely construct detached Bukkit items. Chance
      * filters are intentionally not rolled here: every configured success output is constructed once.
-     * A mixture of constructed and invalid outputs returns {@link EmakiResult.Partial}.
+     * A mixture of constructed and invalid outputs returns {@link EmakiResult.Partial}
      *
      * @param stationType station kind owning the recipe
      * @param recipeId   recipe id
@@ -35,11 +35,11 @@ public interface CookingOperations {
                                                @Nullable String recipeId);
 
     /**
-     * Evaluates a recipe's configured completion condition.
+     * Evaluates a recipe's configured completion condition
      *
      * <p><strong>Thread:</strong> the player's entity-owner thread. Because the delivery signature does
      * not include a station type, duplicate recipe ids across station loaders are rejected as ambiguous.
-     * A returned {@code false} is a legitimate business value, distinct from API unavailability.
+     * A returned {@code false} is a legitimate business value, distinct from API unavailability
      *
      * @param recipeId recipe id, unique across all seven station loaders
      * @param player   player used by placeholders and conditions

@@ -6,22 +6,22 @@ import org.bukkit.event.HandlerList;
 
 /**
  * Completion event fired when an option confirmation seals the cases the
- * player did not pick.
+ * player did not pick
  *
  * <p>This is a completion event: the unchosen cases have been resolved and
  * their regions are being sealed when listeners run. The event does not
  * implement {@link org.bukkit.event.Cancellable}; cancelling is not
- * observed.
+ * observed
  *
  * <p>Fired synchronously on the global server thread, from the queued
  * world command executed by the instance command pump after the pick was
- * confirmed.
+ * confirmed
  *
  * <p>Coverage is option-wide: one event per confirmation that sealed at
- * least one case, carrying the option id and the sealed case ids.
+ * least one case, carrying the option id and the sealed case ids
  *
  * <p>Not fired when every case was picked, because then nothing had to be
- * sealed.
+ * sealed
  */
 public class DungeonSealPathEvent extends DungeonEvent {
 
@@ -31,7 +31,7 @@ public class DungeonSealPathEvent extends DungeonEvent {
     private final Set<String> sealedCases;
 
     /**
-     * Creates a seal path event for one option confirmation.
+     * Creates a seal path event for one option confirmation
      *
      * @param instanceId the instance the option belongs to
      * @param dungeonId the dungeon definition the option belongs to

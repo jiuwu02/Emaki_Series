@@ -21,7 +21,7 @@ public interface CoreDiagnosticRegistration extends AutoCloseable {
     void close();
 
     /**
-     * Creates a failed handle, used when EmakiCoreLib is absent or rejects the input.
+     * Creates a failed handle, used when EmakiCoreLib is absent or rejects the input
      *
      * @param reasonKey stable language key
      * @return an inactive handle

@@ -1,10 +1,10 @@
 package emaki.jiuwu.craft.chat.api.event;
 
 /**
- * EmakiChat 会话事件基类 (API 事件总线载荷)。
+ * EmakiChat 会话事件基类 (API 事件总线载荷)
  *
- * <p>事件在 EmakiChat 内部处理线程派发, 监听器内应快速返回; 重活请自行异步。
- * 事件对象不可变, 属于派发时刻的快照。</p>
+ * <p>事件在 EmakiChat 内部处理线程派发, 监听器内应快速返回; 重活请自行异步.
+ * 事件对象不可变, 属于派发时刻的快照</p>
  */
 public abstract class ChatEvent {
 

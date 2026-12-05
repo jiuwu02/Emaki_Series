@@ -6,13 +6,13 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Non-committing projection of a strengthen attempt's cost and outcome.
+ * Non-committing projection of a strengthen attempt's cost and outcome
  *
  * <p>Returned by {@code EmakiStrengthenApi#preview}. Reports whether the attempt
  * is eligible (and if not, an {@code errorKey}), the current and target star,
  * success rate, currency/material costs, the projected failure penalties, the
  * stat deltas a success would apply and which milestone stars it would unlock. Every collection component
- * is defensively copied and immutable.
+ * is defensively copied and immutable
  *
  * @param eligible           whether the attempt may proceed
  * @param errorKey           message key explaining ineligibility, may be
@@ -51,7 +51,7 @@ public record AttemptPreview(boolean eligible,
         List<AttemptMaterial> requiredMaterials,
         List<AttemptMaterial> optionalMaterials) {
 
-    /** Canonical constructor; defensively copies all collection fields. */
+    /** Canonical constructor; defensively copies all collection fields */
     public AttemptPreview {
         successRate = Double.isFinite(successRate) ? Math.max(0D, Math.min(100D, successRate)) : 0D;
         costs = costs == null ? List.of() : List.copyOf(costs);

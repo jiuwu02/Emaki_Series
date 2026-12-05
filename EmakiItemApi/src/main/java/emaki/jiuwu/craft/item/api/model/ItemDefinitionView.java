@@ -7,15 +7,15 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Read-only view of an EmakiItem definition.
+ * Read-only view of an EmakiItem definition
  *
  * <p>Deliberately much narrower than EmakiItem's internal definition, which exposes raw YAML nodes as
  * bare {@link Object} for display names, lore, and action scripts. Those are configuration internals
  * that server owners restructure freely; surfacing them would make third-party code break on a config
- * change.
+ * change
  *
  * <p>Note that {@link #rarity()} is the vanilla {@code minecraft:rarity} value. EmakiItem has no tier or
- * quality concept of its own.
+ * quality concept of its own
  *
  * @param id                canonical lowercase definition id
  * @param material          the base vanilla material, or {@code null} when the definition builds from a
@@ -44,7 +44,7 @@ public record ItemDefinitionView(@NotNull String id,
 
     /**
      * Normalises every reference component so no accessor except {@code material} can return
-     * {@code null}.
+     * {@code null}
      *
      * @param id                canonical lowercase definition id
      * @param material          base vanilla material

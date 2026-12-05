@@ -7,22 +7,22 @@ import org.bukkit.event.HandlerList;
 
 /**
  * Preamble event fired when an option trigger asks the player to pick
- * among its cases.
+ * among its cases
  *
  * <p>This is a preamble event: no selection has been made yet. The event
  * implements {@link org.bukkit.event.Cancellable}; cancelling suppresses
- * the choice prompt entirely.
+ * the choice prompt entirely
  *
  * <p>Fired synchronously on the thread dispatching the flow event that
  * triggered the option (the instance event loop) or the thread running the
- * script call that triggered it.
+ * script call that triggered it
  *
  * <p>Coverage is option-wide: one event per option trigger, carrying the
- * option id, its select mode, and the full set of candidate case ids.
+ * option id, its select mode, and the full set of candidate case ids
  *
  * <p>Not fired when the option definition is unknown, the player is
  * offline, the option has no cases, or the trigger conditions are not
- * adjudicated.
+ * adjudicated
  */
 public class DungeonChoiceEvent extends DungeonEvent implements Cancellable {
 
@@ -34,7 +34,7 @@ public class DungeonChoiceEvent extends DungeonEvent implements Cancellable {
     private boolean cancelled;
 
     /**
-     * Creates a choice event for one option trigger.
+     * Creates a choice event for one option trigger
      *
      * @param instanceId the instance the option belongs to
      * @param dungeonId the dungeon definition the option belongs to
@@ -77,7 +77,7 @@ public class DungeonChoiceEvent extends DungeonEvent implements Cancellable {
 
     /**
      * Cancels or uncancels the option trigger; a cancelled trigger suppresses
-     * the choice prompt.
+     * the choice prompt
      *
      * @param cancel {@code true} to cancel the option trigger
      */

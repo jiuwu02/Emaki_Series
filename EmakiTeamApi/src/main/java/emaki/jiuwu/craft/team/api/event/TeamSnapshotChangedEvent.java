@@ -7,10 +7,10 @@ import org.jetbrains.annotations.NotNull;
 import emaki.jiuwu.craft.team.api.TeamSnapshot;
 
 /**
- * Fired after any snapshot field of a team changes.
+ * Fired after any snapshot field of a team changes
  *
  * <p>Consumers such as dungeon instances use this to refresh their view of a
- * team. The event carries the immutable post-change snapshot and its version.
+ * team. The event carries the immutable post-change snapshot and its version
  */
 public class TeamSnapshotChangedEvent extends Event {
 

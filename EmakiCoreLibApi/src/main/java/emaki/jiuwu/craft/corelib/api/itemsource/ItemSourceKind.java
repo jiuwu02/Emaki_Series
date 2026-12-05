@@ -6,10 +6,10 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Extensible item-source kind in {@code namespace:id} form.
+ * Extensible item-source kind in {@code namespace:id} form
  *
  * <p>The provider that supplies a kind also owns its shorthand prefixes. Built-in constants use the
- * {@code emaki} namespace; third-party providers should use their own namespace.
+ * {@code emaki} namespace; third-party providers should use their own namespace
  */
 public record ItemSourceKind(@NotNull String namespace, @NotNull String id) {
 
@@ -41,7 +41,7 @@ public record ItemSourceKind(@NotNull String namespace, @NotNull String id) {
     public static final ItemSourceKind ECOITEMS = new ItemSourceKind(EMAKI_NAMESPACE, "ecoitems");
 
     /**
-     * Normalises both segments with {@link Locale#ROOT}.
+     * Normalises both segments with {@link Locale#ROOT}
      *
      * @throws IllegalArgumentException when {@code id} is blank or either segment contains {@code :}
      */
@@ -58,7 +58,7 @@ public record ItemSourceKind(@NotNull String namespace, @NotNull String id) {
     }
 
     /**
-     * Parses a kind identifier.
+     * Parses a kind identifier
      *
      * @param key either {@code namespace:id}, or a bare {@code id} which is given the
      *            {@code emaki} namespace

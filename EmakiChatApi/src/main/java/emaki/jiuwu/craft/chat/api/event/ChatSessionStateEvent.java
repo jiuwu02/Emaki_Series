@@ -1,7 +1,7 @@
 package emaki.jiuwu.craft.chat.api.event;
 
 /**
- * 会话状态变更事件: 频道启用/停用时派发。
+ * 会话状态变更事件: 频道启用/停用时派发
  *
  * <p><strong>调用示例:</strong></p>
  * <pre>{@code

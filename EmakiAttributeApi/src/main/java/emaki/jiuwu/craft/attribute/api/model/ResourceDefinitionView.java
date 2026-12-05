@@ -1,7 +1,7 @@
 package emaki.jiuwu.craft.attribute.api.model;
 
 /**
- * Immutable public view of one configured player resource.
+ * Immutable public view of one configured player resource
  *
  * @param id normalized resource id
  * @param displayName configured display name

@@ -7,20 +7,20 @@ import org.bukkit.event.HandlerList;
 
 /**
  * Completion event fired when a party member has been teleported into the
- * dungeon instance.
+ * dungeon instance
  *
  * <p>This is a completion event, not a preamble: the member is already
  * inside the instance when listeners run. The event does not implement
- * {@link org.bukkit.event.Cancellable}; cancelling is not observed.
+ * {@link org.bukkit.event.Cancellable}; cancelling is not observed
  *
  * <p>Fired synchronously on the global server thread that runs the
- * challenge entry flow (the primary thread on Paper).
+ * challenge entry flow (the primary thread on Paper)
  *
  * <p>Coverage is per player: one event fires for each member teleported
- * into the instance, carrying that member's id together with the party id.
+ * into the instance, carrying that member's id together with the party id
  *
  * <p>Not fired for members the entry loop skipped because they were no
- * longer online, and not fired before the instance world has been assigned.
+ * longer online, and not fired before the instance world has been assigned
  */
 public class DungeonEnterEvent extends DungeonEvent {
 
@@ -30,7 +30,7 @@ public class DungeonEnterEvent extends DungeonEvent {
     private final String partyId;
 
     /**
-     * Creates an enter event for one member.
+     * Creates an enter event for one member
      *
      * @param instanceId the instance the member entered
      * @param dungeonId the dungeon definition being entered

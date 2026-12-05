@@ -8,14 +8,14 @@ import org.bukkit.event.HandlerList;
 
 /**
  * Fired by EmakiItem when the number of active pieces of an equipped set
- * changes for a player.
+ * changes for a player
  *
  * <p>This is an edge-triggered notification: EmakiItem recomputes equipped sets
  * on inventory changes, but this event only fires when a set's active piece
  * count actually changes (pieces equipped or unequipped). The set bonus has
  * already been applied; this event is purely informational and cannot be
  * cancelled. It is suitable for achievements, custom buffs and UI updates. This
- * event is fired on the player's entity-owner thread.
+ * event is fired on the player's entity-owner thread
  */
 public final class ItemSetBonusChangeEvent extends Event {
 
@@ -30,7 +30,7 @@ public final class ItemSetBonusChangeEvent extends Event {
     private final String trigger;
 
     /**
-     * Creates a set bonus change event.
+     * Creates a set bonus change event
      *
      * @param player           the player whose set state changed
      * @param setId            the item set id

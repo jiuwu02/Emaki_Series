@@ -1,7 +1,7 @@
 package emaki.jiuwu.craft.corelib.api.data;
 
 /**
- * Outcome of a revision-guarded {@link PlayerDomainRepository#save} attempt.
+ * Outcome of a revision-guarded {@link PlayerDomainRepository#save} attempt
  *
  * @param outcome whether the write landed, lost the optimistic lock, or was rejected
  * @param revision stored row revision after the attempt; on {@link Outcome#COMMITTED} this is

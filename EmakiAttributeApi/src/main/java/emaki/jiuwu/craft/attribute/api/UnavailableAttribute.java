@@ -22,7 +22,7 @@ import emaki.jiuwu.craft.attribute.api.model.ResourceDefinitionView;
 import emaki.jiuwu.craft.corelib.api.contract.EmakiResult;
 import emaki.jiuwu.craft.corelib.api.contract.Unit;
 
-/** Shared non-null layers used while EmakiAttribute is absent. */
+/** Shared non-null layers used while EmakiAttribute is absent */
 final class UnavailableAttribute implements AttributeCatalog, AttributeOperations, AttributeExtensions, PdcAttributeAccess {
 
     private static final UnavailableAttribute INSTANCE = new UnavailableAttribute();

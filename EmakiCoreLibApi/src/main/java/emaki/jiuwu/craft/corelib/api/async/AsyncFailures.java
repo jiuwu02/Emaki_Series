@@ -4,12 +4,12 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 
 /**
- * Shared unwrapping for async failure causes.
+ * Shared unwrapping for async failure causes
  *
  * <p>Two contracts are intentionally kept separate because call sites depend on the
  * difference: {@link #unwrap(Throwable)} collapses an entire wrapper chain, while
  * {@link #unwrapOnce(Throwable)} peels exactly one {@link CompletionException} layer.
- * Swapping one for the other changes which throwable a caller reports.
+ * Swapping one for the other changes which throwable a caller reports
  */
 public final class AsyncFailures {
 
@@ -18,7 +18,7 @@ public final class AsyncFailures {
 
     /**
      * Unwraps every consecutive {@link CompletionException} / {@link ExecutionException}
-     * wrapper and returns the innermost cause.
+     * wrapper and returns the innermost cause
      *
      * @return the original throwable when it is not a wrapper or has no cause
      */
@@ -32,7 +32,7 @@ public final class AsyncFailures {
     }
 
     /**
-     * Peels exactly one {@link CompletionException} layer.
+     * Peels exactly one {@link CompletionException} layer
      *
      * @return the direct cause, or the original throwable when it is not a
      *         {@code CompletionException} or carries no cause
@@ -45,7 +45,7 @@ public final class AsyncFailures {
     }
 
     /**
-     * Renders a compact {@code SimpleName: message} description of the innermost cause.
+     * Renders a compact {@code SimpleName: message} description of the innermost cause
      */
     public static String describe(Throwable throwable) {
         if (throwable == null) {

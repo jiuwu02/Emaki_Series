@@ -3,20 +3,8 @@ package emaki.jiuwu.craft.chat.filter;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * 中文变体归一化流水线。
- *
- * <p>管线顺序: 去颜色码与零宽/控制字符 → 全角转半角 → 小写 → 字形映射 → 剔除分隔符号
- * (符号插入变体) → 连续重复字符压缩。词条与消息文本经同一管线后再做包含匹配, 保证
- * 「傻.逼 / 傻\u200B逼 / 傻傻逼」等变体归一后与词条一致。</p>
- *
- * <p>已知限制 (零外部依赖约束): 同音字替换与汉字拆分 (拆字) 变体不在归一化覆盖内,
- * 由回归集与发布说明明示。归一化会波及正常叠词与含符号短语, 白名单与
- * {@code emakichat.bypass.filter} 豁免用于压误伤。</p>
- */
 public final class TextNormalizer {
 
-    /** 内置字形/异体映射表: 变体字 -> 正体字 (常见繁体/异体单向映射, 不合并不同常用字, 防误伤)。 */
     private static final Map<Character, Character> GLYPH_MAP = new HashMap<>();
 
     static {
@@ -61,12 +49,6 @@ public final class TextNormalizer {
         this.enabled = enabled;
     }
 
-    /**
-     * 归一化一段文本。
-     *
-     * @param text 原文
-     * @return 归一化结果; {@code enabled} 为 {@code false} 时仅剔除颜色码与零宽字符
-     */
     public String normalize(String text) {
         if (text == null || text.isEmpty()) {
             return "";
@@ -122,7 +104,6 @@ public final class TextNormalizer {
         return character;
     }
 
-    /** 分隔符号: 归一化时剔除 (符号插入变体), 汉字/字母/数字保留。 */
     private static boolean isSeparator(char character) {
         if (Character.isLetterOrDigit(character)) {
             return false;

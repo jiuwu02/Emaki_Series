@@ -10,15 +10,15 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Static public API facade for EmakiDungeon.
+ * Static public API facade for EmakiDungeon
  *
  * <p>EmakiDungeon exposes dungeon entry, party, instance, script, and editor
  * facades, all five delivered by the installed bridge. Accessors never return
  * {@code null}: while EmakiDungeon is absent the facade reports
- * {@link emaki.jiuwu.craft.corelib.api.contract.ApiStatus#notInstalled()}.
+ * {@link emaki.jiuwu.craft.corelib.api.contract.ApiStatus#notInstalled()}
  *
  * <p>Resolve accessors at the point of use rather than caching them in a field,
- * because the backing bridge is replaced across a reload.
+ * because the backing bridge is replaced across a reload
  */
 public final class EmakiDungeonApi {
 

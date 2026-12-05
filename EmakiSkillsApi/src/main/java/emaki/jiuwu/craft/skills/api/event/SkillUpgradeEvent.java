@@ -5,13 +5,13 @@ import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 
 /**
- * Fired by EmakiSkills after a skill upgrade attempt has been fully resolved.
+ * Fired by EmakiSkills after a skill upgrade attempt has been fully resolved
  *
  * <p>This event reports the outcome of both successful and failed upgrades. The
  * level change (or failure penalty such as a downgrade) has already been
  * applied, so the result cannot be changed by listeners. It is suitable for
  * statistics, announcements and downstream effects. This event is fired on the
- * player's owner thread.
+ * player's owner thread
  */
 public final class SkillUpgradeEvent extends Event {
 
@@ -26,7 +26,7 @@ public final class SkillUpgradeEvent extends Event {
     private final boolean downgraded;
 
     /**
-     * Creates a post-upgrade event.
+     * Creates a post-upgrade event
      *
      * @param player      the player who performed the upgrade
      * @param skillId     the skill id

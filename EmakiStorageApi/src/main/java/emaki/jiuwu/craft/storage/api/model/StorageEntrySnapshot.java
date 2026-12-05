@@ -4,10 +4,10 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Read-only view of a single storage entry.
+ * Read-only view of a single storage entry
  *
  * <p>{@code template} is always a defensive copy with {@code amount == 1}. Third parties may
- * mutate the returned copy freely; it is never the instance used as the internal map key.
+ * mutate the returned copy freely; it is never the instance used as the internal map key
  *
  * @param slotIndex      logical slot index, {@code 0}-based and gap-free
  * @param template       the stored item template, amount normalised to one

@@ -4,11 +4,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Owner-scoped registration handle for an {@link AnimationDefinition}.
+ * Owner-scoped registration handle for an {@link AnimationDefinition}
  *
  * <p>Keep the handle and close it on plugin disable. A definition registered by one owner never revokes
  * another owner's definition; re-registering the same id under the same owner replaces the previous
- * definition and stops future playbacks of the old one.</p>
+ * definition and stops future playbacks of the old one</p>
  */
 public interface AnimationRegistration extends AutoCloseable {
 
@@ -29,7 +29,7 @@ public interface AnimationRegistration extends AutoCloseable {
     void close();
 
     /**
-     * Creates a failed handle, used when EmakiCoreLib is absent.
+     * Creates a failed handle, used when EmakiCoreLib is absent
      *
      * @param reasonKey stable language key; {@code null} selects {@code corelib_unavailable}
      * @return an inactive handle

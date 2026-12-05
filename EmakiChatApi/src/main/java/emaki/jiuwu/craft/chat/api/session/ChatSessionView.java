@@ -1,10 +1,10 @@
 package emaki.jiuwu.craft.chat.api.session;
 
 /**
- * 会话 (频道) 只读视图。
+ * 会话 (频道) 只读视图
  *
- * <p>「会话」即 EmakiChat 的一个频道 ({@code chatId} = 频道 id)。本视图为查询快照,
- * 不随服务器状态实时变化; 需要最新值时重新查询。</p>
+ * <p>"会话"即 EmakiChat 的一个频道 ({@code chatId} = 频道 id). 本视图为查询快照,
+ * 不随服务器状态实时变化; 需要最新值时重新查询</p>
  *
  * @param chatId     会话/频道 id (如 {@code global})
  * @param display    显示名

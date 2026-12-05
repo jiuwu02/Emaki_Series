@@ -16,15 +16,15 @@ import emaki.jiuwu.craft.forge.api.model.ForgeRecipeView;
 import emaki.jiuwu.craft.forge.api.model.ForgeValidation;
 
 /**
- * Read-only queries against EmakiForge's recipe and material tables.
+ * Read-only queries against EmakiForge's recipe and material tables
  *
  * <p>Reached through {@code EmakiForgeApi.catalog()}. Queries do not mutate gameplay state; preview
- * allocates a detached item and may populate internal preparation caches.
+ * allocates a detached item and may populate internal preparation caches
  *
  * <p><strong>Thread:</strong> {@link #recipes()}, {@link #recipe(String)}, {@link #materialById(String)},
  * and {@link #materialByItem(ItemStack)} may be called from any thread. Player-scoped matching,
  * validation, preview, and mastery methods must be called on that player's owner thread; they report
- * {@link emaki.jiuwu.craft.corelib.api.contract.FailureKind#WRONG_THREAD} otherwise.
+ * {@link emaki.jiuwu.craft.corelib.api.contract.FailureKind#WRONG_THREAD} otherwise
  */
 @ApiStatus.NonExtendable
 public interface ForgeCatalog {
@@ -34,7 +34,7 @@ public interface ForgeCatalog {
     List<ForgeRecipeView> recipes();
 
     /**
-     * Looks up one recipe by id. The id is normalised with {@code Locale.ROOT}.
+     * Looks up one recipe by id. The id is normalised with {@code Locale.ROOT}
      *
      * @param recipeId the recipe id
      * @return the recipe when loaded, otherwise an empty optional
@@ -43,7 +43,7 @@ public interface ForgeCatalog {
     Optional<ForgeRecipeView> recipe(@Nullable String recipeId);
 
     /**
-     * Looks up a forging material definition by its id.
+     * Looks up a forging material definition by its id
      *
      * @param materialId the material id
      * @return the material when defined, otherwise an empty optional
@@ -52,7 +52,7 @@ public interface ForgeCatalog {
     Optional<ForgeMaterialView> materialById(@Nullable String materialId);
 
     /**
-     * Looks up a forging material definition by a concrete item stack.
+     * Looks up a forging material definition by a concrete item stack
      *
      * @param itemStack the stack to identify
      * @return the material when the stack matches a definition, otherwise an empty optional
@@ -61,9 +61,9 @@ public interface ForgeCatalog {
     Optional<ForgeMaterialView> materialByItem(@Nullable ItemStack itemStack);
 
     /**
-     * Finds the recipe that the given item layout would produce for this player.
+     * Finds the recipe that the given item layout would produce for this player
      *
-     * <p><strong>Thread:</strong> the player's owner thread.
+     * <p><strong>Thread:</strong> the player's owner thread
      *
      * @param player the player whose permissions and conditions are evaluated
      * @param inputs the item layout to match
@@ -74,13 +74,13 @@ public interface ForgeCatalog {
     EmakiResult<ForgeRecipeView> matchRecipe(@Nullable Player player, @Nullable ForgeInputs inputs);
 
     /**
-     * Checks whether the player may forge the given recipe with the given item layout.
+     * Checks whether the player may forge the given recipe with the given item layout
      *
      * <p>A business rejection is returned as a <em>successful</em> result whose
      * {@link ForgeValidation#allowed()} is {@code false}; only unavailability, an unknown recipe id,
-     * or a thread violation produce a failure.
+     * or a thread violation produce a failure
      *
-     * <p><strong>Thread:</strong> the player's owner thread.
+     * <p><strong>Thread:</strong> the player's owner thread
      *
      * @param player   the player attempting the forge
      * @param recipeId the recipe id
@@ -94,9 +94,9 @@ public interface ForgeCatalog {
 
     /**
      * Builds the current runtime preview for a recipe and input escrow without executing configured
-     * actions, consuming inputs, updating player history, or delivering an item.
+     * actions, consuming inputs, updating player history, or delivering an item
      *
-     * <p><strong>Thread:</strong> the player's owner thread.
+     * <p><strong>Thread:</strong> the player's owner thread
      *
      * @param player   player whose permissions, conditions, and quality guarantee state are read
      * @param recipeId recipe to preview
@@ -111,10 +111,10 @@ public interface ForgeCatalog {
 
     /**
      * Returns the player's persisted successful craft count for one recipe. This is the current
-     * runtime's mastery value; no separate synthetic mastery table is exposed.
+     * runtime's mastery value; no separate synthetic mastery table is exposed
      *
      * <p><strong>Thread:</strong> the player's owner thread. Player data must already be loaded for the
-     * current session; otherwise the result is {@code UNAVAILABLE}, not a fabricated zero.
+     * current session; otherwise the result is {@code UNAVAILABLE}, not a fabricated zero
      *
      * @param player   player whose mastery is queried
      * @param recipeId recipe id

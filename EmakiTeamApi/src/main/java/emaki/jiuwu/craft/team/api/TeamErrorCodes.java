@@ -1,12 +1,12 @@
 package emaki.jiuwu.craft.team.api;
 
 /**
- * Stable string error codes carried by {@link Result#code()}.
+ * Stable string error codes carried by {@link Result#code()}
  *
  * <p>Every failure returned by a facade call names one of these identifiers;
  * the paired {@code messageKey} of the same {@link Result} selects the
  * language entry used to render it. The set only grows within a major version;
- * semantics of an existing code never change without a major bump.
+ * semantics of an existing code never change without a major bump
  */
 public final class TeamErrorCodes {
 

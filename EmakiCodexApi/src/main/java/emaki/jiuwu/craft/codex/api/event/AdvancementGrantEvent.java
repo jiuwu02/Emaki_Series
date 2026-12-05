@@ -6,11 +6,11 @@ import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 
 /**
- * Fired after validation and before EmakiCodex awards an advancement criterion.
+ * Fired after validation and before EmakiCodex awards an advancement criterion
  *
  * <p>Runs synchronously on the player's owner thread for public API, command, configured-action and trigger
  * paths. Direct awards outside EmakiCodex do not fire it. Cancellation leaves progress untouched and the
- * initiating operation reports cancellation.
+ * initiating operation reports cancellation
  *
  * @see AdvancementCompletedEvent
  */
@@ -24,7 +24,7 @@ public final class AdvancementGrantEvent extends Event implements Cancellable {
     private boolean cancelled;
 
     /**
-     * Creates an advancement grant event.
+     * Creates an advancement grant event
      *
      * @param player         the player receiving the advancement
      * @param advancementId  the advancement id as supplied by the caller

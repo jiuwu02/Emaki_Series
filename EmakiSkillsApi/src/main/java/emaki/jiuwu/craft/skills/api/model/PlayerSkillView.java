@@ -7,7 +7,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Read-only snapshot of a player's skill state.
+ * Read-only snapshot of a player's skill state
  *
  * @param slots     the player's skill slots, ordered by index; empty when EmakiSkills is unavailable
  * @param castMode  whether the player currently has cast mode enabled
@@ -17,7 +17,7 @@ public record PlayerSkillView(@NotNull List<SkillSlotView> slots, boolean castMo
     private static final PlayerSkillView EMPTY = new PlayerSkillView(List.of(), false);
 
     /**
-     * Normalises the slot list so the accessor cannot return {@code null}.
+     * Normalises the slot list so the accessor cannot return {@code null}
      *
      * @param slots    skill slots
      * @param castMode whether cast mode is enabled
@@ -32,7 +32,7 @@ public record PlayerSkillView(@NotNull List<SkillSlotView> slots, boolean castMo
     }
 
     /**
-     * One skill slot.
+     * One skill slot
      *
      * @param slotIndex the zero-based slot index
      * @param skillId   the id of the equipped skill, or {@code null} when the slot is empty
@@ -43,7 +43,7 @@ public record PlayerSkillView(@NotNull List<SkillSlotView> slots, boolean castMo
                                 @Nullable String triggerId) {
 
         /**
-         * Normalises blank strings to {@code null} so callers can test presence with a simple null check.
+         * Normalises blank strings to {@code null} so callers can test presence with a simple null check
          *
          * @param slotIndex the slot index
          * @param skillId   the equipped skill id

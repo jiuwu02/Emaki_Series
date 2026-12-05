@@ -5,11 +5,11 @@ import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 
 /**
- * Fired from Bukkit's actual completion callback after a registered advancement criterion is awarded.
+ * Fired from Bukkit's actual completion callback after a registered advancement criterion is awarded
  *
  * <p>Runs synchronously on the player's owner thread and covers both EmakiCodex grants and awards made by
  * other sources. It is informational: completion actions are already queued, cancellation is unavailable,
- * and re-granting an already-complete advancement does not fire it again.
+ * and re-granting an already-complete advancement does not fire it again
  *
  * @see AdvancementGrantEvent
  */
@@ -22,7 +22,7 @@ public final class AdvancementCompletedEvent extends Event {
     private final String advancementKey;
 
     /**
-     * Creates an advancement completed event.
+     * Creates an advancement completed event
      *
      * @param player         the player who received the advancement
      * @param advancementId  the advancement id as supplied by the caller

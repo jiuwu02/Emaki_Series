@@ -483,7 +483,6 @@ final class AttributeLifecycleCoordinator extends AbstractLifecycleCoordinator<E
         plugin.parentAttributeService().dataStore().attachDatabase(repository, lease);
     }
 
-    /** 走 CoreLib 统一的版本同步配置加载器; afterUpdate 保留本模块的档案迁移逻辑。 */
     private AttributeConfig loadConfigModel(EmakiAttributePlugin plugin) {
         YamlConfigLoader<AttributeConfig> loader = new YamlConfigLoader<>(
                 plugin,

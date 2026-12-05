@@ -49,7 +49,7 @@ public interface MobExtensions {
 
         /**
          * Called once on registration and again after every EmakiMobs reload.
-         * Use this to read updated config values and (re)schedule spawn tasks
+         * Use this to read updated config values and (re) schedule spawn tasks
          */
         void onReload();
     }

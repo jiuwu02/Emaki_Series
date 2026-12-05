@@ -4,11 +4,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Coarse ordering used when several animations compete for the same entity.
+ * Coarse ordering used when several animations compete for the same entity
  *
  * <p>A playback with a strictly higher ordinal pre-empts (cancels) the currently playing lower-priority
  * animation. Equal priorities are resolved by the definition's own conflict policy. The five levels are
- * fixed so consumers can reason about interruption without reading another plugin's numbers.</p>
+ * fixed so consumers can reason about interruption without reading another plugin's numbers</p>
  */
 public enum AnimationPriority {
 
@@ -24,7 +24,7 @@ public enum AnimationPriority {
     TERMINAL;
 
     /**
-     * Parses a priority name case-insensitively.
+     * Parses a priority name case-insensitively
      *
      * @param value the name to parse; {@code null} or blank selects {@link #AMBIENT}
      * @return the matching priority, defaulting to {@link #AMBIENT}

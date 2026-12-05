@@ -1,15 +1,15 @@
 package emaki.jiuwu.craft.corelib.api.itemsource;
 
 /**
- * Why an item source reference is or is not resolvable right now.
+ * Why an item source reference is or is not resolvable right now
  *
  * <p>Each value maps one-to-one onto the old {@code ItemSourceProbeStatus}, except that
- * {@code RESOLVER_MISSING} is renamed {@link #PROVIDER_MISSING} to match the provider vocabulary.
+ * {@code RESOLVER_MISSING} is renamed {@link #PROVIDER_MISSING} to match the provider vocabulary
  *
  * <p>{@link #PROVIDER_MISSING} and {@link #SOURCE_NOT_FOUND} must stay distinct in user-facing
  * messages. The first means no installed plugin claims that prefix at all; the second means the right
  * plugin is there but has no such item. Collapsing them into one "item not found" is what makes a
- * server owner hunt for a typo in a recipe that is actually written correctly.
+ * server owner hunt for a typo in a recipe that is actually written correctly
  */
 public enum ItemSourceProbeState {
 

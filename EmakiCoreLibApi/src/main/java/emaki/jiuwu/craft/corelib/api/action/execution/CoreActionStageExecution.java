@@ -3,7 +3,7 @@ package emaki.jiuwu.craft.corelib.api.action.execution;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Summary of one stage within an action execution.
+ * Summary of one stage within an action execution
  *
  * @param stageId stable stage identifier
  * @param status stage outcome

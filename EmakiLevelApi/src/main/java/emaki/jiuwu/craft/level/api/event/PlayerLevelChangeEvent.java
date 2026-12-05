@@ -8,15 +8,15 @@ import emaki.jiuwu.craft.level.api.LevelOperationType;
 
 /**
  * Fired by EmakiLevel after a player's level has been changed through an
- * administrative operation (add/remove/set level, or reset).
+ * administrative operation (add/remove/set level, or reset)
  *
  * <p>Unlike {@link PlayerLevelUpEvent}, which only covers experience-driven
  * level ups, this event covers direct level changes from commands and the API.
  * The change has already been applied and cannot be reverted by listeners. It
- * carries both the old and new level so listeners can determine the direction.
+ * carries both the old and new level so listeners can determine the direction
  *
  * <p><strong>Thread:</strong> synchronously on the player's owner thread. Player data persistence may
- * complete asynchronously after this event.
+ * complete asynchronously after this event
  */
 public final class PlayerLevelChangeEvent extends Event {
 
@@ -29,7 +29,7 @@ public final class PlayerLevelChangeEvent extends Event {
     private final LevelOperationType operationType;
 
     /**
-     * Creates a level change event.
+     * Creates a level change event
      *
      * @param player        the affected player, may be {@code null} when offline
      * @param typeId        the level type id

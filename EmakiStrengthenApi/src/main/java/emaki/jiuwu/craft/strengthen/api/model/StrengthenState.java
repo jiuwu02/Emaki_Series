@@ -6,12 +6,12 @@ import java.util.Set;
 
 /**
  * Immutable snapshot of an item's strengthen progress as read from its stored
- * data.
+ * data
  *
  * <p>Captures eligibility, the underlying base item source and signature, the
  * matched recipe id, current star and crack/temper levels, reached milestone
  * flags, success/failure counters, the selected branch path and the fracture
- * level. Milestone flags are defensively copied and immutable.
+ * level. Milestone flags are defensively copied and immutable
  *
  * @param eligible            whether the item can be strengthened
  * @param eligibleReason      reason/message key when ineligible
@@ -44,7 +44,7 @@ public record StrengthenState(boolean eligible,
         int fractureLevel) {
 
     /**
-     * Backwards-compatible constructor defaulting {@code fractureLevel} to 0.
+     * Backwards-compatible constructor defaulting {@code fractureLevel} to 0
      *
      * @param eligible            whether the item can be strengthened
      * @param eligibleReason      reason/message key when ineligible
@@ -77,7 +77,7 @@ public record StrengthenState(boolean eligible,
                 currentStar, crackLevel, milestoneFlags, successCount, failureCount, lastAttemptAt, branchPath, 0);
     }
 
-    /** Canonical constructor; copies milestone flags and clamps fracture level. */
+    /** Canonical constructor; copies milestone flags and clamps fracture level */
     public StrengthenState {
         baseSource = StrengthenApiValues.toStringSafe(baseSource);
         milestoneFlags = milestoneFlags == null ? Set.of() : Set.copyOf(new LinkedHashSet<>(milestoneFlags));
@@ -86,7 +86,7 @@ public record StrengthenState(boolean eligible,
     }
 
     /**
-     * Builds an ineligible state carrying only the base source information.
+     * Builds an ineligible state carrying only the base source information
      *
      * @param eligibleReason      reason/message key for ineligibility
      * @param baseSource          the underlying base item source

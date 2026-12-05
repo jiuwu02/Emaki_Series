@@ -10,7 +10,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * No-op layers handed out by {@link EmakiMobsApi} while no bridge is installed.
+ * No-op layers handed out by {@link EmakiMobsApi} while no bridge is installed
  *
  * <p>The static fields are the shared instances the facade's accessors return when EmakiMobs is
  * absent or the bridge reports {@code null}: {@code CATALOG} answers every query with an empty
@@ -18,7 +18,7 @@ import java.util.Set;
  * {@code refresh} yields {@code false}), and {@code EXTENSIONS} returns a no-op registration
  * handle and ignores unregistration. None of them throws, so availability must be checked with
  * {@link EmakiMobsApi#status()} rather than inferred from an empty answer or a
- * {@link NullPointerException}.
+ * {@link NullPointerException}
  */
 final class UnavailableMobs {
 

@@ -6,7 +6,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * One {@code key=value} argument accepted by a pipeline stage.
+ * One {@code key=value} argument accepted by a pipeline stage
  *
  * @param name argument name as written in the pipeline
  * @param type declared value shape
@@ -45,10 +45,10 @@ public record CoreStageParameter(@NotNull String name,
     }
 
     /**
-     * Creates a required parameter whose value may be written without {@code name=}.
+     * Creates a required parameter whose value may be written without {@code name=}
      *
      * <p>Used by stages like {@code run <sequence>} and {@code where <condition>} where a bare value
-     * reads better than a named argument.</p>
+     * reads better than a named argument</p>
      *
      * @param name argument name
      * @param type declared value shape

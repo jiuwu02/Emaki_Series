@@ -7,11 +7,11 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * Fired after a consumed item source is resolved and before matching nutrition rules are applied.
+ * Fired after a consumed item source is resolved and before matching nutrition rules are applied
  *
  * <p>Runs synchronously on the player's owner thread and covers vanilla, MMOItems and NeigeItems consume
  * channels. Cancellation suppresses both nutrition changes and food-source actions. The item accessor is a
- * live reference; in-place mutations are visible to the rule matching that follows this event.
+ * live reference; in-place mutations are visible to the rule matching that follows this event
  */
 public final class PlayerNutritionConsumeEvent extends Event implements Cancellable {
 
@@ -23,7 +23,7 @@ public final class PlayerNutritionConsumeEvent extends Event implements Cancella
     private boolean cancelled;
 
     /**
-     * Creates a nutrition consume event.
+     * Creates a nutrition consume event
      *
      * @param player     the consuming player
      * @param item       the item being consumed

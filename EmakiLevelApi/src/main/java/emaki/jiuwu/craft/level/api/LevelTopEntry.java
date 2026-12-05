@@ -4,7 +4,7 @@ import java.util.UUID;
 
 import org.jetbrains.annotations.NotNull;
 
-/** Immutable public leaderboard entry. */
+/** Immutable public leaderboard entry */
 public record LevelTopEntry(@NotNull UUID uuid,
         @NotNull String name,
         @NotNull String typeId,

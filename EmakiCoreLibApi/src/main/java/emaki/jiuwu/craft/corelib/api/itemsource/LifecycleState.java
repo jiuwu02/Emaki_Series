@@ -1,9 +1,9 @@
 package emaki.jiuwu.craft.corelib.api.itemsource;
 
 /**
- * How far along a provider's backing plugin is.
+ * How far along a provider's backing plugin is
  *
- * <p>Values map one-to-one onto the old package-private {@code ManagedItemSourceResolver.State}.
+ * <p>Values map one-to-one onto the old package-private {@code ManagedItemSourceResolver.State}
  */
 public enum LifecycleState {
 

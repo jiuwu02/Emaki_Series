@@ -5,12 +5,12 @@ import java.util.List;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Read-only view of a skill definition.
+ * Read-only view of a skill definition
  *
  * <p>Many fields from EmakiSkills's internal {@code SkillDefinition} are not exposed: mythic skill
  * identifiers, script definitions, upgrade cost tables, and condition DSL are all
  * configuration internals that server owners restructure freely. This view carries only what is stable
- * and useful to third parties.
+ * and useful to third parties
  *
  * @param id             canonical lowercase skill id
  * @param displayName    display name; falls back to the id when unset
@@ -37,7 +37,7 @@ public record SkillDefinitionView(@NotNull String id,
                                   int sortOrder) {
 
     /**
-     * Normalises every reference component so no accessor can return {@code null}.
+     * Normalises every reference component so no accessor can return {@code null}
      *
      * @param id             canonical lowercase skill id
      * @param displayName    display name

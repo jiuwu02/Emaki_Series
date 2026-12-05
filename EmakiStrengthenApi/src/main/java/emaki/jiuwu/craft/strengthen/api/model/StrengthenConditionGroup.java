@@ -3,11 +3,11 @@ package emaki.jiuwu.craft.strengthen.api.model;
 import java.util.List;
 
 /**
- * Lightweight API-side condition group DTO for strengthen recipes.
+ * Lightweight API-side condition group DTO for strengthen recipes
  *
  * <p>The runtime plugin converts this DTO to CoreLib's evaluator model when it
  * evaluates conditions. Keeping this type in the API module prevents the public
- * Strengthen API jar from depending on the CoreLib implementation jar.
+ * Strengthen API jar from depending on the CoreLib implementation jar
  */
 public record StrengthenConditionGroup(String conditionType,
         int requiredCount,

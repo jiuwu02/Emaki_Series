@@ -9,19 +9,19 @@ import org.jetbrains.annotations.NotNull;
 import emaki.jiuwu.craft.station.api.model.MaterialChannel;
 
 /**
- * Fired after a submission passed every check but before any material is debited.
+ * Fired after a submission passed every check but before any material is debited
  *
  * <p><strong>Cancellable.</strong> Cancelling stops the submission completely: nothing is debited and
  * no queue entry is created. This is the only point at which a listener can veto a craft without
- * having to compensate anything.
+ * having to compensate anything
  *
  * <p><strong>Thread:</strong> the crafting player's owner thread. On Folia that is the entity
- * scheduler owner; on Paper it is the main server thread.
+ * scheduler owner; on Paper it is the main server thread
  *
  * <p><strong>Coverage:</strong> every submission that reaches the debit stage, whether it came from
  * the GUI, a command, or {@link emaki.jiuwu.craft.station.api.StationOperations#submitAsync}. It does
  * <em>not</em> fire for submissions rejected earlier by permission, condition, queue-capacity, or
- * material checks, and it does not fire when a queued entry later advances or settles.
+ * material checks, and it does not fire when a queued entry later advances or settles
  */
 public class StationCraftSubmitEvent extends Event implements Cancellable {
 
@@ -35,7 +35,7 @@ public class StationCraftSubmitEvent extends Event implements Cancellable {
     private boolean cancelled;
 
     /**
-     * Creates the event.
+     * Creates the event
      *
      * @param player    the crafting player
      * @param stationId the station being used

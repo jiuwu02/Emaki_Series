@@ -5,7 +5,7 @@ import org.jetbrains.annotations.NotNull;
 import emaki.jiuwu.craft.corelib.api.action.pipeline.compile.TriggerContract;
 
 /**
- * Immutable metadata snapshot for one registered action trigger.
+ * Immutable metadata snapshot for one registered action trigger
  *
  * @param id namespaced trigger id
  * @param ownerName plugin that owns the registration

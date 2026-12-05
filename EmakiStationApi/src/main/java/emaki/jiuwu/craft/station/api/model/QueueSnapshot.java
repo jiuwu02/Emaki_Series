@@ -6,7 +6,7 @@ import java.util.UUID;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Read-only view of one player's queue at one station.
+ * Read-only view of one player's queue at one station
  *
  * @param playerId    the queue owner
  * @param stationId   the station this queue belongs to
@@ -21,7 +21,7 @@ public record QueueSnapshot(@NotNull UUID playerId,
         @NotNull ProgressMode progressMode) {
 
     /**
-     * Creates a queue snapshot with a defensively copied entry list.
+     * Creates a queue snapshot with a defensively copied entry list
      *
      * @param playerId    the queue owner
      * @param stationId   the station this queue belongs to

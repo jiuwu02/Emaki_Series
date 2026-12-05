@@ -9,13 +9,13 @@ import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 
 /**
- * One ordered block of lore lines contributed by a namespace layer to an assembled item's lore.
+ * One ordered block of lore lines contributed by a namespace layer to an assembled item's lore
  *
  * <p>The compact constructor normalizes the components: a blank {@code sectionId} becomes
  * {@code unknown}, {@code order} is clamped to {@code >= 0}, {@code lines} becomes an immutable
  * empty list when {@code null} or empty and is copied unmodifiable otherwise, and
  * {@code sourceNamespace} is stringified ({@code null} becomes an empty string). Empty sections
- * are dropped when a presentation is assembled from configuration.
+ * are dropped when a presentation is assembled from configuration
  *
  * @param sectionId stable identifier of the lore section
  * @param order ascending sort key controlling the section's position in the lore
@@ -56,7 +56,7 @@ public record EmakiLoreSectionContribution(String sectionId,
     }
 
     /**
-     * Reads a section back from its {@link #toMap()} form.
+     * Reads a section back from its {@link #toMap()} form
      *
      * @param map plain map; {@code null} and empty are accepted
      * @return the parsed section, or {@code null} when the map is {@code null}, empty, or carries

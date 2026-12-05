@@ -250,7 +250,6 @@ public final class CaptureService {
                     if (!TemplateModel.TYPE_ROOM.equals(value) && !TemplateModel.TYPE_CORRIDOR.equals(value)) {
                         return Result.fail("random.template.meta_invalid", Map.of("key", key, "value", value));
                     }
-                    // 已选中某个模板时, 改类型必须落到该模板上; 只改会话字段会让玩家看不到效果
                     String target = targetOf(session);
                     session.structureType = value;
                     if (target == null) {
@@ -537,14 +536,6 @@ public final class CaptureService {
                 "facing", facing, "width", String.valueOf(width), "height", String.valueOf(height)));
     }
 
-    /**
-     * 新门与已存门的格位重叠检测。
-     *
-     * <p>门是贴在选区侧面的平面开口, 按 facing 展开成宽 x 高的格子集合后逐格比较,
-     * 任一格位重叠即拒绝。与房间/走廊的 AABB 重叠口径一致: 选区不得包含任何已存门结构。
-     *
-     * @return 冲突的已存门 id, 无冲突时返回 null
-     */
     private String overlappingDoor(TemplateMeta meta, String selfId, DoorAnchor worldAnchor) {
         List<int[]> cells = doorCells(worldAnchor);
         for (DoorAnchor existing : meta.anchors()) {
@@ -563,7 +554,6 @@ public final class CaptureService {
         return null;
     }
 
-    /** 模板局部锚点换算为编辑世界绝对坐标。 */
     private static int countDoorFloors(List<DoorAnchor> anchors) {
         java.util.TreeSet<Integer> heights = new java.util.TreeSet<>();
         for (DoorAnchor door : anchors) {
@@ -600,7 +590,6 @@ public final class CaptureService {
                 anchor.floorDelta(), anchor.verticalDelta());
     }
 
-    /** 门占据的格子集合: 沿门宽方向铺开, 沿 Y 方向堆叠。 */
     private List<int[]> doorCells(DoorAnchor worldAnchor) {
         return new ArrayList<>(AnchorGeometry.openingCells(worldAnchor));
     }
@@ -978,12 +967,6 @@ public final class CaptureService {
         }
     }
 
-    /**
-     * 新建结构的编号。
-     *
-     * <p>取最小可用空闲号, 而不是"当前最大值 + 1": 删掉 room_1 后新建应当重新得到 room_1,
-     * 否则编号会随着删除/新建不断空洞化。
-     */
     private String nextRegionId(String dungeonId, String prefix) {
         TemplateStore store = storeProvider.apply(dungeonId);
         java.util.Set<String> used = new java.util.HashSet<>(store.ids());
@@ -996,15 +979,6 @@ public final class CaptureService {
         return prefix + "_" + System.currentTimeMillis();
     }
 
-    /**
-     * 按模板自身选区重新采集方块。
-     *
-     * <p>编辑器保存后调用: 玩家框选后修改了结构内容, 但模板里存的是上次采集的方块快照,
-     * 若不重采, 模板与编辑世界里的实际结构会一直不一致。使用模板记录的 selection 而不是
-     * 当前会话选区, 因为会话选区在保存后已被清空。
-     *
-     * @return 成功重采的模板数
-     */
     public int recaptureStructures(Player player, String dungeonId, RandomConfig config) {
         if (dungeonId == null || dungeonId.isBlank()) {
             return 0;
@@ -1066,7 +1040,6 @@ public final class CaptureService {
                 continue;
             }
             StructureNbt.StructureData data = new StructureNbt.StructureData(sizeX, sizeY, sizeZ, palette, blocks);
-            // 结构内容与模板里存的一致时直接跳过: 写盘与后续的重载都不必发生
             if (sameStructure(store, meta, data)) {
                 continue;
             }
@@ -1087,12 +1060,6 @@ public final class CaptureService {
         return recaptured;
     }
 
-    /**
-     * 编辑世界里的结构与模板里已存的一致时返回 true。
-     *
-     * <p>只比对尺寸、方块数与逐方块 (坐标 + 调色板项), 不比对 NBT 字节: 调色板顺序会随
-     * 采集遍历顺序稳定, 但字节级比对仍可能因压缩差异误判。这里用内容相等, 判定更严格也更稳。
-     */
     private boolean sameStructure(TemplateStore store, TemplateMeta meta, StructureNbt.StructureData fresh) {
         StructureNbt.StructureData stored = store.loadTemplate(meta.id());
         if (stored == null) {

@@ -106,7 +106,6 @@ final class EditorServiceDelegate {
     }
 
     void finishSave(EditorSession session, boolean terrainChanged) {
-        // 世界已完成保存且区域已回写, 此时重采才能读到玩家改过的真实方块
         recaptureRandomStructures(session);
         boolean changed = terrainChanged || session.dirty();
         int generation = changed ? ownerRef.states.bump(session.dungeonId())
@@ -130,12 +129,6 @@ final class EditorServiceDelegate {
         }
     }
 
-    /**
-     * 随机副本保存时按模板选区重采结构。
-     *
-     * <p>采集 GUI 的保存只写元数据, 方块快照来自玩家上一次保存模板的时刻。玩家框选后
-     * 修改结构内容再退出编辑器, 模板会停留在旧内容上, 因此这里补一次重采。
-     */
     private void recaptureRandomStructures(EditorSession session) {
         if (!emaki.jiuwu.craft.dungeon.type.DungeonTypeRegistry.RANDOM
                 .equals(ownerRef.dungeonTypeOf(session.playerId()))) {
@@ -153,8 +146,6 @@ final class EditorServiceDelegate {
                     "count", String.valueOf(count),
                     "dungeon", session.dungeonId()));
         }
-        // 模板写盘后必须刷新生成器的内存快照, 否则 preview/生成继续读旧模板,
-        // 表现为"改了方块但预览还是老样子"
         service.reloadTemplates(session.dungeonId());
     }
 
@@ -270,12 +261,6 @@ final class EditorServiceDelegate {
         return changed;
     }
 
-    /**
-     * 只保留最近 backupKeep 份备份, 超出的按时间戳从旧到新删除。
-     *
-     * <p>备份目录名形如 {@code world-20261126-150422}, 字典序即时间序, 直接排序即可。
-     * 0 表示不清理 —— 备份会无限增长, 每次保存都要复制全部区块文件, 越存越慢。
-     */
     private void pruneBackups(String dungeonId) {
         int keep = ownerRef.backupKeep;
         if (keep <= 0) {
@@ -407,7 +392,6 @@ final class EditorServiceDelegate {
             ownerRef.messages.send(player, "editor.save_busy", Map.of());
             return;
         }
-        // 用户裁决 A: 预览中按 editor exit = 先 random leave 回编辑世界, 再 exit 回主世界
         if (ownerRef.previewing(player.getUniqueId())) {
             var service = ownerRef.randomService();
             if (service != null) {

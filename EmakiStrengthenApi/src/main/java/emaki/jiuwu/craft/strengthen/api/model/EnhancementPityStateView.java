@@ -3,11 +3,11 @@ package emaki.jiuwu.craft.strengthen.api.model;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Immutable administrative view of one stored pity counter record.
+ * Immutable administrative view of one stored pity counter record
  *
  * <p>Unlike {@link EnhancementPityTrack}, which describes a track's participation in one attempt, this
  * view is the persisted record itself: it carries the owner key and last trigger timestamp so an operator
- * can audit a counter without performing an enhancement.
+ * can audit a counter without performing an enhancement
  *
  * @param scope       counter scope, {@code player} or {@code item}
  * @param group       counter group, including any isolation suffix the runtime appended
@@ -35,7 +35,7 @@ public record EnhancementPityStateView(@NotNull String scope,
      * {@return the group with any isolation suffix removed}
      *
      * <p>The runtime appends {@code #dimension=value} segments when a recipe declares pity isolation.
-     * This accessor recovers the group as written in the recipe.
+     * This accessor recovers the group as written in the recipe
      */
     public @NotNull String baseGroup() {
         int separator = group.indexOf('#');

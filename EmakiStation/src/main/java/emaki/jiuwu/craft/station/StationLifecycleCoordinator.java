@@ -49,7 +49,6 @@ final class StationLifecycleCoordinator
         extends AbstractLifecycleCoordinator<EmakiStationPlugin, StationRuntimeComponents> {
 
     private static final String DEFAULT_PREFIX = "<gray>[ <gradient:#A3E635:#22D3EE>EmakiStation</gradient> ]</gray> ";
-    // config.yml 的版本同步已统一到 YamlConfigLoader, 此处不再重复登记
     private static final List<String> VERSIONED_FILES = List.of();
     private static final List<String> STATIC_FILES = List.of();
     private static final List<String> DEFAULT_DATA_FILES = List.of("stations/blacksmith.yml",

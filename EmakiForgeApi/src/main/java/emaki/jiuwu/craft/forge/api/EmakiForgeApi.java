@@ -6,24 +6,24 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Static public API facade for the EmakiForge forging system.
+ * Static public API facade for the EmakiForge forging system
  *
 
  * Capabilities are grouped behind three accessors rather than flattened onto this class:
  * {@link #catalog()} for read-only recipe, preview, and mastery queries, {@link #operations()} for
  * forging, GUI, and item-refresh actions, and {@link #extensions()} for third-party extension points.
- * {@link #status()} reports availability.
+ * {@link #status()} reports availability
  *
 
  * Check {@code status().usable()} before relying on results. The accessors never return {@code null};
  * when EmakiForge is absent they return no-op implementations whose queries yield empty collections
  * and whose operations yield
- * {@link emaki.jiuwu.craft.corelib.api.contract.EmakiResult#unavailable()}.
+ * {@link emaki.jiuwu.craft.corelib.api.contract.EmakiResult#unavailable()}
  *
 
  * Depend on {@code emaki-forge-api} with {@code provided} (Maven) or {@code compileOnly} (Gradle).
  * EmakiForge's jar already carries an un-relocated copy of these classes; a second copy would make
- * your event listeners silently unreachable.
+ * your event listeners silently unreachable
  */
 public final class EmakiForgeApi {
 
@@ -33,7 +33,7 @@ public final class EmakiForgeApi {
     }
 
     /**
-     * Installs the backing bridge. Intended for EmakiForge's lifecycle only.
+     * Installs the backing bridge. Intended for EmakiForge's lifecycle only
      *
      * @param bridge the active bridge implementation supplied by EmakiForge
      */
@@ -43,7 +43,7 @@ public final class EmakiForgeApi {
     }
 
     /**
-     * Removes the backing bridge when it is still the active bridge.
+     * Removes the backing bridge when it is still the active bridge
      *
      * @param bridge the bridge to remove; ignored when it is not the active bridge
      */
@@ -91,7 +91,7 @@ public final class EmakiForgeApi {
     }
 
     /**
-     * Bridge contract implemented by EmakiForge. Third-party plugins must not implement it.
+     * Bridge contract implemented by EmakiForge. Third-party plugins must not implement it
      */
     @ApiStatus.NonExtendable
     public interface Bridge {

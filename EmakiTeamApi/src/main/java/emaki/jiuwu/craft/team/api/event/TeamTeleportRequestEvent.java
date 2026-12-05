@@ -7,10 +7,10 @@ import org.jetbrains.annotations.NotNull;
 import emaki.jiuwu.craft.team.api.TeleportRequestView;
 
 /**
- * Fired when a team teleport request is created, before confirmation.
+ * Fired when a team teleport request is created, before confirmation
  *
  * <p>Anti-cheat and region-protection plugins may cancel this event to veto
- * the request.
+ * the request
  */
 public class TeamTeleportRequestEvent extends Event implements org.bukkit.event.Cancellable {
 

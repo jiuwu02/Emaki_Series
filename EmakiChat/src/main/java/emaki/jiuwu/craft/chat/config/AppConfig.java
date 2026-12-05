@@ -9,13 +9,6 @@ import java.util.Set;
 
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 
-/**
- * EmakiChat 配置模型 (channels routing mute filter notify audit)。
- *
- * <p>解析采用「宽松回退 + 全量收集问题」策略: 单个字段非法时回退默认值并把问题记入
- * {@link #issues}, 不抛出异常、不中断启动。调用方应一次性读出并打印 {@code issues} 中的
- * 全部问题, 而不是只报首个, 以便管理员一次修完。</p>
- */
 public record AppConfig(
         String language,
         Map<String, ChannelDefinition> channels,
@@ -27,10 +20,8 @@ public record AppConfig(
         AuditSection audit,
         List<String> issues) {
 
-    /** 频道范围类型的合法取值。 */
     private static final Set<String> SCOPE_TYPES = Set.of("global", "world", "radius", "permission", "team");
 
-    /** 默认消息格式模板。 */
     private static final String DEFAULT_FORMAT = "<white>%player%</white>: %message%";
 
     public AppConfig {
@@ -45,7 +36,6 @@ public record AppConfig(
         issues = issues == null ? List.of() : List.copyOf(issues);
     }
 
-    /** 频道定义。 */
     public record ChannelDefinition(
             String id,
             String display,
@@ -58,13 +48,11 @@ public record AppConfig(
             boolean isForced,
             boolean enabled) {
 
-        /** 返回翻转启用状态后的新定义。 */
         public ChannelDefinition withEnabled(boolean value) {
             return new ChannelDefinition(id, display, scopeType, scopeValue, format, cooldown, permission,
                     isDefault, isForced, value);
         }
 
-        /** 按字段名单值替换 (channel set); 未识别字段原样返回, 由调用方先做取值校验。 */
         public ChannelDefinition with(String field, String value) {
             return switch (field.toLowerCase(Locale.ROOT)) {
                 case "display" -> new ChannelDefinition(id, value, scopeType, scopeValue, format, cooldown,
@@ -98,7 +86,6 @@ public record AppConfig(
         }
     }
 
-    /** 消息路由域: 快捷前缀表与消息长度上限。 */
     public record RoutingSection(Map<String, String> prefixes, int maxLength) {
 
         public RoutingSection {
@@ -106,7 +93,6 @@ public record AppConfig(
         }
     }
 
-    /** 禁言域: 时长上限、默认时长与到期扫描间隔。 */
     public record MuteSection(long maxDurationSeconds, long defaultDurationSeconds, int expireScanSeconds) {
 
         public static MuteSection defaults() {
@@ -114,7 +100,6 @@ public record AppConfig(
         }
     }
 
-    /** 过滤域: 词表路径、归一化开关、白名单与分级禁言时长映射。 */
     public record FilterSection(String wordlistPath, boolean normalize, List<String> whitelist,
             Map<String, String> muteDurations) {
 
@@ -130,7 +115,6 @@ public record AppConfig(
         }
     }
 
-    /** 通知域: 被提及通知与处置通知开关。 */
     public record NotifySection(boolean mention, boolean moderation) {
 
         public static NotifySection defaults() {
@@ -138,7 +122,6 @@ public record AppConfig(
         }
     }
 
-    /** 私聊域: 双方与窥视格式模板、原版派发拦截开关。 */
     public record MsgSection(String formatTo, String formatFrom, String formatSocialspy, boolean interceptVanilla) {
 
         public MsgSection {
@@ -155,7 +138,6 @@ public record AppConfig(
         }
     }
 
-    /** 审计域: 断盘缓冲容量、刷盘节奏与四层留存天数。 */
     public record AuditSection(int bufferCapacity, int flushIntervalMs, int batchSize,
             Map<String, Integer> retention) {
 
@@ -169,7 +151,6 @@ public record AppConfig(
         }
     }
 
-    /** 构造一份可直接使用的默认配置 (global 与 local 各一空前缀表长度上限 256 四域默认)。 */
     public static AppConfig defaults() {
         Map<String, ChannelDefinition> channels = new LinkedHashMap<>();
         channels.put("global", new ChannelDefinition("global", "全局", "global", "",
@@ -181,12 +162,6 @@ public record AppConfig(
                 MsgSection.defaults(), AuditSection.defaults(), List.of());
     }
 
-    /**
-     * 宽松解析配置并收集全部问题。
-     *
-     * @param section 配置根节点; 为空时返回默认配置
-     * @return 解析结果; {@link #issues} 列出全部校验问题 (可能为空), 非法字段已回退默认值
-     */
     public static AppConfig parse(YamlSection section) {
         AppConfig defaults = defaults();
         if (section == null || section.isEmpty()) {
@@ -392,14 +367,6 @@ public record AppConfig(
         return parsed;
     }
 
-    /**
-     * 校验审计四层留存天数区间: 越界直接拒启并指出层名, 不做部分修正。
-     *
-     * <p>区间: L1/L2 管理与审核 180 至 730 天, L3 私聊 180 至 365 天, L4 公屏原文 7 至 90 天。
-     * 下界依据网络安全法第二十一条 (网络日志留存不少于六个月)。</p>
-     *
-     * @return 越界问题列表; 空表示全部合规
-     */
     public List<String> retentionViolations() {
         List<String> violations = new ArrayList<>();
         checkRetention(violations, "l1", audit.retention().get("l1"), 180, 730);

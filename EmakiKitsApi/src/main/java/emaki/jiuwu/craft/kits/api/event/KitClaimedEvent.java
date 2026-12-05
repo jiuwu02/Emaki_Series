@@ -8,15 +8,15 @@ import org.jetbrains.annotations.NotNull;
 import java.util.UUID;
 
 /**
- * Fired synchronously after EmakiKits commits a successful claim, purchase or CDK redemption.
+ * Fired synchronously after EmakiKits commits a successful claim, purchase or CDK redemption
  *
  * <p>The event is informational and non-cancellable: cancelling it does not roll back rewards,
  * idempotency keys, counters or audit rows, all of which are written before the event is fired.
  * It is fired on the thread that handled the operation, which on Folia is the player's entity owner
- * thread. Listeners that schedule further work must respect that ownership.
+ * thread. Listeners that schedule further work must respect that ownership
  *
  * <p>The event carries only immutable value types; the {@link Player} reference is live and must
- * not be retained past the dispatch.
+ * not be retained past the dispatch
  */
 public final class KitClaimedEvent extends Event {
 
@@ -27,7 +27,7 @@ public final class KitClaimedEvent extends Event {
     private final String action;
 
     /**
-     * Creates a claimed event.
+     * Creates a claimed event
      *
      * @param player the online player that received the kit
      * @param claim  immutable outcome snapshot

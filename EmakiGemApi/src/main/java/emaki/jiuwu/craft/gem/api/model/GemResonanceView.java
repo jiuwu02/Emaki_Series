@@ -5,10 +5,10 @@ import java.util.List;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Read-only view of a gem resonance that a set of inlaid gems currently satisfies.
+ * Read-only view of a gem resonance that a set of inlaid gems currently satisfies
  *
  * <p>Resonance effect scripts are configuration internals and are not exposed; what a third party can
- * act on is which resonance is active and how it is identified.
+ * act on is which resonance is active and how it is identified
  *
  * @param id             canonical lowercase resonance id
  * @param displayName    display name; falls back to the id when unset
@@ -25,7 +25,7 @@ public record GemResonanceView(@NotNull String id,
                                boolean ordered) {
 
     /**
-     * Normalises every reference component so no accessor can return {@code null}.
+     * Normalises every reference component so no accessor can return {@code null}
      *
      * @param id             canonical lowercase resonance id
      * @param displayName    display name

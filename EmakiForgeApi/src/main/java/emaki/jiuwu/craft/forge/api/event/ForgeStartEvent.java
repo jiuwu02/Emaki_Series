@@ -8,21 +8,21 @@ import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Fired by EmakiForge when a player confirms a forge attempt, just before the asynchronous forge
- * execution begins.
+ * execution begins
  *
  * <p>Cancelling this event stops the attempt: EmakiForge returns without scheduling execution and
- * without consuming materials.
+ * without consuming materials
  *
 
  * Fired synchronously on the thread that owns the forging player. On Paper that is the main thread;
  * on Folia it is the player's region thread. EmakiForge verifies ownership before firing, so if the
- * owner thread is unavailable the attempt is abandoned and <em>this event is not fired at all</em>.
+ * owner thread is unavailable the attempt is abandoned and <em>this event is not fired at all</em>
  *
 
  * Both the GUI confirmation path and
  * {@link emaki.jiuwu.craft.forge.api.ForgeOperations#forgeAsync} fire this event. Listeners may veto
  * the attempt or adjust its success-rate roll through {@link #setSuccessRate(double)}. Quality tier
- * selection and item assembly remain controlled by EmakiForge.
+ * selection and item assembly remain controlled by EmakiForge
  *
  * @see ForgeCompletedEvent
  */
@@ -37,7 +37,7 @@ public final class ForgeStartEvent extends Event implements Cancellable {
     private boolean cancelled;
 
     /**
-     * Creates a forge start event.
+     * Creates a forge start event
      *
      * @param player      the player performing the forge
      * @param recipeId    the recipe id being forged
@@ -72,10 +72,10 @@ public final class ForgeStartEvent extends Event implements Cancellable {
     }
 
     /**
-     * Replaces the success rate used by this attempt's chance roll.
+     * Replaces the success rate used by this attempt's chance roll
      *
      * <p>Finite values are clamped to {@code [0, 100]}. Non-finite values become {@code 0} so an
-     * invalid listener value can never turn into an implicit guaranteed success.
+     * invalid listener value can never turn into an implicit guaranteed success
      *
      * @param successRate effective success rate in percent
      */

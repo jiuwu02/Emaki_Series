@@ -5,7 +5,7 @@ import java.util.Objects;
 
 /**
  * Public, server-version-independent description of an item and its component patches.
- * Component IDs without a namespace are normalized to the {@code minecraft} namespace.
+ * Component IDs without a namespace are normalized to the {@code minecraft} namespace
  */
 public final class ConfiguredItemDefinition {
 

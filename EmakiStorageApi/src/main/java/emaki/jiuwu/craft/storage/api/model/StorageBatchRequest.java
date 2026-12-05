@@ -6,12 +6,12 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A batch of storage increments pre-checked and committed as one unit.
+ * A batch of storage increments pre-checked and committed as one unit
  *
  * <p>Ops are applied in list order and the same template may appear more than once; the runtime
  * accumulates rather than de-duplicates, because collapsing them would silently change the meaning of
  * a recipe that intentionally lists a material twice. Aggregate on the calling side when you want a
- * single op.
+ * single op
  *
  * @param ops          the increments, in application order; never {@code null}
  * @param allOrNothing when {@code true} a single failed pre-check aborts the whole batch and storage
@@ -26,7 +26,7 @@ public record StorageBatchRequest(@NotNull List<StorageBatchOp> ops, boolean all
     }
 
     /**
-     * Creates an all-or-nothing request.
+     * Creates an all-or-nothing request
      *
      * @param ops the increments, in application order
      * @return the request
@@ -36,7 +36,7 @@ public record StorageBatchRequest(@NotNull List<StorageBatchOp> ops, boolean all
     }
 
     /**
-     * Creates a best-effort request.
+     * Creates a best-effort request
      *
      * @param ops the increments, in application order
      * @return the request

@@ -2,12 +2,12 @@ package emaki.jiuwu.craft.level.api;
 
 import org.jetbrains.annotations.ApiStatus;
 
-/** Closeable handle for an experience source provider registration. */
+/** Closeable handle for an experience source provider registration */
 @ApiStatus.NonExtendable
 @FunctionalInterface
 public interface ExpSourceRegistration extends AutoCloseable {
 
-    /** Releases this registration. Repeated closes and superseded handles have no effect. */
+    /** Releases this registration. Repeated closes and superseded handles have no effect */
     @Override
     void close();
 

@@ -7,12 +7,12 @@ import dev.dejvokep.boostedyaml.YamlDocument;
 
 /**
  * A versioned YAML resource: the runtime document, its bundled defaults and the outcome of the
- * last version comparison.
+ * last version comparison
  *
  * <p>Instances are created by {@link YamlFiles}. {@link #root()} reads the runtime document and
  * {@link #defaults()} the bundled defaults the updater merged from; either may be {@code null}
  * when the backing document (or its defaults) is absent, and the version accessors then answer
- * an empty string. {@link #save()} writes the current document state back to {@link #file()}.
+ * an empty string. {@link #save()} writes the current document state back to {@link #file()}
  */
 public final class VersionedYamlFile {
 
@@ -26,7 +26,7 @@ public final class VersionedYamlFile {
     private final String updatedVersion;
 
     /**
-     * Wraps a document without version bookkeeping.
+     * Wraps a document without version bookkeeping
      *
      * @param file runtime file; may be {@code null} for resource-only views
      * @param resourcePath bundled resource path this document was opened from; may be {@code null}
@@ -38,7 +38,7 @@ public final class VersionedYamlFile {
     }
 
     /**
-     * Wraps a document together with the outcome of a version sync.
+     * Wraps a document together with the outcome of a version sync
      *
      * @param file runtime file; may be {@code null} for resource-only views
      * @param resourcePath bundled resource path; may be {@code null}
@@ -106,7 +106,7 @@ public final class VersionedYamlFile {
     }
 
     /**
-     * Reads the stored version from the runtime root.
+     * Reads the stored version from the runtime root
      *
      * @param key version key such as {@code version}
      * @return the value at {@code key}, or an empty string when there is no root or the key is
@@ -117,7 +117,7 @@ public final class VersionedYamlFile {
     }
 
     /**
-     * Reads the bundled version from the defaults.
+     * Reads the bundled version from the defaults
      *
      * @param key version key such as {@code version}
      * @return the value at {@code key}, or an empty string when there are no defaults or the key
@@ -150,7 +150,7 @@ public final class VersionedYamlFile {
 
     /**
      * Writes the current document back to {@link #file()}; a view without a document is a
-     * no-op.
+     * no-op
      *
      * @throws IOException if the text cannot be written to disk
      * @throws NullPointerException if a document is present but this view has no file

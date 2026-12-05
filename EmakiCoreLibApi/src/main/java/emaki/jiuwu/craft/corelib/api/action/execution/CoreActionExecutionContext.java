@@ -21,7 +21,7 @@ import emaki.jiuwu.craft.corelib.api.action.CoreActionSubject;
  *
  * <p>The origin is copied independently and is never derived from a live entity while this object is
  * built. Variable names are trimmed and normalised with {@link Locale#ROOT}; typed data is validated
- * against every {@link CoreActionKey} before the context is created.</p>
+ * against every {@link CoreActionKey} before the context is created</p>
  */
 public final class CoreActionExecutionContext {
 
@@ -169,7 +169,7 @@ public final class CoreActionExecutionContext {
         return Map.copyOf(copy);
     }
 
-    /** Builds an immutable {@link CoreActionExecutionContext}. */
+    /** Builds an immutable {@link CoreActionExecutionContext} */
     public static final class Builder {
 
         private CoreActionSubject caster = CoreActionSubject.absent();

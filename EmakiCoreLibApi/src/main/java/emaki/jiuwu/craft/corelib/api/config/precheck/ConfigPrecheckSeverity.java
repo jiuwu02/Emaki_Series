@@ -2,11 +2,11 @@ package emaki.jiuwu.craft.corelib.api.config.precheck;
 
 /**
  * Severity of one finding reported by the configuration precheck that validates module YAML
- * before it is applied.
+ * before it is applied
  *
  * <p>{@link #blocking()} separates findings that make the checked configuration unusable
  * ({@link #FATAL}, {@link #ERROR}) from advisory findings ({@link #WARN}, {@link #INFO}) that are
- * reported for the operator without being marked blocking.
+ * reported for the operator without being marked blocking
  */
 public enum ConfigPrecheckSeverity {
     /** The configuration cannot be applied at all; the affected load path must stop. */

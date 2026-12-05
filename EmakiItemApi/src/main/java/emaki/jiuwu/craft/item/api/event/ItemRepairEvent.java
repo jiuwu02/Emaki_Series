@@ -8,13 +8,13 @@ import org.bukkit.inventory.ItemStack;
 
 /**
  * Fired by EmakiItem after a repair request has passed validation but before
- * any cost is charged and the durability is restored.
+ * any cost is charged and the durability is restored
  *
  * <p>Listeners may inspect the player, the equipment, the repair source and the
  * current/max damage, adjust the restored amount via
  * {@link #setRestoreAmount(int)}, or cancel the repair entirely. A cancelled
  * event stops EmakiItem from charging and restoring durability. This event is
- * fired on the repaired player's entity-owner thread.
+ * fired on the repaired player's entity-owner thread
  */
 public final class ItemRepairEvent extends Event implements Cancellable {
 
@@ -30,7 +30,7 @@ public final class ItemRepairEvent extends Event implements Cancellable {
     private boolean cancelled;
 
     /**
-     * Creates a repair event.
+     * Creates a repair event
      *
      * @param player        the player performing the repair
      * @param equipment     the equipment being repaired
@@ -92,7 +92,7 @@ public final class ItemRepairEvent extends Event implements Cancellable {
     }
 
     /**
-     * Overrides the durability that will be restored after the event.
+     * Overrides the durability that will be restored after the event
      *
      * @param restoreAmount the new restore amount; values {@code <= 0} suppress
      *                      the repair

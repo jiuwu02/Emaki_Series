@@ -7,18 +7,18 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Result carrier for fallible Emaki APIs.
+ * Result carrier for fallible Emaki APIs
  *
  * <p>{@link FailureKind#UNAVAILABLE} is never encoded as a business-shaped value. {@link Success}
  * and {@link Partial} carry non-null payloads; {@link Failure} carries a stable kind, reason key, and
- * an immutable defensive copy of rendering placeholders.
+ * an immutable defensive copy of rendering placeholders
  *
  * @param <T> payload type
  */
 public sealed interface EmakiResult<T> {
 
     /**
-     * The operation completed fully.
+     * The operation completed fully
      *
      * @param value the resulting payload, never {@code null}
      * @param <T>   the payload type
@@ -26,7 +26,7 @@ public sealed interface EmakiResult<T> {
     record Success<T>(@NotNull T value) implements EmakiResult<T> {
 
         /**
-         * Creates a successful result.
+         * Creates a successful result
          *
          * @param value the resulting payload
          * @throws NullPointerException when {@code value} is {@code null}
@@ -39,12 +39,12 @@ public sealed interface EmakiResult<T> {
     }
 
     /**
-     * Partial completion. {@code value} is what was achieved; {@code reasonKey} explains the shortfall.
+     * Partial completion. {@code value} is what was achieved; {@code reasonKey} explains the shortfall
      */
     record Partial<T>(@NotNull T value, @NotNull String reasonKey) implements EmakiResult<T> {
 
         /**
-         * Creates a partial result.
+         * Creates a partial result
          *
          * @param value     the achieved payload
          * @param reasonKey stable machine-readable key describing the shortfall
@@ -61,7 +61,7 @@ public sealed interface EmakiResult<T> {
     }
 
     /**
-     * The operation did not happen.
+     * The operation did not happen
      *
      * @param kind         stable classification of the failure
      * @param reasonKey    stable machine-readable key identifying the concrete situation; it is not
@@ -75,7 +75,7 @@ public sealed interface EmakiResult<T> {
                       @NotNull Map<String, Object> placeholders) implements EmakiResult<T> {
 
         /**
-         * Creates a failure result with a defensively copied, immutable placeholder map.
+         * Creates a failure result with a defensively copied, immutable placeholder map
          *
          * @param kind         stable classification of the failure
          * @param reasonKey    stable machine-readable key identifying the concrete situation
@@ -94,7 +94,7 @@ public sealed interface EmakiResult<T> {
     }
 
     /**
-     * Creates a fully successful result.
+     * Creates a fully successful result
      *
      * @param value the payload
      * @param <T>   the payload type
@@ -105,7 +105,7 @@ public sealed interface EmakiResult<T> {
     }
 
     /**
-     * Creates a successful result for operations that carry no payload.
+     * Creates a successful result for operations that carry no payload
      *
      * @return a {@link Success} carrying {@link Unit#INSTANCE}
      */
@@ -114,7 +114,7 @@ public sealed interface EmakiResult<T> {
     }
 
     /**
-     * Creates a partially completed result.
+     * Creates a partially completed result
      *
      * @param value     the achieved payload
      * @param reasonKey stable machine-readable key describing the shortfall
@@ -126,7 +126,7 @@ public sealed interface EmakiResult<T> {
     }
 
     /**
-     * Creates a failed result without placeholders.
+     * Creates a failed result without placeholders
      *
      * @param kind      stable classification of the failure
      * @param reasonKey stable machine-readable key identifying the concrete situation
@@ -138,7 +138,7 @@ public sealed interface EmakiResult<T> {
     }
 
     /**
-     * Creates a failed result with placeholders.
+     * Creates a failed result with placeholders
      *
      * @param kind         stable classification of the failure
      * @param reasonKey    stable machine-readable key identifying the concrete situation
@@ -153,7 +153,7 @@ public sealed interface EmakiResult<T> {
     }
 
     /**
-     * Creates the canonical result used by every facade when its bridge is absent.
+     * Creates the canonical result used by every facade when its bridge is absent
      *
      * @param <T> the payload type that would have been produced
      * @return a {@link Failure} of kind {@link FailureKind#UNAVAILABLE}
@@ -163,7 +163,7 @@ public sealed interface EmakiResult<T> {
     }
 
     /**
-     * Creates a failure describing a missing identifier.
+     * Creates a failure describing a missing identifier
      *
      * @param reasonKey stable machine-readable key identifying what was missing
      * @param <T>       the payload type that would have been produced
@@ -174,7 +174,7 @@ public sealed interface EmakiResult<T> {
     }
 
     /**
-     * Creates a failure describing an illegal argument.
+     * Creates a failure describing an illegal argument
      *
      * @param reasonKey stable machine-readable key identifying the offending argument
      * @param <T>       the payload type that would have been produced
@@ -185,7 +185,7 @@ public sealed interface EmakiResult<T> {
     }
 
     /**
-     * Creates a failure describing a business-rule rejection.
+     * Creates a failure describing a business-rule rejection
      *
      * @param reasonKey stable machine-readable key identifying the unmet rule
      * @param <T>       the payload type that would have been produced
@@ -196,7 +196,7 @@ public sealed interface EmakiResult<T> {
     }
 
     /**
-     * Creates a failure describing an offline target player.
+     * Creates a failure describing an offline target player
      *
      * @param <T> the payload type that would have been produced
      * @return a {@link Failure} of kind {@link FailureKind#TARGET_OFFLINE}
@@ -206,7 +206,7 @@ public sealed interface EmakiResult<T> {
     }
 
     /**
-     * Creates a failure describing a thread-ownership violation.
+     * Creates a failure describing a thread-ownership violation
      *
      * @param <T> the payload type that would have been produced
      * @return a {@link Failure} of kind {@link FailureKind#WRONG_THREAD}
@@ -216,7 +216,7 @@ public sealed interface EmakiResult<T> {
     }
 
     /**
-     * Creates a failure describing an unexpected implementation exception.
+     * Creates a failure describing an unexpected implementation exception
      *
      * @param reasonKey stable machine-readable key identifying the failing operation
      * @param <T>       the payload type that would have been produced
@@ -251,7 +251,7 @@ public sealed interface EmakiResult<T> {
      *
      * <p>Named {@code optionalValue} rather than {@code value} because {@link Success} and
      * {@link Partial} already expose a record accessor called {@code value()} that returns the
-     * payload directly.
+     * payload directly
      */
     default @NotNull Optional<T> optionalValue() {
         return switch (this) {
@@ -262,7 +262,7 @@ public sealed interface EmakiResult<T> {
     }
 
     /**
-     * Returns the payload, or {@code fallback} when this result carries none.
+     * Returns the payload, or {@code fallback} when this result carries none
      *
      * @param fallback the value to use for failures; may be {@code null}
      * @return the payload or {@code fallback}
@@ -297,7 +297,7 @@ public sealed interface EmakiResult<T> {
      * substitution data}
      *
      * <p>Named {@code reasonPlaceholders} rather than {@code placeholders} because {@link Failure}
-     * already exposes a record accessor called {@code placeholders()}.
+     * already exposes a record accessor called {@code placeholders()}
      */
     default @NotNull Map<String, Object> reasonPlaceholders() {
         return this instanceof Failure<T> failure ? failure.placeholders() : Map.of();
@@ -305,7 +305,7 @@ public sealed interface EmakiResult<T> {
 
     /**
      * Re-types a failure so it can be returned from a method with a different payload type. Calling
-     * this on a result that carries a payload is a programming error.
+     * this on a result that carries a payload is a programming error
      *
      * @param <R> the target payload type
      * @return the same failure, re-typed

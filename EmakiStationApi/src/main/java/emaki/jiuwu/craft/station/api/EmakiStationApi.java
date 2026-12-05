@@ -6,13 +6,13 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Static public API facade for EmakiStation.
+ * Static public API facade for EmakiStation
  *
  * <p>Use {@link #status()} to inspect availability, {@link #catalog()} for station, recipe, and queue
  * queries, and {@link #operations()} for submissions, cancellations, and claims. Accessors never
  * return {@code null}; while EmakiStation is absent the layers return explicit
  * {@link emaki.jiuwu.craft.corelib.api.contract.FailureKind#UNAVAILABLE} results instead, so callers
- * must not treat a {@link NullPointerException} as an availability signal.
+ * must not treat a {@link NullPointerException} as an availability signal
  */
 public final class EmakiStationApi {
 
@@ -22,7 +22,7 @@ public final class EmakiStationApi {
     }
 
     /**
-     * Installs the backing bridge. Intended for EmakiStation's lifecycle only.
+     * Installs the backing bridge. Intended for EmakiStation's lifecycle only
      *
      * @param bridge the active bridge implementation supplied by EmakiStation
      */
@@ -32,7 +32,7 @@ public final class EmakiStationApi {
     }
 
     /**
-     * Removes the backing bridge when it is still the active bridge.
+     * Removes the backing bridge when it is still the active bridge
      *
      * @param bridge the bridge to remove; ignored when it is not the active bridge
      */

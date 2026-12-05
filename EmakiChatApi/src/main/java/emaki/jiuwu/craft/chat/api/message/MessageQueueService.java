@@ -7,10 +7,10 @@ import emaki.jiuwu.craft.chat.api.result.ApiErrorCode;
 import emaki.jiuwu.craft.chat.api.result.Result;
 
 /**
- * 会话消息队列管理 (按会话隔离的 FIFO 待投递队列)。
+ * 会话消息队列管理 (按会话隔离的 FIFO 待投递队列)
  *
- * <p>外部插件可将消息入队由 EmakiChat 定时投递, 也可手动 {@link #poll} 取出自行处理。
- * 队列容量由服务端配置上限保护, 满时返回 {@link ApiErrorCode#QUEUE_FULL}。</p>
+ * <p>外部插件可将消息入队由 EmakiChat 定时投递, 也可手动 {@link #poll} 取出自行处理.
+ * 队列容量由服务端配置上限保护, 满时返回 {@link ApiErrorCode#QUEUE_FULL}</p>
  *
  * <p><strong>调用示例 — 延迟广播:</strong></p>
  * <pre>{@code
@@ -30,7 +30,7 @@ import emaki.jiuwu.craft.chat.api.result.Result;
 public interface MessageQueueService {
 
     /**
-     * 入队一条待投递消息 (FIFO)。
+     * 入队一条待投递消息 (FIFO)
      *
      * @param chatId      目标会话/频道 id; 不得为 {@code null} 或空白
      * @param sender      发送者 UUID; 系统消息传 {@code null}
@@ -44,7 +44,7 @@ public interface MessageQueueService {
             String content, long delayMillis);
 
     /**
-     * 查看队列长度。
+     * 查看队列长度
      *
      * @param chatId 会话/频道 id
      * @return 成功携带待投递条数 ({@code >= 0})
@@ -52,7 +52,7 @@ public interface MessageQueueService {
     Result<Long> size(String chatId);
 
     /**
-     * 列出待投递消息快照 (队首在前, 不移除)。
+     * 列出待投递消息快照 (队首在前, 不移除)
      *
      * @param chatId 会话/频道 id
      * @return 成功携带待投递消息列表 (可能为空)
@@ -60,7 +60,7 @@ public interface MessageQueueService {
     Result<List<ChatMessage>> pending(String chatId);
 
     /**
-     * 取出并移除队首消息 (手动消费)。
+     * 取出并移除队首消息 (手动消费)
      *
      * @param chatId 会话/频道 id
      * @return 成功携带队首消息; 队列为空返回 {@link ApiErrorCode#NOT_FOUND}
@@ -68,7 +68,7 @@ public interface MessageQueueService {
     Result<ChatMessage> poll(String chatId);
 
     /**
-     * 清空会话队列并取消其中未投递的消息。
+     * 清空会话队列并取消其中未投递的消息
      *
      * @param chatId 会话/频道 id
      * @return 成功携带清除的条数

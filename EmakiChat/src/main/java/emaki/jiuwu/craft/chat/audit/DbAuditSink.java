@@ -14,14 +14,6 @@ import java.util.function.Consumer;
 import emaki.jiuwu.craft.corelib.api.data.SchemaDialect;
 import emaki.jiuwu.craft.corelib.api.data.TableWriter;
 
-/**
- * 数据库审计输出端: 按层批量 INSERT 进四张审计表, 异步刷盘, 断盘缓冲。
- *
- * <p>与 {@link FileAuditSink} 同骨架: {@link #offer} 只入内存队列永不阻塞,
- * 单条守护线程批量刷写; 失败整批保序保留待重试。幂等靠方言
- * {@code INSERT IGNORE}/{@code ON CONFLICT DO NOTHING} (id 为主键, 补写重复行变 no-op)。
- * 事务回滚由 {@link TableWriter} 批处理保证。</p>
- */
 public final class DbAuditSink implements AuditSink {
 
     private final TableWriter writer;
@@ -52,7 +44,6 @@ public final class DbAuditSink implements AuditSink {
         }
     }
 
-    /** 启动后台刷写线程。 */
     public void start() {
         if (worker != null) {
             return;
@@ -74,7 +65,6 @@ public final class DbAuditSink implements AuditSink {
 
     @Override
     public void flush() {
-        // 失败批次保留在重试缓冲即停, 避免持续断盘时死循环 (尽力刷盘语义)
         boolean[] lastWriteFailed = new boolean[]{false};
         while (flushOnce(lastWriteFailed)) {
             if (lastWriteFailed[0]) {
@@ -98,14 +88,12 @@ public final class DbAuditSink implements AuditSink {
         flush();
     }
 
-    /** 待写入记录数 (含断盘重试)。 */
     public int pendingCount() {
         synchronized (flushLock) {
             return queue.size() + retry.size();
         }
     }
 
-    /** 本次运行累计丢弃条数。 */
     public long droppedCount() {
         return dropped.get();
     }
@@ -122,7 +110,6 @@ public final class DbAuditSink implements AuditSink {
         }
     }
 
-    /** 执行一轮刷写; 返回是否处理了一批记录。 */
     boolean flushOnce() {
         return flushOnce(null);
     }

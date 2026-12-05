@@ -6,10 +6,10 @@ import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 
 /**
- * Fired after validation and before EmakiCodex revokes an advancement criterion.
+ * Fired after validation and before EmakiCodex revokes an advancement criterion
  *
  * <p>Runs synchronously on the player's owner thread for every EmakiCodex revoke path. Cancellation preserves
- * the player's progress and the initiating operation reports cancellation.
+ * the player's progress and the initiating operation reports cancellation
  */
 public final class AdvancementRevokeEvent extends Event implements Cancellable {
 
@@ -21,7 +21,7 @@ public final class AdvancementRevokeEvent extends Event implements Cancellable {
     private boolean cancelled;
 
     /**
-     * Creates an advancement revoke event.
+     * Creates an advancement revoke event
      *
      * @param player         the player losing the advancement
      * @param advancementId  the advancement id as supplied by the caller

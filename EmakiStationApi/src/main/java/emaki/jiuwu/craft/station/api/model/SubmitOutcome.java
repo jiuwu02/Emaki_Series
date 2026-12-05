@@ -5,12 +5,12 @@ import java.util.List;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * What a successful submission produced.
+ * What a successful submission produced
  *
  * <p>A submission that entered the queue reports {@code queued = true} and the position it took. A
  * recipe with no duration settles immediately instead, reporting {@code queued = false} and a
  * position of {@code -1}; the outputs are then either already delivered or listed in
- * {@code pendingOutputs} when no destination could take them.
+ * {@code pendingOutputs} when no destination could take them
  *
  * @param recipeId       the recipe that was submitted
  * @param batch          how many times the recipe was applied
@@ -27,7 +27,7 @@ public record SubmitOutcome(@NotNull String recipeId,
         @NotNull List<PendingOutput> pendingOutputs) {
 
     /**
-     * Creates a submit outcome with defensively copied collections.
+     * Creates a submit outcome with defensively copied collections
      *
      * @param recipeId       the recipe that was submitted
      * @param batch          how many times the recipe was applied

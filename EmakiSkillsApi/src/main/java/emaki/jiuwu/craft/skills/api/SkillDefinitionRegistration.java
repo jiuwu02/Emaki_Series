@@ -3,14 +3,14 @@ package emaki.jiuwu.craft.skills.api;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * Closeable handle for an external skill definition registration.
+ * Closeable handle for an external skill definition registration
  */
 @ApiStatus.NonExtendable
 @FunctionalInterface
 public interface SkillDefinitionRegistration extends AutoCloseable {
 
     /**
-     * Releases this registration. Closing an already closed or superseded handle has no effect.
+     * Releases this registration. Closing an already closed or superseded handle has no effect
      */
     @Override
     void close();

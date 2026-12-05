@@ -38,7 +38,6 @@ public final class BuildValidator {
         this(Map.of());
     }
 
-    /** @param metas 模板元数据, 用于把走廊端口的门换算成世界坐标; 端口父端缺失时按"链接缺失"报 */
     public BuildValidator(Map<String, TemplateMeta> metas) {
         this.metas = metas == null ? Map.of() : metas;
     }
@@ -72,11 +71,6 @@ public final class BuildValidator {
         }
     }
 
-    /**
-     * 链接父端的门世界坐标: 父端是房间门时按房间算, 是走廊端口时按走廊模板的平移量算。
-     *
-     * @return {x, y, z}; 父端既不是房间也不是已登记走廊时返回 null
-     */
     private int[] portOrRoomAnchorWorld(Layout layout, LinkRecord link) {
         Placement.Node from = roomOf(layout, link.parentNodeId());
         if (from != null) {
@@ -153,7 +147,6 @@ public final class BuildValidator {
         }
     }
 
-    /** 端口父端对应的走廊模板门; 非端口父端或走廊不存在时返回 null。 */
     private DoorAnchor portAnchorOf(Layout layout, LinkRecord link) {
         for (var run : layout.corridors()) {
             if (run.edgeIndex() != link.portParentEdge()) {
@@ -174,7 +167,6 @@ public final class BuildValidator {
         return new Transforms.Variant(0, false);
     }
 
-    /** 端口父端的开口格: 按走廊模板平移量把门开口格换算到世界; 非端口父端按房间算。 */
     private List<int[]> portOrRoomOpeningCells(Layout layout, LinkRecord link, DoorAnchor fromAnchor) {
         Placement.Node from = roomOf(layout, link.parentNodeId());
         if (from != null) {
@@ -302,7 +294,6 @@ public final class BuildValidator {
     }
 
     private Placement.Node roomOf(Layout layout, int nodeId) {
-        // 走廊也是链接的端点, 因此要在全部节点里找, 不能只查 rooms
         return layout.nodeOf(nodeId);
     }
 }

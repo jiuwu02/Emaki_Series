@@ -376,9 +376,6 @@ public final class EditorModuleMarkers {
         return doorBox(null, anchor);
     }
 
-    /**
-     * 门锚点选框。传入模板时按模板局部坐标换算回编辑世界绝对坐标; 传 null 时锚点坐标即绝对坐标。
-     */
     public Box doorBox(emaki.jiuwu.craft.dungeon.random.model.TemplateMeta meta,
             emaki.jiuwu.craft.dungeon.random.model.TemplateModel.DoorAnchor anchor) {
         if (anchor == null) {

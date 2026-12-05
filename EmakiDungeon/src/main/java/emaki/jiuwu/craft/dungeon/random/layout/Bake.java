@@ -89,12 +89,6 @@ public final class Bake {
         return new Result(root, spawnPoint, warnings);
     }
 
-    /**
-     * 走廊模板的模块节点烘焙。
-     *
-     * <p>走廊模板是完整连接体, 只平移一次; 节点与方块必须用同一份平移量换算, 否则会与
-     * 模板实体错位。走廊没有房间那样的 RoomPlacement, 因此这里直接按原点 + 旋转量算世界坐标。
-     */
     private static void bakeCorridorNodes(Layout layout, Map<String, TemplateMeta> metas,
             Map<String, Map<String, Object>> sections, Map<String, Integer> sectionCounter,
             List<String> warnings) {
@@ -103,7 +97,6 @@ public final class Bake {
             if (meta == null || meta.nodes().isEmpty()) {
                 continue;
             }
-            // 走廊模板是完整连接体, 只平移一次; 节点与方块共用同一份平移量
             int[] tile = CorridorAssembler.placementOf(run, meta);
             if (tile == null) {
                 continue;
@@ -160,7 +153,6 @@ public final class Bake {
         };
     }
 
-    /** 模板内的 spawn_point 节点 (采集面板里的 entry 模块), 作为副本真正的玩家入口。 */
     private static Map<String, Object> findEntryNode(List<RoomPlacement> rooms) {
         for (RoomPlacement room : rooms) {
             for (ModuleNode node : room.meta().nodes()) {
@@ -172,7 +164,6 @@ public final class Bake {
         return null;
     }
 
-    /** entry 节点: 模板局部坐标 = 所属锚点局部坐标 + 节点偏移, 再按房间变体变换到世界。 */
     @SuppressWarnings("unchecked")
     private static int[] entrySpawnPoint(RoomPlacement fallback, Map<String, Object> entry) {
         RoomPlacement room = (RoomPlacement) entry.get("room");

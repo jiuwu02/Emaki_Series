@@ -3,12 +3,12 @@ package emaki.jiuwu.craft.accessory.api.model;
 import java.util.List;
 
 /**
- * Immutable view of one configured accessory part.
+ * Immutable view of one configured accessory part
  *
  * <p>A part is what a server owner declares in {@code parts.yml}: a free-form id plus how many slots
  * it provides. A part with {@code count} 2 always expands into two slot instances, and single-slot
  * parts expand the same way rather than being special-cased, so item declarations and player data
- * only ever have to deal with one id shape.
+ * only ever have to deal with one id shape
  *
  * @param partId          normalized part id, matching {@code ^[a-z0-9_]+$}
  * @param count           number of slot instances this part provides; always at least 1

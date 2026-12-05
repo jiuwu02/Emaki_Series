@@ -5,12 +5,12 @@ import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Outcome envelope returned by every facade call instead of exceptions.
+ * Outcome envelope returned by every facade call instead of exceptions
  *
  * <p>A result is successful when {@link #isSuccess()} returns {@code true}
  * (the {@code code} is {@code null} or empty); otherwise {@code code} carries
  * a stable error identifier from {@link TeamErrorCodes} and {@code messageKey}
- * names the language key used to render the failure to players.
+ * names the language key used to render the failure to players
  *
  * @param code the error code, or {@code null} or empty on success
  * @param messageKey the language key describing the outcome; empty on success

@@ -8,18 +8,6 @@ import java.util.Map;
 import emaki.jiuwu.craft.dungeon.random.model.TemplateModel.DoorAnchor;
 import emaki.jiuwu.craft.dungeon.random.model.TemplateModel.ModuleNode;
 
-/**
- * 模板元数据。
- *
- * <p>坐标约定 (format 2 起):
- * <ul>
- *   <li>door-anchors 的 pos / base-y 为模板局部坐标, 原点 = 选区最小角</li>
- *   <li>module-nodes 的 dx/dy/dz 为相对所属门锚点局部坐标的偏移; anchor 为空时相对选区最小角</li>
- *   <li>selection 仍记录选区绝对坐标, 仅用于编辑世界内还原选框位置</li>
- * </ul>
- *
- * <p>format 1 的历史数据在读取时按 selection 偏移就地归一化为 format 2 语义。
- */
 public record TemplateMeta(String id, String templateRef, String structureType, List<String> tags,
         int sizeX, int sizeY, int sizeZ, int floors, List<DoorAnchor> anchors,
         boolean rotatable, boolean mirrorable, String intrusionPolicy, String doorPolicy,
@@ -69,7 +57,6 @@ public record TemplateMeta(String id, String templateRef, String structureType, 
                 Math.min(selection.get(2), selection.get(5))};
     }
 
-    /** 编辑世界内的锚点绝对坐标 (仅用于编辑期渲染与点选)。 */
     public int[] anchorAbsolute(DoorAnchor anchor) {
         int[] min = selectionMin();
         return new int[] {min[0] + anchor.x(), min[1] + anchor.y(), min[2] + anchor.z()};
@@ -99,7 +86,6 @@ public record TemplateMeta(String id, String templateRef, String structureType, 
         return Math.max(1, floorLevels().size());
     }
 
-    /** 编辑世界内的节点绝对坐标 (仅用于编辑期渲染与点选)。 */
     public int[] nodeAbsolute(ModuleNode node) {
         DoorAnchor anchor = node.anchorId() == null || node.anchorId().isBlank()
                 ? null : anchor(node.anchorId());

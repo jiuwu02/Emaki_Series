@@ -6,11 +6,11 @@ import org.bukkit.Material;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Display-name helpers for {@link Material} values.
+ * Display-name helpers for {@link Material} values
  *
  * <p>Both the API facade and the runtime presentation renderer need the same
  * translatable-key lookup and the same {@code DIRT_PATH -> Dirt Path} fallback, so the two live
- * here and callers delegate instead of repeating the split-and-capitalize loop.
+ * here and callers delegate instead of repeating the split-and-capitalize loop
  */
 public final class MaterialNames {
 

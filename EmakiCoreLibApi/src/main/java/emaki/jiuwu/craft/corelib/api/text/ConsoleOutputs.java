@@ -8,11 +8,11 @@ import net.kyori.adventure.text.format.TextColor;
 
 /**
  * Sends decorative multi-line ASCII art to the server console with a per-character color
- * gradient.
+ * gradient
  *
  * <p>Both helpers are no-ops for a {@code null} plugin or blank art, normalize Windows line
  * endings before splitting, and color each line independently from the start color on the left
- * to the end color on the right.
+ * to the end color on the right
  */
 public final class ConsoleOutputs {
 
@@ -23,7 +23,7 @@ public final class ConsoleOutputs {
     }
 
     /**
-     * Sends the art with the default pink-to-cyan gradient.
+     * Sends the art with the default pink-to-cyan gradient
      *
      * @param plugin plugin whose console receives the art; {@code null} makes this a no-op
      * @param asciiArt multi-line art; blank makes this a no-op
@@ -33,12 +33,12 @@ public final class ConsoleOutputs {
     }
 
     /**
-     * Sends the art line by line with an explicit gradient.
+     * Sends the art line by line with an explicit gradient
      *
      * <p>Trailing whitespace of the whole text is stripped and line endings are normalized to
      * {@code \n} first; every line is then sent to the console sender as one component whose
      * characters interpolate evenly from {@code startColor} to {@code endColor} (a
-     * one-character line keeps the start color). Empty lines are sent as empty components.
+     * one-character line keeps the start color). Empty lines are sent as empty components
      *
      * @param plugin plugin whose console receives the art; {@code null} makes this a no-op
      * @param asciiArt multi-line art; blank makes this a no-op

@@ -79,7 +79,6 @@ public final class EditorService implements Listener {
     final File worldContainer;
     final File dataFolder;
     final Map<UUID, EditorSession> sessions = new ConcurrentHashMap<>();
-    /** 玩家域状态机: "在不在编辑器/预览里"的唯一事实源, 任何路径不得各自推断。 */
     final PlayerDomain domains = new PlayerDomain();
     volatile WorldPool pool;
     volatile Map<String, DungeonConfig> configCache;
@@ -130,7 +129,6 @@ public final class EditorService implements Listener {
         return randomServiceOf == null ? null : randomServiceOf.get();
     }
 
-    /** 玩家域状态机; 预览服务与命令路由都从这里读, 不再各自记账。 */
     public PlayerDomain domains() {
         return domains;
     }
@@ -139,17 +137,14 @@ public final class EditorService implements Listener {
 
     public void bindMarkers(EditorModuleMarkers markers) { new EditorServiceDelegate(this).bindMarkers(markers); }
 
-    /** editor save 时保留的模板备份份数; 0 表示不清理。 */
     public void bindBackupKeep(int keep) { new EditorServiceDelegate(this).bindBackupKeep(keep); }
 
-    /** 供 delegate 读取的备份保留份数。 */
     volatile int backupKeep = 5;
 
     public void refreshMarkers(EditorSession session) {
         if (session == null) {
             return;
         }
-        // 随机副本的边框与节点统一由采集渲染器负责, 不再叠加编辑器标记
         if (DungeonTypeRegistry.RANDOM.equals(dungeonTypeOf(session.playerId()))
                 && refreshCaptureMarkers(session)) {
             return;
@@ -164,33 +159,28 @@ public final class EditorService implements Listener {
         }
     }
 
-    /** 玩家是否持有编辑会话 (含预览中); 以域为准, 不再只看会话表。 */
     public boolean hasSession(UUID playerId) {
         return playerId != null && domains.hasEditor(playerId) && sessions.containsKey(playerId);
     }
 
     public EditorSession sessionOf(UUID playerId) { return new EditorServiceDelegate(this).sessionOf(playerId); }
 
-    /** 该玩家编辑会话对应的编辑世界名; 无会话时返回 null。预览中仍返回编辑世界名。 */
     public String editWorldNameOf(UUID playerId) {
         PlayerDomain.State state = domains.of(playerId);
         return state.hasEditor() ? state.editWorldName() : null;
     }
 
-    /** 玩家当前是否在预览域 (从编辑世界进预览看生成结果)。 */
     public boolean previewing(UUID playerId) {
         return playerId != null && domains.of(playerId).is(PlayerDomain.Kind.PREVIEWING);
     }
 
     public List<EditorSession> allSessions() { return new EditorServiceDelegate(this).allSessions(); }
 
-    /** 退出编辑器后要接着打开的副本 (editor open 另一副本 = 自动退出再打开)。 */
     final Map<UUID, String> reopenAfterExit = new ConcurrentHashMap<>();
 
     public void open(Player player, String dungeonId) {
         UUID playerId = player.getUniqueId();
         if (hasSession(playerId)) {
-            // 用户裁决 A: 编辑中 open 另一副本 = 先保存退出当前, 再打开新的, 一步完成
             if (sessions.containsKey(playerId)) {
                 String current = sessions.get(playerId).dungeonId();
                 if (current.equals(dungeonId) && !previewing(playerId)) {
@@ -309,7 +299,6 @@ public final class EditorService implements Listener {
             Location fresh = player.getLocation();
             session.origin(fresh);
             rememberReturn(player, fresh);
-            // 域登记: 从这一刻起玩家持有编辑会话; 之前只是"正在打开"
             if (!domains.enterEditing(session.playerId(), session.dungeonId(), session.editWorldName())) {
                 discardSession(session);
                 return;
@@ -517,7 +506,6 @@ public final class EditorService implements Listener {
                 && emaki.jiuwu.craft.dungeon.type.DungeonTypeRegistry.RANDOM.equals(dungeonConfig.type());
     }
 
-    /** random 类型副本的测试: 走随机生成链路, 生成完成 READY 后自动传送进去。 */
     private void startRandomTest(Player player, EditorSession session) {
         var service = randomServiceOf == null ? null : randomServiceOf.get();
         if (service == null) {
@@ -938,7 +926,6 @@ public final class EditorService implements Listener {
         if (session == null || !sessions.remove(session.playerId(), session)) {
             return;
         }
-        // 域离开: 从这一刻起玩家不再持有编辑会话。无论之前在 EDITING 还是 PREVIEWING, 都回到 MAIN
         domains.leave(session.playerId());
         TaskToken pump = session.pump();
         if (pump != null) {
@@ -961,7 +948,6 @@ public final class EditorService implements Listener {
             dispatcher.runGlobal(plugin, () -> disposer.dispose(session.editWorldName())
                     .whenComplete((result, error) -> {
                         states.release(session.dungeonId());
-                        // 用户裁决 A: 编辑中 open 另一副本 = 退出完成后接着打开新的
                         String next = reopenAfterExit.remove(session.playerId());
                         if (next != null) {
                             Player target = Bukkit.getPlayer(session.playerId());
@@ -1035,7 +1021,6 @@ public final class EditorService implements Listener {
         Player player = event.getPlayer();
         EditorSession session = sessions.get(player.getUniqueId());
         if (session == null) {
-            // 重登时编辑世界已卸载, 返回点记的是进编辑器前的主世界坐标, 直接送回去
             dispatcher.runEntity(plugin, player, () -> restoreReturn(player), () -> {
             });
             return;
@@ -1050,11 +1035,9 @@ public final class EditorService implements Listener {
         if (session == null) {
             return;
         }
-        // 掉线: 返回点在 mount 时已记录 (主世界坐标), onJoin 据此送回; 这里只需丢弃会话
         discardSession(session);
     }
 
-    /** 把玩家送回进编辑器前记录的返回点 (主世界坐标)。 */
     void restoreReturn(Player player) {
         if (player == null) {
             return;

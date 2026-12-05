@@ -7,13 +7,13 @@ import java.util.Set;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Read-only view of a gem definition.
+ * Read-only view of a gem definition
  *
  * <p>Stats, attributes, and skills are resolved <em>for a specific level</em>, because EmakiGem scales
- * them per level. The {@link #level()} component records which level the values belong to.
+ * them per level. The {@link #level()} component records which level the values belong to
  *
  * <p>Cost tables, upgrade chains, and name/lore action scripts are configuration internals and are not
- * exposed.
+ * exposed
  *
  * @param id                  canonical lowercase gem id
  * @param displayName         display name resolved for {@link #level()}
@@ -38,7 +38,7 @@ public record GemDefinitionView(@NotNull String id,
                                 @NotNull List<String> conflicts) {
 
     /**
-     * Normalises every reference component so no accessor can return {@code null}.
+     * Normalises every reference component so no accessor can return {@code null}
      *
      * @param id                  canonical lowercase gem id
      * @param displayName         display name
@@ -65,17 +65,17 @@ public record GemDefinitionView(@NotNull String id,
     }
 
     /**
-     * Tests this view's {@link #socketCompatibility()} set against one socket type.
+     * Tests this view's {@link #socketCompatibility()} set against one socket type
      *
      * <p>An empty compatibility set means unrestricted and always passes. Otherwise the check is an
      * exact membership test: the argument is compared as given, and EmakiGem stores socket types
-     * lowercased, so pass a lowercased type or the test will not match.
+     * lowercased, so pass a lowercased type or the test will not match
      *
      * <p>This is a convenience check over the declared set, not the full runtime decision. It does not
      * apply the runtime's {@code universal} wildcard handling, and it knows nothing about whether a
      * socket is open, already occupied, or blocked by the item's own type limits or by this gem's
      * {@link #dependencies()} and {@link #conflicts()}. Use
-     * {@link emaki.jiuwu.craft.gem.api.GemCatalog#canInlay} for an authoritative answer.
+     * {@link emaki.jiuwu.craft.gem.api.GemCatalog#canInlay} for an authoritative answer
      *
      * @param socketType the socket type to test, expected lowercase
      * @return whether the declared compatibility set permits that socket type

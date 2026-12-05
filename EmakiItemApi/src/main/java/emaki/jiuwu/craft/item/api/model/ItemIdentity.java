@@ -7,14 +7,14 @@ import java.util.OptionalInt;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * What EmakiItem has recorded on a concrete item stack.
+ * What EmakiItem has recorded on a concrete item stack
  *
  * <p>Read from the stack's persistent data, so this reflects the item as it exists now rather than what
  * its definition currently says. A stack created before a configuration change keeps its old recorded
- * state until it is refreshed.
+ * state until it is refreshed
  *
  * <p>Internal signature fields are not exposed: they exist so EmakiItem can detect that a definition
- * changed, and their format is free to change between versions.
+ * changed, and their format is free to change between versions
  *
  * @param definitionId  canonical lowercase definition id; empty when the stack is not an EmakiItem item
  * @param updateVersion the definition revision this stack was last built against
@@ -36,7 +36,7 @@ public record ItemIdentity(@NotNull String definitionId,
             OptionalInt.empty(), OptionalInt.empty(), List.of());
 
     /**
-     * Normalises every reference component so no accessor can return {@code null}.
+     * Normalises every reference component so no accessor can return {@code null}
      *
      * @param definitionId  definition id
      * @param updateVersion definition revision

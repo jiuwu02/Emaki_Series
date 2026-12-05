@@ -14,30 +14,30 @@ import emaki.jiuwu.craft.station.api.model.MaterialChannel;
 import emaki.jiuwu.craft.station.api.model.SubmitOutcome;
 
 /**
- * State-changing station operations.
+ * State-changing station operations
  *
  * <p>Mutating calls require an online target player. Future-returning methods dispatch work to the player's
  * owner thread, but future completion callbacks have no Bukkit-thread guarantee; schedule callback work back
  * to the relevant owner before touching players, inventories or GUIs. {@link #openGui(Player, String)} is
- * synchronous and owner-thread only.
+ * synchronous and owner-thread only
  */
 @ApiStatus.NonExtendable
 public interface StationOperations {
 
     /**
-     * Submits one craft, consuming its materials up front and queueing it.
+     * Submits one craft, consuming its materials up front and queueing it
      *
      * <p>Materials are debited at submit time rather than on completion, so the resulting queue entry
      * is itself the receipt for what the player paid. A failed debit aborts the whole submission and
-     * takes nothing.
+     * takes nothing
      *
-     * <p>Recipes with no duration settle immediately and never occupy the queue.
+     * <p>Recipes with no duration settle immediately and never occupy the queue
      *
 
      * <p>Materials come from one merged inventory/warehouse pool and are spent inventory-first. The
-     * {@code channel} argument is unused: the merged pool alone selects where materials come from.
+     * {@code channel} argument is unused: the merged pool alone selects where materials come from
      *
-     * <p><strong>Thread:</strong> any thread. Requires the target player to be online.
+     * <p><strong>Thread:</strong> any thread. Requires the target player to be online
      *
      * @param playerId  the crafting player
      * @param stationId the station to submit at
@@ -54,13 +54,13 @@ public interface StationOperations {
             @Nullable MaterialChannel channel);
 
     /**
-     * Cancels one queued entry and refunds its materials at the configured rate.
+     * Cancels one queued entry and refunds its materials at the configured rate
      *
      * <p>Refunds always return to the channel each material came from, independent of the station's
      * output routing. A partially refunded cancellation still reports success and carries the
-     * shortfall as a {@code Partial} reason key.
+     * shortfall as a {@code Partial} reason key
      *
-     * <p><strong>Thread:</strong> any thread. Requires the target player to be online.
+     * <p><strong>Thread:</strong> any thread. Requires the target player to be online
      *
      * @param playerId  the queue owner
      * @param stationId the station the entry belongs to
@@ -73,12 +73,12 @@ public interface StationOperations {
             int index);
 
     /**
-     * Claims every deliverable pending output the player owns across all stations.
+     * Claims every deliverable pending output the player owns across all stations
      *
      * <p>Entries whose outputs still cannot be delivered stay pending instead of failing the call, so
-     * this is safe to invoke unconditionally. The payload counts the entries actually cleared.
+     * this is safe to invoke unconditionally. The payload counts the entries actually cleared
      *
-     * <p><strong>Thread:</strong> any thread. Requires the target player to be online.
+     * <p><strong>Thread:</strong> any thread. Requires the target player to be online
      *
      * @param playerId the claiming player
      * @return a future carrying how many entries were cleared, or an explicit failure
@@ -87,13 +87,13 @@ public interface StationOperations {
     CompletableFuture<EmakiResult<Integer>> claimAsync(@Nullable UUID playerId);
 
     /**
-     * Opens a station GUI for a player.
+     * Opens a station GUI for a player
      *
      * <p>Deliberately synchronous: it touches the viewer and their inventory window immediately and
      * therefore must run on the supplied player's owner thread. On Folia that is the entity scheduler
      * owner; on Paper it is the main server thread. Calls from any other thread return
      * {@link emaki.jiuwu.craft.corelib.api.contract.FailureKind#WRONG_THREAD} and never schedule a
-     * later open on the caller's behalf.
+     * later open on the caller's behalf
      *
      * @param player    the online viewer
      * @param stationId the station to open

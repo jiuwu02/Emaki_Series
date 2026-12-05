@@ -9,9 +9,6 @@ import emaki.jiuwu.craft.chat.msg.MsgService;
 import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 
-/**
- * 私聊命令分发: /msg /tell /w 与 /r 的统一入口。
- */
 public final class MsgCommandRouter {
 
     private final MsgService msgService;
@@ -22,7 +19,6 @@ public final class MsgCommandRouter {
         this.messages = messages;
     }
 
-    /** /msg /tell /w: {@code <player> <message...>}。 */
     public void routeSend(CommandSender sender, String[] args) {
         if (args.length < 2) {
             messages.send(sender, LogTag.COMMAND, "command.usage", MapUsage.SEND);
@@ -31,7 +27,6 @@ public final class MsgCommandRouter {
         msgService.sendFromCommand(sender, args[0], join(args, 1));
     }
 
-    /** /r: {@code <message...>} 回复最近对端。 */
     public void routeReply(CommandSender sender, String[] args) {
         if (args.length < 1) {
             messages.send(sender, LogTag.COMMAND, "command.usage", MapUsage.REPLY);
@@ -40,7 +35,6 @@ public final class MsgCommandRouter {
         msgService.replyFromCommand(sender, join(args, 0));
     }
 
-    /** Tab 补全: 在线玩家名。 */
     public List<String> suggestTargets(String prefix) {
         List<String> result = new ArrayList<>();
         String lower = prefix.toLowerCase(java.util.Locale.ROOT);
@@ -56,7 +50,6 @@ public final class MsgCommandRouter {
         return String.join(" ", java.util.Arrays.copyOfRange(args, from, args.length));
     }
 
-    /** 用法模板参数。 */
     private static final class MapUsage {
         static final java.util.Map<String, String> SEND = java.util.Map.of("usage", "msg <player> <message>");
         static final java.util.Map<String, String> REPLY = java.util.Map.of("usage", "r <message>");

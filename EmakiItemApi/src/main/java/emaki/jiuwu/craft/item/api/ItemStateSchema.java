@@ -11,7 +11,7 @@ public final class ItemStateSchema {
      * <p>用 {@code '_'} 而非历史的 {@code '.'}: 带点的键在 Bukkit YAML 里无法表达
      */
     public static final String METADATA_PREFIX = "meta_";
-    /** 历史元字段前缀, 仅供 {@link #metadataKey} 兼容判断. */
+    /** 历史元字段前缀, 仅供 {@link #metadataKey} 兼容判断 */
     public static final String LEGACY_METADATA_PREFIX = "meta.";
     public static final ItemStateKey<Integer> SCHEMA_VERSION = key("meta_schema_version", ItemStateType.INTEGER);
     public static final ItemStateKey<Long> REVISION = key("meta_revision", ItemStateType.LONG);

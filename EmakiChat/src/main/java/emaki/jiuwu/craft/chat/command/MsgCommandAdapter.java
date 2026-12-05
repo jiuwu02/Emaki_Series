@@ -9,13 +9,8 @@ import org.jetbrains.annotations.NotNull;
 import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 
-/**
- * {@link BasicCommand} 适配器：把 /msg /tell /w /r 桥接到 {@link MsgCommandRouter}
- * (三个入口显式注册为主命令保证玩家输入与 Tab 补全一致)。
- */
 public final class MsgCommandAdapter implements BasicCommand {
 
-    /** 命令模式: 发送 (/msg /tell /w) 或回复 (/r)。 */
     public enum Mode {
         SEND,
         REPLY

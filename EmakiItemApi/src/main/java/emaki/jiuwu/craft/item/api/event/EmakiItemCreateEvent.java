@@ -9,20 +9,20 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Fired after EmakiItem builds a stack but before the caller can commit or receive it.
+ * Fired after EmakiItem builds a stack but before the caller can commit or receive it
  *
  * <p>Listeners may replace the result or cancel creation. Cancellation discards the built stack; public
  * {@code ItemOperations.create} maps it to {@code FailureKind.CANCELLED}. The current runtime creation path
- * has no player context, so {@link #getPlayer()} is presently {@code null}.
+ * has no player context, so {@link #getPlayer()} is presently {@code null}
  *
  * <h2>Threading</h2>
  * Fired synchronously on the calling thread, and only when that thread owns the global region. Listeners
- * therefore run before the stack reaches the caller and may mutate it in place.
+ * therefore run before the stack reaches the caller and may mutate it in place
  *
  * <h2>Coverage &mdash; creation can happen without this event</h2>
  * When the creating thread does not own the global region, EmakiItem skips the event entirely and returns
  * the built stack unchanged. A missing event means "not observed", not "nothing was created", so do not
- * treat this as an exhaustive record of item creation or as a reliable veto point.
+ * treat this as an exhaustive record of item creation or as a reliable veto point
  */
 public final class EmakiItemCreateEvent extends Event implements Cancellable {
 
@@ -36,7 +36,7 @@ public final class EmakiItemCreateEvent extends Event implements Cancellable {
 
     /**
      * Creates an item creation event. Called by EmakiItem's creation service; third-party plugins listen
-     * for this event rather than constructing it.
+     * for this event rather than constructing it
      *
      * @param id     the resolved definition id; {@code null} is stored as an empty string
      * @param amount the built stack amount; values below one are raised to one
@@ -79,7 +79,7 @@ public final class EmakiItemCreateEvent extends Event implements Cancellable {
     }
 
     /**
-     * Replaces the stack returned by the creation service.
+     * Replaces the stack returned by the creation service
      *
      * @param result non-null replacement stack
      */

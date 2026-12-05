@@ -11,16 +11,16 @@ import org.jetbrains.annotations.NotNull;
 import emaki.jiuwu.craft.station.api.model.ConsumedMaterial;
 
 /**
- * Fired before a queued entry is removed and before anything is refunded.
+ * Fired before a queued entry is removed and before anything is refunded
  *
  * <p><strong>Cancellable.</strong> Cancelling keeps the entry in the queue and refunds nothing, so the
- * player's materials stay committed to the craft.
+ * player's materials stay committed to the craft
  *
- * <p><strong>Thread:</strong> the owning player's owner thread.
+ * <p><strong>Thread:</strong> the owning player's owner thread
  *
  * <p><strong>Coverage:</strong> player-initiated cancellations from the GUI or a command, and
  * {@link emaki.jiuwu.craft.station.api.StationOperations#cancelAsync}. It does <em>not</em> fire when
- * an entry completes normally, nor when queue data is discarded administratively.
+ * an entry completes normally, nor when queue data is discarded administratively
  */
 public class StationCraftCancelEvent extends Event implements Cancellable {
 
@@ -35,7 +35,7 @@ public class StationCraftCancelEvent extends Event implements Cancellable {
     private boolean cancelled;
 
     /**
-     * Creates the event with a defensively copied material list.
+     * Creates the event with a defensively copied material list
      *
      * @param player            the cancelling player
      * @param stationId         the station the entry belongs to

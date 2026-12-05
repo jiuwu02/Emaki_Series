@@ -7,10 +7,10 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The seven cooking station kinds EmakiCooking provides.
+ * The seven cooking station kinds EmakiCooking provides
  *
  * <p>{@link #configKey()} is the stable identifier used in configuration files and in the
- * {@code stationType} field of EmakiCooking's events. Do not rely on {@link #name()} for persistence.
+ * {@code stationType} field of EmakiCooking's events. Do not rely on {@link #name()} for persistence
  */
 public enum CookingStationType {
 
@@ -47,7 +47,7 @@ public enum CookingStationType {
     }
 
     /**
-     * Resolves a station type from its configuration key.
+     * Resolves a station type from its configuration key
      *
      * @param configKey the key to resolve, case-insensitive
      * @return the matching type, or an empty optional when the key is unknown

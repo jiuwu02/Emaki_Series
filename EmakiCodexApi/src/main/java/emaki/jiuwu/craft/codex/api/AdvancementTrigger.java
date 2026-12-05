@@ -14,10 +14,10 @@ public interface AdvancementTrigger {
     default int priority() { return 100; }
 
     /**
-     * Returns advancement ids to grant for one gameplay trigger.
+     * Returns advancement ids to grant for one gameplay trigger
      *
      * <p>Called synchronously on the context player's owner thread. Implementations must be fast and must
-     * not return {@code null}. Duplicate ids are collapsed before mutation.
+     * not return {@code null}. Duplicate ids are collapsed before mutation
      */
     @NotNull Collection<String> advancements(@NotNull AdvancementTriggerContext context);
 }

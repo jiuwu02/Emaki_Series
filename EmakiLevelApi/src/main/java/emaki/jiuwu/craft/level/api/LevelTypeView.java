@@ -4,13 +4,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Read-only snapshot of one configured level type.
+ * Read-only snapshot of one configured level type
  *
  * <p>The view is a pure projection of the type's configuration and holds no reference to the
  * live registry, so a snapshot taken before a reload goes stale. The compact constructor
  * normalizes a {@code null} {@code id} to an empty string, a {@code null} {@code displayName} to
  * the id, and a {@code null} {@code description} or {@code attributes} map to an empty immutable
- * collection. Instances are immutable.
+ * collection. Instances are immutable
  *
  * @param id            the level type id; {@code null} becomes an empty string
  * @param displayName   the configured display name with MiniMessage markup unrendered;
@@ -38,7 +38,7 @@ public record LevelTypeView(String id,
         Map<String, String> attributes) {
 
     /**
-     * Normalizes null identity and collection fields.
+     * Normalizes null identity and collection fields
      *
      * @param id            the level type id; {@code null} becomes an empty string
      * @param displayName   the display name; {@code null} becomes {@code id}

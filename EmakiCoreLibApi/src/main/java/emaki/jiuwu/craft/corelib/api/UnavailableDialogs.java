@@ -11,7 +11,7 @@ import emaki.jiuwu.craft.corelib.api.dialog.CoreLibDialogs;
 
 /**
  * Dialog layer returned when EmakiCoreLib is not installed. Every operation reports
- * {@link emaki.jiuwu.craft.corelib.api.contract.FailureKind#UNAVAILABLE}.
+ * {@link emaki.jiuwu.craft.corelib.api.contract.FailureKind#UNAVAILABLE}
  */
 final class UnavailableDialogs implements CoreLibDialogs {
 

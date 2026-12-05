@@ -5,7 +5,7 @@ import java.util.Map;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * Immutable request snapshot passed to an item layer preview provider.
+ * Immutable request snapshot passed to an item layer preview provider
  */
 public record ItemLayerPreviewRequest(
         String itemId,

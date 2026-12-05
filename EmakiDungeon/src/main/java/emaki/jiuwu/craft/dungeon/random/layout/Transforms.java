@@ -5,7 +5,6 @@ import emaki.jiuwu.craft.dungeon.random.model.TemplateModel;
 
 public final class Transforms {
 
-    /** 所有旋转变换四分之一圈步数, 度数与步数换算的唯一入口。 */
     private static int quarterTurns(int degrees) {
         return Math.floorMod(Math.floorDiv(degrees, 90), 4);
     }

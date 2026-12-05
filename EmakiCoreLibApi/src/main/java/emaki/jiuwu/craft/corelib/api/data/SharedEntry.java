@@ -1,7 +1,7 @@
 package emaki.jiuwu.craft.corelib.api.data;
 
 /**
- * One row of shared cross-server state.
+ * One row of shared cross-server state
  *
  * @param key entry key inside its namespace
  * @param value stored text value; never {@code null}

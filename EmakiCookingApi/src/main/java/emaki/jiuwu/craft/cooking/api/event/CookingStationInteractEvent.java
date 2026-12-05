@@ -6,13 +6,13 @@ import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 
 /**
- * Fired before EmakiCooking dispatches an interaction to a station service.
+ * Fired before EmakiCooking dispatches an interaction to a station service
  *
  * <p>Runs synchronously on the interacting player's and location's owner boundary and covers vanilla,
  * supported custom-block and furniture sources. It is informational and cannot cancel the interaction;
  * EmakiCooking retains that decision. The same notification updates
  * {@link emaki.jiuwu.craft.cooking.api.CookingCatalog#recentStation(java.util.UUID)}. Player and location
- * accessors expose live Bukkit objects.
+ * accessors expose live Bukkit objects
  */
 public final class CookingStationInteractEvent extends Event {
 
@@ -24,7 +24,7 @@ public final class CookingStationInteractEvent extends Event {
     private final String interactionType;
 
     /**
-     * Creates a station interact event.
+     * Creates a station interact event
      *
      * @param player          the interacting player, may be {@code null}
      * @param location        the station block location

@@ -18,15 +18,15 @@ import org.bukkit.inventory.ItemStack;
 
 /**
  * Evaluation context handed to condition checks: the acting player, the item under test and the
- * extra variables visible to placeholders while the check runs.
+ * extra variables visible to placeholders while the check runs
  *
  * <p>Every component is optional. The compact constructor copies {@code variables} into an
  * immutable map ({@code null} becomes an empty map), so later mutations of the caller's map are
  * not visible here. {@code player} and {@code item} may be {@code null}; the evaluator falls back
- * to {@link #EMPTY} when a caller passes a {@code null} context.
+ * to {@link #EMPTY} when a caller passes a {@code null} context
  *
  * <p>Following {@link Map#copyOf(Map)} semantics, a {@code null} key or value inside
- * {@code variables} makes the constructor throw a {@code NullPointerException}.
+ * {@code variables} makes the constructor throw a {@code NullPointerException}
  *
  * @param player player the condition is evaluated for; may be {@code null}
  * @param item item the condition inspects; may be {@code null}

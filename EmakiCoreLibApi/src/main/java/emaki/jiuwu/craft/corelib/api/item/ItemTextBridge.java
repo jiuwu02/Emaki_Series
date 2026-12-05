@@ -161,7 +161,7 @@ public final class ItemTextBridge {
      *
      * <p>Exposed so a server-side translation table can be queried directly.
      * A material that only exists as a block has no item key, so callers should
-     * fall back to {@link #blockTranslationKey(Material)}.
+     * fall back to {@link #blockTranslationKey(Material)}
      *
      * @param material the material to describe, may be {@code null}
      */

@@ -19,17 +19,8 @@ import emaki.jiuwu.craft.chat.mute.MuteService;
 import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 
-/**
- * 违禁词过滤流水线。
- *
- * <p>流程: 白名单整句豁免 → 归一化 (可关) → 精确匹配 (Aho-Corasick 一次扫描) → 正则匹配
- * (编译缓存, 对原文) → 作用域过滤 → 处置合并 →
- * 执行处置动作并写 L2 审计。三档处置互不串档: 同档取动作强度最高者,
- * 跨档取级别最高档。豁免权限 {@code emakichat.bypass.filter} 由调用方先行判定。</p>
- */
 public final class FilterService {
 
-    /** 处置动作强度: 数值越大越重。 */
     private static final Map<String, Integer> ACTION_POWER = Map.of("log", 1, "warn", 2, "block", 3, "mute", 4);
 
     private final WordListStore store;
@@ -54,12 +45,6 @@ public final class FilterService {
         this.alertService = alertService;
     }
 
-    /**
-     * 加载词表并重建匹配快照 (写时复制, 聊天回调只读)。串行执行, 热更新期间消息
-     * 一律用旧快照判定, 不丢消息且无中间态全放行。
-     *
-     * @return 全部校验问题 (可能为空)
-     */
     public synchronized List<String> reload() {
         WordListStore.LoadResult result = store.load();
         List<FilterEntry> entries = new ArrayList<>(result.entries().values());
@@ -87,17 +72,14 @@ public final class FilterService {
         return result.issues();
     }
 
-    /** {@return 上次 {@link #reload} 的校验问题} */
     public List<String> issues() {
         return lastIssues;
     }
 
-    /** {@return 当前词条总数 (含正则条目)} */
     public int termCount() {
         return snapshot.exactEntries().size() + snapshot.regexEntries().size();
     }
 
-    /** {@return 全部词条 (精确条目在前, 正则条目在后; 供 filter list 展示)} */
     public List<FilterEntry> listEntries() {
         Snapshot current = snapshot;
         List<FilterEntry> entries = new ArrayList<>(current.exactEntries());
@@ -107,13 +89,6 @@ public final class FilterService {
         return entries;
     }
 
-    /**
-     * 纯匹配判定 (不含处置执行, 探针与查询用)。
-     *
-     * @param channelId 目标频道 id, 私聊传 {@code null}
-     * @param message   消息原文
-     * @return 命中的词条 (按级别与动作强度降序) 与合并后的处置; 无命中时 {@code action} 为空串
-     */
     public Outcome inspect(String channelId, String message) {
         Snapshot current = snapshot;
         if (message == null || message.isBlank()) {
@@ -156,12 +131,6 @@ public final class FilterService {
         return new Outcome(List.copyOf(applicable), action, severity);
     }
 
-    /**
-     * 执行过滤全流程: 匹配、处置合并、执行处置动作、写 L2 审计与通知。
-     *
-     * @param contentRef 调用方先行写入的 L4 正文记录序列号 (被拦截消息 L4 记正文 L2 记事件)
-     * @return 是否放行 ({@code true} 消息继续投递)
-     */
     public boolean process(Player sender, String channelId, String message, long contentRef) {
         Outcome outcome = inspect(channelId, message);
         if (outcome.hits().isEmpty()) {
@@ -174,7 +143,6 @@ public final class FilterService {
                         + " | 命中 " + outcome.hits().size() + " 条",
                 contentRef);
         notifyModerators(sender, top, outcome, channelId);
-        // 高危命中推送审核员告警 (保序队列)
         if ("high".equals(outcome.severity()) && alertService != null) {
             alertService.push(sender.getName() + " 命中高危词条 " + top.term()
                     + " | 处置 " + outcome.action() + " | 频道 " + (channelId == null ? "私聊" : channelId));
@@ -192,7 +160,6 @@ public final class FilterService {
         return "log".equals(outcome.action());
     }
 
-    /** 新增词条 (命令用): 写回词表并重建快照。 */
     public Optional<String> add(FilterEntry entry) {
         Optional<String> error = store.add(entry);
         if (error.isEmpty()) {
@@ -201,7 +168,6 @@ public final class FilterService {
         return error;
     }
 
-    /** 删除词条 (命令用): 写回词表并重建快照。 */
     public Optional<String> remove(String term) {
         Optional<String> error = store.remove(term);
         if (error.isEmpty()) {
@@ -235,7 +201,6 @@ public final class FilterService {
         }
     }
 
-    /** 匹配快照: 自动机与条目表整体替换, 任何线程无锁读。 */
     private record Snapshot(AhoCorasick automaton, List<FilterEntry> exactEntries,
             List<RegexEntry> regexEntries, Set<String> whitelist) {
 
@@ -244,17 +209,9 @@ public final class FilterService {
         }
     }
 
-    /** 正则条目: 编译结果缓存。 */
     private record RegexEntry(FilterEntry entry, Pattern pattern) {
     }
 
-    /**
-     * 过滤判定结果。
-     *
-     * @param hits     命中的词条, 按级别与动作强度降序
-     * @param action   合并后的处置动作 ({@code log}/{@code warn}/{@code block}/{@code mute}), 无命中为空串
-     * @param severity 合并后的处置级别 ({@code low}/{@code mid}/{@code high}), 无命中为空串
-     */
     public record Outcome(List<FilterEntry> hits, String action, String severity) {
 
         public Outcome {

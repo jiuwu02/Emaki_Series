@@ -3,7 +3,7 @@ package emaki.jiuwu.craft.chat.api.message;
 import java.util.UUID;
 
 /**
- * 一条可投递的聊天消息 (API 入队/事件载荷)。
+ * 一条可投递的聊天消息 (API 入队/事件载荷)
  *
  * @param id          消息 id (入队时分配, 全局唯一)
  * @param chatId      目标会话/频道 id

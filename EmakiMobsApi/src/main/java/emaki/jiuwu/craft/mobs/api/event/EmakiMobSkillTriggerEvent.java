@@ -7,11 +7,11 @@ import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Fired after a managed mob trigger resolves at least one pipeline and before any resolved pipeline runs.
+ * Fired after a managed mob trigger resolves at least one pipeline and before any resolved pipeline runs
  *
  * <p>Runs synchronously on the invoking thread; Bukkit-originated triggers normally use the mob owner's
  * thread. Cancellation suppresses every pipeline for this invocation. No event is emitted when CoreLib is
- * unavailable, the mob definition is absent, or no executable pipeline resolves.
+ * unavailable, the mob definition is absent, or no executable pipeline resolves
  */
 public final class EmakiMobSkillTriggerEvent extends Event implements Cancellable {
 
@@ -23,7 +23,7 @@ public final class EmakiMobSkillTriggerEvent extends Event implements Cancellabl
     private boolean cancelled;
 
     /**
-     * Creates a managed mob skill trigger event.
+     * Creates a managed mob skill trigger event
      *
      * @param mob the managed entity executing the trigger
      * @param mobId the loaded mob definition id

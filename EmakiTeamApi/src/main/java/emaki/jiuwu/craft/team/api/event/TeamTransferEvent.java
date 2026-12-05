@@ -7,7 +7,7 @@ import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Fired after team leadership moves to another member.
+ * Fired after team leadership moves to another member
  */
 public class TeamTransferEvent extends Event {
 

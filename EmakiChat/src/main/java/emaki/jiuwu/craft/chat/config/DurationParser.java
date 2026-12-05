@@ -4,13 +4,6 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * 时长文本解析: 支持 {@code 30s} / {@code 10m} / {@code 2h} / {@code 1d} / {@code 1d2h3m4s}
- * 多段拼接与纯数字 (按秒计), 以及 {@code perm} / {@code permanent} / {@code forever} (永久)。
- *
- * <p>返回值约定: 秒数 {@code 0} 表示永久, 大于 0 表示相对时长; 无法识别返回
- * {@link Optional#empty()}。纯数字 {@code 0} 与负数视为非法, 不与「永久」混用。</p>
- */
 public final class DurationParser {
 
     private static final Pattern SEGMENT = Pattern.compile("(\\d+)([smhd]?)");
@@ -21,12 +14,6 @@ public final class DurationParser {
     private DurationParser() {
     }
 
-    /**
-     * 解析时长文本为秒数。
-     *
-     * @param text 时长文本, 如 {@code 1d2h} 或 {@code perm}
-     * @return 永久为 {@code 0}, 相对时长为正秒数; 非法或空白返回 {@link Optional#empty()}
-     */
     public static Optional<Long> parseSeconds(String text) {
         if (text == null) {
             return Optional.empty();
@@ -71,7 +58,6 @@ public final class DurationParser {
         return matched && total > 0 ? Optional.of(total) : Optional.empty();
     }
 
-    /** 把秒数渲染回简短文本 ({@code 1d2h3m4s}); 永久渲染为 {@code perm}。 */
     public static String format(long seconds) {
         if (seconds <= 0) {
             return "perm";

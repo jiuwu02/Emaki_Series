@@ -9,12 +9,6 @@ import emaki.jiuwu.craft.dungeon.random.model.TemplateModel.DoorAnchor;
 
 public final class Placement {
 
-    /**
-     * 可展开节点的公共视图: 房间与走廊都实现它, 让"每个门都是一个分支"成为可能。
-     *
-     * <p>引擎的 choosePort / expansions / apply / undo 只依赖这个接口, 因此走廊与房间
-     * 走完全相同的门展开规则; 两者的差异只在 validNode 里按 isRoom() 分支处理。
-     */
     public interface Node {
         int nodeId();
 
@@ -50,7 +44,6 @@ public final class Placement {
             return result;
         }
 
-        /** 掩码体素的世界坐标; 无掩码时为空。 */
         default List<int[]> maskCells() {
             List<int[]> out = new ArrayList<>();
             if (meta().mask() == null) {
@@ -145,23 +138,9 @@ public final class Placement {
         }
     }
 
-    /**
-     * 走廊节点。
-     *
-     * <p>当前只有房间实现它; 走廊保持"边"的语义, 不作为可展开节点。
-     * 接口保留是为了后续给走廊加端口展开能力, 不必再改一遍调用链。
-     */
     public record CorridorCell(int x, int y, int z, boolean floorCell) {
     }
 
-    /**
-     * 一段走廊。
-     *
-     * @param sectionWidth  通道净宽, 取自所用门锚点
-     * @param sectionHeight 通道净高, 取自所用门锚点; 不再由全局配置固定
-     * @param templateId    该段按哪个走廊模板平铺, null 表示纯程序化地板;
-     *                      该模板的模块节点与方块使用同一份模板, 保证位置一致
-     */
     public record CorridorRun(int edgeIndex, List<CorridorCell> cells, int sectionWidth, int sectionHeight,
             String templateId, Transforms.Variant variant, Entry entry, List<String> ports) {
 
@@ -179,43 +158,15 @@ public final class Placement {
             this(edgeIndex, cells, sectionWidth, sectionHeight, templateId, variant, entry, List.of());
         }
 
-        /**
-         * 该段走廊落地后尚未被使用的门 (模板本地 anchorId)。
-         *
-         * <p>走廊是父房间与子房间之间的连接体, 入口门贴父门、出口门贴子房间门, 两者在落地时
-         * 即被占用; 模板若还有第三、第四扇门 (例如十字走廊), 它们在这里登记为端口, 之后
-         * 与房间的门一样参与选门与展开 —— 这就是"每一个门都是一个分支"在走廊上的落点。
-         * 用完的端口从列表移除, 该分支自动闭合。
-         *
-         * @param ports 尚未使用的门 anchorId 列表
-         */
         public CorridorRun withPorts(List<String> ports) {
             return new CorridorRun(edgeIndex, cells, sectionWidth, sectionHeight, templateId, variant, entry,
                     List.copyOf(ports));
         }
 
-        /**
-         * 走廊模板的本地入口门 (未变换的模板坐标) 与所用变体。
-         *
-         * <p>拼装时用它把整块模板平移到位: 原点 = 路径起点 - 变换后的入口门坐标。
-         * 出口门世界坐标随平移自动带出, 两门的高差不需要任何额外声明。
-         *
-         * @param x 本地 x
-         * @param y 本地 y
-         * @param z 本地 z
-         */
         public record Entry(int x, int y, int z) {
         }
     }
 
-    /**
-     * 一条已落地的连接。
-     *
-     * <p>{@code portParentEdge} >= 0 表示父端是<b>走廊端口</b>而非房间门: {@code parentNodeId}
-     * 为负数虚拟号 (-edge-1), {@code parentAnchorId} 是走廊模板上那扇门的 anchorId,
-     * {@code portParentEdge} 是该走廊在 {@code layout.corridors()} 里的下标。
-     * 走廊与房间之间不套第二段走廊, 这种连接的 {@code form} 恒为 {@code direct}。
-     */
     public record LinkRecord(int edgeIndex, int parentNodeId, int childNodeId,
             String parentAnchorId, String childAnchorId, String form, int heightDiff, int portParentEdge) {
 
@@ -246,12 +197,10 @@ public final class Placement {
     public record Layout(List<RoomPlacement> rooms, List<CorridorRun> corridors,
             List<LinkRecord> links, List<UnconnectedAnchor> unconnected, int attempts) {
 
-        /** 全部可展开节点; 走廊保持"边"的语义, 不在其中。 */
         public List<Node> nodes() {
             return new ArrayList<>(rooms);
         }
 
-        /** 按 nodeId 查节点 (当前只有房间); 查不到返回 null。 */
         public Node nodeOf(int nodeId) {
             for (RoomPlacement room : rooms) {
                 if (room.nodeId() == nodeId) {
@@ -261,12 +210,6 @@ public final class Placement {
             return null;
         }
 
-        /**
-         * 该房间所在层。
-         *
-         * <p>楼层概念已从生成逻辑彻底移除, 层只作为藏宝图展示用的高度序号: 由房间实际
-         * Y 坐标排序得出, 同一 Y 即同一层。不再参与任何生成判定。
-         */
         public int floorOf(int nodeId) {
             java.util.TreeSet<Integer> heights = new java.util.TreeSet<>();
             for (RoomPlacement room : rooms) {

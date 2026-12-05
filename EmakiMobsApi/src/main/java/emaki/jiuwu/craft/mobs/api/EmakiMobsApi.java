@@ -6,15 +6,15 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Static public API facade for EmakiMobs.
+ * Static public API facade for EmakiMobs
  *
  * <p>Use {@link #status()} to check availability and {@link #catalog()} to query
  * registered mob definitions. Accessors never return {@code null}: while EmakiMobs
  * is absent the catalog returns empty answers, so callers must not treat a
- * {@link NullPointerException} as an availability signal.
+ * {@link NullPointerException} as an availability signal
  *
  * <p>Resolve the accessors at the point of use rather than caching them in a field,
- * because the backing bridge is replaced across a reload.
+ * because the backing bridge is replaced across a reload
  */
 public final class EmakiMobsApi {
 

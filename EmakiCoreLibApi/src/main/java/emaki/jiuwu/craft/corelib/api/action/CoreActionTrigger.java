@@ -12,20 +12,20 @@ import emaki.jiuwu.craft.corelib.api.action.pipeline.compile.TriggerContract;
  * {@link CoreActionGate} and {@link CoreActionStage} are invoked by the pipeline; a trigger is the
  * other direction — the owning plugin decides when its own business moment happened and dispatches a
  * pipeline itself through
- * {@code EmakiCoreLibApi#dispatchTriggerAsync(org.bukkit.plugin.Plugin, String, CoreTriggerDispatch)}.</p>
+ * {@code EmakiCoreLibApi#dispatchTriggerAsync(org.bukkit.plugin.Plugin, String, CoreTriggerDispatch)}</p>
  *
  * <h2>No execute method on purpose</h2>
  * <p>This interface carries no {@code execute} or {@code dispatch} method. If CoreLib owned the
  * invocation it would also have to own the schedule — a per-tick listener or polling loop for every
  * registered trigger — and that cost lands on the server owner whether any configuration uses the
  * trigger or not. Declaring the contract here and letting the owner call the dispatch entry point
- * keeps the cost proportional to actual use.</p>
+ * keeps the cost proportional to actual use</p>
  *
  * <h2>Ids are permanent</h2>
  * <p>{@link #id()} must carry a namespace prefix, for example {@code emakiforge:forge_success}. The
  * registry rejects an unprefixed id rather than letting two plugins race for a bare name. Once an id
  * ships it appears in server-owner configuration, so renaming it silently breaks every pipeline bound
- * to the old name.</p>
+ * to the old name</p>
  */
 @ApiStatus.Experimental
 public interface CoreActionTrigger {
@@ -33,7 +33,7 @@ public interface CoreActionTrigger {
     /**
      * The namespaced trigger id used in configuration and at the dispatch entry point
      *
-     * <p>Must be {@code namespace:name}. Registration fails when the prefix is missing.</p>
+     * <p>Must be {@code namespace:name}. Registration fails when the prefix is missing</p>
      *
      * @return the trigger id
      */
@@ -46,7 +46,7 @@ public interface CoreActionTrigger {
      * <p>Returning {@link TriggerContract#permissive(String)} keeps the load-time check off for this
      * trigger, which is what an existing untyped call site behaves like today. Returning a declared
      * contract is how a module opts into the stricter check, so declaring one can turn a runtime null
-     * into a config-load error.</p>
+     * into a config-load error</p>
      *
      * @return the trigger contract
      */

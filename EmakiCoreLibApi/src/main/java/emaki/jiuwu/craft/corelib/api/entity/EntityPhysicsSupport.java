@@ -5,10 +5,10 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.util.Vector;
 
 /**
- * Utility that pushes living entities apart with a horizontal knockback impulse.
+ * Utility that pushes living entities apart with a horizontal knockback impulse
  *
  * <p>Invalid input turns into a no-op instead of an exception, and the helper performs no
- * scheduling of its own.
+ * scheduling of its own
  */
 public final class EntityPhysicsSupport {
 
@@ -16,16 +16,16 @@ public final class EntityPhysicsSupport {
     }
 
     /**
-     * Pushes {@code target} away from {@code source} with a horizontal impulse.
+     * Pushes {@code target} away from {@code source} with a horizontal impulse
      *
      * <p>The impulse runs along the horizontal vector from {@code source} to {@code target}; when
      * both stand on the same spot the direction falls back to the reverse of {@code source}'s
      * facing, and a direction that is still degenerate aborts the call. The target's horizontal
      * velocity grows by {@code strength} along that direction, while the vertical component gains
-     * {@code min(0.4, strength * 0.5)} but never ends up below {@code 0.1}.
+     * {@code min(0.4, strength * 0.5)} but never ends up below {@code 0.1}
      *
      * <p><strong>Thread:</strong> the caller must already own {@code target} (its region thread
-     * under Folia); this method schedules nothing.
+     * under Folia); this method schedules nothing
      *
      * @param target entity to push; {@code null}, dead or invalid makes the call a no-op
      * @param source entity to push away from; {@code null} makes the call a no-op

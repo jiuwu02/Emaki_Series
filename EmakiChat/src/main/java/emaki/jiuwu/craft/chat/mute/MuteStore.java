@@ -20,14 +20,6 @@ import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 
-/**
- * 禁言记录仓储: 内存索引 + CoreLib 数据库持久化, 数据库缺席时降级为本地 mutes.yml。
- *
- * <p>与 {@code PlayerChannelStateStore} 同范式: 按玩家粒度经 {@link PlayerDomainRepository}
- * 异步读写 (domain {@code emakichat_mutes}, 乐观锁失败重试一次); repository 缺席时全量读写
- * {@code mutes.yml}, 功能不受影响 (重启仍生效)。到期判定以记录内持久化的 {@code expiresAt}
- * 绝对时刻为准, 内存只作索引。</p>
- */
 public final class MuteStore {
 
     private static final String DOMAIN = "emakichat_mutes";
@@ -43,14 +35,10 @@ public final class MuteStore {
         this.storageFile = new File(dataFolder, "mutes.yml");
     }
 
-    /** {@return 是否为数据库持久化模式} */
     public boolean databaseBacked() {
         return repository != null;
     }
 
-    /**
-     * 启动预热: 数据库模式异步加载全部玩家禁言记录, 降级模式同步读取 mutes.yml。
-     */
     public void loadAll() {
         if (repository == null) {
             readYaml();
@@ -76,7 +64,6 @@ public final class MuteStore {
         });
     }
 
-    /** 覆盖写入一条禁言 (同作用域替换)。 */
     public void put(MuteRecord record) {
         Map<String, MuteRecord> updated = new LinkedHashMap<>(recordsOf(record.playerId()));
         updated.put(record.scopeKey(), record);
@@ -84,7 +71,6 @@ public final class MuteStore {
         persist(record.playerId());
     }
 
-    /** 移除一个作用域的禁言; 返回被移除的记录, 不存在返回 {@code null}。 */
     public MuteRecord remove(UUID player, String scopeKey) {
         Map<String, MuteRecord> current = recordsOf(player);
         MuteRecord removed = current.get(scopeKey);
@@ -102,13 +88,11 @@ public final class MuteStore {
         return removed;
     }
 
-    /** {@return 玩家当前禁言快照 (作用域键 -> 记录), 永不为 {@code null}} */
     public Map<String, MuteRecord> recordsOf(UUID player) {
         Map<String, MuteRecord> current = records.get(player);
         return current == null ? Map.of() : Map.copyOf(current);
     }
 
-    /** {@return 全部禁言记录 (查询用)} */
     public List<MuteRecord> allRecords() {
         List<MuteRecord> result = new ArrayList<>();
         for (Map<String, MuteRecord> byScope : records.values()) {
@@ -141,7 +125,6 @@ public final class MuteStore {
         }
     }
 
-    // ---- 序列化 (探针可独立验证往返) ----
 
     static byte[] serialize(Map<String, MuteRecord> byScope) {
         try (ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -193,9 +176,7 @@ public final class MuteStore {
         }
     }
 
-    // ---- mutes.yml 降级持久化 ----
 
-    /** 读取长整型字段 (YamlSection 仅提供通用 {@code get}, 数字与文本形态都接受)。 */
     private static long readLong(YamlSection section, String path, long fallback) {
         Object raw = section.get(path);
         if (raw instanceof Number number) {

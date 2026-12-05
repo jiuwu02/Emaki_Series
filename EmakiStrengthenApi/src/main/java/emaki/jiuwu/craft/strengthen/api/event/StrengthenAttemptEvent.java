@@ -8,16 +8,16 @@ import emaki.jiuwu.craft.strengthen.api.model.AttemptOutcome;
 import emaki.jiuwu.craft.strengthen.api.model.AttemptResult;
 
 /**
- * Fired by EmakiStrengthen after a strengthen attempt has been fully resolved.
+ * Fired by EmakiStrengthen after a strengthen attempt has been fully resolved
  *
  * <p>This event reports the final outcome: it fires for successful attempts,
  * failed rolls, and early failures (ineligible, condition not met, rebuild or
  * charge failure). The item has already been rebuilt and any cost charged, so
  * the result cannot be changed by listeners. It is suitable for statistics,
- * announcements and downstream effects.
+ * announcements and downstream effects
  *
  * <p><strong>Thread:</strong> fired synchronously on the player's entity-owner thread. On Paper
- * this is the main server thread; on Folia it is the player's region thread.
+ * this is the main server thread; on Folia it is the player's region thread
  */
 public final class StrengthenAttemptEvent extends Event {
 
@@ -27,7 +27,7 @@ public final class StrengthenAttemptEvent extends Event {
     private final AttemptResult result;
 
     /**
-     * Creates a post-attempt event.
+     * Creates a post-attempt event
      *
      * @param player the player who performed the attempt
      * @param result the fully resolved attempt result

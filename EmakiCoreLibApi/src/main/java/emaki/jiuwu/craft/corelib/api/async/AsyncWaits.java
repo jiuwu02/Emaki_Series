@@ -6,11 +6,11 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Shared bounded waiting on completion futures.
+ * Shared bounded waiting on completion futures
  *
  * <p>The deadline is expressed as a {@link System#nanoTime()} instant so that callers can
  * share one budget across several futures. Interruption restores the interrupt flag and
- * reports a timeout, exactly like a deadline expiry.
+ * reports a timeout, exactly like a deadline expiry
  */
 public final class AsyncWaits {
 
@@ -18,7 +18,7 @@ public final class AsyncWaits {
     }
 
     /**
-     * Blocks the calling thread until the future completes or the deadline passes.
+     * Blocks the calling thread until the future completes or the deadline passes
      *
      * @param future future to wait for; must not be {@code null}
      * @param deadlineNanos absolute {@link System#nanoTime()} instant at which waiting stops

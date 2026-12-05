@@ -11,7 +11,7 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>{@link Halted} and {@link Invalid} are separate for the same reason as in
  * {@link CoreSourceResult}: {@code chance 50%} losing its roll is a normal result, while
- * {@code chance abc} is a configuration error.</p>
+ * {@code chance abc} is a configuration error</p>
  */
 public sealed interface CoreGateResult {
 
@@ -39,13 +39,13 @@ public sealed interface CoreGateResult {
             }
         }
 
-        /** Creates a passing result with no context updates. */
+        /** Creates a passing result with no context updates */
         public Passed(@Nullable List<CoreActionSubject> outbound) {
             this(outbound == null ? List.of() : outbound, Map.of(), Map.of());
         }
     }
 
-    /** The gate stopped the rest of the pipeline. Produced by {@code chance} and {@code stop}. */
+    /** The gate stopped the rest of the pipeline. Produced by {@code chance} and {@code stop} */
     record Halted(@NotNull String reasonKey) implements CoreGateResult {
 
         public Halted {
@@ -53,7 +53,7 @@ public sealed interface CoreGateResult {
         }
     }
 
-    /** The gate arguments are wrong. */
+    /** The gate arguments are wrong */
     record Invalid(@NotNull String reasonKey, @NotNull Map<String, Object> args) implements CoreGateResult {
 
         public Invalid {

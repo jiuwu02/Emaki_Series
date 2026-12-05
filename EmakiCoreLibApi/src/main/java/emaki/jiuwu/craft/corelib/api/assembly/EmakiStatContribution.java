@@ -9,12 +9,12 @@ import emaki.jiuwu.craft.corelib.api.text.Texts;
 
 /**
  * One numeric stat value contributed by a namespace layer to an assembled item, referenced by
- * name and lore templates through its {@code statId} while rendering.
+ * name and lore templates through its {@code statId} while rendering
  *
  * <p>The compact constructor normalizes {@code statId}: it is trimmed, lowercased with
  * {@link Locale#ROOT} and has spaces replaced by {@code _}, falling back to {@code unknown} when
  * blank. A blank {@code sourceId} falls back to the normalized {@code statId}. Rendering sorts
- * contributions ascending by {@code sequence} and breaks ties by {@code statId}.
+ * contributions ascending by {@code sequence} and breaks ties by {@code statId}
  *
  * @param statId identifier templates use to look the value up
  * @param amount the contributed value
@@ -43,7 +43,7 @@ public record EmakiStatContribution(String statId, double amount, String sourceI
     }
 
     /**
-     * Reads a contribution back from its {@link #toMap()} form.
+     * Reads a contribution back from its {@link #toMap()} form
      *
      * @param map plain map; {@code null} and empty are accepted
      * @return the parsed contribution, or {@code null} when the map is {@code null}, empty, or

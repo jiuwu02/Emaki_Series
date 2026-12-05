@@ -3,7 +3,7 @@ package emaki.jiuwu.craft.corelib.api.action;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-/** Owner-scoped stage registration; close it on disable. */
+/** Owner-scoped stage registration; close it on disable */
 public interface CoreStageRegistration extends AutoCloseable {
 
     /** {@return whether the registration succeeded} */
@@ -24,12 +24,12 @@ public interface CoreStageRegistration extends AutoCloseable {
     /** {@return whether this handle still holds a live registration} */
     boolean active();
 
-    /** Revokes this registration. Idempotent. */
+    /** Revokes this registration. Idempotent */
     @Override
     void close();
 
     /**
-     * Creates a failed handle, used when EmakiCoreLib is absent.
+     * Creates a failed handle, used when EmakiCoreLib is absent
      *
      * @param kind the table the caller aimed at
      * @param reasonKey stable language key

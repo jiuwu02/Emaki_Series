@@ -7,11 +7,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Typed context key, replacing the v1 untyped {@code attributes} / {@code sharedState} maps.
+ * Typed context key, replacing the v1 untyped {@code attributes} / {@code sharedState} maps
  *
  * <p>Equality is based on {@link #name()} alone, so two keys that share a name but declare
  * different types collide. CoreLib rejects such a collision at registration time instead of letting
- * a stage read a wrongly typed value at runtime.</p>
+ * a stage read a wrongly typed value at runtime</p>
  *
  * @param <T> value type stored under this key
  */
@@ -26,7 +26,7 @@ public final class CoreActionKey<T> {
     }
 
     /**
-     * Creates a key.
+     * Creates a key
      *
      * @param name lowercase key name, normalised with {@link Locale#ROOT}
      * @param type declared value type
@@ -54,7 +54,7 @@ public final class CoreActionKey<T> {
     }
 
     /**
-     * Casts {@code value} to this key's type.
+     * Casts {@code value} to this key's type
      *
      * @param value raw value
      * @return the typed value, or {@code null} when {@code value} is {@code null} or mistyped

@@ -7,22 +7,22 @@ import org.bukkit.event.HandlerList;
 
 /**
  * Fired by EmakiSkills before a player's skill slot binding changes (equipping
- * a skill, unequipping a slot or binding a trigger).
+ * a skill, unequipping a slot or binding a trigger)
  *
  * <p>Listeners may inspect the slot index, the skill id and the trigger id, or
  * cancel the change entirely. A cancelled event stops EmakiSkills from updating
  * the binding (the originating method returns {@code false}). This event is
- * fired on the server thread.
+ * fired on the server thread
  */
 public final class PlayerSkillSlotChangeEvent extends Event implements Cancellable {
 
-    /** The kind of slot change. */
+    /** The kind of slot change */
     public enum Action {
-        /** A skill is being equipped to the slot. */
+        /** A skill is being equipped to the slot */
         EQUIP,
-        /** The slot is being cleared. */
+        /** The slot is being cleared */
         UNEQUIP,
-        /** A trigger is being bound to the slot's skill. */
+        /** A trigger is being bound to the slot's skill */
         BIND_TRIGGER
     }
 
@@ -36,7 +36,7 @@ public final class PlayerSkillSlotChangeEvent extends Event implements Cancellab
     private boolean cancelled;
 
     /**
-     * Creates a slot change event.
+     * Creates a slot change event
      *
      * @param player    the player whose slot is changing
      * @param slotIndex the target slot index

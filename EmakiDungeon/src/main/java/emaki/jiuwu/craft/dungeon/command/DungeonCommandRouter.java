@@ -766,8 +766,6 @@ public final class DungeonCommandRouter {
         }
         if ("editor".equals(root) && sender.hasPermission("emakidungeon.editor")) {
             if (args.length == 2) {
-                // 补全只看玩家域: 持有编辑会话 (含预览中) 就补子命令。预览中 editor exit
-                // 走"先 random leave 再 exit"的合并路径, 因此子命令在预览世界里同样可用
                 if (editor != null && sender instanceof Player player
                         && editor.hasSession(player.getUniqueId())) {
                     return editorSubsFor(player);

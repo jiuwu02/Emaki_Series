@@ -10,11 +10,11 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>Two things can be contributed. A skill <em>source</em> decides which skill ids a player has unlocked, and a
  * skill <em>definition</em> decides what a skill id actually does. Register a definition for a skill that does
- * not exist in {@code skills/*.yml}, and a source for a skill that does — the two compose freely.</p>
+ * not exist in {@code skills/*.yml}, and a source for a skill that does — the two compose freely</p>
  *
  * <p>The script-action registry is gone: skill scripts are now CoreLib pipelines, so a third party adds a stage
  * by registering it with {@code EmakiCoreLib}'s stage registry rather than with EmakiSkills. One registry means
- * one place where a stage id can collide, and the stage becomes available to every module at once.</p>
+ * one place where a stage id can collide, and the stage becomes available to every module at once</p>
  */
 @ApiStatus.NonExtendable
 public interface SkillExtensions {

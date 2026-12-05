@@ -12,12 +12,12 @@ import emaki.jiuwu.craft.corelib.api.action.CoreActionKey;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 
 /**
- * What one triggering phase promises to provide.
+ * What one triggering phase promises to provide
  *
  * <p>Matching this against each stage's {@code requiredContext()} and each {@code %var.name%}
  * reference turns a runtime null or unresolved variable into a config-load error. Registered in
  * CoreLib alongside the stages (requirement R1), so the check is a local table lookup rather than a
- * cross-plugin query.</p>
+ * cross-plugin query</p>
  *
  * @param phaseId phase or trigger id
  * @param providedKeys typed context keys the trigger fills in
@@ -25,7 +25,7 @@ import emaki.jiuwu.craft.corelib.api.text.Texts;
  * @param inheritsTargets whether this phase can supply an inherited target flow
  * @param permissive when true, every context and variable requirement is treated as satisfied. This
  *        is the state of a phase that never declared a contract; declaring one is how a module opts
- *        into the stricter check, so adding the check cannot break configuration that already works.
+ *        into the stricter check, so adding the check cannot break configuration that already works
  */
 public record PhaseContract(@NotNull String phaseId,
         @NotNull Set<CoreActionKey<?>> providedKeys,
@@ -40,7 +40,7 @@ public record PhaseContract(@NotNull String phaseId,
     }
 
     /**
-     * Creates a declared contract.
+     * Creates a declared contract
      *
      * @param phaseId phase id
      * @param providedKeys context keys the trigger fills in
@@ -56,7 +56,7 @@ public record PhaseContract(@NotNull String phaseId,
     }
 
     /**
-     * A permissive contract, used where no trigger declared itself.
+     * A permissive contract, used where no trigger declared itself
      *
      * @param phaseId phase id
      * @return a contract that satisfies any requirement
@@ -67,7 +67,7 @@ public record PhaseContract(@NotNull String phaseId,
     }
 
     /**
-     * Tests whether this contract satisfies a typed stage requirement.
+     * Tests whether this contract satisfies a typed stage requirement
      *
      * @param key the required context key
      * @return whether the trigger provides it
@@ -77,7 +77,7 @@ public record PhaseContract(@NotNull String phaseId,
     }
 
     /**
-     * Tests whether this contract satisfies a pipeline variable requirement.
+     * Tests whether this contract satisfies a pipeline variable requirement
      *
      * @param variableName variable name, with or without {@code var.} and percent delimiters
      * @return whether the trigger provides it
@@ -93,11 +93,11 @@ public record PhaseContract(@NotNull String phaseId,
     }
 
     /**
-     * Cache discriminator for one contract.
+     * Cache discriminator for one contract
      *
      * <p>Compilation output depends on the available keys, variables and inherited-target flag, not just
      * the phase name. Including all of them prevents a permissive or richer first compile from hiding a
-     * stricter later invocation.</p>
+     * stricter later invocation</p>
      *
      * @return stable cache key text
      */
@@ -111,7 +111,7 @@ public record PhaseContract(@NotNull String phaseId,
                 + "|keys=" + keys + "|vars=" + variables;
     }
 
-    /** Normalises a variable name to the canonical storage form. */
+    /** Normalises a variable name to the canonical storage form */
     public static @NotNull String normalizeVariableName(@Nullable String value) {
         if (Texts.isBlank(value)) {
             return "";

@@ -5,7 +5,7 @@ import java.util.List;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Read-only view of an item set definition.
+ * Read-only view of an item set definition
  *
  * @param id          canonical lowercase set id
  * @param displayName display name; falls back to the id when unset
@@ -18,7 +18,7 @@ public record ItemSetView(@NotNull String id,
                           @NotNull List<Integer> thresholds) {
 
     /**
-     * Normalises every reference component so no accessor can return {@code null}.
+     * Normalises every reference component so no accessor can return {@code null}
      *
      * @param id          canonical lowercase set id
      * @param displayName display name
@@ -38,7 +38,7 @@ public record ItemSetView(@NotNull String id,
     }
 
     /**
-     * Returns the thresholds a given equipped-piece count satisfies.
+     * Returns the thresholds a given equipped-piece count satisfies
      *
      * @param equippedPieces how many pieces of this set are equipped
      * @return the satisfied thresholds, ascending

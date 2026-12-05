@@ -7,7 +7,7 @@ import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Fired after a player joins a team and the change is persisted.
+ * Fired after a player joins a team and the change is persisted
  */
 public class TeamJoinEvent extends Event {
 

@@ -7,7 +7,7 @@ package emaki.jiuwu.craft.corelib.api.action;
  * or {@link CoreActionSource#executionTarget(CoreStagePlanningContext)}; the declaration decides
  * which thread the stage runs on. It is a tightening of requirements, not a widening: declaring a
  * domain narrower than the Bukkit state you actually touch is safe, declaring it wider throws on
- * Folia at runtime.</p>
+ * Folia at runtime</p>
  */
 public enum CoreActionExecutionDomain {
     /**

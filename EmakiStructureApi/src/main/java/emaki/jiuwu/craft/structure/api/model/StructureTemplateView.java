@@ -3,12 +3,12 @@ package emaki.jiuwu.craft.structure.api.model;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Immutable snapshot of a loaded structure template's identity and size.
+ * Immutable snapshot of a loaded structure template's identity and size
  *
  * <p>The view carries no world or {@code BlockData} references, so instances are safe to
  * hold and to read from any thread. Coordinates are template-local: {@code (0,0,0)} is the
  * minimum corner of the template bounding box and every component is in
- * {@code [0, sizeX)} / {@code [0, sizeY)} / {@code [0, sizeZ)}.
+ * {@code [0, sizeX)} / {@code [0, sizeY)} / {@code [0, sizeZ)}
  *
  * @param id         the template id, matching its file name without extension
  * @param sizeX      template width along the world X axis before rotation
@@ -23,7 +23,7 @@ public record StructureTemplateView(@NotNull String id,
                                     int blockCount) {
 
     /**
-     * Creates a view.
+     * Creates a view
      *
      * @param id         the template id
      * @param sizeX      template width

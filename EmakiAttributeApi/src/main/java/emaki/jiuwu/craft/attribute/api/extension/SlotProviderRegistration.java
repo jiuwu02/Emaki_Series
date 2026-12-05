@@ -3,7 +3,7 @@ package emaki.jiuwu.craft.attribute.api.extension;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * Closeable handle for an {@link AttributeSlotProvider} registration.
+ * Closeable handle for an {@link AttributeSlotProvider} registration
  */
 @ApiStatus.NonExtendable
 @FunctionalInterface
@@ -11,7 +11,7 @@ public interface SlotProviderRegistration extends AutoCloseable {
 
     /**
      * Releases this registration. Closing an already closed or superseded handle
-     * has no effect.
+     * has no effect
      */
     @Override
     void close();
@@ -21,7 +21,7 @@ public interface SlotProviderRegistration extends AutoCloseable {
         return NoopHolder.INSTANCE;
     }
 
-    /** Holder for the shared no-op handle. */
+    /** Holder for the shared no-op handle */
     final class NoopHolder {
 
         private static final SlotProviderRegistration INSTANCE = () -> {

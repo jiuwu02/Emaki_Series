@@ -6,10 +6,10 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Per-op outcome of a {@link StorageBatchRequest}.
+ * Per-op outcome of a {@link StorageBatchRequest}
  *
  * <p>{@link #applied()} is positionally aligned with {@link StorageBatchRequest#ops()}, so index
- * {@code i} always describes op {@code i} even when that op applied nothing.
+ * {@code i} always describes op {@code i} even when that op applied nothing
  *
  * @param applied         requested and actually applied unsigned amounts, one entry per op
  * @param failedIndex     index of the op that failed its pre-check, or {@code -1} when none did
@@ -27,7 +27,7 @@ public record StorageBatchResult(@NotNull List<StorageAmount> applied,
     }
 
     /**
-     * Creates a result where every op applied fully.
+     * Creates a result where every op applied fully
      *
      * @param applied per-op amounts
      * @return the result
@@ -37,7 +37,7 @@ public record StorageBatchResult(@NotNull List<StorageAmount> applied,
     }
 
     /**
-     * Creates a result for a batch aborted by one op's pre-check.
+     * Creates a result for a batch aborted by one op's pre-check
      *
      * @param applied per-op amounts, all zero for an all-or-nothing abort
      * @param failedIndex the offending op index

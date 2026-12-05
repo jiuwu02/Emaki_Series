@@ -11,34 +11,34 @@ import emaki.jiuwu.craft.corelib.api.contract.EmakiResult;
 import emaki.jiuwu.craft.corelib.api.contract.Unit;
 
 /**
- * Synchronous state-changing level operations.
+ * Synchronous state-changing level operations
  *
- * <p>Reached through {@code EmakiLevelApi.operations()}.
+ * <p>Reached through {@code EmakiLevelApi.operations()}
  *
  * <p><strong>Thread:</strong> every method requires the target player's owner thread and never reschedules.
  * The target must be online before state is changed. All methods return the shared non-null
- * {@link EmakiResult} contract; use {@code reasonKey} only for diagnostics, not as an exhaustive enum.
+ * {@link EmakiResult} contract; use {@code reasonKey} only for diagnostics, not as an exhaustive enum
  *
  * <p>Level and experience writes only touch the level type named by {@code typeId}; they never fan
- * out to other types.
+ * out to other types
  */
 @ApiStatus.NonExtendable
 public interface LevelOperations {
 
     /**
      * Grants experience through EmakiLevel's full gain pipeline: multiplier resolution, daily-quota
-     * capping, {@code PlayerExpGainEvent}, persistence, PDC sync and optional auto level-up.
+     * capping, {@code PlayerExpGainEvent}, persistence, PDC sync and optional auto level-up
      *
      * <p>Equivalent to {@link #addExp(UUID, String, double, String, boolean)} with
-     * {@code silent = false}.
+     * {@code silent = false}
      *
      * <p>The amount actually applied may be smaller than {@code amount}: configured multipliers and
      * the remaining daily quota are applied first, and a listener may lower it further. Read the
      * applied value from the returned {@code LevelOperationResult} instead of assuming
      * {@code amount} was credited. Use {@code LevelCatalog.previewAdjustment} to inspect the
-     * adjustment without recording a gain.
+     * adjustment without recording a gain
      *
-     * <p><strong>Thread:</strong> the target player's owner thread.
+     * <p><strong>Thread:</strong> the target player's owner thread
      *
      * @param uuid   the target player; must be non-{@code null} and currently online
      * @param typeId the level type to credit; must be non-blank and loaded
@@ -57,15 +57,15 @@ public interface LevelOperations {
             @Nullable String reason);
 
     /**
-     * Grants experience with explicit control over player-facing feedback.
+     * Grants experience with explicit control over player-facing feedback
      *
      * <p>Same pipeline and same adjustment semantics as
      * {@link #addExp(UUID, String, double, String)}. {@code silent} is forwarded to the configured
      * action lines for the gain, level-up success and level-up failure phases, so it suppresses
      * player-facing feedback produced by those actions. It does not suppress Bukkit events,
-     * persistence, PDC sync or attribute refresh.
+     * persistence, PDC sync or attribute refresh
      *
-     * <p><strong>Thread:</strong> the target player's owner thread.
+     * <p><strong>Thread:</strong> the target player's owner thread
      *
      * @param uuid   the target player; must be non-{@code null} and currently online
      * @param typeId the level type to credit; must be non-blank and loaded
@@ -85,15 +85,15 @@ public interface LevelOperations {
             boolean silent);
 
     /**
-     * Subtracts experience from the current level's progress bar.
+     * Subtracts experience from the current level's progress bar
      *
      * <p>This is a plain corrective write, not the inverse of {@link #addExp}: multipliers, the
      * daily quota, {@code PlayerExpGainEvent} and auto level-up are not involved, and lifetime
      * total experience is left unchanged. The stored value is floored at {@code 0} rather than
      * borrowing from the level below, so the player never drops a level through this call and no
-     * level-change event is fired.
+     * level-change event is fired
      *
-     * <p><strong>Thread:</strong> the target player's owner thread.
+     * <p><strong>Thread:</strong> the target player's owner thread
      *
      * @param uuid   the target player; must be non-{@code null} and currently online
      * @param typeId the level type to debit; must be non-blank and loaded
@@ -111,14 +111,14 @@ public interface LevelOperations {
             @Nullable String reason);
 
     /**
-     * Overwrites the current level's experience progress with an absolute value.
+     * Overwrites the current level's experience progress with an absolute value
      *
      * <p>Administrative write: the level itself is not recalculated, no auto level-up runs, lifetime
      * total experience is untouched, and no level-change event is fired. Setting a value above the
      * next level's requirement leaves the player eligible for a later {@link #levelUp} rather than
-     * upgrading immediately.
+     * upgrading immediately
      *
-     * <p><strong>Thread:</strong> the target player's owner thread.
+     * <p><strong>Thread:</strong> the target player's owner thread
      *
      * @param uuid   the target player; must be non-{@code null} and currently online
      * @param typeId the level type to write; must be non-blank and loaded
@@ -136,7 +136,7 @@ public interface LevelOperations {
             @Nullable String reason);
 
     /**
-     * Raises the level directly, bypassing experience requirements and upgrade costs.
+     * Raises the level directly, bypassing experience requirements and upgrade costs
      *
      * <p>This is not a batched {@link #levelUp}: no experience requirement is checked, no upgrade
      * cost is charged, no level-up rewards or success actions run, and neither
@@ -144,9 +144,9 @@ public interface LevelOperations {
      * clamped into the type's configured start/max range, current progress is reset to {@code 0},
      * attributes are refreshed, and {@code PlayerLevelChangeEvent} is fired only when the stored
      * level actually changed. A player already at max level therefore reports success with an
-     * unchanged level.
+     * unchanged level
      *
-     * <p><strong>Thread:</strong> the target player's owner thread.
+     * <p><strong>Thread:</strong> the target player's owner thread
      *
      * @param uuid   the target player; must be non-{@code null} and currently online
      * @param typeId the level type to raise; must be non-blank and loaded
@@ -162,14 +162,14 @@ public interface LevelOperations {
             @Nullable String reason);
 
     /**
-     * Lowers the level directly.
+     * Lowers the level directly
      *
      * <p>Mirror of {@link #addLevel}: the result is clamped into the type's start/max range, current
      * progress is reset to {@code 0}, lifetime total experience is left untouched, attributes are
      * refreshed, and {@code PlayerLevelChangeEvent} is fired only when the stored level actually
-     * changed. No cost is refunded and no reward is revoked.
+     * changed. No cost is refunded and no reward is revoked
      *
-     * <p><strong>Thread:</strong> the target player's owner thread.
+     * <p><strong>Thread:</strong> the target player's owner thread
      *
      * @param uuid   the target player; must be non-{@code null} and currently online
      * @param typeId the level type to lower; must be non-blank and loaded
@@ -185,14 +185,14 @@ public interface LevelOperations {
             @Nullable String reason);
 
     /**
-     * Overwrites the level with an absolute value.
+     * Overwrites the level with an absolute value
      *
      * <p>Administrative write with the same restrictions as {@link #addLevel}: no requirement check,
      * no cost, no rewards, no level-up events. Progress is reset to {@code 0}, lifetime total
      * experience is preserved, attributes are refreshed, and {@code PlayerLevelChangeEvent} is fired
-     * only when the stored level actually changed.
+     * only when the stored level actually changed
      *
-     * <p><strong>Thread:</strong> the target player's owner thread.
+     * <p><strong>Thread:</strong> the target player's owner thread
      *
      * @param uuid   the target player; must be non-{@code null} and currently online
      * @param typeId the level type to write; must be non-blank and loaded
@@ -210,7 +210,7 @@ public interface LevelOperations {
             @Nullable String reason);
 
     /**
-     * Attempts one regular level-up through the full upgrade pipeline.
+     * Attempts one regular level-up through the full upgrade pipeline
      *
      * <p>Advances at most a single level. The runtime checks that upgrading is enabled for the type,
      * that manual upgrading is permitted, that the player is below max level, that the next level has
@@ -218,12 +218,12 @@ public interface LevelOperations {
      * {@link emaki.jiuwu.craft.level.api.event.PlayerPreLevelUpEvent}, charges the configured upgrade
      * cost, deducts the required experience, applies the level, grants rewards, runs success actions,
      * and fires {@code PlayerLevelUpEvent} plus {@code PlayerMaxLevelReachedEvent} when the max level
-     * is reached by this step.
+     * is reached by this step
      *
      * <p>Business refusals and listener cancellation use the shared failure contract with distinct reason
-     * keys; a failed cost compensation is an internal error.
+     * keys; a failed cost compensation is an internal error
      *
-     * <p><strong>Thread:</strong> the target player's owner thread.
+     * <p><strong>Thread:</strong> the target player's owner thread
      *
      * @param uuid   the target player; must be non-{@code null} and currently online
      * @param typeId the level type to upgrade; must be non-blank and loaded
@@ -237,15 +237,15 @@ public interface LevelOperations {
             @Nullable LevelUpCause cause);
 
     /**
-     * Clears one level type back to its configured starting state.
+     * Clears one level type back to its configured starting state
      *
      * <p>Destructive and not reversible through this API: the level returns to the type's start
      * level, and both current progress and lifetime total experience are set to {@code 0}. Only the
      * named type is cleared. Attributes are refreshed and {@code PlayerLevelChangeEvent} is fired
      * only when the stored level actually changed. Spent upgrade costs are not refunded and granted
-     * rewards are not revoked.
+     * rewards are not revoked
      *
-     * <p><strong>Thread:</strong> the target player's owner thread.
+     * <p><strong>Thread:</strong> the target player's owner thread
      *
      * @param uuid   the target player; must be non-{@code null} and currently online
      * @param typeId the level type to clear; must be non-blank and loaded
@@ -256,13 +256,13 @@ public interface LevelOperations {
 
     /**
      * Rewrites EmakiLevel's persistent-data-container mirror for every loaded level type and
-     * refreshes the player's level-derived attributes.
+     * refreshes the player's level-derived attributes
      *
      * <p>Use this after an external write bypassed the API, or when a consumer reads level values
      * straight from the PDC. It does not load or persist player data, and it does not change level or
-     * experience values. Types with PDC mirroring disabled are skipped silently.
+     * experience values. Types with PDC mirroring disabled are skipped silently
      *
-     * <p><strong>Thread:</strong> the player's owner thread.
+     * <p><strong>Thread:</strong> the player's owner thread
      *
      * @param player the player to re-sync; must be non-{@code null} and currently online
      * @return success, or a failure describing why nothing was written; {@code NOT_FOUND} with
@@ -272,9 +272,9 @@ public interface LevelOperations {
     EmakiResult<Unit> syncPlayer(@Nullable Player player);
 
     /**
-     * Opens the level GUI for one level type.
+     * Opens the level GUI for one level type
      *
-     * <p><strong>Thread:</strong> the player's owner thread.
+     * <p><strong>Thread:</strong> the player's owner thread
      *
      * @param player the player to show the GUI to; must be non-{@code null} and currently online
      * @param typeId the level type to display; must be non-blank and loaded
@@ -286,12 +286,12 @@ public interface LevelOperations {
     EmakiResult<Unit> openGui(@Nullable Player player, @Nullable String typeId);
 
     /**
-     * Opens the leaderboard GUI for one level type.
+     * Opens the leaderboard GUI for one level type
      *
      * <p>Renders the same cached leaderboard snapshot exposed by {@code LevelCatalog.top}, so it may
-     * lag slightly behind the very latest writes.
+     * lag slightly behind the very latest writes
      *
-     * <p><strong>Thread:</strong> the player's owner thread.
+     * <p><strong>Thread:</strong> the player's owner thread
      *
      * @param player the player to show the GUI to; must be non-{@code null} and currently online
      * @param typeId the level type whose ranking is displayed; must be non-blank and loaded

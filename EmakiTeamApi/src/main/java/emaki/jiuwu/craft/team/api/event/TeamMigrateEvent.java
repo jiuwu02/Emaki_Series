@@ -7,7 +7,7 @@ import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Fired after one dungeon party was migrated into an EmakiTeam team.
+ * Fired after one dungeon party was migrated into an EmakiTeam team
  */
 public class TeamMigrateEvent extends Event {
 

@@ -6,10 +6,10 @@ import java.util.Optional;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Read-only snapshot of the gem layer stored on one piece of equipment.
+ * Read-only snapshot of the gem layer stored on one piece of equipment
  *
  * <p>Slots are ordered by index and always cover every socket the equipment definition declares, so a
- * caller can render the full socket strip without cross-referencing the definition.
+ * caller can render the full socket strip without cross-referencing the definition
  *
  * @param itemDefinitionId canonical lowercase id of the equipment definition
  * @param slots            every socket slot, ordered by index
@@ -20,7 +20,7 @@ public record GemStateView(@NotNull String itemDefinitionId,
                            long updatedAt) {
 
     /**
-     * Normalises every reference component so no accessor can return {@code null}.
+     * Normalises every reference component so no accessor can return {@code null}
      *
      * @param itemDefinitionId equipment definition id
      * @param slots            socket slots
@@ -32,7 +32,7 @@ public record GemStateView(@NotNull String itemDefinitionId,
     }
 
     /**
-     * Looks up one slot by index.
+     * Looks up one slot by index
      *
      * @param index the slot index
      * @return the slot when it exists, otherwise an empty optional

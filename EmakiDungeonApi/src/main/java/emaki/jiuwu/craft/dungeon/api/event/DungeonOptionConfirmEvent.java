@@ -6,24 +6,24 @@ import org.bukkit.event.HandlerList;
 
 /**
  * Completion event fired once the player's pick for an option has been
- * finalized and recorded as a flow fact.
+ * finalized and recorded as a flow fact
  *
  * <p>This is a completion event: the selection is committed and unchosen
  * cases are about to be sealed when listeners run. The event does not
  * implement {@link org.bukkit.event.Cancellable}; cancelling is not
- * observed.
+ * observed
  *
  * <p>Fired synchronously on the server execution thread that dispatched
- * the chat-input callback carrying the confirmed pick.
+ * the chat-input callback carrying the confirmed pick
  *
  * <p>Coverage is option-wide: one event per confirmed pick, carrying the
  * option id and the full set of chosen case ids (every pick for
- * multi-select options).
+ * multi-select options)
  *
  * <p>Not fired when the option definition is unknown, the pick list is
  * empty, the player aborted, or a single-select prompt expired. A
  * multi-select confirmation that times out still fires with the picks made
- * so far.
+ * so far
  */
 public class DungeonOptionConfirmEvent extends DungeonEvent {
 
@@ -33,7 +33,7 @@ public class DungeonOptionConfirmEvent extends DungeonEvent {
     private final Set<String> selected;
 
     /**
-     * Creates an option confirmation event.
+     * Creates an option confirmation event
      *
      * @param instanceId the instance the option belongs to
      * @param dungeonId the dungeon definition the option belongs to

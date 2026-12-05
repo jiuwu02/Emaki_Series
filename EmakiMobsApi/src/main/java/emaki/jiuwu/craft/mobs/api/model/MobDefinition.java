@@ -4,7 +4,7 @@ import org.bukkit.entity.EntityType;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Immutable snapshot of a registered mob definition.
+ * Immutable snapshot of a registered mob definition
  *
  * @param id          the unique mob identifier used in YAML files and commands
  * @param entityType  the underlying Minecraft entity type

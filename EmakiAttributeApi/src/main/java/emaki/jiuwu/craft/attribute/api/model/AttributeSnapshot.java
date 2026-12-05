@@ -7,12 +7,12 @@ import java.util.Map;
 
 /**
  * Immutable snapshot of an entity's resolved attribute values at a point in
- * time.
+ * time
  *
  * <p>Used to capture an attacker's or target's combat-relevant attributes so a
  * damage calculation can be performed consistently (including asynchronously)
  * without re-reading live entity state. The values map is defensively copied and immutable. Supports
- * serialization to and from a plain map for persistence.
+ * serialization to and from a plain map for persistence
  *
  * @param schemaVersion   the snapshot schema version
  * @param sourceSignature a signature describing the source data set; never
@@ -25,19 +25,19 @@ public record AttributeSnapshot(int schemaVersion,
         Map<String, Double> values,
         long updatedAt) {
 
-    /** Current snapshot schema version. */
+    /** Current snapshot schema version */
     public static final int CURRENT_SCHEMA_VERSION = 1;
 
     /**
      * Suffix marking a companion entry that stores the random "spread" (upper
      * bound minus lower bound) of a ranged attribute value parsed from a source
-     * such as {@code 物理伤害: 1-5}.
+     * such as {@code 物理伤害: 1-5}
      *
      * <p>The base attribute id keeps the lower bound (so every existing reader
      * sees a safe, deterministic value) while {@code <id>$range_spread} carries
      * {@code max - min}. Both entries live in the same {@link #values} map, so
      * additive merges across equipment combine ranges correctly. A spread of
-     * {@code 0} (or a missing companion) means the attribute is a plain scalar.
+     * {@code 0} (or a missing companion) means the attribute is a plain scalar
      */
     public static final String RANGE_SPREAD_SUFFIX = "$range_spread";
 
@@ -61,7 +61,7 @@ public record AttributeSnapshot(int schemaVersion,
 
     /**
      * Canonical constructor; normalizes a {@code null} signature to an empty
-     * string and defensively copies {@code values}.
+     * string and defensively copies {@code values}
      */
     public AttributeSnapshot    {
         sourceSignature = sourceSignature == null ? "" : sourceSignature;
@@ -69,7 +69,7 @@ public record AttributeSnapshot(int schemaVersion,
     }
 
     /**
-     * Creates an empty snapshot carrying only the given signature.
+     * Creates an empty snapshot carrying only the given signature
      *
      * @param sourceSignature the source signature to attach
      * @return a snapshot with no attribute values
@@ -89,7 +89,7 @@ public record AttributeSnapshot(int schemaVersion,
     }
 
     /**
-     * Reconstructs a snapshot from a map produced by {@link #toMap()}.
+     * Reconstructs a snapshot from a map produced by {@link #toMap()}
      *
      * @param map the serialized form; may be {@code null}
      * @return the reconstructed snapshot, or {@code null} if {@code map} is

@@ -10,12 +10,12 @@ import org.jetbrains.annotations.Nullable;
  * <p>EmakiCoreLib ships a built-in provider for MythicMobs. Every other mob system — including the
  * Emaki gameplay modules — contributes one through
  * {@link emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi#registerTargetIdentityProvider}, which keeps the
- * library free of a compile-time dependency on the systems it can recognise.</p>
+ * library free of a compile-time dependency on the systems it can recognise</p>
  *
  * <p>Implementations run on the entity's owner thread, because identifying a mob usually reads live
  * entity state such as its persistent data container. A provider must return {@code null} rather than
  * throw when its system is not installed or its data is not loaded yet; the selector then treats the
- * related condition as unanswered.</p>
+ * related condition as unanswered</p>
  */
 public interface CoreTargetIdentityProvider {
 

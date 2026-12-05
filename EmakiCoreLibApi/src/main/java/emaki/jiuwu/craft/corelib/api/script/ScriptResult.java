@@ -84,7 +84,7 @@ public final class ScriptResult {
      * 获取脚本返回值
      *
      * <p>仅当 {@link #isSuccess()} 为 {@code true} 时有意义
-     * JavaScript 的 {@code null} 和 {@code undefined} 都映射为 Java {@code null}.</p>
+     * JavaScript 的 {@code null} 和 {@code undefined} 都映射为 Java {@code null}</p>
      *
      * @return 脚本返回值, 可能为 {@code null}
      */
@@ -95,7 +95,7 @@ public final class ScriptResult {
     /**
      * 获取脚本执行过程中抛出的异常
      *
-     * <p>仅当 {@link #isSuccess()} 为 {@code false} 且非超时/中断时有意义.</p>
+     * <p>仅当 {@link #isSuccess()} 为 {@code false} 且非超时/中断时有意义</p>
      *
      * @return 异常对象, 若无异常则为 {@code null}
      */

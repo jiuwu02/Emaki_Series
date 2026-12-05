@@ -16,12 +16,6 @@ import javax.sql.DataSource;
 
 import emaki.jiuwu.craft.corelib.api.data.ReadonlyQuery;
 
-/**
- * Read-only query surface backed by the shared connection pool.
- *
- * <p>Guards the statement to {@code SELECT}/{@code SHOW} before touching a connection, binds all
- * parameters positionally, and returns rows as maps without ever exposing the connection.</p>
- */
 final class JdbcReadonlyQuery implements ReadonlyQuery {
 
     private final Supplier<? extends DataSource> dataSource;

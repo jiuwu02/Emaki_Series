@@ -19,88 +19,88 @@ package emaki.jiuwu.craft.corelib.api.trigger;
  */
 public final class TriggerIds {
 
-    /** 左键点击. */
+    /** 左键点击 */
     public static final String LEFT_CLICK = "left_click";
 
-    /** 右键点击. */
+    /** 右键点击 */
     public static final String RIGHT_CLICK = "right_click";
 
-    /** Shift + 左键点击. */
+    /** Shift + 左键点击 */
     public static final String SHIFT_LEFT_CLICK = "shift_left_click";
 
-    /** Shift + 右键点击. */
+    /** Shift + 右键点击 */
     public static final String SHIFT_RIGHT_CLICK = "shift_right_click";
 
-    /** 按 Q 丢弃. */
+    /** 按 Q 丢弃 */
     public static final String DROP_Q = "drop_q";
 
-    /** 发起攻击. */
+    /** 发起攻击 */
     public static final String ATTACK = "attack";
 
-    /** 受到伤害. */
+    /** 受到伤害 */
     public static final String DAMAGED = "damaged";
 
-    /** 受到实体伤害. */
+    /** 受到实体伤害 */
     public static final String DAMAGED_BY_ENTITY = "damaged_by_entity";
 
-    /** 死亡. */
+    /** 死亡 */
     public static final String DEATH = "death";
 
-    /** 击杀实体. */
+    /** 击杀实体 */
     public static final String KILL_ENTITY = "kill_entity";
 
-    /** 击杀玩家. */
+    /** 击杀玩家 */
     public static final String KILL_PLAYER = "kill_player";
 
-    /** 射出弓箭. */
+    /** 射出弓箭 */
     public static final String SHOOT_BOW = "shoot_bow";
 
-    /** 箭命中目标. */
+    /** 箭命中目标 */
     public static final String ARROW_HIT = "arrow_hit";
 
-    /** 箭落地. */
+    /** 箭落地 */
     public static final String ARROW_LAND = "arrow_land";
 
-    /** 投出三叉戟. */
+    /** 投出三叉戟 */
     public static final String SHOOT_TRIDENT = "shoot_trident";
 
-    /** 三叉戟命中目标. */
+    /** 三叉戟命中目标 */
     public static final String TRIDENT_HIT = "trident_hit";
 
-    /** 三叉戟落地. */
+    /** 三叉戟落地 */
     public static final String TRIDENT_LAND = "trident_land";
 
-    /** 破坏方块. */
+    /** 破坏方块 */
     public static final String BREAK_BLOCK = "break_block";
 
-    /** 放置方块. */
+    /** 放置方块 */
     public static final String PLACE_BLOCK = "place_block";
 
-    /** 丢弃物品. */
+    /** 丢弃物品 */
     public static final String DROP_ITEM = "drop_item";
 
-    /** Shift + 丢弃物品. */
+    /** Shift + 丢弃物品 */
     public static final String SHIFT_DROP_ITEM = "shift_drop_item";
 
-    /** 主副手换手. */
+    /** 主副手换手 */
     public static final String SWAP_ITEMS = "swap_items";
 
-    /** Shift + 主副手换手. */
+    /** Shift + 主副手换手 */
     public static final String SHIFT_SWAP_ITEMS = "shift_swap_items";
 
-    /** 登录. */
+    /** 登录 */
     public static final String LOGIN = "login";
 
-    /** 潜行. */
+    /** 潜行 */
     public static final String SNEAK = "sneak";
 
-    /** 传送. */
+    /** 传送 */
     public static final String TELEPORT = "teleport";
 
-    /** 周期计时. */
+    /** 周期计时 */
     public static final String TIMER = "timer";
 
-    /** 连击. */
+    /** 连击 */
     public static final String COMBO_ATTACK = "combo_attack";
 
     private TriggerIds() {

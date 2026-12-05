@@ -15,7 +15,6 @@ public final class Assigner {
             return tags.contains(tag);
         }
 
-        /** 该模板的门锚点数是否够接出 degree 条连接。 */
         public boolean affords(int degree) {
             return anchorCount >= degree;
         }

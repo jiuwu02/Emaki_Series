@@ -16,13 +16,6 @@ import emaki.jiuwu.craft.corelib.api.data.DomainSaveResult;
 import emaki.jiuwu.craft.corelib.api.data.DomainSnapshot;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
 
-/**
- * 玩家私聊状态仓储: 内存快照 + CoreLib 数据库持久化 (与 {@code PlayerChannelStateStore} 同范式)。
- *
- * <p>按玩家粒度经 {@link PlayerDomainRepository} 异步读写 (domain {@code emakichat_msg},
- * 乐观锁失败重试一次); repository 缺席时降级纯内存 (重启不保持, 功能不受影响)。
- * 读路径为无锁内存快照, 供 CommandMapGuard 拦截器在任意线程安全读取。</p>
- */
 public final class PlayerMsgStateStore {
 
     private static final String DOMAIN = "emakichat_msg";
@@ -36,12 +29,10 @@ public final class PlayerMsgStateStore {
         this.repository = repository;
     }
 
-    /** 读取玩家当前状态; 无缓存时返回默认 (无回复对象、空名单、接收开启)。 */
     public PlayerMsgState get(UUID player) {
         return states.computeIfAbsent(player, id -> new PlayerMsgState(id, null, Set.of(), true));
     }
 
-    /** 异步加载玩家状态并缓存。 */
     public void load(UUID player) {
         if (repository == null) {
             states.putIfAbsent(player, new PlayerMsgState(player, null, Set.of(), true));
@@ -59,7 +50,6 @@ public final class PlayerMsgStateStore {
         });
     }
 
-    /** 更新状态并持久化。 */
     public void update(UUID player, String playerName, UnaryOperator<PlayerMsgState> updater) {
         PlayerMsgState[] applied = new PlayerMsgState[1];
         states.compute(player, (id, current) -> {

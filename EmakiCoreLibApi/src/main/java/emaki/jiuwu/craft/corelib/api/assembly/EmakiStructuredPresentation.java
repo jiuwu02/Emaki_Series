@@ -10,12 +10,12 @@ import emaki.jiuwu.craft.corelib.api.text.Texts;
 
 /**
  * Structured display definition of one namespace layer: how the item's base name is derived plus
- * the name and lore fragments the layer contributes.
+ * the name and lore fragments the layer contributes
  *
  * <p>The compact constructor normalizes the definition: a {@code null} policy becomes
  * {@link BaseNamePolicy#SOURCE_EFFECTIVE_NAME}, {@code baseNameTemplate} is stringified, name
  * contributions with a blank template are dropped, empty lore sections are dropped, and both
- * lists become immutable copies that are never {@code null}. The record is immutable once built.
+ * lists become immutable copies that are never {@code null}. The record is immutable once built
  *
  * @param baseNamePolicy how the item's base display name is derived
  * @param baseNameTemplate template rendered as the base name under
@@ -49,7 +49,7 @@ public record EmakiStructuredPresentation(BaseNamePolicy baseNamePolicy,
      * {@code base_name_template}, {@code name_contributions} and {@code lore_sections} keys}
      *
      * <p>{@code base_name_template} is omitted when blank and {@code null} list elements are
-     * skipped.
+     * skipped
      */
     public Map<String, Object> toMap() {
         Map<String, Object> map = new LinkedHashMap<>();
@@ -75,10 +75,10 @@ public record EmakiStructuredPresentation(BaseNamePolicy baseNamePolicy,
     }
 
     /**
-     * Reads a definition back from its {@link #toMap()} form.
+     * Reads a definition back from its {@link #toMap()} form
      *
      * <p>Malformed entries are skipped rather than failing the parse: contributions without a
-     * stable id, lore sections without an id or without lines, and elements that are not maps.
+     * stable id, lore sections without an id or without lines, and elements that are not maps
      *
      * @param map plain map; {@code null} and empty are accepted
      * @return the parsed definition, or {@code null} when the map is {@code null} or empty, or

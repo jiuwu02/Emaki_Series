@@ -5,7 +5,7 @@ import java.util.Locale;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * One entity's identity inside an external mob system.
+ * One entity's identity inside an external mob system
  *
  * @param systemId the owning system, as declared by
  *                 {@link CoreTargetIdentityProvider#systemId()}, lowercase

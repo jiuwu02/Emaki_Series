@@ -2,7 +2,7 @@ package emaki.jiuwu.craft.skills.api.model;
 
 import org.jetbrains.annotations.NotNull;
 
-/** Result payload for an upgrade process that ran to completion. */
+/** Result payload for an upgrade process that ran to completion */
 public record SkillUpgradeOutcome(
         @NotNull String skillId,
         int fromLevel,

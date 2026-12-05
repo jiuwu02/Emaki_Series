@@ -5,12 +5,12 @@ import org.jetbrains.annotations.NotNull;
 import java.util.List;
 
 /**
- * Outcome snapshot of a claim, purchase or redemption attempt.
+ * Outcome snapshot of a claim, purchase or redemption attempt
  *
  * <p>{@code success} is the business outcome of an operation that actually ran. An unavailable
  * plugin is never encoded as a {@code KitClaimView}: it is returned as an
  * {@link emaki.jiuwu.craft.corelib.api.contract.EmakiResult.Failure} of kind
- * {@link emaki.jiuwu.craft.corelib.api.contract.FailureKind#UNAVAILABLE} instead.
+ * {@link emaki.jiuwu.craft.corelib.api.contract.FailureKind#UNAVAILABLE} instead
  *
  * @param kitId     the normalized kit id the operation targeted
  * @param periodKey the stable cycle key used for the idempotency boundary, or {@code "once"}
@@ -25,7 +25,7 @@ public record KitClaimView(@NotNull String kitId,
                            @NotNull List<String> auditIds) {
 
     /**
-     * Creates a view with defensive copies.
+     * Creates a view with defensive copies
      *
      * @throws NullPointerException when any string argument is {@code null}
      */

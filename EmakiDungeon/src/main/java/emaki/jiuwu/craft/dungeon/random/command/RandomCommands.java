@@ -13,7 +13,6 @@ import emaki.jiuwu.craft.dungeon.random.template.CaptureService;
 
 public final class RandomCommands {
 
-    /** 预览世界里相邻两份副本的水平间隔块数, 约一个区块。 */
     private static final int PREVIEW_SPACING = 16;
 
     private final RandomDungeonService service;
@@ -115,7 +114,6 @@ public final class RandomCommands {
                     messages.send(player, "random.preview_usage", Map.of());
                     return;
                 }
-                // 份数上限由插件级 config.yml 的 limits.preview-max-copies 决定
                 int count = args.length >= 4
                         ? Math.max(1, Math.min(service.previewMaxCopies(), parseInt(args[3], 1)))
                         : 1;
@@ -175,7 +173,6 @@ public final class RandomCommands {
         report(player, service.captures().pos(player, which, configOfSession(player)));
     }
 
-    /** 采集会话所在副本的随机生成配置 (world/<副本ID>/config.yml 的 random 段)。 */
     private emaki.jiuwu.craft.dungeon.random.config.RandomConfig configOfSession(Player player) {
         var session = service.captures().sessionOf(player.getUniqueId());
         if (session == null || session.worldName == null

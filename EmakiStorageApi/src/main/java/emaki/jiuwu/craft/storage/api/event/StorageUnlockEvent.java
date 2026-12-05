@@ -8,11 +8,11 @@ import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Fired before purchased storage slots are added to a player.
+ * Fired before purchased storage slots are added to a player
  *
  * <p>This is a plain Bukkit event for third-party consumption, not a CoreLib gameplay fact.
  * It is fired after the price has been computed but before any currency or item is taken, so
- * cancelling costs the player nothing.
+ * cancelling costs the player nothing
  */
 public class StorageUnlockEvent extends Event implements Cancellable {
 
@@ -27,7 +27,7 @@ public class StorageUnlockEvent extends Event implements Cancellable {
 
     /**
      * Constructs the event. Called by EmakiStorage's unlock service after the quote has been validated;
-     * listeners receive instances rather than creating them.
+     * listeners receive instances rather than creating them
      *
      * @param playerId             the storage owner
      * @param slotAmount           how many slots this operation would unlock

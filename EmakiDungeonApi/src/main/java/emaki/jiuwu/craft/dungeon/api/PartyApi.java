@@ -6,12 +6,12 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * Facade for founding parties, inviting members, and advancing challenge
- * readiness.
+ * readiness
  */
 public interface PartyApi {
 
     /**
-     * Creates a new party led by {@code player}.
+     * Creates a new party led by {@code player}
      *
      * @param player the player founding the party; must be online
      * @return the outcome; on success the value is the new {@link PartyId}
@@ -19,7 +19,7 @@ public interface PartyApi {
     @NotNull Result<PartyId> create(@NotNull UUID player);
 
     /**
-     * Invites {@code target} to the party led by {@code player}.
+     * Invites {@code target} to the party led by {@code player}
      *
      * @param player the party leader issuing the invite; must be online
      * @param target the player to invite; must be online
@@ -28,7 +28,7 @@ public interface PartyApi {
     @NotNull Result<InviteToken> invite(@NotNull UUID player, @NotNull UUID target);
 
     /**
-     * Removes {@code member} from their party on the leader's behalf.
+     * Removes {@code member} from their party on the leader's behalf
      *
      * @param member the id of the member to remove
      * @return the outcome; fails with {@code MEMBER_NOT_FOUND} when the
@@ -39,7 +39,7 @@ public interface PartyApi {
 
     /**
      * Confirms that {@code player} is ready, advancing the active challenge
-     * session of their party.
+     * session of their party
      *
      * @param player the player confirming readiness; must be online
      * @return the outcome; fails with {@code CHALLENGE_NOT_ACTIVE} when the

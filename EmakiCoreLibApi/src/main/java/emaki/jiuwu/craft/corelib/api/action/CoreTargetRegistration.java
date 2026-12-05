@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
  * Owner-scoped handle for one target condition or one target identity provider registration
  *
  * <p>Close it on disable. Closing is idempotent, and a handle whose entry has already been replaced
- * does not remove the replacement.</p>
+ * does not remove the replacement</p>
  */
 public interface CoreTargetRegistration extends AutoCloseable {
 
@@ -25,7 +25,7 @@ public interface CoreTargetRegistration extends AutoCloseable {
     /** {@return whether this handle still holds a live registration} */
     boolean active();
 
-    /** Revokes this registration. Idempotent. */
+    /** Revokes this registration. Idempotent */
     @Override
     void close();
 

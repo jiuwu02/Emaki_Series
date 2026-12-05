@@ -21,12 +21,12 @@ import emaki.jiuwu.craft.corelib.api.yaml.YamlLoadException;
 
 /**
  * Load and dump helpers that adapt BoostedYAML to the {@link YamlSection} contract with one
- * fixed settings profile.
+ * fixed settings profile
  *
  * <p>The profile loads without bundled defaults or auto-update and dumps block-style YAML with
  * two-space indentation, so repository files keep a uniform shape. Every {@code load} overload
  * answers an empty {@link MapYamlSection} for {@code null} input and wraps parse failures in
- * {@link YamlLoadException}; {@link #dump(Map)} never throws and falls back to an empty string.
+ * {@link YamlLoadException}; {@link #dump(Map)} never throws and falls back to an empty string
  */
 public final class BoostedYamlSupport {
 
@@ -56,7 +56,7 @@ public final class BoostedYamlSupport {
     }
 
     /**
-     * Parses YAML text from a stream.
+     * Parses YAML text from a stream
      *
      * @param inputStream source to read; {@code null} yields an empty section
      * @return the parsed document as a plain map-backed section; never {@code null}
@@ -81,7 +81,7 @@ public final class BoostedYamlSupport {
     }
 
     /**
-     * Parses YAML text.
+     * Parses YAML text
      *
      * @param payload document text; {@code null} yields an empty section
      * @return the parsed document as a plain map-backed section; never {@code null}
@@ -101,7 +101,7 @@ public final class BoostedYamlSupport {
     }
 
     /**
-     * Parses YAML text from a character reader, draining it fully into memory first.
+     * Parses YAML text from a character reader, draining it fully into memory first
      *
      * @param reader source to read; {@code null} yields an empty section
      * @return the parsed document as a plain map-backed section; never {@code null}
@@ -123,11 +123,11 @@ public final class BoostedYamlSupport {
     }
 
     /**
-     * Renders a map as block-style YAML.
+     * Renders a map as block-style YAML
      *
      * <p>Keys are normalized to strings and nested structures to plain maps and lists first, so
      * the dump always uses block style with two-space indentation and never contains flow-style
-     * mappings or sequences.
+     * mappings or sequences
      *
      * @param values values to render; {@code null} renders an empty document
      * @return the YAML text, or an empty string when the document cannot be rendered (this

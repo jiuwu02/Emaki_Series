@@ -9,11 +9,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Read-only context handed to a pipeline stage.
+ * Read-only context handed to a pipeline stage
  *
  * <p>Three roles are always explicit: {@link #caster()} started the pipeline, {@link #targets()} is
  * what it currently flows over, and {@link #origin()} is the spatial reference point. There is no
- * mutable shared channel; CoreLib derives a new context for every change.</p>
+ * mutable shared channel; CoreLib derives a new context for every change</p>
  */
 public interface CoreStageContext {
 
@@ -30,10 +30,10 @@ public interface CoreStageContext {
     List<CoreActionSubject> targets();
 
     /**
-     * The target of the current iteration.
+     * The target of the current iteration
      *
      * <p>A stage with a non-{@code NONE} requirement is invoked once per target; this returns the one
-     * it should act on.</p>
+     * it should act on</p>
      *
      * @return the current target, or {@code Absent} when the flow is empty
      */
@@ -55,7 +55,7 @@ public interface CoreStageContext {
     boolean silent();
 
     /**
-     * Reads a typed context value.
+     * Reads a typed context value
      *
      * @param key context key
      * @param <T> value type
@@ -65,7 +65,7 @@ public interface CoreStageContext {
     <T> Optional<T> get(@NotNull CoreActionKey<T> key);
 
     /**
-     * Reads a required typed context value.
+     * Reads a required typed context value
      *
      * @param key context key
      * @param <T> value type
@@ -81,7 +81,7 @@ public interface CoreStageContext {
     List<CoreActionKey<?>> presentKeys();
 
     /**
-     * Reads a pipeline variable.
+     * Reads a pipeline variable
      *
      * @param name variable name without the {@code %var.} prefix
      * @return the raw string value, empty when unset
@@ -90,7 +90,7 @@ public interface CoreStageContext {
     Optional<String> variable(@Nullable String name);
 
     /**
-     * Substitutes placeholders in {@code template} using this context.
+     * Substitutes placeholders in {@code template} using this context
      *
      * @param template text possibly containing {@code %...%} placeholders
      * @return the rendered text

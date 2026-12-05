@@ -33,19 +33,9 @@ import emaki.jiuwu.craft.chat.state.PlayerChannelStateStore;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 
-/**
- * EmakiChat API 运行时实现: 订阅表 / 消息队列 / 回调任务均按会话 (chatId) 分片登记,
- * 支持按 chatId 精准取消与资源释放。
- *
- * <p>三个服务接口由内部实现类承接 (桥接方法与服务方法同名, 单类直接实现会签名冲突),
- * 共享本类的并发注册表。事件派发逐监听器隔离异常。消息队列每会话上限
- * {@value #MAX_QUEUE_PER_CHAT} 条, 满时返回 {@code QUEUE_FULL}。</p>
- */
 public final class ChatApiService implements EmakiChatApiBridge {
 
-    /** 每会话消息队列容量上限。 */
     static final int MAX_QUEUE_PER_CHAT = 1024;
-    /** 全局订阅的会话键。 */
     private static final String ALL = "*";
 
     private final ChannelRegistry registry;
@@ -71,7 +61,6 @@ public final class ChatApiService implements EmakiChatApiBridge {
         this.plugin = plugin;
     }
 
-    // ---- EmakiChatApiBridge ----
 
     @Override
     public ChatSessionService sessions() {
@@ -88,7 +77,6 @@ public final class ChatApiService implements EmakiChatApiBridge {
         return eventBus;
     }
 
-    // ---- 服务实现 (内部类委托) ----
 
     private final class SessionServiceImpl implements ChatSessionService {
 
@@ -161,7 +149,6 @@ public final class ChatApiService implements EmakiChatApiBridge {
         }
     }
 
-    // ---- 核心实现 ----
 
     Result<ChatSessionView> sessionView(String chatId) {
         if (isBlank(chatId)) {
@@ -313,14 +300,11 @@ public final class ChatApiService implements EmakiChatApiBridge {
         return Result.ok(handle);
     }
 
-    // ---- 事件派发 (EmakiChat 内部调用) ----
 
-    /** 投递完成后派发消息事件 (RoutingEngine 调用)。 */
     public void fireMessage(ChatMessage message) {
         fire(new ChatMessageEvent(message, System.currentTimeMillis()));
     }
 
-    /** 频道启停后派发状态事件 (命令层调用)。 */
     public void fireSessionState(String chatId, boolean enabled) {
         fire(new ChatSessionStateEvent(chatId, enabled, System.currentTimeMillis()));
     }
@@ -342,12 +326,10 @@ public final class ChatApiService implements EmakiChatApiBridge {
             try {
                 subscription.listener().onEvent(event);
             } catch (Throwable ignored) {
-                // 单个监听器异常隔离, 不影响其余监听器
             }
         }
     }
 
-    // ---- 内部工具 ----
 
     private int cancelBindings(String chatId) {
         int cancelled = 0;
@@ -401,7 +383,6 @@ public final class ChatApiService implements EmakiChatApiBridge {
         try {
             task.run();
         } catch (Throwable ignored) {
-            // 回调异常隔离
         }
         if (handle.oneShot()) {
             handle.deactivate();
@@ -456,7 +437,6 @@ public final class ChatApiService implements EmakiChatApiBridge {
         return Math.max(1, millis / 50);
     }
 
-    /** 会话回调任务句柄实现。 */
     private static final class TaskImpl implements ChatTaskHandle {
 
         private final String chatId;
@@ -506,7 +486,6 @@ public final class ChatApiService implements EmakiChatApiBridge {
         }
     }
 
-    /** 事件订阅句柄实现。 */
     private static final class SubscriptionImpl implements Subscription {
 
         private final String chatId;

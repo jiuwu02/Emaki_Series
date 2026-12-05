@@ -9,12 +9,12 @@ import org.bukkit.inventory.ItemStack;
 
 /**
  * Inputs for a strengthen preview or attempt: the item being strengthened and
- * any material item stacks supplied for the operation.
+ * any material item stacks supplied for the operation
  *
  * <p>All non-empty stacks are defensively cloned. Material list positions are
  * preserved exactly, including {@code null} placeholders, so callers can use
  * the list index as a stable GUI slot identity. Accessors return fresh defensive
- * copies and therefore cannot be used to mutate the stored attempt input.
+ * copies and therefore cannot be used to mutate the stored attempt input
  */
 public final class AttemptContext {
 
@@ -23,14 +23,14 @@ public final class AttemptContext {
     private final String operationId;
 
     /**
-     * Creates a context without a caller-provided operation id.
+     * Creates a context without a caller-provided operation id
      */
     public AttemptContext(ItemStack targetItem, List<ItemStack> materialInputs) {
         this(targetItem, materialInputs, "");
     }
 
     /**
-     * Creates a context with an idempotency key for the operation.
+     * Creates a context with an idempotency key for the operation
      */
     public AttemptContext(ItemStack targetItem, List<ItemStack> materialInputs, String operationId) {
         this.targetItem = normalizeItem(targetItem);

@@ -17,14 +17,6 @@ import emaki.jiuwu.craft.corelib.api.data.SchemaMigrationContributor;
 import emaki.jiuwu.craft.corelib.api.data.SchemaMigrationStep;
 import emaki.jiuwu.craft.corelib.api.data.SchemaMigrations;
 
-/**
- * Applies module-contributed schema steps, tracked independently of CoreLib's core migration chain.
- *
- * <p>The core chain ({@code emaki_schema_version}) is intentionally left untouched so existing
- * databases keep migrating exactly as before. Module steps are recorded by their stable id in a
- * separate {@code emaki_module_schema} table and applied at most once, so re-registering is
- * idempotent and step order across modules never renumbers the core chain.</p>
- */
 final class ModuleSchemaMigrator implements SchemaMigrations {
 
     private final Supplier<? extends DataSource> dataSource;

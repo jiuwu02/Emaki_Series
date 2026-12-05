@@ -13,12 +13,12 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Layers returned when EmakiKits is not installed.
+ * Layers returned when EmakiKits is not installed
  *
  * <p>Queries answer empty and operations report
  * {@link emaki.jiuwu.craft.corelib.api.contract.FailureKind#UNAVAILABLE}, so callers never need a
  * null check on {@code EmakiKitsApi.catalog()} or {@code operations()}. Availability must be
- * checked with {@link EmakiKitsApi#status()} rather than inferred from an empty answer.
+ * checked with {@link EmakiKitsApi#status()} rather than inferred from an empty answer
  */
 final class UnavailableKits implements KitCatalog, KitOperations, KitExtensions {
 

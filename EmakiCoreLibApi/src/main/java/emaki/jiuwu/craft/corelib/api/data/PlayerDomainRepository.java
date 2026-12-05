@@ -5,17 +5,17 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Revision-guarded storage for per-player domain payloads in the shared database.
+ * Revision-guarded storage for per-player domain payloads in the shared database
  *
  * <p>Every save is an optimistic-lock compare-and-set against {@code expectedRevision}:
  * pass {@code 0} to create a row, or the revision returned by the last load or save to
  * update it. A save that loses the lock answers {@link DomainSaveResult.Outcome#STALE}
- * instead of overwriting newer data.
+ * instead of overwriting newer data
  */
 public interface PlayerDomainRepository {
 
     /**
-     * Loads the stored payload for one player and domain.
+     * Loads the stored payload for one player and domain
      *
      * @param player player UUID; must not be {@code null}
      * @param domain domain identifier, for example {@code level}
@@ -24,7 +24,7 @@ public interface PlayerDomainRepository {
     CompletableFuture<DomainSnapshot> load(UUID player, String domain);
 
     /**
-     * Stores a payload with an optimistic-lock guard.
+     * Stores a payload with an optimistic-lock guard
      *
      * @param player player UUID; must not be {@code null}
      * @param domain domain identifier
@@ -38,7 +38,7 @@ public interface PlayerDomainRepository {
             byte[] payload, int schemaVersion, long expectedRevision);
 
     /**
-     * Lists players that have a stored payload in one domain.
+     * Lists players that have a stored payload in one domain
      *
      * @param domain domain identifier
      * @return future completing with the known player UUIDs, possibly empty

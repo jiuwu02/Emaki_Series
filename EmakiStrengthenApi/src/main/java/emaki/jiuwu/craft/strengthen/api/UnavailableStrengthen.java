@@ -19,7 +19,7 @@ import emaki.jiuwu.craft.strengthen.api.model.StrengthenState;
 import emaki.jiuwu.craft.strengthen.api.model.StrengthenTransferOutcome;
 import emaki.jiuwu.craft.strengthen.api.target.EnhancementTargetProvider;
 
-/** Unavailable no-op layers returned while no runtime bridge is installed. */
+/** Unavailable no-op layers returned while no runtime bridge is installed */
 final class UnavailableStrengthen implements ItemMastery, StrengthenCatalog, StrengthenOperations {
 
     static final ItemMastery MASTERY = new UnavailableStrengthen();

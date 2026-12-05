@@ -14,13 +14,13 @@ import emaki.jiuwu.craft.attribute.api.model.DamageContextVariables;
 import emaki.jiuwu.craft.attribute.api.model.DamageResult;
 
 /**
- * Fired after damage resolution and before EmakiAttribute applies the hit.
+ * Fired after damage resolution and before EmakiAttribute applies the hit
  *
  * <p>Runs synchronously on the owner thread shared by every live combatant; public damage operations reject
  * calls that do not own them. Cancelling the event or setting final damage to {@code <= 0} suppresses the
  * application. {@link #setFinalDamage(double)} overrides only the value to apply, not the immutable
  * {@link DamageContext} or {@link DamageResult}. {@link #getContext()} returns an immutable copy; entity
- * references remain live Bukkit objects.
+ * references remain live Bukkit objects
  */
 public final class EmakiAttributeDamageEvent extends Event implements Cancellable {
 
@@ -33,7 +33,7 @@ public final class EmakiAttributeDamageEvent extends Event implements Cancellabl
 
     /**
      * Uses the result's context when {@code damageContext} is null, otherwise an empty context; a null result
-     * is replaced with a zero result derived from the selected context.
+     * is replaced with a zero result derived from the selected context
      */
     public EmakiAttributeDamageEvent(DamageContext damageContext, DamageResult damageResult) {
         this.damageContext = damageContext != null
@@ -47,7 +47,7 @@ public final class EmakiAttributeDamageEvent extends Event implements Cancellabl
         this.finalDamage = this.damageResult.finalDamage();
     }
 
-    /** Missing fields inherit from {@code damageResult}'s context when available. */
+    /** Missing fields inherit from {@code damageResult}'s context when available */
     public EmakiAttributeDamageEvent(LivingEntity attacker,
             LivingEntity target,
             Projectile projectile,
@@ -118,7 +118,7 @@ public final class EmakiAttributeDamageEvent extends Event implements Cancellabl
     }
 
     /**
-     * Overrides the damage that will be applied after the event.
+     * Overrides the damage that will be applied after the event
      *
      * @param finalDamage the new final damage; values {@code <= 0} suppress the
      *                    hit

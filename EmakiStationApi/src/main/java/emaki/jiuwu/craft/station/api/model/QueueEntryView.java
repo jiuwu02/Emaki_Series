@@ -5,14 +5,14 @@ import java.util.List;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Read-only snapshot of one entry in a station craft queue.
+ * Read-only snapshot of one entry in a station craft queue
  *
  * <p>Built from a live queue entry for rendering: {@code remainingMillis} is computed at build
  * time, so a snapshot grows stale while the countdown continues. The compact constructor rejects
  * a {@code null} {@code recipeIdentity}, {@code recipeId}, {@code state} or {@code channel},
  * clamps {@code schemaVersion} to at least {@code 1} and {@code remainingMillis} at {@code 0},
  * and copies the two lists into immutable lists ({@code null} becomes empty). Instances are
- * immutable.
+ * immutable
  *
  * @param index             position of the entry within the queue snapshot
  * @param schemaVersion     persistence schema version the entry was stored under; at least
@@ -42,7 +42,7 @@ public record QueueEntryView(int index,
         @NotNull List<PendingOutput> pendingOutputs) {
 
     /**
-     * Normalizes identity, version and progress fields and freezes both lists.
+     * Normalizes identity, version and progress fields and freezes both lists
      *
      * @param index             position within the queue snapshot
      * @param schemaVersion     stored schema version, clamped to at least {@code 1}
@@ -79,7 +79,7 @@ public record QueueEntryView(int index,
 
     /**
      * Creates a view for a live entry with schema version {@code 1} and {@code recipeIdentity}
-     * set to {@code recipeId}.
+     * set to {@code recipeId}
      *
      * @param index             position within the queue snapshot
      * @param recipeId          recipe id being crafted

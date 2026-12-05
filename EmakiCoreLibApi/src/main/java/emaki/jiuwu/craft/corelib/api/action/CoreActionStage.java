@@ -7,7 +7,7 @@ import emaki.jiuwu.craft.corelib.api.action.CoreActionExecutionTarget;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * A pipeline action: consumes the target flow to produce an effect.
+ * A pipeline action: consumes the target flow to produce an effect
  *
  * <p>This replaces {@code CoreAction}. The differences that matter:</p>
  * <ul>
@@ -22,7 +22,7 @@ import org.jetbrains.annotations.NotNull;
  */
 public interface CoreActionStage {
 
-    /** Default per-stage timeout in milliseconds. */
+    /** Default per-stage timeout in milliseconds */
     long DEFAULT_TIMEOUT_MILLIS = 30_000L;
 
     /** {@return the stage name used in pipeline text} */
@@ -56,10 +56,10 @@ public interface CoreActionStage {
     }
 
     /**
-     * Context keys this stage reads.
+     * Context keys this stage reads
      *
      * <p>CoreLib matches these against what the triggering phase declares it provides, so an
-     * unsatisfiable pipeline is rejected at load time.</p>
+     * unsatisfiable pipeline is rejected at load time</p>
      *
      * @return the required keys
      */
@@ -69,11 +69,11 @@ public interface CoreActionStage {
     }
 
     /**
-     * Declares the scheduler domain this stage needs.
+     * Declares the scheduler domain this stage needs
      *
      * <p>No default is provided on purpose. A stage declaring
      * {@code CoreActionExecutionDomain#ASYNC_COMPUTE} must also declare
-     * {@link CoreTargetRequirement#NONE}, otherwise CoreLib refuses the registration.</p>
+     * {@link CoreTargetRequirement#NONE}, otherwise CoreLib refuses the registration</p>
      *
      * @param context planning information about the pending invocation
      * @return the declared domain
@@ -87,7 +87,7 @@ public interface CoreActionStage {
     }
 
     /**
-     * Executes this stage against {@link CoreStageContext#currentTarget()}.
+     * Executes this stage against {@link CoreStageContext#currentTarget()}
      *
      * @param context read-only pipeline context
      * @param arguments resolved arguments

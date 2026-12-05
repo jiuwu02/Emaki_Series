@@ -6,10 +6,10 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Bridge for resolving third-party furniture identities from world state.
+ * Bridge for resolving third-party furniture identities from world state
  *
  * <p>Implementations reverse-look-up which furniture occupies an entity or anchor block, mirroring
- * {@link emaki.jiuwu.craft.corelib.api.integration.CustomBlockBridge} for custom blocks.
+ * {@link emaki.jiuwu.craft.corelib.api.integration.CustomBlockBridge} for custom blocks
  */
 @ApiStatus.Experimental
 public interface FurnitureBridge {
@@ -18,7 +18,7 @@ public interface FurnitureBridge {
     boolean available();
 
     /**
-     * Resolves the furniture carried by an entity.
+     * Resolves the furniture carried by an entity
      *
      * @return the {@code namespace:id} furniture identity in lower case, or {@code null} when the
      *         entity is not furniture of this source
@@ -27,7 +27,7 @@ public interface FurnitureBridge {
     String identify(Entity entity);
 
     /**
-     * Resolves the furniture occupying an anchor block.
+     * Resolves the furniture occupying an anchor block
      *
      * @return the {@code namespace:id} furniture identity in lower case, or {@code null} when the
      *         block does not hold furniture of this source

@@ -7,11 +7,11 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Read-only query layer over the structure templates loaded by EmakiStructure.
+ * Read-only query layer over the structure templates loaded by EmakiStructure
  *
  * <p>All methods return snapshots and are safe to call from any thread. An empty answer does
  * not necessarily mean EmakiStructure is absent; check {@link EmakiStructureApi#status()} to
- * distinguish "not installed" from "installed but no template loaded".
+ * distinguish "not installed" from "installed but no template loaded"
  */
 public interface StructureCatalog {
 

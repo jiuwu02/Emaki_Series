@@ -1,7 +1,7 @@
 package emaki.jiuwu.craft.storage.api.model;
 
 /**
- * Amount payload for a storage transfer.
+ * Amount payload for a storage transfer
  *
  * @param requested how many units the caller requested
  * @param applied   how many units the operation actually transferred

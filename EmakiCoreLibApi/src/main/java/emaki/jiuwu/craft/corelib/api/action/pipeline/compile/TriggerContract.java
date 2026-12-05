@@ -11,17 +11,17 @@ import org.jetbrains.annotations.Nullable;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 
 /**
- * Contract declared by one trigger across all of its phases.
+ * Contract declared by one trigger across all of its phases
  *
  * <p>A simple trigger usually has exactly one phase, but skill casting, recipe processing and other
  * multi-step systems can expose different context at different points. This record keeps those phase
- * declarations together and gives runtime callers one stable lookup API.</p>
+ * declarations together and gives runtime callers one stable lookup API</p>
  *
  * <h2>Trigger ids are a compatibility promise</h2>
  * <p>Once a trigger id is published it appears in server-owner configuration. Renaming it silently
  * breaks every pipeline bound to the old name, and there is no data migration that can recover the
  * intent, so treat the id as permanent from the first release that exposes it. Namespace it with the
- * owning plugin, for example {@code emakiforge:forge_success}.</p>
+ * owning plugin, for example {@code emakiforge:forge_success}</p>
  *
  * @param triggerId owning trigger id
  * @param phases declared phase contracts keyed by phase id
@@ -39,7 +39,7 @@ public record TriggerContract(@NotNull String triggerId,
     }
 
     /**
-     * Creates a trigger contract from declared phases.
+     * Creates a trigger contract from declared phases
      *
      * @param triggerId trigger id
      * @param phases phase contracts
@@ -59,7 +59,7 @@ public record TriggerContract(@NotNull String triggerId,
     }
 
     /**
-     * Creates a permissive trigger contract.
+     * Creates a permissive trigger contract
      *
      * @param triggerId trigger id
      * @return the trigger contract
@@ -70,7 +70,7 @@ public record TriggerContract(@NotNull String triggerId,
     }
 
     /**
-     * Resolves the phase contract for one phase id.
+     * Resolves the phase contract for one phase id
      *
      * @param phaseId phase id
      * @return a declared phase, or the trigger fallback when none exists

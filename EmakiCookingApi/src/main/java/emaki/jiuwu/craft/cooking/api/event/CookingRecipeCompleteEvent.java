@@ -7,12 +7,12 @@ import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 
 /**
- * Fired after recipe completion checks and before EmakiCooking prepares output delivery.
+ * Fired after recipe completion checks and before EmakiCooking prepares output delivery
  *
  * <p>Runs synchronously only while the runtime owns the server-global transaction boundary; preparation
  * without that ownership does not emit this event. It covers all station types. Cancellation suppresses
  * both outputs and completion actions, while {@link #setDropResult(boolean)} overrides only the delivery
- * route. The player may be {@code null} for automatic completions; the location is a live Bukkit reference.
+ * route. The player may be {@code null} for automatic completions; the location is a live Bukkit reference
  */
 public final class CookingRecipeCompleteEvent extends Event implements Cancellable {
 
@@ -29,7 +29,7 @@ public final class CookingRecipeCompleteEvent extends Event implements Cancellab
     private boolean cancelled;
 
     /**
-     * Creates a recipe complete event.
+     * Creates a recipe complete event
      *
      * @param player      the player who triggered completion, may be
      *                    {@code null} for automatic station completions
@@ -103,7 +103,7 @@ public final class CookingRecipeCompleteEvent extends Event implements Cancellab
 
     /**
      * Overrides whether the result is dropped on the ground instead of being
-     * given to the player's inventory.
+     * given to the player's inventory
      *
      * @param dropResult {@code true} to drop the result
      */

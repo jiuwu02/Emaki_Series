@@ -15,11 +15,11 @@ public interface CodexOperations {
 
     /**
      * Grants a registered advancement. Fires cancellable {@code AdvancementGrantEvent} before mutation.
-     * Completion is reported by {@code AdvancementCompletedEvent} from the actual Bukkit completion event.
+     * Completion is reported by {@code AdvancementCompletedEvent} from the actual Bukkit completion event
      *
      * <p><strong>Thread:</strong> the target player's owner thread; the call is never rescheduled. Shared
      * validation and availability failures follow {@link EmakiResult}. An already-completed advancement is a
-     * rejected operation, and cancellation leaves progress unchanged.
+     * rejected operation, and cancellation leaves progress unchanged
      *
      * @param playerId      the target player's unique id, resolved against online players only
      * @param advancementId the registered advancement id
@@ -29,11 +29,11 @@ public interface CodexOperations {
 
     /**
      * Revokes a registered advancement, firing cancellable {@code AdvancementRevokeEvent} before removing
-     * the criterion.
+     * the criterion
      *
      * <p><strong>Thread:</strong> the target player's owner thread, with the same non-rescheduling and shared
      * failure contract as {@link #grant}. Revoking an incomplete advancement is rejected rather than treated
-     * as an idempotent success; cancellation leaves progress unchanged.
+     * as an idempotent success; cancellation leaves progress unchanged
      *
      * @param playerId      the target player's unique id, resolved against online players only
      * @param advancementId the registered advancement id

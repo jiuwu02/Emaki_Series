@@ -1,11 +1,11 @@
 package emaki.jiuwu.craft.level.api;
 
 /**
- * Read-only snapshot of one player's progress in one level type.
+ * Read-only snapshot of one player's progress in one level type
  *
  * <p>One entry per level type inside {@link PlayerLevelView#levels()}. The compact constructor
  * normalizes a {@code null} {@code typeId} to an empty string. Instances are immutable and safe
- * to hold from any thread; a snapshot is not refreshed after reloads or further writes.
+ * to hold from any thread; a snapshot is not refreshed after reloads or further writes
  *
  * @param typeId       the level type this entry belongs to; {@code null} becomes an empty string
  * @param level        the current level
@@ -24,7 +24,7 @@ public record PlayerLevelEntryView(String typeId,
         double progress) {
 
     /**
-     * Normalizes a null type id.
+     * Normalizes a null type id
      *
      * @param typeId       the level type id; {@code null} becomes an empty string
      * @param level        the current level

@@ -58,18 +58,12 @@ public final class BuildPipeline {
         }
         List<PlannedBlock> connections = new ArrayList<>();
         for (var run : layout.corridors()) {
-            // 每段走廊只按它自己的模板铺。不能回退到布局级的 corridorTypeId: 程序化楼梯段
-            // 本就没有模板 (templateId 为 null), 回退会把走廊模板硬套到楼梯段上, 那段既没有
-            // 入口门也无从确定平移量, 属于错位与空指针的来源。
             String runTypeId = run.templateId();
             StructureNbt.StructureData runData = runTypeId == null ? null : templates.get(runTypeId);
             TemplateMeta runMeta = runTypeId == null ? null : metas.get(runTypeId);
             if (runData == null) {
                 continue;
             }
-            // 走廊只由结构模板自身构成: 引擎不补任何地板层, 模板没铺到的格子保持原样。
-            // 过去按 floor-block 在未被模板覆盖的格子上铺 STONE, 会让走廊多出一层来历不明的
-            // 石头底, 且与模板自身的地面重叠。
             connections.addAll(CorridorAssembler.assemble(run, runMeta, runData,
                     paletteOf(runData)));
         }

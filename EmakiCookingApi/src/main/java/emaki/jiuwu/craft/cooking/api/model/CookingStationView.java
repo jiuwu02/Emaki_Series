@@ -7,11 +7,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Immutable snapshot of one placed cooking station.
+ * Immutable snapshot of one placed cooking station
  *
  * <p>Kind-specific numeric readings use {@link OptionalInt}: an empty value means the station type does not
  * track that reading, while a present zero is a real measurement. Blank optional text is normalized to
- * absent, null optionals to empty, and ingredient counts to non-negative values.
+ * absent, null optionals to empty, and ingredient counts to non-negative values
  *
  * @param stationType   the station kind
  * @param recipeId      the recipe currently running, or {@code null} when idle
@@ -38,7 +38,7 @@ public record CookingStationView(@NotNull CookingStationType stationType,
                                  @NotNull OptionalInt fluidAmountMl) {
 
     /**
-     * Normalises optional readings and blank strings.
+     * Normalises optional readings and blank strings
      *
      * @param stationType   station kind
      * @param recipeId      running recipe id

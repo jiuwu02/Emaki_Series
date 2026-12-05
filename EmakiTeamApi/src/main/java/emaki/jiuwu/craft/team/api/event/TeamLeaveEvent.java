@@ -7,7 +7,7 @@ import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Fired after a player leaves a team voluntarily or by the offline-leave policy.
+ * Fired after a player leaves a team voluntarily or by the offline-leave policy
  */
 public class TeamLeaveEvent extends Event {
 

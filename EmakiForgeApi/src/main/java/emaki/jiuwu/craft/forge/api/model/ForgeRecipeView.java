@@ -6,11 +6,11 @@ import java.util.List;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Read-only view of a forging recipe.
+ * Read-only view of a forging recipe
  *
  * <p>Deliberately narrower than EmakiForge's internal {@code Recipe}: condition blocks, action
  * phases, failure outcome tables, and quality pools are configuration internals that would tie third
- * parties to EmakiForge's YAML shape.
+ * parties to EmakiForge's YAML shape
  *
  * @param id                 canonical lowercase recipe id
  * @param displayName         display name; falls back to the id when unset
@@ -37,7 +37,7 @@ public record ForgeRecipeView(@NotNull String id,
                               boolean hasFailureMechanism) {
 
     /**
-     * Normalises every reference component so no accessor can return {@code null}.
+     * Normalises every reference component so no accessor can return {@code null}
      *
      * @param id                    canonical lowercase recipe id
      * @param displayName           display name

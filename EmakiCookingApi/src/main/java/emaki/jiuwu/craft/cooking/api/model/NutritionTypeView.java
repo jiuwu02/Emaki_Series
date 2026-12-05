@@ -3,7 +3,7 @@ package emaki.jiuwu.craft.cooking.api.model;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Read-only view of one configured nutrition type.
+ * Read-only view of one configured nutrition type
  *
  * @param id           canonical lowercase type id
  * @param displayName  display name; falls back to the id when unset
@@ -18,7 +18,7 @@ public record NutritionTypeView(@NotNull String id,
                                 double defaultValue) {
 
     /**
-     * Normalises the identity components so no accessor can return {@code null}.
+     * Normalises the identity components so no accessor can return {@code null}
      *
      * @param id           canonical lowercase type id
      * @param displayName  display name
@@ -32,7 +32,7 @@ public record NutritionTypeView(@NotNull String id,
     }
 
     /**
-     * Clamps a value into this type's configured range.
+     * Clamps a value into this type's configured range
      *
      * @param value the value to clamp
      * @return the clamped value

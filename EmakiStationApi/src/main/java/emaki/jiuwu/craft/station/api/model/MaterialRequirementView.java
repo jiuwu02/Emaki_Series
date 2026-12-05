@@ -7,14 +7,14 @@ import org.jetbrains.annotations.NotNull;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
 
 /**
- * Read-only view of one material requirement of a recipe.
+ * Read-only view of one material requirement of a recipe
  *
  * <p>{@code sources} lists the item identities accepted for this requirement; they are matched
  * as an unordered set, and every entry beyond the first is presented to players as an
  * alternative. The compact constructor normalizes a {@code null} {@code materialId} to an empty
  * string and a {@code null} {@code requirementId} or {@code countKey} to {@code materialId},
  * rejects a {@code null} {@code sources} list, copies it into an immutable list, and requires a
- * positive {@code amount}. Instances are immutable.
+ * positive {@code amount}. Instances are immutable
  *
  * @param materialId    material identity declared by the recipe; {@code null} becomes an empty
  *                      string
@@ -35,7 +35,7 @@ public record MaterialRequirementView(@NotNull String materialId,
         boolean consume) {
 
     /**
-     * Normalizes the identity triple and freezes the source list.
+     * Normalizes the identity triple and freezes the source list
      *
      * @param materialId    material identity; {@code null} becomes an empty string
      * @param requirementId requirement identity; {@code null} falls back to {@code materialId}
@@ -60,7 +60,7 @@ public record MaterialRequirementView(@NotNull String materialId,
     }
 
     /**
-     * Creates a requirement with an empty identity triple.
+     * Creates a requirement with an empty identity triple
      *
      * @param sources the accepted item identities
      * @param amount  units required per batch

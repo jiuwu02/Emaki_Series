@@ -4,7 +4,7 @@ import java.util.List;
 
 import org.jetbrains.annotations.NotNull;
 
-/** Immutable quote for the next upgrade attempt of one skill. */
+/** Immutable quote for the next upgrade attempt of one skill */
 public record SkillUpgradePreview(
         @NotNull String skillId,
         int currentLevel,
@@ -24,7 +24,7 @@ public record SkillUpgradePreview(
         materials = materials == null ? List.of() : List.copyOf(materials);
     }
 
-    /** One currency component of an upgrade quote. */
+    /** One currency component of an upgrade quote */
     public record CurrencyCost(@NotNull String provider,
                                @NotNull String currencyId,
                                double amount,
@@ -37,7 +37,7 @@ public record SkillUpgradePreview(
         }
     }
 
-    /** One material component of an upgrade quote. */
+    /** One material component of an upgrade quote */
     public record MaterialCost(@NotNull String item,
                                int amount,
                                @NotNull String displayName) {

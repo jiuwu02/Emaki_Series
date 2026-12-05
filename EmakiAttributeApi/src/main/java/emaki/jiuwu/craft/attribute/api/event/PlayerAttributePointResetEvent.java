@@ -6,11 +6,11 @@ import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 
 /**
- * Fired after an attribute-point reset is validated and before allocations are cleared or refunded.
+ * Fired after an attribute-point reset is validated and before allocations are cleared or refunded
  *
  * <p>Runs synchronously on the player's owner thread. Cancellation leaves allocations, available points and
  * reset points unchanged. The refund is derived from the complete current allocation and cannot be
- * overridden or partially applied.
+ * overridden or partially applied
  */
 public final class PlayerAttributePointResetEvent extends Event implements Cancellable {
 
@@ -24,7 +24,7 @@ public final class PlayerAttributePointResetEvent extends Event implements Cance
     private boolean cancelled;
 
     /**
-     * Creates a point reset event.
+     * Creates a point reset event
      *
      * @param player             the player resetting allocated points
      * @param refundedPoints     the point total that will be refunded

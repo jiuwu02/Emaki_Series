@@ -7,7 +7,7 @@ import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Fired after a member is kicked from a team and the change is persisted.
+ * Fired after a member is kicked from a team and the change is persisted
  */
 public class TeamKickEvent extends Event {
 

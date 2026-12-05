@@ -136,30 +136,30 @@ public interface EnhancementTargetProvider {
         return EmakiResult.unavailable();
     }
 
-    /** Context-aware variant of {@link #masterySnapshot(ItemStack)}. */
+    /** Context-aware variant of {@link #masterySnapshot(ItemStack)} */
     default @NotNull EmakiResult<ItemMasteryView> masterySnapshot(@Nullable Player player,
             @Nullable ItemStack itemStack) {
         return masterySnapshot(itemStack);
     }
 
-    /** Context-aware variant of {@link #writeLevel(ItemStack, int)}. */
+    /** Context-aware variant of {@link #writeLevel(ItemStack, int)} */
     default void writeLevel(@Nullable Player player, @Nullable ItemStack itemStack, int level) {
         writeLevel(itemStack, level);
     }
 
-    /** Context-aware variant of {@link #writeTemper(ItemStack, int)}. */
+    /** Context-aware variant of {@link #writeTemper(ItemStack, int)} */
     default void writeTemper(@Nullable Player player, @Nullable ItemStack itemStack, int temper) {
         writeTemper(itemStack, temper);
     }
 
-    /** Context-aware variant of {@link #writeRecipeId(ItemStack, String)}. */
+    /** Context-aware variant of {@link #writeRecipeId(ItemStack, String)} */
     default void writeRecipeId(@Nullable Player player,
             @Nullable ItemStack itemStack,
             @Nullable String recipeId) {
         writeRecipeId(itemStack, recipeId);
     }
 
-    /** Context-aware variant of {@link #clearEnhancement(ItemStack)}. */
+    /** Context-aware variant of {@link #clearEnhancement(ItemStack)} */
     default void clearEnhancement(@Nullable Player player, @Nullable ItemStack itemStack) {
         clearEnhancement(itemStack);
     }
@@ -173,7 +173,7 @@ public interface EnhancementTargetProvider {
         return "";
     }
 
-    /** Context-aware variant of {@link #readInstanceId(ItemStack)}. */
+    /** Context-aware variant of {@link #readInstanceId(ItemStack)} */
     default @NotNull String readInstanceId(@Nullable Player player, @Nullable ItemStack itemStack) {
         return readInstanceId(itemStack);
     }
@@ -187,7 +187,7 @@ public interface EnhancementTargetProvider {
         return "";
     }
 
-    /** Context-aware variant of {@link #readVersion(ItemStack)}. */
+    /** Context-aware variant of {@link #readVersion(ItemStack)} */
     default @NotNull String readVersion(@Nullable Player player, @Nullable ItemStack itemStack) {
         return readVersion(itemStack);
     }

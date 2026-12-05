@@ -4,19 +4,19 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Full write contract for team state.
+ * Full write contract for team state
  *
  * <p>Every write takes an explicit caller identity and is judged against that
  * caller's permissions and team role. Writes are accepted synchronously and
  * return the accepted outcome; persistence happens asynchronously, so a
  * successful return does not mean the change is on disk. Concurrent writes to
  * the same team are guarded by the team version: a mismatch answers
- * {@link TeamErrorCodes#STALE_SNAPSHOT} and the caller should retry.
+ * {@link TeamErrorCodes#STALE_SNAPSHOT} and the caller should retry
  */
 public interface TeamApi {
 
     /**
-     * Creates a team and makes the caller its leader.
+     * Creates a team and makes the caller its leader
      *
      * @param caller the acting player
      * @param name the requested team name
@@ -25,7 +25,7 @@ public interface TeamApi {
     Result<TeamSnapshot> createTeam(UUID caller, String name);
 
     /**
-     * Invites a player into the caller's team.
+     * Invites a player into the caller's team
      *
      * @param caller the acting player, must be allowed to invite
      * @param target the invited player
@@ -34,7 +34,7 @@ public interface TeamApi {
     Result<TeamSnapshot> invite(UUID caller, UUID target);
 
     /**
-     * Accepts a pending invite.
+     * Accepts a pending invite
      *
      * @param player the acting player
      * @param inviter the inviter to accept, or {@code null} when only one invite is pending
@@ -43,7 +43,7 @@ public interface TeamApi {
     Result<TeamSnapshot> acceptInvite(UUID player, UUID inviter);
 
     /**
-     * Denies a pending invite.
+     * Denies a pending invite
      *
      * @param player the acting player
      * @param inviter the inviter to deny, or {@code null} when only one invite is pending
@@ -52,7 +52,7 @@ public interface TeamApi {
     Result<Void> denyInvite(UUID player, UUID inviter);
 
     /**
-     * Submits a join application to a team.
+     * Submits a join application to a team
      *
      * @param player the acting player
      * @param teamName the target team name
@@ -61,7 +61,7 @@ public interface TeamApi {
     Result<Void> applyToTeam(UUID player, String teamName);
 
     /**
-     * Approves a pending join application.
+     * Approves a pending join application
      *
      * @param caller the acting player, must be allowed to approve
      * @param target the applying player
@@ -70,7 +70,7 @@ public interface TeamApi {
     Result<TeamSnapshot> approveApply(UUID caller, UUID target);
 
     /**
-     * Rejects a pending join application.
+     * Rejects a pending join application
      *
      * @param caller the acting player, must be allowed to approve
      * @param target the applying player
@@ -79,7 +79,7 @@ public interface TeamApi {
     Result<Void> rejectApply(UUID caller, UUID target);
 
     /**
-     * Joins an open team directly.
+     * Joins an open team directly
      *
      * @param player the acting player
      * @param teamName the target team name
@@ -89,7 +89,7 @@ public interface TeamApi {
 
     /**
      * Removes the player from their team; leadership transfers per the
-     * configured leave policy when the leader leaves.
+     * configured leave policy when the leader leaves
      *
      * @param player the acting player
      * @return success, or a failure code
@@ -97,7 +97,7 @@ public interface TeamApi {
     Result<Void> leaveTeam(UUID player);
 
     /**
-     * Removes a member from the caller's team.
+     * Removes a member from the caller's team
      *
      * @param caller the acting player, must outrank the target
      * @param target the removed member
@@ -106,7 +106,7 @@ public interface TeamApi {
     Result<Void> kick(UUID caller, UUID target);
 
     /**
-     * Transfers leadership to another member.
+     * Transfers leadership to another member
      *
      * @param caller the acting leader
      * @param target the member receiving leadership
@@ -115,7 +115,7 @@ public interface TeamApi {
     Result<TeamSnapshot> transferLeadership(UUID caller, UUID target);
 
     /**
-     * Disbands the caller's team.
+     * Disbands the caller's team
      *
      * @param caller the acting leader
      * @param confirmed whether the caller passed the explicit confirmation
@@ -124,7 +124,7 @@ public interface TeamApi {
     Result<Void> disband(UUID caller, boolean confirmed);
 
     /**
-     * Changes the team join mode.
+     * Changes the team join mode
      *
      * @param caller the acting leader
      * @param mode the new join mode
@@ -133,7 +133,7 @@ public interface TeamApi {
     Result<Void> setJoinMode(UUID caller, TeamJoinMode mode);
 
     /**
-     * Chooses whether inviting is leader-only or open to all members.
+     * Chooses whether inviting is leader-only or open to all members
      *
      * @param caller the acting leader
      * @param allMembers {@code true} to allow every member to invite
@@ -142,7 +142,7 @@ public interface TeamApi {
     Result<Void> setInvitePermission(UUID caller, boolean allMembers);
 
     /**
-     * Chooses whether reverse teleport is leader-only or open to all members.
+     * Chooses whether reverse teleport is leader-only or open to all members
      *
      * @param caller the acting leader
      * @param allMembers {@code true} to allow every member to start reverse teleports
@@ -151,7 +151,7 @@ public interface TeamApi {
     Result<Void> setTeleportPermission(UUID caller, boolean allMembers);
 
     /**
-     * Reassigns a member's configured role.
+     * Reassigns a member's configured role
      *
      * @param caller the acting leader
      * @param target the member receiving the role
@@ -161,7 +161,7 @@ public interface TeamApi {
     Result<Void> setRole(UUID caller, UUID target, String roleId);
 
     /**
-     * Enables or disables the built-in team chat channel for the team.
+     * Enables or disables the built-in team chat channel for the team
      *
      * @param caller the acting leader
      * @param enabled the new switch state
@@ -170,7 +170,7 @@ public interface TeamApi {
     Result<Void> setChatEnabled(UUID caller, boolean enabled);
 
     /**
-     * Enables or disables team bonuses for the team.
+     * Enables or disables team bonuses for the team
      *
      * @param caller the acting leader
      * @param enabled the new switch state
@@ -179,7 +179,7 @@ public interface TeamApi {
     Result<Void> setBonusEnabled(UUID caller, boolean enabled);
 
     /**
-     * Changes the leader-chosen team display name.
+     * Changes the leader-chosen team display name
      *
      * @param caller the acting leader
      * @param displayName the new display name; plain text, tags are stripped
@@ -190,7 +190,7 @@ public interface TeamApi {
     /**
      * System-level join used by integrations such as dungeon matchmaking: adds
      * a player to a team without an invite or confirmation flow. The call is
-     * idempotent for a player already in that team.
+     * idempotent for a player already in that team
      *
      * @param teamId the target team
      * @param player the player to add
@@ -201,7 +201,7 @@ public interface TeamApi {
 
     /**
      * System-level disband used by integrations: disbands the team and returns
-     * its member ids so the caller can redistribute them.
+     * its member ids so the caller can redistribute them
      *
      * @param teamId the target team
      * @return the member id list of the disbanded team, or a failure code
@@ -209,11 +209,11 @@ public interface TeamApi {
     Result<List<UUID>> forceDisband(UUID teamId);
 
     /**
-     * Adds contribution points to a player's membership in their current team.
+     * Adds contribution points to a player's membership in their current team
      *
      * <p>System-level write for gameplay integrations such as dungeon or quest
      * rewards. The amount may be negative to deduct points; the stored total
-     * never drops below zero. No permission gate applies beyond team membership.
+     * never drops below zero. No permission gate applies beyond team membership
      *
      * @param player the member receiving the contribution change
      * @param amount signed number of contribution points to add

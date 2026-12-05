@@ -7,12 +7,12 @@ import org.jetbrains.annotations.Nullable;
 import emaki.jiuwu.craft.corelib.api.contract.ApiStatus;
 
 /**
- * Static public facade for EmakiItem.
+ * Static public facade for EmakiItem
  *
  * <p>Accessors never return {@code null}. With no installed bridge, catalog queries degrade to documented
  * empty values, result-bearing calls return {@code UNAVAILABLE}, and extension registration returns an
  * inactive closeable handle. Depend on this artifact with {@code provided} or {@code compileOnly}; never
- * shade it into a third-party plugin because Bukkit event delivery uses class identity.
+ * shade it into a third-party plugin because Bukkit event delivery uses class identity
  */
 public final class EmakiItemApi {
 
@@ -22,7 +22,7 @@ public final class EmakiItemApi {
     }
 
     /**
-     * Installs the runtime bridge. Runtime use only.
+     * Installs the runtime bridge. Runtime use only
      *
      * @param bridge the active bridge implementation supplied by EmakiItem
      */
@@ -32,7 +32,7 @@ public final class EmakiItemApi {
     }
 
     /**
-     * Removes the runtime bridge when it is still the active instance. Runtime use only.
+     * Removes the runtime bridge when it is still the active instance. Runtime use only
      *
      * @param bridge the bridge to remove; ignored when it is not the active bridge, so a stale instance
      *               from a previous reload cannot uninstall the current one
@@ -79,12 +79,12 @@ public final class EmakiItemApi {
     }
 
     /**
-     * Runtime bridge contract. Third-party plugins must not implement it.
+     * Runtime bridge contract. Third-party plugins must not implement it
      *
      * <p>EmakiItem supplies one instance through {@link #install(Bridge)}. Every accessor below must
      * return a usable layer rather than {@code null}: the facade only substitutes its own no-op layers
      * when no bridge is installed at all, so a bridge returning {@code null} would break the
-     * never-{@code null} contract these accessors are documented under.
+     * never-{@code null} contract these accessors are documented under
      */
     @org.jetbrains.annotations.ApiStatus.NonExtendable
     public interface Bridge {

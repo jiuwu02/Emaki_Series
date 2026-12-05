@@ -12,7 +12,7 @@ import emaki.jiuwu.craft.attribute.api.model.PdcAttributePayload;
 import emaki.jiuwu.craft.corelib.api.contract.EmakiResult;
 import emaki.jiuwu.craft.corelib.api.contract.Unit;
 
-/** Reads and writes source-partitioned EmakiAttribute payloads in item PDC. */
+/** Reads and writes source-partitioned EmakiAttribute payloads in item PDC */
 @ApiStatus.NonExtendable
 public interface PdcAttributeAccess {
 
@@ -27,11 +27,11 @@ public interface PdcAttributeAccess {
     @NotNull
     Set<String> registeredSources();
 
-    /** <strong>Thread:</strong> the owner thread of whatever holds the item. */
+    /** <strong>Thread:</strong> the owner thread of whatever holds the item */
     @NotNull
     EmakiResult<Unit> write(@Nullable ItemStack itemStack, @Nullable PdcAttributePayload payload);
 
-    /** Convenience overload that creates a payload with the current schema and timestamp. */
+    /** Convenience overload that creates a payload with the current schema and timestamp */
     default @NotNull EmakiResult<Unit> write(@Nullable ItemStack itemStack,
             @Nullable String sourceId,
             @Nullable Map<String, Double> attributes,
@@ -39,23 +39,23 @@ public interface PdcAttributeAccess {
         return write(itemStack, PdcAttributePayload.of(sourceId, attributes, meta));
     }
 
-    /** <strong>Thread:</strong> the owner thread of whatever holds the item. */
+    /** <strong>Thread:</strong> the owner thread of whatever holds the item */
     @NotNull
     EmakiResult<PdcAttributePayload> read(@Nullable ItemStack itemStack, @Nullable String sourceId);
 
-    /** <strong>Thread:</strong> the owner thread of whatever holds the item. */
+    /** <strong>Thread:</strong> the owner thread of whatever holds the item */
     @NotNull
     Map<String, PdcAttributePayload> readAll(@Nullable ItemStack itemStack);
 
-    /** <strong>Thread:</strong> the owner thread of whatever holds the item. */
+    /** <strong>Thread:</strong> the owner thread of whatever holds the item */
     @NotNull
     EmakiResult<Unit> clear(@Nullable ItemStack itemStack, @Nullable String sourceId);
 
-    /** <strong>Thread:</strong> the owner thread of whatever holds the item. */
+    /** <strong>Thread:</strong> the owner thread of whatever holds the item */
     @NotNull
     EmakiResult<Unit> clearAll(@Nullable ItemStack itemStack);
 
-    /** <strong>Thread:</strong> the owner threads of both item holders. */
+    /** <strong>Thread:</strong> the owner threads of both item holders */
     @NotNull
     EmakiResult<Unit> copy(@Nullable ItemStack fromItem,
             @Nullable ItemStack toItem,

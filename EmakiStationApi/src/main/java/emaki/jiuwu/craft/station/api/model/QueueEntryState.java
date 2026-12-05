@@ -6,12 +6,12 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Lifecycle state of one queued craft.
+ * Lifecycle state of one queued craft
  *
  * <p>Only {@link #WAITING} and {@link #RUNNING} occupy queue length. {@link #PENDING_CLAIM} is
  * deliberately excluded from that budget: a player whose warehouse and inventory are both full would
  * otherwise be deadlocked by their own undelivered output and unable to queue anything else. Pending
- * claims are bounded by their own separate ceiling instead.
+ * claims are bounded by their own separate ceiling instead
  */
 public enum QueueEntryState {
 
@@ -35,7 +35,7 @@ public enum QueueEntryState {
     }
 
     /**
-     * Parses a persisted token, falling back when the value is absent or unknown.
+     * Parses a persisted token, falling back when the value is absent or unknown
      *
      * @param raw      the persisted token; {@code null} and blank are treated as absent
      * @param fallback the value to use when {@code raw} does not name a state

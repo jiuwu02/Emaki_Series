@@ -13,10 +13,10 @@ import emaki.jiuwu.craft.codex.api.model.CodexPageView;
 import emaki.jiuwu.craft.corelib.api.contract.EmakiResult;
 
 /**
- * Read-only queries against the advancements EmakiCodex has registered.
+ * Read-only queries against the advancements EmakiCodex has registered
  *
  * <p>Definition and page lookups use immutable snapshots and may run from any thread.
- * {@link #completed(UUID, String)} reads live progress and requires the player's owner thread.
+ * {@link #completed(UUID, String)} reads live progress and requires the player's owner thread
  */
 @ApiStatus.NonExtendable
 public interface CodexCatalog {
@@ -29,11 +29,11 @@ public interface CodexCatalog {
     List<AdvancementView> advancements();
 
     /**
-     * Looks up one advancement.
+     * Looks up one advancement
      *
      * <p>The id may be a bare local id (resolved against EmakiCodex's own namespace) or a fully qualified
      * {@code namespace:path} key. Ids that parse correctly but were never registered are treated as
-     * unknown.
+     * unknown
      *
      * @param advancementId the advancement id or key
      * @return the advancement when registered, otherwise an empty optional
@@ -46,7 +46,7 @@ public interface CodexCatalog {
     List<String> pageIds();
 
     /**
-     * Looks up one page and the advancements it contains.
+     * Looks up one page and the advancements it contains
      *
      * @param pageId the page id
      * @return the page when registered, otherwise an empty optional
@@ -58,12 +58,12 @@ public interface CodexCatalog {
     int count();
 
     /**
-     * Checks whether a player has completed an advancement.
+     * Checks whether a player has completed an advancement
      *
      * <p>Reads the player's live Minecraft advancement progress rather than any EmakiCodex-side record, so
-     * the answer also reflects progress awarded by other means.
+     * the answer also reflects progress awarded by other means
      *
-     * <p><strong>Thread:</strong> the player's owner thread. The player must be online.
+     * <p><strong>Thread:</strong> the player's owner thread. The player must be online
      *
      * @param playerId      the player's unique id
      * @param advancementId the advancement id or key

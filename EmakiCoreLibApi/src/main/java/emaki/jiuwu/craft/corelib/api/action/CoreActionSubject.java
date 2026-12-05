@@ -6,14 +6,14 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * One element flowing through an action pipeline: an entity, a location, or nothing.
+ * One element flowing through an action pipeline: an entity, a location, or nothing
  *
  * <p>This replaces the v1 model where {@code CoreActionContext.player()} had to serve as both the
- * caster and the target. A pipeline carries a list of subjects; each stage transforms that list.</p>
+ * caster and the target. A pipeline carries a list of subjects; each stage transforms that list</p>
  */
 public sealed interface CoreActionSubject {
 
-    /** An entity subject. The entity may become invalid before the pipeline reaches it. */
+    /** An entity subject. The entity may become invalid before the pipeline reaches it */
     record OfEntity(@NotNull Entity entity) implements CoreActionSubject {
 
         public OfEntity {
@@ -33,7 +33,7 @@ public sealed interface CoreActionSubject {
         }
     }
 
-    /** A location subject, used by block and particle style stages. */
+    /** A location subject, used by block and particle style stages */
     record OfLocation(@NotNull Location location) implements CoreActionSubject {
 
         public OfLocation {
@@ -49,7 +49,7 @@ public sealed interface CoreActionSubject {
         }
     }
 
-    /** No subject. Produced when a trigger has no caster, for example a console invocation. */
+    /** No subject. Produced when a trigger has no caster, for example a console invocation */
     record Absent() implements CoreActionSubject {
 
         private static final Absent INSTANCE = new Absent();

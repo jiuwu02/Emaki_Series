@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
  * Owner-scoped handle for one condition type registration
  *
  * <p>Close it on disable. Closing is idempotent, and a handle whose entry has already been replaced
- * does not remove the replacement.</p>
+ * does not remove the replacement</p>
  */
 public interface CoreConditionRegistration extends AutoCloseable {
 

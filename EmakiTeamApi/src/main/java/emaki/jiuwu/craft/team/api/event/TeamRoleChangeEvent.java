@@ -7,7 +7,7 @@ import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Fired after a member's team role is reassigned.
+ * Fired after a member's team role is reassigned
  */
 public class TeamRoleChangeEvent extends Event {
 

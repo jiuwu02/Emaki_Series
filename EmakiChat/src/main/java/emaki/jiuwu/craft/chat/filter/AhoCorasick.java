@@ -9,12 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Aho-Corasick 多模式匹配自动机: 一次扫描命中词表中的全部词条。
- *
- * <p>构建 O(总词长), 匹配 O(文本长 + 命中数), 使 10 万词条对单条消息的匹配不随词表规模
- * 线性放大。构建在写时复制快照上进行, 聊天回调只读不重建。</p>
- */
 public final class AhoCorasick {
 
     private static final class Node {
@@ -31,7 +25,6 @@ public final class AhoCorasick {
         this.patternCount = patternCount;
     }
 
-    /** 构建自动机。空词条被忽略; 重复词条按首次出现的索引输出。 */
     public static AhoCorasick build(List<String> patterns) {
         Node root = new Node();
         int count = 0;
@@ -68,17 +61,10 @@ public final class AhoCorasick {
         return new AhoCorasick(root, count);
     }
 
-    /** {@return 自动机中实际装载的模式条数} */
     public int patternCount() {
         return patternCount;
     }
 
-    /**
-     * 扫描文本, 返回命中的词条索引集合。
-     *
-     * @param text 归一化后的文本
-     * @return 命中的词条索引 (构建时的输入序号), 无命中为空集
-     */
     public Set<Integer> match(String text) {
         Set<Integer> hits = new LinkedHashSet<>();
         if (text == null || text.isEmpty() || patternCount == 0) {

@@ -12,7 +12,7 @@ package emaki.jiuwu.craft.skills.api.pdc;
  * @param before    写入前的原始快照
  * @param after     写入后的原始快照; 未提交时与 {@code before} 相同
  * @param committed {@code ItemMeta} 是否已成功回写到 {@code ItemStack}
- * @param reason    未提交的原因; 已提交时为空串.可能值: {@code item_missing}
+ * @param reason    未提交的原因; 已提交时为空串. 可能值: {@code item_missing}
  *                  (物品为 null), {@code item_meta_missing} (取不到 meta),
  *                  {@code payload_absent} (clear 时本就没有 payload)
  */

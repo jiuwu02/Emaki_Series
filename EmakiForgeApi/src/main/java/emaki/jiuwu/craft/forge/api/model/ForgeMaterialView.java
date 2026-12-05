@@ -6,11 +6,11 @@ import java.util.Map;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Read-only view of one material slot in a forging recipe.
+ * Read-only view of one material slot in a forging recipe
  *
  * <p>Stat and attribute contributions are exposed because third parties commonly want to explain to
  * players what a material adds. Name and lore modification tables are configuration internals and are
- * not exposed.
+ * not exposed
  *
  * @param id                     canonical lowercase material id
  * @param itemId                 item source shorthand such as {@code minecraft-iron_ingot}
@@ -31,7 +31,7 @@ public record ForgeMaterialView(@NotNull String id,
                                 @NotNull List<String> skillIds) {
 
     /**
-     * Normalises every reference component so no accessor can return {@code null}.
+     * Normalises every reference component so no accessor can return {@code null}
      *
      * @param id                     canonical lowercase material id
      * @param itemId                 item source shorthand

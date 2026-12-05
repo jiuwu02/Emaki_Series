@@ -16,11 +16,11 @@ import emaki.jiuwu.craft.forge.api.model.ForgeRecipeView;
 import emaki.jiuwu.craft.forge.api.model.ForgeValidation;
 
 /**
- * Layers returned when EmakiForge is not installed.
+ * Layers returned when EmakiForge is not installed
  *
  * <p>Queries answer empty and operations report
  * {@link emaki.jiuwu.craft.corelib.api.contract.FailureKind#UNAVAILABLE}, so callers never need a
- * null check on {@code EmakiForgeApi.catalog()} or {@code operations()}.
+ * null check on {@code EmakiForgeApi.catalog()} or {@code operations()}
  */
 final class UnavailableForge implements ForgeCatalog, ForgeOperations, ForgeExtensions {
 

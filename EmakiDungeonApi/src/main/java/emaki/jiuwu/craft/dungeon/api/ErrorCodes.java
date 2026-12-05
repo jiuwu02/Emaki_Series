@@ -1,11 +1,11 @@
 package emaki.jiuwu.craft.dungeon.api;
 
 /**
- * Stable string error codes carried by {@link Result#code()}.
+ * Stable string error codes carried by {@link Result#code()}
  *
  * <p>Every failure returned by a facade call names one of these identifiers;
  * the paired {@code messageKey} of the same {@link Result} selects the
- * language entry used to render it.
+ * language entry used to render it
  */
 public final class ErrorCodes {
 
