@@ -2,7 +2,7 @@
 
 Emaki Series 是一组面向 Minecraft Paper 系服务端的 Java 插件, 采用多模块 Gradle 工程组织.项目以 `EmakiCoreLib` 为共享基础库, 向上承载属性战斗, 装备成长, 技能, 烹饪, 制作, 图鉴, 仓库与自定义生物等 RPG 玩法模块
 
-当前源码版本线为: `EmakiCoreLib 5.0.25`, `EmakiAttribute 5.0.16`, `EmakiForge 5.0.10`, `EmakiStrengthen 5.0.11`, `EmakiCooking 5.0.10`, `EmakiGem 3.0.9`, `EmakiSkills 3.0.12`, `EmakiItem 3.0.15`, `EmakiLevel 2.0.9`, `EmakiCodex 2.0.8`, `EmakiStorage 2.0.10`, `EmakiStation 2.0.10`, `EmakiAccessory 2.0.8`, `EmakiMobs 2.0.10`, `EmakiStructure 1.0.13`, `EmakiDungeon 1.0.75`, `EmakiKits 1.0.10`, `EmakiTeam 1.0.9`, `EmakiChat 1.0.7`, `EmakiDummy 1.0.9`, `EmakiNms 1.0.2`
+当前源码版本线为: `EmakiCoreLib 5.0.25`, `EmakiAttribute 5.0.16`, `EmakiForge 5.0.10`, `EmakiStrengthen 5.0.11`, `EmakiCooking 5.0.10`, `EmakiGem 3.0.9`, `EmakiSkills 3.0.12`, `EmakiItem 3.0.15`, `EmakiLevel 2.0.9`, `EmakiCodex 2.0.8`, `EmakiStorage 2.0.10`, `EmakiStation 2.0.10`, `EmakiAccessory 2.0.8`, `EmakiMobs 2.0.10`, `EmakiStructure 1.0.13`, `EmakiDungeon 1.0.75`, `EmakiKits 1.0.10`, `EmakiTeam 1.0.11`, `EmakiChat 1.0.7`, `EmakiDummy 1.0.9`, `EmakiNms 1.0.2`
 
 ## 模块概览
 
@@ -25,7 +25,7 @@ Emaki Series 是一组面向 Minecraft Paper 系服务端的 Java 插件, 采用
 | `EmakiStructure`  | `1.0.13`  | 结构系统   | 提供结构框选导出, 模板按朝向放置, 多方块交互定义与原版结构替换能力                    |
 | `EmakiDungeon`    | `1.0.75` | 组队副本   | 提供模板克隆副本世界, 队伍挑战流程, 次数限制, 奖励暂存与评分结算, 以及 `type: random` 随机地牢生成能力                  |
 | `EmakiKits`       | `1.0.10` | 礼包系统   | 提供配置驱动的礼包定义, 奖励发放, CDK, 自选礼包与购买能力                            |
-| `EmakiTeam`     | `1.0.9`  | 组队系统   | 提供队伍创建与邀请申请, 角色分配, 队伍频道, 队伍传送与组队加成能力                            |
+| `EmakiTeam`     | `1.0.11` | 组队系统   | 提供队伍创建与邀请申请, 角色分配, 队伍频道, 队伍传送与组队加成能力                            |
 | `EmakiChat`     | `1.0.7`  | 聊天系统   | 提供多频道聊天与路由, 违禁词过滤与禁言, 私聊与消息队列, 审计查询能力                          |
 | `EmakiDummy`      | `1.0.9`  | 假人测试   | 提供基于 MCProtocolLib 的协议假人与场景脚本测试能力                                  |
 | `EmakiNms`        | `1.0.2`   | 世界桥运行库 | 非插件运行库: 提供 NMS 世界桥接实现, 由 EmakiCoreLib 运行时下载装载, 不放入 `plugins/`          |

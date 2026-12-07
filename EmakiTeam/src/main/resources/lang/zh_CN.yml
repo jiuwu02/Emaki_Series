@@ -1,6 +1,6 @@
 # EmakiTeam 中文语言文件
 # version 由 emaki_manager.py 的「同步 config/lang 资源版本号」统一写入, 请勿手工修改
-version: "1.0.10"
+version: "1.0.11"
 
 # 标签: 日志分类头
 tags:

@@ -176,7 +176,7 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         integrations.registerAll();
         if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
             placeholderExpansion = new emaki.jiuwu.craft.team.integration.TeamPlaceholderExpansion(
-                    getPluginMeta().getVersion(), teamService, bonusService);
+                    getPluginMeta().getVersion(), teamService, bonusService, this::appConfig);
             placeholderExpansion.register();
         }
         bridge = new TeamApiBridge(getPluginMeta().getVersion(), teamService, teleportService);
