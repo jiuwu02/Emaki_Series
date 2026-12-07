@@ -33,6 +33,12 @@ release version/
 screenshot_guide/
 emaki_manager.py
 scripts/
+resource-banners/
+resource-buttons/
+resource-gui/
+resource-icons/
+resource-pages/
+resource-fonts/
 
 !README_EN.md
 

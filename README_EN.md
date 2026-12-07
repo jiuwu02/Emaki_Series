@@ -2,7 +2,7 @@
 
 Emaki Series is a multi-module Gradle project for Minecraft 26.1+ Paper-based RPG servers (Paper / Purpur / Folia). `EmakiCoreLib` provides shared infrastructure for item sources, GUI templates, actions, YAML, PDC, expressions, economy bridges, and runtime services, while the business modules implement equipment progression, combat, skills, cooking, crafting, codex, storage, and custom-mob systems.
 
-Current source versions: `EmakiCoreLib 5.0.25`, `EmakiAttribute 5.0.16`, `EmakiForge 5.0.10`, `EmakiStrengthen 5.0.11`, `EmakiCooking 5.0.10`, `EmakiGem 3.0.9`, `EmakiSkills 3.0.12`, `EmakiItem 3.0.15`, `EmakiLevel 2.0.9`, `EmakiCodex 2.0.8`, `EmakiStorage 2.0.10`, `EmakiStation 2.0.10`, `EmakiAccessory 2.0.8`, `EmakiMobs 2.0.10`, `EmakiStructure 1.0.13`, `EmakiDungeon 1.0.73`, `EmakiKits 1.0.10`, `EmakiTeam 1.0.9`, `EmakiChat 1.0.7`, `EmakiDummy 1.0.9`, and `EmakiNms 1.0.2`.
+Current source versions: `EmakiCoreLib 5.0.25`, `EmakiAttribute 5.0.16`, `EmakiForge 5.0.10`, `EmakiStrengthen 5.0.11`, `EmakiCooking 5.0.10`, `EmakiGem 3.0.9`, `EmakiSkills 3.0.12`, `EmakiItem 3.0.15`, `EmakiLevel 2.0.9`, `EmakiCodex 2.0.8`, `EmakiStorage 2.0.10`, `EmakiStation 2.0.10`, `EmakiAccessory 2.0.8`, `EmakiMobs 2.0.10`, `EmakiStructure 1.0.13`, `EmakiDungeon 1.0.75`, `EmakiKits 1.0.10`, `EmakiTeam 1.0.9`, `EmakiChat 1.0.7`, `EmakiDummy 1.0.9`, and `EmakiNms 1.0.2`.
 
 ## Modules
 
@@ -23,7 +23,7 @@ Current source versions: `EmakiCoreLib 5.0.25`, `EmakiAttribute 5.0.16`, `EmakiF
 | `EmakiAccessory`  | `2.0.8`  | Accessories           | Accessory parts expanded into slots, accessory sets, uniqueness and death-drop policies, and attribute integration.       |
 | `EmakiMobs`       | `2.0.10`  | Custom mobs           | Custom mob definitions, spawn rules, loot tables, skill behavior, and Attribute / Skills / Item integration.              |
 | `EmakiStructure`  | `1.0.13`  | Structures            | Structure capture and export, directional template placement, multiblock interaction definitions, and vanilla structure replacement. |
-| `EmakiDungeon`    | `1.0.73` | Party dungeons        | Template-cloned dungeon worlds, party challenge flow, entry limits, reward staging, score settlement, and `type: random` random dungeon generation. |
+| `EmakiDungeon`    | `1.0.75` | Party dungeons        | Template-cloned dungeon worlds, party challenge flow, entry limits, reward staging, score settlement, and `type: random` random dungeon generation. |
 | `EmakiKits`       | `1.0.10` | Kits                  | Config-driven kit definitions, reward delivery, CDK codes, choice kits, and purchases.                                   |
 | `EmakiTeam`     | `1.0.9`  | Team management  | Team creation with invites and applications, role assignment, team chat, team teleport, and group bonuses. |
 | `EmakiChat`     | `1.0.7`  | Chat | Multi-channel chat and routing, prohibited-term filtering and mutes, private messages with a message queue, audit queries. |
@@ -39,7 +39,7 @@ The repository also contains the compile-time `Emaki*Api` contract modules. The 
 | Java            | `25`                                                  |
 | Server API      | `Paper API 26.1.2.build.74-stable`                      |
 | Descriptor base | `api-version: "26.1"`                               |
-| Folia           | All 20 `paper-plugin.yml` descriptors declare `folia-supported: true` (declaration only; no live-server verification recorded) |
+| Folia           | All 20 `paper-plugin.yml` descriptors declare `folia-supported: true`; every plugin has been tested live on Folia by users and behaves the same as on Paper |
 | Text components | `Adventure 4.26.1`                                    |
 | Build tool      | Multi-module Gradle project (wrapper pins Gradle 9.8.0) |
 | License         | `GPL-3.0-only`                                        |

@@ -49,6 +49,10 @@ public final class TeamAccess {
         return backend.id();
     }
 
+    public static boolean builtinTeam() {
+        return BuiltinTeamBackend.ID.equals(backend.id());
+    }
+
     public static boolean available() {
         return externalTeam;
     }

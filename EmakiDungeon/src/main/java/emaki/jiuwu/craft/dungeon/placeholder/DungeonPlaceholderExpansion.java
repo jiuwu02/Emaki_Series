@@ -107,6 +107,9 @@ public final class DungeonPlaceholderExpansion extends AbstractEmakiPlaceholderE
         if (open < 0) {
             return resolveFixed(player, restLower);
         }
+        if (!TeamAccess.builtinTeam()) {
+            return "";
+        }
         int close = rest.lastIndexOf('}');
         if (close <= open) {
             return "";
