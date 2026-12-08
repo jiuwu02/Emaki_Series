@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "1.0.75"
+version: "1.0.76"
 
 tags:
   challenge: "[ 挑战 ]"
@@ -624,6 +624,8 @@ console:
   team_plugin_fallback: "<yellow>组队插件 %name% 未接入或未安装, 已回落内置组队</yellow>"
   chat_plugin_fallback: "<yellow>聊天插件 %name% 未接入或未安装, 已回落内置聊天</yellow>"
   flow_load_failed: "流程 YAML 加载失败, 使用空定义 | 实例=%instance% | 错误=%error%"
+  flow_unknown_action: "<yellow>流程配置引用了未知动作类型, 该动作不会生效 | 实例=%instance% | %detail%</yellow>"
+  flow_unknown_condition: "<yellow>流程配置引用了未知条件类型, 该条件所在整组一律判不成立 | 实例=%instance% | %detail%</yellow>"
   editor_worlds_swept: "启动清扫编辑世界残留 | 数量=%count%"
   editor_template_saved: "编辑模板已回写 | 副本=%dungeon% | 世代=%generation%"
   script_disabled: "GraalJS 脚本宿主已由配置关闭"

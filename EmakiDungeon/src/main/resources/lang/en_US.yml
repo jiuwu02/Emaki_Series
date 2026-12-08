@@ -2,7 +2,7 @@
 # Messages use MiniMessage; keep the placeholders noted next to each group
 # version is maintained by the resource sync flow for merging new default keys
 
-version: "1.0.75"
+version: "1.0.76"
 
 tags:
   challenge: "[ challenge ]"
@@ -624,6 +624,8 @@ console:
   team_plugin_fallback: "<yellow>Team plugin %name% is not integrated or not installed; fell back to the built-in party system</yellow>"
   chat_plugin_fallback: "<yellow>Chat plugin %name% is not integrated or not installed; fell back to the built-in chat</yellow>"
   flow_load_failed: "Failed to load flow YAML, empty definition used | instance=%instance% | error=%error%"
+  flow_unknown_action: "<yellow>Flow configuration references an unknown action type; that action never takes effect | instance=%instance% | %detail%</yellow>"
+  flow_unknown_condition: "<yellow>Flow configuration references an unknown condition type; its whole group always evaluates to false | instance=%instance% | %detail%</yellow>"
   editor_worlds_swept: "Startup sweep removed leftover edit worlds | count=%count%"
   editor_template_saved: "Edit template written back | dungeon=%dungeon% | generation=%generation%"
   script_disabled: "GraalJS script host disabled by configuration"

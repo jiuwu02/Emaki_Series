@@ -924,6 +924,10 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
             for (String flowWarning : flowLoader.warnings()) {
                 debugLogger().logRaw("dungeon", (java.util.UUID) null, "flow warning | " + flowWarning);
             }
+            for (var flowError : flowLoader.errors()) {
+                messageService.warning(null, flowError.langKey(),
+                        Map.of("instance", instance.instanceId(), "detail", flowError.detail()));
+            }
         } catch (RuntimeException exception) {
             messageService.warning(null, "console.flow_load_failed", Map.of(
                     "instance", instance.instanceId(),

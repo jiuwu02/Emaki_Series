@@ -515,8 +515,8 @@ public final class FlowRuntime {
                     controllers.giveTempItem(this, action.param("item", ""), action.paramInt("amount", 1));
                 }
             }
-            default -> {
-            }
+            default -> anchor("unknown action ignored | instance=" + instance.instanceId()
+                    + " | type=" + action.type());
         }
     }
 

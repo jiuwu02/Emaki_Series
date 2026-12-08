@@ -6,9 +6,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
+import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
+import emaki.jiuwu.craft.corelib.condition.ConditionTypeRegistry;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.BlockInteractionDef;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.BlockStateTarget;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.BoundaryZoneDef;
@@ -42,10 +46,25 @@ public final class FlowLoader {
 
     private static final double COORD_LIMIT = 30_000_000.0D;
 
+    private static final Set<String> ACTION_TYPES = Set.of(
+            "hint",
+            "message",
+            "command",
+            "teleport",
+            "fx",
+            "set_block",
+            "open_gate",
+            "spawn_wave",
+            "fail",
+            "complete",
+            "give_temp_item");
+
     private final List<String> warnings = new ArrayList<>();
+    private final List<FlowLoadIssue> errors = new ArrayList<>();
 
     public FlowDefinition load(File flowFile) {
         warnings.clear();
+        errors.clear();
         YamlSection root = YamlFiles.load(flowFile);
         if (root == null || root.isEmpty()) {
             throw new IllegalArgumentException("流程文件缺失或为空");
@@ -82,13 +101,53 @@ public final class FlowLoader {
         return List.copyOf(warnings);
     }
 
+    public List<FlowLoadIssue> errors() {
+        return List.copyOf(errors);
+    }
+
+    public record FlowLoadIssue(String langKey, String detail) {
+    }
+
+    private void validateActionType(String type, String source) {
+        String exact = type == null ? "" : type;
+        if (exact.isEmpty() || ACTION_TYPES.contains(exact)) {
+            return;
+        }
+        errors.add(new FlowLoadIssue("console.flow_unknown_action",
+                source + " 引用了未知动作类型 type=" + type + ", 该动作在运行期不会生效"));
+    }
+
+    private void validateConditionType(String type, String source, boolean composite) {
+        String normalized = type == null ? "" : type.toLowerCase(Locale.ROOT);
+        if (normalized.isEmpty() || composite) {
+            return;
+        }
+        Set<String> registered = registeredConditionIds();
+        if (registered == null || registered.contains(normalized)) {
+            return;
+        }
+        errors.add(new FlowLoadIssue("console.flow_unknown_condition",
+                source + " 引用了未知条件 type=" + type + ", 该条件所在整组在运行期一律判不成立"));
+    }
+
+    private static Set<String> registeredConditionIds() {
+        try {
+            ConditionTypeRegistry registry = EmakiCoreLibApi
+                    .requireService(EmakiCoreLibPlugin.class)
+                    .conditionTypeRegistry();
+            return registry == null ? null : Set.copyOf(registry.ids());
+        } catch (RuntimeException | LinkageError exception) {
+            return null;
+        }
+    }
+
     private void parseSpawnPoint(YamlSection root, FlowDefinition definition) {
         YamlSection section = root.getSection("spawn_point");
         if (section == null || section.isEmpty()) {
             return;
         }
         definition.setSpawnPoint(new SpawnPointDef(head(section), point(section.getSection("location")),
-                conditions(section.getList("conditions")), triggerOf(section)));
+                conditions(section.getList("conditions"), "spawn_point.conditions"), triggerOf(section)));
     }
 
     private void parseCheckpoints(YamlSection root, FlowDefinition definition) {
@@ -100,7 +159,7 @@ public final class FlowLoader {
                     section.contains("region") ? region(section.getSection("region")) : null,
                     section.contains("location") ? point(section.getSection("location")) : null,
                     section.getInt("min_players", 1),
-                    conditions(section.getList("conditions")),
+                    conditions(section.getList("conditions"), "check_points." + entry.getKey() + ".conditions"),
                     triggerOf(section)
             ));
         }
@@ -113,7 +172,7 @@ public final class FlowLoader {
                     head(section),
                     point(section.getSection("location")),
                     section.getString("checkpoint", ""),
-                    conditions(section.getList("conditions")),
+                    conditions(section.getList("conditions"), "respawn_points." + entry.getKey() + ".conditions"),
                     triggerOf(section)
             ));
         }
@@ -126,7 +185,7 @@ public final class FlowLoader {
                     head(section),
                     point(section.getSection("location")),
                     section.getBoolean("need_confirm", true),
-                    conditions(section.getList("conditions")),
+                    conditions(section.getList("conditions"), "exit_points." + entry.getKey() + ".conditions"),
                     triggerOf(section)
             ));
         }
@@ -139,7 +198,7 @@ public final class FlowLoader {
                     head(section),
                     section.getString("gate_id", entry.getKey()),
                     regions(section.getMapList("door_regions")),
-                    conditions(section.getList("conditions")),
+                    conditions(section.getList("conditions"), "gate_zones." + entry.getKey() + ".conditions"),
                     section.getString("logic", "AND"),
                     section.getString("open_mode", "blocks"),
                     section.contains("redstone") ? point(section.getSection("redstone")) : null,
@@ -165,7 +224,7 @@ public final class FlowLoader {
                     section.getString("spawn_id", entry.getKey()),
                     point(section.getSection("location")),
                     waves,
-                    conditions(section.getList("conditions")),
+                    conditions(section.getList("conditions"), "mob_spawn_points." + entry.getKey() + ".conditions"),
                     triggerOf(section)
             ));
         }
@@ -220,7 +279,7 @@ public final class FlowLoader {
                     head(section),
                     region(section.getSection("region")),
                     section.getString("direction", "enter"),
-                    conditions(section.getList("conditions")),
+                    conditions(section.getList("conditions"), "trigger_zones." + entry.getKey() + ".conditions"),
                     triggerOf(section)
             ));
         }
@@ -233,8 +292,8 @@ public final class FlowLoader {
                     head(section),
                     point(section.getSection("location")),
                     section.getString("click", "right"),
-                    conditions(section.getList("conditions")),
-                    actions(section.getList("actions")),
+                    conditions(section.getList("conditions"), "block_points." + entry.getKey() + ".conditions"),
+                    actions(section.getList("actions"), "block_points." + entry.getKey() + ".actions"),
                     triggerOf(section)
             ));
         }
@@ -247,7 +306,7 @@ public final class FlowLoader {
                     head(section),
                     point(section.getSection("location")),
                     section.getString("loot_table", ""),
-                    conditions(section.getList("conditions")),
+                    conditions(section.getList("conditions"), "reward_points." + entry.getKey() + ".conditions"),
                     triggerOf(section)
             ));
         }
@@ -288,7 +347,7 @@ public final class FlowLoader {
                     section.getInt("time_limit_seconds", 0),
                     section.getInt("min_select", 1),
                     section.getInt("max_select", 1),
-                    conditions(section.getList("conditions")),
+                    conditions(section.getList("conditions"), "option_points." + entry.getKey() + ".conditions"),
                     safePoint,
                     endingMap,
                     triggerOf(section)
@@ -305,7 +364,7 @@ public final class FlowLoader {
                     section.contains("region") ? region(section.getSection("region")) : null,
                     section.getString("text", ""),
                     tipType(section),
-                    conditions(section.getList("conditions")),
+                    conditions(section.getList("conditions"), "tip_points." + entry.getKey() + ".conditions"),
                     triggerOf(section)
             ));
         }
@@ -327,7 +386,7 @@ public final class FlowLoader {
                     head(section),
                     region(section.getSection("region")),
                     point(section.getSection("target")),
-                    conditions(section.getList("conditions")),
+                    conditions(section.getList("conditions"), "teleport_zones." + entry.getKey() + ".conditions"),
                     section.getBoolean("all_members", false),
                     triggerOf(section)
             ));
@@ -341,7 +400,7 @@ public final class FlowLoader {
                     head(section),
                     region(section.getSection("region")),
                     section.contains("pullback") ? point(section.getSection("pullback")) : null,
-                    conditions(section.getList("conditions")),
+                    conditions(section.getList("conditions"), "boundary_zones." + entry.getKey() + ".conditions"),
                     triggerOf(section)
             ));
         }
@@ -362,7 +421,7 @@ public final class FlowLoader {
                     region(section.getSection("region")),
                     effects,
                     section.getInt("interval_ticks", 40),
-                    conditions(section.getList("conditions")),
+                    conditions(section.getList("conditions"), "effect_zones." + entry.getKey() + ".conditions"),
                     triggerOf(section)
             ));
         }
@@ -381,7 +440,7 @@ public final class FlowLoader {
             definition.mechanisms().put(entry.getKey(), new MechanismDef(
                     head(section),
                     targets,
-                    conditions(section.getList("conditions")),
+                    conditions(section.getList("conditions"), "mechanism_zones." + entry.getKey() + ".conditions"),
                     triggerOf(section)
             ));
         }
@@ -391,14 +450,18 @@ public final class FlowLoader {
         for (Map.Entry<String, YamlSection> entry : moduleSections(root, "room_timer_zones").entrySet()) {
             YamlSection section = entry.getValue();
             YamlSection onZero = section.getSection("on_zero");
+            String onZeroType = onZero == null ? "hint" : onZero.getString("type", "hint");
+            if (onZero != null) {
+                validateActionType(onZeroType, "room_timer_zones." + entry.getKey() + ".on_zero");
+            }
             definition.roomTimers().put(entry.getKey(), new RoomTimerDef(
                     head(section),
                     region(section.getSection("region")),
                     section.getInt("seconds", 60),
                     onZero == null
                             ? new FlowActionDef("hint", Map.of("text", "time up"))
-                            : new FlowActionDef(onZero.getString("type", "hint"), flatSection(onZero)),
-                    conditions(section.getList("conditions")),
+                            : new FlowActionDef(onZeroType, flatSection(onZero)),
+                    conditions(section.getList("conditions"), "room_timer_zones." + entry.getKey() + ".conditions"),
                     triggerOf(section)
             ));
         }
@@ -412,8 +475,8 @@ public final class FlowLoader {
                     section.getString("target", ""),
                     section.getInt("count", 1),
                     section.contains("scope") ? region(section.getSection("scope")) : null,
-                    actions(section.getList("actions")),
-                    conditions(section.getList("conditions")),
+                    actions(section.getList("actions"), "kill_targets." + entry.getKey() + ".actions"),
+                    conditions(section.getList("conditions"), "kill_targets." + entry.getKey() + ".conditions"),
                     triggerOf(section)
             ));
         }
@@ -428,8 +491,8 @@ public final class FlowLoader {
                     section.getString("item", ""),
                     section.getInt("amount", 1),
                     section.getBoolean("consume", false),
-                    conditions(section.getList("conditions")),
-                    actions(section.getList("actions")),
+                    conditions(section.getList("conditions"), "item_points." + entry.getKey() + ".conditions"),
+                    actions(section.getList("actions"), "item_points." + entry.getKey() + ".actions"),
                     triggerOf(section)
             ));
         }
@@ -445,7 +508,7 @@ public final class FlowLoader {
                     section.getString("sound", ""),
                     section.getString("particle", ""),
                     section.getDouble("radius", 8.0D),
-                    conditions(section.getList("conditions")),
+                    conditions(section.getList("conditions"), "fx_points." + entry.getKey() + ".conditions"),
                     triggerOf(section)
             ));
         }
@@ -460,7 +523,7 @@ public final class FlowLoader {
                     section.getInt("amount", 1),
                     section.getString("timing", "entry"),
                     section.getString("hint", ""),
-                    conditions(section.getList("conditions")),
+                    conditions(section.getList("conditions"), "temp_items." + entry.getKey() + ".conditions"),
                     triggerOf(section)
             ));
         }
@@ -475,7 +538,7 @@ public final class FlowLoader {
                     section.getInt("order", rooms.size() + 1),
                     region(section.getSection("region")),
                     section.contains("arrival") ? point(section.getSection("arrival")) : null,
-                    conditions(section.getList("conditions")),
+                    conditions(section.getList("conditions"), "room_zones." + entry.getKey() + ".conditions"),
                     triggerOf(section)
             ));
         }
@@ -528,14 +591,14 @@ public final class FlowLoader {
         }
     }
 
-    private List<ConditionDef> conditions(List<?> raw) {
+    private List<ConditionDef> conditions(List<?> raw, String source) {
         List<ConditionDef> parsed = new ArrayList<>();
         if (raw == null) {
             return parsed;
         }
         for (Object entry : raw) {
             if (entry instanceof Map<?, ?> map) {
-                ConditionDef condition = parseCondition(map);
+                ConditionDef condition = parseCondition(map, source);
                 if (condition != null) {
                     parsed.add(condition);
                 }
@@ -544,7 +607,7 @@ public final class FlowLoader {
         return parsed;
     }
 
-    private ConditionDef parseCondition(Map<?, ?> map) {
+    private ConditionDef parseCondition(Map<?, ?> map, String source) {
         Object rawType = map.get("type");
         String type = rawType == null ? "" : String.valueOf(rawType);
         if (type.isEmpty()) {
@@ -560,7 +623,7 @@ public final class FlowLoader {
             if ("children".equals(key) && entry.getValue() instanceof List<?> list) {
                 for (Object child : list) {
                     if (child instanceof Map<?, ?> childMap) {
-                        ConditionDef parsedChild = parseCondition(childMap);
+                        ConditionDef parsedChild = parseCondition(childMap, source + ".children");
                         if (parsedChild != null) {
                             children.add(parsedChild);
                         }
@@ -570,12 +633,13 @@ public final class FlowLoader {
             }
             params.put(key, entry.getValue());
         }
+        validateConditionType(type, source, !children.isEmpty());
         Object rawLogic = map.get("logic");
         return new ConditionDef(type, params,
                 rawLogic == null ? "AND" : String.valueOf(rawLogic), children);
     }
 
-    private List<FlowActionDef> actions(List<?> raw) {
+    private List<FlowActionDef> actions(List<?> raw, String source) {
         List<FlowActionDef> parsed = new ArrayList<>();
         if (raw == null) {
             return parsed;
@@ -585,6 +649,7 @@ public final class FlowLoader {
                 Object rawType = map.get("type");
                 String type = rawType == null ? "" : String.valueOf(rawType);
                 if (!type.isEmpty()) {
+                    validateActionType(type, source);
                     parsed.add(new FlowActionDef(type, flatParams(map)));
                 }
             }
