@@ -1,12 +1,13 @@
 # EmakiChat 中文语言文件
 # version 由 emaki_manager.py 的「同步 config/lang 资源版本号」统一写入, 请勿手工修改
-version: "1.0.8"
+version: "1.0.9"
 
 # 标签: 日志分类头
 tags:
   chat: "[ 聊天 ]"
   command: "[ 命令 ]"
   config: "[ 配置 ]"
+  integration: "[ 集成 ]"
   loader: "[ 加载 ]"
   reload: "[ 重载 ]"
   scheduler: "[ 调度 ]"
@@ -23,6 +24,7 @@ console:
   plugin_started: "<green>EmakiChat 启动完成, 已就绪</green>"
   plugin_stopping: "<gray>EmakiChat 停止中...</gray>"
   plugin_stopped: "<gray>EmakiChat 已停止</gray>"
+  papi_registered: "<gray>PlaceholderAPI 扩展已注册</gray>"
   corelib_missing: "<red>未检测到核心依赖 EmakiCoreLib, EmakiChat 拒绝启用: 请先安装并启用 EmakiCoreLib 后重试</red>"
   scheduling_wired: "<gray>已接入 CoreLib 调度与配置能力</gray>"
   config_issues_header: "<yellow>配置 config.yml 校验发现 <white>%count%</white> 处问题, 已逐条列出 (非法项回退默认值, 不影响启动):</yellow>"

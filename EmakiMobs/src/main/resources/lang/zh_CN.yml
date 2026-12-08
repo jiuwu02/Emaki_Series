@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "2.0.11"
+version: "2.0.12"
 
 tags:
   command: "[ 命令 ]"
@@ -483,6 +483,7 @@ integration:
   emaki_attribute_integration_failed: "EmakiAttribute 集成失败: %error%"
   emaki_attribute_integration_unavailable: "EmakiAttribute 集成不可用, 将在不提供属性贡献的情况下继续"
   emaki_attribute_integration_type_invalid: "EmakiAttribute 集成实现类型无效"
+  papi_registered: "<gray>PlaceholderAPI 扩展已注册</gray>"
 script:
   skill_compile_error: "技能编译错误: 生物='%mob%' 触发器='%trigger%' 行=%line% 原因=%reason%"
 spawn:

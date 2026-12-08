@@ -2,7 +2,7 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "2.0.11"
+version: "2.0.12"
 
 tags:
   command: '[ command ]'
@@ -483,6 +483,7 @@ integration:
   emaki_attribute_integration_failed: "The EmakiAttribute integration failed: %error%"
   emaki_attribute_integration_unavailable: "The EmakiAttribute integration is unavailable; continuing without attribute contributions"
   emaki_attribute_integration_type_invalid: "The EmakiAttribute integration implementation type is invalid"
+  papi_registered: "<gray>PlaceholderAPI expansion registered</gray>"
 script:
   skill_compile_error: "Skill compile error: mob='%mob%' trigger='%trigger%' line=%line% reason=%reason%"
 spawn:

@@ -1,12 +1,13 @@
 # EmakiChat English language file
 # version is written by the emaki_manager.py "sync config/lang resource version" step; do not edit by hand
-version: "1.0.8"
+version: "1.0.9"
 
 # Tags: log category headers
 tags:
   chat: '[ chat ]'
   command: '[ command ]'
   config: "[ config ]"
+  integration: "[ integration ]"
   loader: "[ loader ]"
   reload: '[ reload ]'
   scheduler: '[ scheduler ]'
@@ -23,6 +24,7 @@ console:
   plugin_started: "<green>EmakiChat started and ready</green>"
   plugin_stopping: "<gray>EmakiChat stopping...</gray>"
   plugin_stopped: "<gray>EmakiChat stopped</gray>"
+  papi_registered: "<gray>PlaceholderAPI expansion registered</gray>"
   corelib_missing: "<red>Required dependency EmakiCoreLib not found. EmakiChat refuses to enable: install and enable EmakiCoreLib first, then retry.</red>"
   scheduling_wired: "<gray>Hooked into CoreLib scheduling and configuration capabilities</gray>"
   config_issues_header: "<yellow>config.yml validation found <white>%count%</white> issue(s), listed below (invalid entries fall back to defaults, startup is not blocked):</yellow>"

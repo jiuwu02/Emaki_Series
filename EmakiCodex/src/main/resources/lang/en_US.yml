@@ -2,11 +2,12 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "2.0.9"
+version: "2.0.10"
 
 tags:
   advancement: '[ advancement ]'
   gui: '[ gui ]'
+  integration: '[ integration ]'
   loader: '[ loader ]'
   packet: '[ packet ]'
   persistence: '[ persistence ]'
@@ -142,6 +143,7 @@ emaki:
 console:
   plugin_starting: "<gray>Starting EmakiCodex...</gray>"
   plugin_started: "<green>started</green>"
+  papi_registered: "<gray>PlaceholderAPI expansion registered</gray>"
   bootstrap_start: "<gray>Releasing default resources...</gray>"
   bootstrap_skip: "<yellow>Skipped default data generation</yellow>"
   bootstrap_complete: "<green>Default file check complete</green>"

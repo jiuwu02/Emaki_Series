@@ -32,6 +32,7 @@ import emaki.jiuwu.craft.chat.mute.MuteService;
 import emaki.jiuwu.craft.chat.mute.MuteStore;
 import emaki.jiuwu.craft.chat.notify.AlertService;
 import emaki.jiuwu.craft.chat.notify.MentionService;
+import emaki.jiuwu.craft.chat.papi.ChatPlaceholderExpansion;
 import emaki.jiuwu.craft.chat.routing.EmakiTeamTeamLookup;
 import emaki.jiuwu.craft.chat.routing.RoutingEngine;
 import emaki.jiuwu.craft.chat.routing.TeamLookup;
@@ -85,6 +86,8 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
     private FilterService filterService;
     private MsgService msgService;
     private MsgDispatchGuard msgDispatchGuard;
+    private ChatService chatService;
+    private ChatPlaceholderExpansion placeholderExpansion;
     private AlertService alertService;
     private RetentionCleaner retentionCleaner;
     private AuditQueryService auditQueryService;
@@ -232,7 +235,7 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         ChatApiService chatApiService = new ChatApiService(registry, stateStore, scheduling, this);
         routing.attachApiService(chatApiService);
         EmakiChatApi.install(chatApiService);
-        ChatService chatService = new ChatService(registry, stateStore, routing, messageService, this::appConfig,
+        chatService = new ChatService(registry, stateStore, routing, messageService, this::appConfig,
                 muteService, filterService, mentionService, auditService);
 
         getServer().getPluginManager().registerEvents(new ChatListener(chatService, stateStore, msgService, msgStore), this);
@@ -255,6 +258,7 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
 
         msgDispatchGuard = new MsgDispatchGuard(msgService, this::appConfig);
         msgDispatchGuard.install();
+        registerPlaceholderExpansion();
 
         messageService.info(LogTag.SCHEDULER, "console.scheduling_wired", Map.of());
         messageService.info(LogTag.STARTUP, "console.started", Map.of("channels", registry.snapshot().size()));
@@ -352,6 +356,39 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         }
     }
 
+    private void registerPlaceholderExpansion() {
+        if (placeholderExpansion != null || !getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            return;
+        }
+        placeholderExpansion = new ChatPlaceholderExpansion(this);
+        placeholderExpansion.register();
+        messageService.info(LogTag.INTEGRATION, "console.papi_registered");
+    }
+
+    private void unregisterPlaceholderExpansion() {
+        if (placeholderExpansion == null) {
+            return;
+        }
+        placeholderExpansion.unregister();
+        placeholderExpansion = null;
+    }
+
+    public ChatService chatService() {
+        return chatService;
+    }
+
+    public ChannelRegistry channelRegistry() {
+        return registry;
+    }
+
+    public PlayerChannelStateStore channelStateStore() {
+        return stateStore;
+    }
+
+    public MuteService muteService() {
+        return muteService;
+    }
+
     private void reload() {
         appConfigLoader.load();
         languageLoader.load();
@@ -366,6 +403,8 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
     @Override
     public void onDisable() {
         EmakiChatApi.install(null);
+        unregisterPlaceholderExpansion();
+        chatService = null;
         if (muteSweepTask != null) {
             muteSweepTask.cancel();
             muteSweepTask = null;

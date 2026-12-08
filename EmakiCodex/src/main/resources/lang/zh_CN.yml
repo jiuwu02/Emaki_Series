@@ -2,11 +2,12 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "2.0.9"
+version: "2.0.10"
 
 tags:
   advancement: '[ 成就 ]'
   gui: "[ 界面 ]"
+  integration: "[ 集成 ]"
   loader: "[ 加载 ]"
   packet: '[ 数据包 ]'
   persistence: "[ 持久化 ]"
@@ -142,6 +143,7 @@ emaki:
 console:
   plugin_starting: "<gray>正在启动 EmakiCodex...</gray>"
   plugin_started: "<green>已启动</green>"
+  papi_registered: "<gray>PlaceholderAPI 扩展已注册</gray>"
   bootstrap_start: "<gray>正在释放默认资源...</gray>"
   bootstrap_skip: "<yellow>已跳过默认数据写入</yellow>"
   bootstrap_complete: "<green>默认文件检查完成</green>"

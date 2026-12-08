@@ -36,6 +36,7 @@ import emaki.jiuwu.craft.station.definition.StationRegistry;
 import emaki.jiuwu.craft.station.dismantle.DismantleStationRegistry;
 import emaki.jiuwu.craft.station.gui.StationGuiService;
 import emaki.jiuwu.craft.station.listener.StationPlayerListener;
+import emaki.jiuwu.craft.station.papi.StationPlaceholderExpansion;
 import emaki.jiuwu.craft.station.queue.QueueService;
 import emaki.jiuwu.craft.station.queue.StationCraftService;
 import emaki.jiuwu.craft.station.api.EmakiStationApi;
@@ -90,6 +91,7 @@ public class EmakiStationPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
     private StationCommandRouter commandRouter;
     private StationPlayerListener playerListener;
     private DebugCommand debugCommand;
+    private StationPlaceholderExpansion placeholderExpansion;
     private TaskToken autoSaveTask;
     private boolean runtimeInitialized;
 
@@ -122,6 +124,7 @@ public class EmakiStationPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         registerCommandHandler();
         registerEventHandlers();
         installPublicApi();
+        registerPlaceholderExpansion();
         components.queueTicker().start(appConfig().queueSettings().tickIntervalTicks());
         scheduleAutoSave();
         metrics = coreLib().registerBStats(this, BSTATS_PLUGIN_ID);
@@ -143,6 +146,7 @@ public class EmakiStationPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         CompletableFuture<Void> shutdownFuture = new CompletableFuture<>();
         coreLib().registerDependentShutdown(MODULE, shutdownFuture);
         uninstallPublicApi();
+        unregisterPlaceholderExpansion();
         if (autoSaveTask != null) {
             autoSaveTask.cancel();
             autoSaveTask = null;
@@ -387,6 +391,23 @@ public class EmakiStationPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
             components.queueService().saveDirtyAsync();
             components.unlockService().saveAllAsync();
         }, intervalTicks, intervalTicks);
+    }
+
+    private void registerPlaceholderExpansion() {
+        if (placeholderExpansion != null || !getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            return;
+        }
+        placeholderExpansion = new StationPlaceholderExpansion(this);
+        placeholderExpansion.register();
+        components.messageService().info(LogTag.INTEGRATION, "console.papi_registered");
+    }
+
+    private void unregisterPlaceholderExpansion() {
+        if (placeholderExpansion == null) {
+            return;
+        }
+        placeholderExpansion.unregister();
+        placeholderExpansion = null;
     }
 
     private void installPublicApi() {

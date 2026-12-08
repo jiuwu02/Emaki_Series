@@ -26,6 +26,7 @@ import emaki.jiuwu.craft.codex.config.CodexConfigPrecheckContributor;
 import emaki.jiuwu.craft.codex.editor.CodexEditorModule;
 import emaki.jiuwu.craft.codex.api.EmakiCodexApi;
 import emaki.jiuwu.craft.codex.listener.PlayerConnectionListener;
+import emaki.jiuwu.craft.codex.papi.CodexPlaceholderExpansion;
 import emaki.jiuwu.craft.codex.script.TriggerScriptBridge;
 import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
 import emaki.jiuwu.craft.corelib.action.pipeline.ActionLineRunner;
@@ -106,6 +107,7 @@ public class EmakiCodexPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
     private PlayerConnectionListener connectionListener;
     private DebugCommand debugCommand;
     private CodexStageRegistrar stageRegistrar;
+    private CodexPlaceholderExpansion placeholderExpansion;
     private BStatsRegistration metrics;
 
     private volatile boolean contentReady;
@@ -136,6 +138,7 @@ public class EmakiCodexPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         registerCommandHandler();
         registerEventHandlers();
         EmakiCodexApi.install(apiBridge);
+        registerPlaceholderExpansion();
         metrics = coreLib().registerBStats(this, BSTATS_PLUGIN_ID);
         messageService.info(LogTag.STARTUP, "console.plugin_started");
     }
@@ -146,6 +149,7 @@ public class EmakiCodexPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         publishAbsent();
         ConfigPrecheckLifecycleSupport.unregister("codex");
         EmakiCodexApi.uninstall(apiBridge);
+        unregisterPlaceholderExpansion();
         if (gameplaySubscriber != null) {
             gameplaySubscriber.unsubscribe();
             gameplaySubscriber = null;
@@ -196,6 +200,23 @@ public class EmakiCodexPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         } catch (RuntimeException | LinkageError exception) {
             LogTags.send(getLogger(), LogTag.STARTUP, Level.FINE, "startup.readiness_publish_skipped", Map.of("error", exception));
         }
+    }
+
+    private void registerPlaceholderExpansion() {
+        if (placeholderExpansion != null || !getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            return;
+        }
+        placeholderExpansion = new CodexPlaceholderExpansion(this);
+        placeholderExpansion.register();
+        messageService.info(LogTag.INTEGRATION, "console.papi_registered");
+    }
+
+    private void unregisterPlaceholderExpansion() {
+        if (placeholderExpansion == null) {
+            return;
+        }
+        placeholderExpansion.unregister();
+        placeholderExpansion = null;
     }
 
     private void registerConfigPrecheckContributor() {

@@ -1,5 +1,5 @@
 // EmakiMobs (原 EmakiMobs/pom.xml)
-version = '2.0.11'
+version = '2.0.12'
 
 dependencies {
     // 原 shade artifactSet 白名单
@@ -17,4 +17,5 @@ dependencies {
     provided libs.paper.api
     provided libs.modelengine
     provided libs.bettermodel.bukkit.api
+    provided libs.placeholderapi
 }

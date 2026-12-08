@@ -154,6 +154,19 @@ public final class ChatService {
         return true;
     }
 
+    public long cooldownRemainingSeconds(UUID playerId, ChannelDefinition channel) {
+        if (playerId == null || channel == null || channel.cooldown() <= 0) {
+            return 0L;
+        }
+        Long last = cooldowns.get(playerId + ":" + channel.id());
+        if (last == null) {
+            return 0L;
+        }
+        long window = channel.cooldown() * 1000L;
+        long elapsed = System.currentTimeMillis() - last;
+        return elapsed >= window ? 0L : (window - elapsed + 999L) / 1000L;
+    }
+
     public List<ChannelDefinition> listVisible(Player viewer) {
         List<ChannelDefinition> result = new ArrayList<>();
         for (ChannelDefinition channel : registry.snapshot().values()) {

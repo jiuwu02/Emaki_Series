@@ -2,10 +2,11 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "2.0.11"
+version: "2.0.12"
 
 tags:
   config: "[ 配置 ]"
+  integration: "[ 集成 ]"
   persistence: "[ 持久化 ]"
   shutdown: "[ 关闭 ]"
   startup: "[ 启动 ]"
@@ -14,6 +15,7 @@ console:
   plugin_starting: "正在启动 EmakiStation..."
   plugin_started: "启动完成"
   plugin_stopped: "已停止"
+  papi_registered: "<gray>PlaceholderAPI 扩展已注册</gray>"
   bootstrap_start: "<gray>正在检查配置文件...</gray>"
   bootstrap_complete: "<green>默认文件检查完成</green>"
   bootstrap_skip: "<yellow>已跳过默认数据写入</yellow>"

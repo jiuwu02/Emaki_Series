@@ -15,6 +15,10 @@ dependencies:
       load: BEFORE
       required: false
       join-classpath: true
+    PlaceholderAPI:
+      load: BEFORE
+      required: false
+      join-classpath: true
 permissions:
   emakichat.use:
     description: Allows using the EmakiChat root command

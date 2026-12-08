@@ -24,6 +24,7 @@ import emaki.jiuwu.craft.mobs.config.AppConfig;
 import emaki.jiuwu.craft.mobs.config.MobsConfigPrecheckContributor;
 import emaki.jiuwu.craft.mobs.editor.MobsEditorModule;
 import emaki.jiuwu.craft.mobs.loader.MobDefinitionYamlLoader;
+import emaki.jiuwu.craft.mobs.papi.MobsPlaceholderExpansion;
 import emaki.jiuwu.craft.mobs.loader.MobSpec;
 import emaki.jiuwu.craft.mobs.loader.SpawnRuleLoader;
 import emaki.jiuwu.craft.mobs.loot.LootTableYamlLoader;
@@ -67,6 +68,7 @@ public class EmakiMobsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
     private boolean runtimeInitialized;
     private volatile boolean contentReady;
     private ServiceBackedMobsBridge bridge;
+    private MobsPlaceholderExpansion placeholderExpansion;
     private DebugCommand debugCommand;
     private BStatsRegistration metrics;
 
@@ -92,6 +94,7 @@ public class EmakiMobsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         registerCommandHandler();
         registerListeners();
         installPublicApi();
+        registerPlaceholderExpansion();
         metrics = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).registerBStats(this, BSTATS_PLUGIN_ID);
         components.messageService().info(LogTag.STARTUP, "console.plugin_started");
     }
@@ -103,6 +106,7 @@ public class EmakiMobsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         }
         contentReady = false;
         ConfigPrecheckLifecycleSupport.unregister(MobsConfigPrecheckContributor.MODULE);
+        unregisterPlaceholderExpansion();
         if (bridge != null) {
             uninstallPublicApi();
         }
@@ -245,6 +249,25 @@ public class EmakiMobsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         getServer().getPluginManager().registerEvents(components.bossBarManager(), this);
         getServer().getPluginManager().registerEvents(components.mobModelManager(), this);
         getServer().getPluginManager().registerEvents(components.mobExtensions(), this);
+    }
+
+    private void registerPlaceholderExpansion() {
+        if (placeholderExpansion != null || !getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            return;
+        }
+        placeholderExpansion = new MobsPlaceholderExpansion(this);
+        placeholderExpansion.register();
+        getServer().getPluginManager().registerEvents(placeholderExpansion, this);
+        components.messageService().info(LogTag.INTEGRATION, "integration.papi_registered");
+    }
+
+    private void unregisterPlaceholderExpansion() {
+        if (placeholderExpansion == null) {
+            return;
+        }
+        placeholderExpansion.clearCaches();
+        placeholderExpansion.unregister();
+        placeholderExpansion = null;
     }
 
     private void installPublicApi() {
