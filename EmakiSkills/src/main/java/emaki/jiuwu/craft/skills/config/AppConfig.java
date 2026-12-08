@@ -1,7 +1,6 @@
 package emaki.jiuwu.craft.skills.config;
 
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 import emaki.jiuwu.craft.corelib.config.BaseAppConfig;
@@ -17,9 +16,6 @@ public final class AppConfig extends BaseAppConfig {
     private final CastTimingSettings castTiming;
     private final ActionBarSettings actionBar;
     private final Map<String, Integer> skillTagEquipLimits;
-    private final Map<String, TriggerConfig> triggers;
-    private final Map<String, TriggerConfig> passiveTriggers;
-    private final PassiveTriggerSettings passiveTriggerSettings;
     private final ScriptEngineSettings scriptEngine;
     private final ScriptSettings scripts;
     private final String storageBackend;
@@ -33,9 +29,6 @@ public final class AppConfig extends BaseAppConfig {
             CastTimingSettings castTiming,
             ActionBarSettings actionBar,
             Map<String, Integer> skillTagEquipLimits,
-            Map<String, TriggerConfig> triggers,
-            Map<String, TriggerConfig> passiveTriggers,
-            PassiveTriggerSettings passiveTriggerSettings,
             ScriptEngineSettings scriptEngine,
             ScriptSettings scripts,
             String storageBackend) {
@@ -47,11 +40,6 @@ public final class AppConfig extends BaseAppConfig {
         this.castTiming = castTiming == null ? CastTimingSettings.defaults() : castTiming;
         this.actionBar = actionBar == null ? ActionBarSettings.defaults() : actionBar;
         this.skillTagEquipLimits = skillTagEquipLimits == null ? Map.of() : Map.copyOf(new LinkedHashMap<>(skillTagEquipLimits));
-        this.triggers = triggers == null ? Map.of() : Map.copyOf(new LinkedHashMap<>(triggers));
-        this.passiveTriggers = passiveTriggers == null ? Map.of() : Map.copyOf(new LinkedHashMap<>(passiveTriggers));
-        this.passiveTriggerSettings = passiveTriggerSettings == null
-                ? PassiveTriggerSettings.defaults()
-                : passiveTriggerSettings;
         this.scriptEngine = scriptEngine == null ? ScriptEngineSettings.defaults() : scriptEngine;
         this.scripts = scripts == null ? ScriptSettings.defaults() : scripts;
         this.storageBackend = storageBackend;
@@ -68,9 +56,6 @@ public final class AppConfig extends BaseAppConfig {
                 CastTimingSettings.defaults(),
                 ActionBarSettings.defaults(),
                 Map.of(),
-                Map.of(),
-                Map.of(),
-                PassiveTriggerSettings.defaults(),
                 ScriptEngineSettings.defaults(),
                 ScriptSettings.defaults(),
                 "file"
@@ -103,18 +88,6 @@ public final class AppConfig extends BaseAppConfig {
 
     public Map<String, Integer> skillTagEquipLimits() {
         return skillTagEquipLimits;
-    }
-
-    public Map<String, TriggerConfig> triggers() {
-        return triggers;
-    }
-
-    public Map<String, TriggerConfig> passiveTriggers() {
-        return passiveTriggers;
-    }
-
-    public PassiveTriggerSettings passiveTriggerSettings() {
-        return passiveTriggerSettings;
     }
 
     public ScriptEngineSettings scriptEngine() {
@@ -181,30 +154,6 @@ public final class AppConfig extends BaseAppConfig {
             return new ActionBarSettings(true, 10,
                     "&a施法模式 &7| %slot_display%",
                     "&7空闲");
-        }
-    }
-
-    public record TriggerConfig(String displayName, boolean enabled, List<String> incompatibleWith) {
-
-        public TriggerConfig {
-            displayName = displayName == null || displayName.isBlank() ? "未知" : displayName;
-            incompatibleWith = incompatibleWith == null ? List.of() : List.copyOf(incompatibleWith);
-        }
-    }
-
-    public record PassiveTriggerSettings(long timerIntervalTicks, long comboTimeoutTicks) {
-
-        public PassiveTriggerSettings {
-            timerIntervalTicks = Math.max(1L, timerIntervalTicks);
-            comboTimeoutTicks = Math.max(1L, comboTimeoutTicks);
-        }
-
-        public PassiveTriggerSettings(long timerIntervalTicks) {
-            this(timerIntervalTicks, 60L);
-        }
-
-        public static PassiveTriggerSettings defaults() {
-            return new PassiveTriggerSettings(20L, 60L);
         }
     }
 

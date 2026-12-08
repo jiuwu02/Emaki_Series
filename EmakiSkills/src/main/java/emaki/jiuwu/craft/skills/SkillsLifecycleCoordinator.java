@@ -465,17 +465,6 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
         }
 
         Map<String, Integer> skillTagEquipLimits = parseSkillTagEquipLimits(configuration);
-        Map<String, AppConfig.TriggerConfig> triggers = parseTriggers(configuration.getSection("triggers"));
-        Map<String, AppConfig.TriggerConfig> passiveTriggers = parseTriggers(configuration.getSection("passive_triggers"));
-        YamlSection passiveTriggerSettingsSection = configuration.getSection("passive_trigger_settings");
-        AppConfig.PassiveTriggerSettings passiveTriggerSettings = passiveTriggerSettingsSection == null
-                ? defaults.passiveTriggerSettings()
-                : new AppConfig.PassiveTriggerSettings(
-                        intValue(passiveTriggerSettingsSection.getInt("timer_interval_ticks"),
-                                (int) defaults.passiveTriggerSettings().timerIntervalTicks()),
-                        intValue(passiveTriggerSettingsSection.getInt("combo_timeout_ticks"),
-                                (int) defaults.passiveTriggerSettings().comboTimeoutTicks())
-                );
 
         AppConfig.ScriptEngineSettings scriptEngine = parseScriptEngineSettings(
                 configuration.getSection("script_engine"), defaults.scriptEngine());
@@ -499,9 +488,6 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
                 castTiming,
                 actionBar,
                 skillTagEquipLimits,
-                triggers,
-                passiveTriggers,
-                passiveTriggerSettings,
                 scriptEngine,
                 scripts,
                 configuration.getString("storage.backend", defaults.storageBackend())
@@ -551,24 +537,6 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
                 intValue(section.getInt("max_targets_per_action"), defaults.maxTargetsPerAction()),
                 boolValue(section.getBoolean("debug"), defaults.debug())
         );
-    }
-
-    private Map<String, AppConfig.TriggerConfig> parseTriggers(YamlSection section) {
-        if (section == null || section.getKeys(false).isEmpty()) {
-            return Map.of();
-        }
-        Map<String, AppConfig.TriggerConfig> triggers = new LinkedHashMap<>();
-        for (String key : section.getKeys(false)) {
-            YamlSection triggerSection = section.getSection(key);
-            if (triggerSection == null) {
-                continue;
-            }
-            String displayName = triggerSection.getString("display_name", key);
-            boolean enabled = triggerSection.getBoolean("enabled", true);
-            List<String> incompatibleWith = triggerSection.getStringList("incompatible_with");
-            triggers.put(key, new AppConfig.TriggerConfig(displayName, enabled, incompatibleWith));
-        }
-        return Map.copyOf(triggers);
     }
 
     private void loadTriggersIntoRegistry(EmakiSkillsPlugin plugin) {
