@@ -26,5 +26,7 @@ public interface FlowControllers {
 
     void handleMobDeath(FlowRuntime runtime, UUID entityId);
 
+    MobOrigin mobOriginOf(UUID entityId);
+
     void syncBossPoints(FlowRuntime runtime);
 }

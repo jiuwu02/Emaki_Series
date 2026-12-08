@@ -178,11 +178,12 @@ public final class FlowRuntime {
             case EventIngressKeys.BLOCK -> onBlockClick(event);
             case EventIngressKeys.ITEM -> onItemInteract(event);
             case EventIngressKeys.DEATH -> onEntityDeath(event);
+            case EventIngressKeys.MOB_DEATH -> onMobDeath(event);
             case EventIngressKeys.ACTIVATE -> onActivate(event);
             case EventIngressKeys.REDSTONE -> onRedstone(event);
             case EventIngressKeys.PLAYER_STATE -> {
                 if (stateHook != null && "death".equals(event.payload().get("kind"))) {
-                    stateHook.onPlayerDeath(instance, EventIngressKeys.player(event.payload()));
+                    stateHook.onPlayerDeath(instance, DeathFacts.contextOf(event.payload()));
                 }
             }
             case EventIngressKeys.CHEST -> onChestOpen(event);
@@ -192,6 +193,10 @@ public final class FlowRuntime {
     }
 
     void onChestOpen(IngressEvent event) { new FlowRuntimeDelegate(this).onChestOpen(event); }
+
+    private void onMobDeath(IngressEvent event) { new FlowRuntimeDelegate(this).onMobDeath(event); }
+
+    public MobOrigin mobOriginOf(UUID entityId) { return new FlowRuntimeDelegate(this).mobOriginOf(entityId); }
 
     private void onZone(IngressEvent event) {
         String zoneId = event.sourceId();

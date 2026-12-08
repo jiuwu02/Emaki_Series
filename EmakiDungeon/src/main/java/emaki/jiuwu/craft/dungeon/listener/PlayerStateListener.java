@@ -1,6 +1,7 @@
 package emaki.jiuwu.craft.dungeon.listener;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 import org.bukkit.GameMode;
@@ -14,6 +15,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 
+import emaki.jiuwu.craft.dungeon.flow.DeathFacts;
 import emaki.jiuwu.craft.dungeon.flow.EventIngressKeys;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.instance.EventIngress.IngressEvent;
@@ -44,7 +46,22 @@ public final class PlayerStateListener implements Listener {
         Map<String, Object> payload = new HashMap<>();
         payload.put(EventIngressKeys.KEY_PLAYER, player.getUniqueId());
         payload.put("kind", "death");
+        payload.put(DeathFacts.CAUSE, DeathFacts.causeOf(event));
+        payload.put(DeathFacts.KILLER, DeathFacts.killerOf(event));
+        payload.put(DeathFacts.KILLER_TYPE, DeathFacts.killerTypeOf(event));
+        payload.put(DeathFacts.KILLER_MOB_ID, DeathFacts.killerMobIdOf(event));
+        payload.put(DeathFacts.KILLER_SOURCE, DeathFacts.killerSourceOf(event));
+        payload.put(DeathFacts.LAST_DAMAGE, DeathFacts.lastDamageOf(player));
+        Location location = player.getLocation();
+        payload.put(DeathFacts.X, format(location.getX()));
+        payload.put(DeathFacts.Y, format(location.getY()));
+        payload.put(DeathFacts.Z, format(location.getZ()));
+        payload.put(DeathFacts.WORLD, location.getWorld() == null ? "" : location.getWorld().getName());
         instance.ingress().post(new IngressEvent(EventIngressKeys.PLAYER_STATE, player.getUniqueId().toString(), payload));
+    }
+
+    private static String format(double value) {
+        return String.format(Locale.ROOT, "%.2f", value);
     }
 
     @EventHandler(priority = EventPriority.HIGH)

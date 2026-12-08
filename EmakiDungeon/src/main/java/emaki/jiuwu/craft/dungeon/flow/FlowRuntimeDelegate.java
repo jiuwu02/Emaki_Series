@@ -407,6 +407,41 @@ final class FlowRuntimeDelegate {
         ownerRef.executeActions(interaction.actions(), context, playerId);
     }
 
+    MobOrigin mobOriginOf(UUID entityId) {
+        if (ownerRef.controllers == null) {
+            return null;
+        }
+        return ownerRef.controllers.mobOriginOf(entityId);
+    }
+
+    void onMobDeath(IngressEvent event) {
+        Object raw = event.payload().get(EventIngressKeys.KEY_MOB_DEATH);
+        if (!(raw instanceof MobDeathReport report)) {
+            return;
+        }
+        ownerRef.setFact(Facts.MOB_DEATH_ID, report.mobId());
+        ownerRef.setFact(Facts.MOB_DEATH_SOURCE, report.source());
+        ownerRef.setFact(Facts.MOB_DEATH_TYPE, report.mobType());
+        ownerRef.setFact(Facts.MOB_DEATH_IS_BOSS, report.boss());
+        Map<String, String> context = new LinkedHashMap<>();
+        context.put("mobId", report.mobId());
+        context.put("source", report.source());
+        context.put("mobType", report.mobType());
+        context.put("mobName", report.mobName());
+        context.put("level", report.level());
+        context.put("killer", report.killerId() == null ? "" : report.killerId().toString());
+        context.put("killerType", report.killerType());
+        context.put("isBoss", String.valueOf(report.boss()));
+        context.put("spawnId", report.spawnId());
+        context.put("wave", report.wave());
+        context.put("x", report.x());
+        context.put("y", report.y());
+        context.put("z", report.z());
+        context.put("drops", report.drops());
+        ownerRef.fireTrigger(TriggerType.onMobDeath, context);
+        ownerRef.evaluateGates(EventIngressKeys.player(event.payload()));
+    }
+
     void onEntityDeath(IngressEvent event) {
         String mobId = String.valueOf(event.payload().getOrDefault("mob", ""));
         if (!mobId.isEmpty()) {

@@ -15,6 +15,15 @@ public final class Facts {
     public static final String TIMER_REMAINING = "timer_remaining";
     public static final String COMMAND_RESULT = "command_result";
     public static final String SCRIPT_RESULT = "script_result";
+    public static final String DEATH_CAUSE = "death_cause";
+    public static final String DEATH_KILLER = "death_killer";
+    public static final String DEATH_KILLER_TYPE = "death_killer_type";
+    public static final String DEATH_KILLER_MOB_ID = "death_killer_mob_id";
+    public static final String DEATH_KILLER_SOURCE = "death_killer_source";
+    public static final String MOB_DEATH_ID = "mob_death_id";
+    public static final String MOB_DEATH_SOURCE = "mob_death_source";
+    public static final String MOB_DEATH_TYPE = "mob_death_type";
+    public static final String MOB_DEATH_IS_BOSS = "mob_death_is_boss";
 
     public static String waveCleared(String spawnId) {
         return "wave_cleared:" + spawnId;

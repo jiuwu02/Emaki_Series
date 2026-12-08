@@ -1,5 +1,5 @@
 // EmakiDungeon.
-version = '1.0.76'
+version = '1.0.77'
 
 dependencies {
     shadeBundle project(':EmakiDungeonApi')
@@ -12,6 +12,7 @@ dependencies {
     provided libs.paper.api
     provided libs.mythic.dist
     provided project(':EmakiMobsApi')
+    provided project(':EmakiItemApi')
     provided project(':EmakiTeamApi')
     provided project(':EmakiChatApi')
     provided libs.graalvm.polyglot

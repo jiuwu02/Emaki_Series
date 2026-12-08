@@ -1,5 +1,6 @@
 package emaki.jiuwu.craft.dungeon.flow;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -32,7 +33,9 @@ public final class DungeonConditions {
                 new Item(),
                 new Command(),
                 new PlayerState(),
-                new Script()
+                new Script(),
+                new DeathCause(),
+                new MobKilled()
         );
     }
 
@@ -322,6 +325,104 @@ public final class DungeonConditions {
             }
             return verdict(field(fields, "state", "dead").equalsIgnoreCase(actual));
         }
+    }
+
+    static final class DeathCause implements CoreCondition {
+
+        @Override
+        public @NotNull String id() {
+            return "death_cause";
+        }
+
+        @Override
+        public @NotNull String description() {
+            return "玩家死因命中列表";
+        }
+
+        @Override
+        public @NotNull CoreConditionOutcome test(@NotNull Map<String, Object> fields, @NotNull ConditionContext context) {
+            String actual = Texts.toStringSafe(fact(context, Facts.DEATH_CAUSE));
+            if (actual.isEmpty() || "null".equals(actual)) {
+                return CoreConditionOutcome.FAIL;
+            }
+            List<String> causes = textList(fields, "causes");
+            if (causes.isEmpty()) {
+                return CoreConditionOutcome.FAIL;
+            }
+            for (String cause : causes) {
+                if (cause.equalsIgnoreCase(actual)) {
+                    return CoreConditionOutcome.PASS;
+                }
+            }
+            return CoreConditionOutcome.FAIL;
+        }
+    }
+
+    static final class MobKilled implements CoreCondition {
+
+        @Override
+        public @NotNull String id() {
+            return "mob_killed";
+        }
+
+        @Override
+        public @NotNull String description() {
+            return "最近一次生物死亡命中 mobId 与来源列表";
+        }
+
+        @Override
+        public @NotNull CoreConditionOutcome test(@NotNull Map<String, Object> fields, @NotNull ConditionContext context) {
+            String actualId = Texts.toStringSafe(fact(context, Facts.MOB_DEATH_ID));
+            String actualSource = Texts.toStringSafe(fact(context, Facts.MOB_DEATH_SOURCE));
+            if (actualId.isEmpty() || "null".equals(actualId)) {
+                return CoreConditionOutcome.FAIL;
+            }
+            List<String> mobIds = textList(fields, "mob_ids");
+            List<String> sources = textList(fields, "sources");
+            if (mobIds.isEmpty() && sources.isEmpty()) {
+                return CoreConditionOutcome.FAIL;
+            }
+            if (!mobIds.isEmpty() && !containsIgnoreCase(mobIds, actualId)) {
+                return CoreConditionOutcome.FAIL;
+            }
+            if (!sources.isEmpty() && !containsIgnoreCase(sources, actualSource)) {
+                return CoreConditionOutcome.FAIL;
+            }
+            return CoreConditionOutcome.PASS;
+        }
+    }
+
+    static List<String> textList(Map<String, Object> fields, String key) {
+        Object value = fields == null ? null : fields.get(key);
+        List<String> parsed = new ArrayList<>();
+        if (value instanceof List<?> list) {
+            for (Object entry : list) {
+                String text = Texts.toStringSafe(entry).trim();
+                if (!text.isEmpty()) {
+                    parsed.add(text);
+                }
+            }
+            return parsed;
+        }
+        String text = Texts.toStringSafe(value).trim();
+        if (!text.isEmpty()) {
+            for (String part : text.split(",")) {
+                String trimmed = part.trim();
+                if (!trimmed.isEmpty()) {
+                    parsed.add(trimmed);
+                }
+            }
+        }
+        return parsed;
+    }
+
+    static boolean containsIgnoreCase(List<String> values, String actual) {
+        for (String value : values) {
+            if (value.equalsIgnoreCase(actual)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static final class Script implements CoreCondition {

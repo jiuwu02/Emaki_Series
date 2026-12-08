@@ -76,6 +76,7 @@ import emaki.jiuwu.craft.dungeon.match.MatchmakingService;
 import emaki.jiuwu.craft.dungeon.listener.DungeonChatListener;
 import emaki.jiuwu.craft.dungeon.listener.DungeonLifecycleListener;
 import emaki.jiuwu.craft.dungeon.listener.FlowEventListeners;
+import emaki.jiuwu.craft.dungeon.listener.MobDeathListener;
 import emaki.jiuwu.craft.dungeon.listener.PlayerStateListener;
 import emaki.jiuwu.craft.dungeon.monitor.PerformanceMonitor;
 import emaki.jiuwu.craft.dungeon.orchestration.DestroyArbiter;
@@ -819,6 +820,9 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
                 new PlayerStateListener(registry, stateService), this);
         getServer().getPluginManager().registerEvents(
                 new FlowEventListeners(registry, scriptManager), this);
+        for (var mobDeathListener : MobDeathListener.sources(registry)) {
+            getServer().getPluginManager().registerEvents(mobDeathListener, this);
+        }
         getServer().getPluginManager().registerEvents(
                 new emaki.jiuwu.craft.dungeon.script.TriggerBridge(scriptManager), this);
         getServer().getPluginManager().registerEvents(

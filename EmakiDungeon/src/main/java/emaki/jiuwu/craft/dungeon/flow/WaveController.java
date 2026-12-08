@@ -33,9 +33,6 @@ public final class WaveController {
 
     private static final NamespacedKey NO_DROP_KEY = new NamespacedKey("emakidungeon", "no_drop");
 
-    private record MobOrigin(String spawnId, int waveIndex, String bossId) {
-    }
-
     private static final class WaveRuntime {
 
         private final AtomicInteger alive = new AtomicInteger();
@@ -193,6 +190,10 @@ public final class WaveController {
             debug.logRaw("dungeon", (UUID) null,
                     "wave spawn aborted | spawn=" + spawnId + " | reason=调度被拒绝");
         }
+    }
+
+    public MobOrigin originOf(UUID entityId) {
+        return entityId == null ? null : origins.get(entityId);
     }
 
     public void onMobDeath(UUID entityId) {

@@ -3,6 +3,7 @@ package emaki.jiuwu.craft.dungeon.state;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -29,7 +30,9 @@ import emaki.jiuwu.craft.dungeon.api.event.DungeonFailEvent;
 import emaki.jiuwu.craft.dungeon.config.DungeonConfig;
 import emaki.jiuwu.craft.dungeon.flow.ConditionDef;
 import emaki.jiuwu.craft.dungeon.flow.ConditionEvaluator.EvalContext;
+import emaki.jiuwu.craft.dungeon.flow.DeathFacts;
 import emaki.jiuwu.craft.dungeon.flow.Facts;
+import emaki.jiuwu.craft.dungeon.flow.PlayerStateHook;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules;
 import emaki.jiuwu.craft.dungeon.flow.FlowPoint;
 import emaki.jiuwu.craft.dungeon.flow.FlowRuntime;
@@ -141,7 +144,8 @@ public final class PlayerStateService {
         states.put(instance.instanceId(), state);
     }
 
-    public void onPlayerDeath(DungeonInstance instance, UUID playerId) {
+    public void onPlayerDeath(DungeonInstance instance, PlayerStateHook.DeathContext context) {
+        UUID playerId = context.playerId();
         LifeState state = states.get(instance.instanceId());
         if (state == null || state.failed) {
             return;
@@ -155,16 +159,31 @@ public final class PlayerStateService {
         if (runtime != null) {
             runtime.setFact(Facts.PLAYER_STATE, "dead");
             runtime.setFact(Facts.REMAINING_LIVES, remaining);
+            runtime.setFact(Facts.DEATH_CAUSE, context.cause());
+            runtime.setFact(Facts.DEATH_KILLER, context.killer());
+            runtime.setFact(Facts.DEATH_KILLER_TYPE, context.killerType());
+            runtime.setFact(Facts.DEATH_KILLER_MOB_ID, context.killerMobId());
+            runtime.setFact(Facts.DEATH_KILLER_SOURCE, context.killerSource());
         }
         debug.log("dungeon", (UUID) null, "player_died", Map.of(
                 "player", String.valueOf(playerId),
                 "instance", instance.instanceId(),
                 "remaining", String.valueOf(remaining)
         ));
-        fireTrigger(TriggerType.onDeath, instance, Map.of(
-                "player", String.valueOf(playerId),
-                "remaining", String.valueOf(remaining)
-        ));
+        Map<String, String> triggerContext = new LinkedHashMap<>();
+        triggerContext.put("player", String.valueOf(playerId));
+        triggerContext.put("remaining", String.valueOf(remaining));
+        triggerContext.put(DeathFacts.CAUSE, context.cause());
+        triggerContext.put(DeathFacts.KILLER, context.killer());
+        triggerContext.put(DeathFacts.KILLER_TYPE, context.killerType());
+        triggerContext.put(DeathFacts.KILLER_MOB_ID, context.killerMobId());
+        triggerContext.put(DeathFacts.KILLER_SOURCE, context.killerSource());
+        triggerContext.put(DeathFacts.X, context.x());
+        triggerContext.put(DeathFacts.Y, context.y());
+        triggerContext.put(DeathFacts.Z, context.z());
+        triggerContext.put(DeathFacts.WORLD, context.world());
+        triggerContext.put(DeathFacts.LAST_DAMAGE, context.lastDamage());
+        fireTrigger(TriggerType.onDeath, instance, triggerContext);
         messages.warning(null, "player.died", Map.of(
                 "player", String.valueOf(playerId),
                 "remaining", String.valueOf(remaining)

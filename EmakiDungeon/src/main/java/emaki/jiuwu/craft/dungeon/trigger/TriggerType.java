@@ -18,6 +18,7 @@ public enum TriggerType {
     onBossSpawn,
     onBossKill,
     onKillCount,
+    onMobDeath,
     onDeath,
     onRespawn,
     onDisconnect,

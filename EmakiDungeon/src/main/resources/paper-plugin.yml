@@ -17,6 +17,14 @@ dependencies:
       load: BEFORE
       required: false
       join-classpath: true
+    EmakiMobs:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    EmakiItem:
+      load: BEFORE
+      required: false
+      join-classpath: true
     WorldGuard:
       load: BEFORE
       required: false

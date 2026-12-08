@@ -495,6 +495,11 @@ public final class GameplayControllers implements FlowControllers {
     }
 
     @Override
+    public MobOrigin mobOriginOf(UUID entityId) {
+        return waveController.originOf(entityId);
+    }
+
+    @Override
     public void syncBossPoints(FlowRuntime runtime) {
         waveController.syncBossPoints(runtime);
     }

@@ -10,6 +10,7 @@ public final class EventIngressKeys {
     public static final String BLOCK = "flow.block";
     public static final String ITEM = "flow.item";
     public static final String DEATH = "flow.death";
+    public static final String MOB_DEATH = "flow.mob_death";
     public static final String ACTIVATE = "flow.activate";
     public static final String REDSTONE = "flow.redstone";
     public static final String PLAYER_STATE = "flow.player_state";
@@ -18,6 +19,7 @@ public final class EventIngressKeys {
 
     public static final String KEY_PLAYER = "player";
     public static final String KEY_ENTITY = "entity";
+    public static final String KEY_MOB_DEATH = "mobDeath";
 
     private EventIngressKeys() {
     }
