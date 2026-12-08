@@ -25,6 +25,9 @@ import emaki.jiuwu.craft.corelib.api.action.CoreTargetCondition;
 import emaki.jiuwu.craft.corelib.api.action.CoreTargetIdentityProvider;
 import emaki.jiuwu.craft.corelib.api.action.CoreTargetRegistration;
 import emaki.jiuwu.craft.corelib.api.action.CoreTriggerDispatch;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreCronSubscription;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerHandler;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerSubscription;
 import emaki.jiuwu.craft.corelib.api.action.CoreTriggerRegistration;
 import emaki.jiuwu.craft.corelib.api.action.descriptor.CoreActionStageDescriptor;
 import emaki.jiuwu.craft.corelib.api.condition.CoreCondition;
@@ -203,6 +206,32 @@ final class EmakiCoreLibApiDelegate {
         return resolved == null
                 ? CoreStageRegistration.unavailable(CoreStageKind.GATE, "corelib_unavailable")
                 : resolved.registerActionGate(owner, gate);
+    }
+
+    static @NotNull CoreCronSubscription subscribeCron(@Nullable Plugin owner,
+            @Nullable String triggerId,
+            @Nullable String expression,
+            int maxExecutions,
+            @Nullable CoreTriggerHandler handler) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        return resolved == null
+                ? CoreCronSubscription.unavailable("corelib_unavailable")
+                : resolved.subscribeCron(owner, triggerId, expression, maxExecutions, handler);
+    }
+
+    static boolean builtinTriggerEnabled(@Nullable String triggerId) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        return resolved == null || resolved.builtinTriggerEnabled(triggerId);
+    }
+
+    static @NotNull CoreTriggerSubscription subscribeTrigger(@Nullable Plugin owner,
+            @Nullable String triggerId,
+            boolean cancelable,
+            @Nullable CoreTriggerHandler handler) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        return resolved == null
+                ? CoreTriggerSubscription.unavailable("corelib_unavailable")
+                : resolved.subscribeTrigger(owner, triggerId, cancelable, handler);
     }
 
     static @NotNull CoreTriggerRegistration registerActionTrigger(@Nullable Plugin owner, @Nullable CoreActionTrigger trigger) {

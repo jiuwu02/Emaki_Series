@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "5.0.26"
+version: "5.0.27"
 
 # tags: 日志/消息分类头文案; 由 CoreLib 统一定义, 各模块消息发送接口按枚举拼接
 tags:
@@ -955,3 +955,37 @@ scheduler:
 trigger:
   unknown_incompatibility: "触发器 '%id%' 声明了与未知触发器 '%target%' 的不兼容"
   unregistered_fallback: "触发器 '%id%' 未注册; 回退为 [%id%]"
+  subscriber_failed: "触发器 '%trigger%' 的订阅方处理失败 | 订阅方=%owner%"
+  cancel_timeout: "触发器 '%trigger%' 的取消回调未在同 tick 内返回, 按不取消处理"
+  cancel_failed: "触发器 '%trigger%' 的取消回调异常, 按不取消处理"
+  cron_failed: "cron 触发器 '%trigger%' 的回调异常"
+  left_click: "[左键]"
+  right_click: "[右键]"
+  shift_left_click: "[Shift + 左键]"
+  shift_right_click: "[Shift + 右键]"
+  drop_q: "[Q 键]"
+  hotbar: "[快捷栏切换]"
+  attack: "[攻击命中]"
+  damaged: "[受到伤害]"
+  damaged_by_entity: "[被实体伤害]"
+  death: "[死亡]"
+  kill_entity: "[击杀实体]"
+  kill_player: "[击杀玩家]"
+  shoot_bow: "[射出弓箭]"
+  arrow_hit: "[箭矢命中实体]"
+  arrow_land: "[箭矢落地]"
+  shoot_trident: "[掷出三叉戟]"
+  trident_hit: "[三叉戟命中实体]"
+  trident_land: "[三叉戟落地]"
+  break_block: "[破坏方块]"
+  place_block: "[放置方块]"
+  drop_item: "[丢弃物品]"
+  shift_drop_item: "[Shift + 丢弃物品]"
+  swap_items: "[交换主副手]"
+  shift_swap_items: "[Shift + 交换主副手]"
+  login: "[登录]"
+  sneak: "[潜行]"
+  teleport: "[传送]"
+  timer: "[定时]"
+  combo_attack: "[连击]"
+  consume: "[吃物品]"

@@ -10,10 +10,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import emaki.jiuwu.craft.corelib.trigger.TriggerCategory;
-import emaki.jiuwu.craft.corelib.trigger.TriggerConflictResolver;
-import emaki.jiuwu.craft.corelib.trigger.TriggerDefinition;
-import emaki.jiuwu.craft.corelib.trigger.TriggerRegistry;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
+import emaki.jiuwu.craft.skills.trigger.SkillTriggerView;
 import emaki.jiuwu.craft.skills.api.event.PlayerSkillSlotChangeEvent;
 import emaki.jiuwu.craft.skills.config.AppConfig;
 import emaki.jiuwu.craft.skills.model.PlayerSkillProfile;
@@ -31,8 +29,7 @@ public final class PlayerSkillStateService {
     private final SkillRegistryService registryService;
     private final EquipmentSkillCollector equipmentCollector;
     private final SkillSourceRegistry sourceRegistry;
-    private final TriggerConflictResolver conflictResolver;
-    private final TriggerRegistry triggerRegistry;
+    private final SkillTriggerView triggerView;
     private final Supplier<AppConfig> configSupplier;
 
     public PlayerSkillStateService(JavaPlugin plugin,
@@ -40,16 +37,14 @@ public final class PlayerSkillStateService {
             SkillRegistryService registryService,
             EquipmentSkillCollector equipmentCollector,
             SkillSourceRegistry sourceRegistry,
-            TriggerConflictResolver conflictResolver,
-            TriggerRegistry triggerRegistry,
+            SkillTriggerView triggerView,
             Supplier<AppConfig> configSupplier) {
         this.plugin = plugin;
         this.dataStore = dataStore;
         this.registryService = registryService;
         this.equipmentCollector = equipmentCollector;
         this.sourceRegistry = sourceRegistry;
-        this.conflictResolver = conflictResolver;
-        this.triggerRegistry = triggerRegistry;
+        this.triggerView = triggerView;
         this.configSupplier = configSupplier;
     }
 
@@ -173,7 +168,7 @@ public final class PlayerSkillStateService {
             if (binding.slotIndex() == targetSlot || binding.isEmpty() || binding.triggerId() == null) {
                 continue;
             }
-            if (conflictResolver.conflicts(triggerId, binding.triggerId())) {
+            if (triggersConflict(triggerId, binding.triggerId())) {
                 SkillDefinition def = registryService.getDefinition(binding.skillId());
                 String skillName = def != null ? def.displayName() : binding.skillId();
                 return "槽位 " + binding.slotIndex() + "(" + skillName + ") 使用了冲突的触发器";
@@ -241,7 +236,7 @@ public final class PlayerSkillStateService {
                     || binding.triggerId().isBlank()) {
                 continue;
             }
-            if (conflictResolver.conflicts(candidate.triggerId(), binding.triggerId())) {
+            if (triggersConflict(candidate.triggerId(), binding.triggerId())) {
                 return true;
             }
         }
@@ -319,15 +314,19 @@ public final class PlayerSkillStateService {
         return true;
     }
 
+    private boolean triggersConflict(String first, String second) {
+        if (first == null || second == null || first.equals(second)) {
+            return false;
+        }
+        CoreTriggerKind kind = CoreTriggerKind.byId(first);
+        return kind != null && kind.incompatibleWith().contains(second);
+    }
+
     private boolean isValidTrigger(String triggerId) {
         if (triggerId == null || triggerId.isBlank()) {
             return true;
         }
-        if (triggerRegistry == null) {
-            return false;
-        }
-        TriggerDefinition definition = triggerRegistry.get(triggerId);
-        return definition != null && definition.enabled() && definition.category() == TriggerCategory.ACTIVE;
+        return triggerView.activeBindable(triggerId);
     }
 
     public SkillDefinition getDefinition(String skillId) {

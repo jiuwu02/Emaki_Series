@@ -60,6 +60,8 @@ public final class PlayerSkillDataStore {
     }
 
     private static final String DATABASE_DOMAIN = "skills";
+    private static final String HOTBAR_LEGACY_PREFIX = "hotbar_";
+    private static final String HOTBAR_ID = "hotbar";
     private static final int DATABASE_SCHEMA_VERSION = 1;
 
     private final JavaPlugin plugin;
@@ -441,6 +443,9 @@ public final class PlayerSkillDataStore {
             map.put("slot", binding.slotIndex());
             map.put("skill_id", binding.skillId());
             map.put("trigger_id", binding.triggerId());
+            if (binding.slot() > 0) {
+                map.put("hotbar_slot", binding.slot());
+            }
             bindingsList.add(map);
         }
         root.put("bindings", bindingsList);
@@ -487,6 +492,29 @@ public final class PlayerSkillDataStore {
         return root;
     }
 
+    static String migrateTriggerId(String triggerId) {
+        if (triggerId == null || !triggerId.startsWith(HOTBAR_LEGACY_PREFIX)) {
+            return triggerId;
+        }
+        return HOTBAR_ID;
+    }
+
+    private int migrateSlot(String triggerId, int persisted) {
+        if (persisted > 0) {
+            return persisted;
+        }
+        if (triggerId == null || !triggerId.startsWith(HOTBAR_LEGACY_PREFIX)) {
+            return 0;
+        }
+        try {
+            return Integer.parseInt(triggerId.substring(HOTBAR_LEGACY_PREFIX.length()));
+        } catch (NumberFormatException exception) {
+            LogTags.send(plugin, LogTag.PERSISTENCE, Level.WARNING, "persistence.hotbar_slot_migration_failed",
+                    Map.of("trigger", triggerId), exception);
+            return 0;
+        }
+    }
+
     private PlayerSkillProfile readProfileFromSection(UUID playerId, YamlSection section) {
         PlayerSkillProfile profile = new PlayerSkillProfile(playerId.toString(), defaultSlotCount);
         profile.setCastModeEnabled(section.getBoolean("cast_mode_enabled", false));
@@ -497,11 +525,13 @@ public final class PlayerSkillDataStore {
                 if (!(value instanceof Map<?, ?> map)) {
                     continue;
                 }
-                int slot = toInt(map.get("slot"), -1);
+                int slotIndex = toInt(map.get("slot"), -1);
                 String skillId = toStringOrNull(map.get("skill_id"));
                 String triggerId = toStringOrNull(map.get("trigger_id"));
-                if (slot >= 0 && slot < defaultSlotCount) {
-                    profile.setBinding(slot, new SkillSlotBinding(slot, skillId, triggerId));
+                int hotbarSlot = toInt(map.get("hotbar_slot"), 0);
+                if (slotIndex >= 0 && slotIndex < defaultSlotCount) {
+                    profile.setBinding(slotIndex, new SkillSlotBinding(slotIndex, skillId,
+                            migrateTriggerId(triggerId), migrateSlot(triggerId, hotbarSlot)));
                 }
             }
         }

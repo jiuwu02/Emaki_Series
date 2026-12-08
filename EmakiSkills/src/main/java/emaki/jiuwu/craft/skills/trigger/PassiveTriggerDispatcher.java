@@ -4,13 +4,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
 
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.trigger.TriggerCategory;
-import emaki.jiuwu.craft.corelib.trigger.TriggerDefinition;
-import emaki.jiuwu.craft.corelib.trigger.TriggerInvocation;
-import emaki.jiuwu.craft.corelib.trigger.TriggerRegistry;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerHandler;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerSubscription;
 import emaki.jiuwu.craft.skills.model.SkillDefinition;
 import emaki.jiuwu.craft.skills.model.UnlockedSkillEntry;
 import emaki.jiuwu.craft.skills.service.CastAttemptService;
@@ -18,33 +20,40 @@ import emaki.jiuwu.craft.skills.service.PlayerSkillStateService;
 
 public final class PassiveTriggerDispatcher {
 
-    private final TriggerRegistry triggerRegistry;
+    private final Plugin plugin;
     private final PlayerSkillStateService stateService;
     private final CastAttemptService castAttemptService;
 
-    public PassiveTriggerDispatcher(TriggerRegistry triggerRegistry,
+    public PassiveTriggerDispatcher(Plugin plugin,
             PlayerSkillStateService stateService,
             CastAttemptService castAttemptService) {
-        this.triggerRegistry = triggerRegistry;
+        this.plugin = plugin;
         this.stateService = stateService;
         this.castAttemptService = castAttemptService;
     }
 
-    public void dispatch(TriggerInvocation invocation) {
-        if (invocation == null || invocation.player() == null || invocation.triggerId() == null) {
-            return;
-        }
-        TriggerDefinition trigger = triggerRegistry.get(invocation.triggerId());
-        if (trigger == null || !trigger.enabled() || trigger.category() != TriggerCategory.PASSIVE) {
-            return;
-        }
+    public CoreTriggerSubscription subscribe(CoreTriggerKind kind) {
+        return EmakiCoreLibApi.subscribeTrigger(plugin, kind.id(), false, this::dispatch);
+    }
 
-        Map<String, SkillDefinition> candidates = stateService.passiveSkillCandidates(invocation.triggerId());
+    public CompletableFuture<Boolean> dispatchCron(CoreTriggerHandler.CoreTriggerContext context) {
+        return dispatch(context);
+    }
+
+    private CompletableFuture<Boolean> dispatch(CoreTriggerHandler.CoreTriggerContext context) {
+        if (context.playerId() == null) {
+            return CompletableFuture.completedFuture(Boolean.FALSE);
+        }
+        String triggerId = context.triggerId();
+        Map<String, SkillDefinition> candidates = stateService.passiveSkillCandidates(triggerId);
         if (candidates.isEmpty()) {
-            return;
+            return CompletableFuture.completedFuture(Boolean.FALSE);
         }
-
-        Player player = invocation.player();
+        Player player = Bukkit.getPlayer(context.playerId());
+        if (player == null) {
+            return CompletableFuture.completedFuture(Boolean.FALSE);
+        }
+        SkillTriggerContext invocation = SkillTriggerContext.of(context, player);
         List<UnlockedSkillEntry> unlocked = stateService.getUnlockedSkills(player);
         CompletableFuture<Void> chain = CompletableFuture.completedFuture(null);
         for (UnlockedSkillEntry entry : unlocked) {
@@ -53,9 +62,9 @@ public final class PassiveTriggerDispatcher {
                 continue;
             }
             chain = chain.thenCompose(_ -> castAttemptService.attemptPassiveCast(
-                            player, invocation.triggerId(), definition, invocation))
+                            player, triggerId, definition, invocation))
                     .thenApply(_ -> null);
         }
-        chain.exceptionally(_ -> null);
+        return chain.handle((ignored, throwable) -> Boolean.FALSE);
     }
 }

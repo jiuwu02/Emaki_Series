@@ -6,7 +6,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 
 import emaki.jiuwu.craft.skills.bridge.MythicBridge;
-import emaki.jiuwu.craft.corelib.trigger.TriggerInvocation;
+import emaki.jiuwu.craft.skills.trigger.SkillTriggerContext;
 
 public final class MythicSkillCastService {
 
@@ -38,13 +38,13 @@ public final class MythicSkillCastService {
         return mythicBridge.castWithSelfMetadata(caster, mythicSkillId, Map.of());
     }
 
-    public MythicBridge.CastResult cast(Player caster, String mythicSkillId, TriggerInvocation invocation) {
+    public MythicBridge.CastResult cast(Player caster, String mythicSkillId, SkillTriggerContext invocation) {
         return cast(caster, mythicSkillId, invocation, Map.of());
     }
 
     public MythicBridge.CastResult cast(Player caster,
             String mythicSkillId,
-            TriggerInvocation invocation,
+            SkillTriggerContext invocation,
             Map<String, String> variables) {
         if (!isAvailable() || caster == null || mythicSkillId == null || mythicSkillId.isBlank()) {
             return new MythicBridge.CastResult(MythicBridge.CastStatus.UNAVAILABLE, "");

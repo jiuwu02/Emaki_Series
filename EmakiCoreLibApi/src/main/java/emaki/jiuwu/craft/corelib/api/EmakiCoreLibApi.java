@@ -53,6 +53,11 @@ import emaki.jiuwu.craft.corelib.api.readiness.ModuleReadinessListener;
 import emaki.jiuwu.craft.corelib.api.readiness.ModuleReadinessPhase;
 import emaki.jiuwu.craft.corelib.api.readiness.ReadinessRegistration;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreCronSubscription;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerCategory;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerHandler;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerSubscription;
 import emaki.jiuwu.craft.corelib.api.world.WorldMountSupport;
 
 /** Public facade for the shared EmakiCoreLib runtime.
@@ -251,6 +256,46 @@ public final class EmakiCoreLibApi {
             @Nullable Plugin owner,
             @Nullable String triggerId,
             @Nullable CoreTriggerDispatch dispatch) { return EmakiCoreLibApiDelegate.dispatchTriggerAsync(owner, triggerId, dispatch); }
+
+    /** Subscribes to one built-in trigger. The first live subscription mounts the trigger's Bukkit
+     * listener; the last one closing it unmounts the listener again.
+     * <p>Declare {@code cancelable} only for {@link CoreTriggerCategory#ACTIVE} triggers that should
+     * be able to cancel their original event; a cancelable subscription makes EmakiCoreLib wait for
+     * the handler's future within the same tick before deciding. Close the handle on disable.</p>
+     * @param owner plugin that owns the subscription lifecycle
+     * @param triggerId bare built-in trigger id, matched case-insensitively
+     * @param cancelable whether this subscriber may cancel the original event
+     * @param handler callback invoked on each firing
+     * @return a revocable handle; an inactive handle when EmakiCoreLib is unavailable or the id is not built in
+     */
+    public static @NotNull CoreTriggerSubscription subscribeTrigger(@Nullable Plugin owner,
+            @Nullable String triggerId,
+            boolean cancelable,
+            @Nullable CoreTriggerHandler handler) { return EmakiCoreLibApiDelegate.subscribeTrigger(owner, triggerId, cancelable, handler); }
+
+    /** Schedules an owner-scoped cron callback. The callback runs on the global scheduler and must
+     * schedule through {@link #scheduling()} before touching Bukkit state.
+     * @param owner plugin that owns the schedule lifecycle
+     * @param triggerId trigger id reported to the handler, such as a per-skill cron id
+     * @param expression cron expression
+     * @param maxExecutions maximum number of runs, or {@code 0} for unlimited
+     * @param handler callback invoked on each run
+     * @return a revocable handle; an inactive handle when EmakiCoreLib is unavailable or the expression is invalid
+     */
+    public static @NotNull CoreCronSubscription subscribeCron(@Nullable Plugin owner,
+            @Nullable String triggerId,
+            @Nullable String expression,
+            int maxExecutions,
+            @Nullable CoreTriggerHandler handler) { return EmakiCoreLibApiDelegate.subscribeCron(owner, triggerId, expression, maxExecutions, handler); }
+
+    /** Reports whether one built-in trigger is enabled by server-owner configuration
+     * @param triggerId bare built-in trigger id, matched case-insensitively
+     * @return whether the trigger is enabled; {@code true} when EmakiCoreLib is unavailable
+     */
+    public static boolean builtinTriggerEnabled(@Nullable String triggerId) { return EmakiCoreLibApiDelegate.builtinTriggerEnabled(triggerId); }
+
+    /** {@return every built-in trigger kind, in declaration order} */
+    public static @NotNull List<CoreTriggerKind> builtinTriggerKinds() { return List.of(CoreTriggerKind.values()); }
 
     /** Registers a stage/trigger re-registration callback for reload. A second callback for the same owner replaces the first; owner disable removes it automatically.
      * <p>This compatibility method retains replacement semantics. Prefer
@@ -536,6 +581,44 @@ public final class EmakiCoreLibApi {
         @NotNull
         CoreTriggerRegistration registerActionTrigger(@Nullable Plugin owner,
                 @Nullable CoreActionTrigger trigger);
+
+        /** Backs {@link EmakiCoreLibApi#builtinTriggerEnabled(String)} by reading the runtime triggers configuration
+         * @param triggerId bare built-in trigger id
+         * @return whether the trigger is enabled
+         */
+        default boolean builtinTriggerEnabled(@Nullable String triggerId) {
+            return true;
+        }
+
+        /** Backs {@link EmakiCoreLibApi#subscribeCron(Plugin, String, String, int, CoreTriggerHandler)} by scheduling through the runtime cron scheduler. An unparsable expression resolves to an inactive handle carrying a stable {@code reasonKey}
+         * @param owner plugin that owns the schedule lifecycle
+         * @param triggerId trigger id reported to the handler
+         * @param expression cron expression
+         * @param maxExecutions maximum number of runs, or {@code 0} for unlimited
+         * @param handler callback invoked on each run
+         * @return a revocable handle
+         */
+        default @NotNull CoreCronSubscription subscribeCron(@Nullable Plugin owner,
+                @Nullable String triggerId,
+                @Nullable String expression,
+                int maxExecutions,
+                @Nullable CoreTriggerHandler handler) {
+            return CoreCronSubscription.unavailable("corelib_unavailable");
+        }
+
+        /** Backs {@link EmakiCoreLibApi#subscribeTrigger(Plugin, String, boolean, CoreTriggerHandler)} by adding an owner-scoped subscription to the built-in trigger centre. A non-built-in id resolves to an inactive handle rather than throwing
+         * @param owner plugin that owns the subscription lifecycle
+         * @param triggerId bare built-in trigger id
+         * @param cancelable whether this subscriber may cancel the original event
+         * @param handler callback invoked on each firing
+         * @return a revocable handle
+         */
+        default @NotNull CoreTriggerSubscription subscribeTrigger(@Nullable Plugin owner,
+                @Nullable String triggerId,
+                boolean cancelable,
+                @Nullable CoreTriggerHandler handler) {
+            return CoreTriggerSubscription.unavailable("corelib_unavailable");
+        }
 
         /** Backs {@link EmakiCoreLibApi#dispatchTriggerAsync(Plugin, String, CoreTriggerDispatch)} by resolving the trigger contract and running the supplied lines through the pipeline. An unregistered id resolves to a {@code notFound} failure rather than a permissive run
          * @param owner plugin dispatching the moment

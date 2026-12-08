@@ -2,7 +2,7 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "5.0.26"
+version: "5.0.27"
 
 # tags: log/message category head texts; defined centrally by CoreLib, composed by the tagged send interface
 tags:
@@ -1008,3 +1008,37 @@ scheduler:
 trigger:
   unknown_incompatibility: "Trigger '%id%' declares incompatibility with unknown trigger '%target%'"
   unregistered_fallback: "Trigger '%id%' is not registered; falling back to [%id%]"
+  subscriber_failed: "A subscriber of trigger '%trigger%' failed | subscriber=%owner%"
+  cancel_timeout: "The cancel callback of trigger '%trigger%' did not return within the same tick; treated as no cancel"
+  cancel_failed: "The cancel callback of trigger '%trigger%' threw; treated as no cancel"
+  cron_failed: "The callback of cron trigger '%trigger%' threw"
+  left_click: "[Left Click]"
+  right_click: "[Right Click]"
+  shift_left_click: "[Shift + Left Click]"
+  shift_right_click: "[Shift + Right Click]"
+  drop_q: "[Q Key]"
+  hotbar: "[Hotbar Switch]"
+  attack: "[Attack Hit]"
+  damaged: "[Damaged]"
+  damaged_by_entity: "[Damaged by Entity]"
+  death: "[Death]"
+  kill_entity: "[Kill Entity]"
+  kill_player: "[Kill Player]"
+  shoot_bow: "[Shoot Bow]"
+  arrow_hit: "[Arrow Hit Entity]"
+  arrow_land: "[Arrow Land]"
+  shoot_trident: "[Throw Trident]"
+  trident_hit: "[Trident Hit Entity]"
+  trident_land: "[Trident Land]"
+  break_block: "[Break Block]"
+  place_block: "[Place Block]"
+  drop_item: "[Drop Item]"
+  shift_drop_item: "[Shift + Drop Item]"
+  swap_items: "[Swap Hands]"
+  shift_swap_items: "[Shift + Swap Hands]"
+  login: "[Login]"
+  sneak: "[Sneak]"
+  teleport: "[Teleport]"
+  timer: "[Timer]"
+  combo_attack: "[Combo]"
+  consume: "[Consume]"

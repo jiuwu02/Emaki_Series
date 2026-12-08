@@ -13,7 +13,7 @@ import emaki.jiuwu.craft.skills.model.SkillParameterDefinition;
 import emaki.jiuwu.craft.skills.model.SkillParameterType;
 import emaki.jiuwu.craft.skills.service.SkillLevelService;
 import emaki.jiuwu.craft.skills.service.SkillParameterResolver;
-import emaki.jiuwu.craft.corelib.trigger.TriggerInvocation;
+import emaki.jiuwu.craft.skills.trigger.SkillTriggerContext;
 
 public final class SkillVariableResolver {
 
@@ -28,7 +28,7 @@ public final class SkillVariableResolver {
     public Map<String, String> resolve(Player player,
             SkillDefinition definition,
             String triggerId,
-            TriggerInvocation invocation) {
+            SkillTriggerContext invocation) {
         Map<String, String> resolved = new LinkedHashMap<>();
         int level = definition == null ? 1 : levelService.currentLevel(player, definition);
         Map<String, Object> expressionVariables = parameterResolver.variables(player, definition, triggerId, invocation, level, level);

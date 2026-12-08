@@ -51,14 +51,14 @@ import emaki.jiuwu.craft.skills.service.SkillLevelService;
 import emaki.jiuwu.craft.skills.service.SkillParameterResolver;
 import emaki.jiuwu.craft.skills.service.SkillRegistryService;
 import emaki.jiuwu.craft.skills.service.SkillUpgradeService;
-import emaki.jiuwu.craft.corelib.trigger.TriggerCategory;
-import emaki.jiuwu.craft.corelib.trigger.TriggerConflictResolver;
-import emaki.jiuwu.craft.corelib.trigger.TriggerDefinition;
-import emaki.jiuwu.craft.corelib.trigger.TriggerRegistry;
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerCategory;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerSubscription;
+import emaki.jiuwu.craft.skills.trigger.SkillTriggerView;
 import emaki.jiuwu.craft.skills.script.SkillPipelineRuntime;
 import emaki.jiuwu.craft.skills.script.SkillScriptCastService;
 import emaki.jiuwu.craft.skills.script.SkillVariableResolver;
-import emaki.jiuwu.craft.skills.trigger.SkillTriggerDefaults;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.async.AsyncTaskScheduler;
 import emaki.jiuwu.craft.corelib.chat.ChatInputService;
@@ -125,8 +125,8 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
                 plugin::eaBridge
         );
         SkillSourceRegistry skillSourceRegistry = new SkillSourceRegistry();
-        TriggerRegistry triggerRegistry = new TriggerRegistry();
-        TriggerConflictResolver triggerConflictResolver = new TriggerConflictResolver();
+        SkillTriggerView triggerView = new SkillTriggerView(
+                key -> coreLibPlugin.languageLoader().getMessage(key));
         AsyncYamlFiles asyncYamlFiles = coreLibPlugin.asyncYamlFiles(plugin);
         PlayerSkillDataStore playerSkillDataStore = new PlayerSkillDataStore(
                 plugin,
@@ -156,8 +156,7 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
                 skillRegistryService,
                 equipmentSkillCollector,
                 skillSourceRegistry,
-                triggerConflictResolver,
-                triggerRegistry,
+                triggerView,
                 plugin::appConfig
         );
         SkillLevelService skillLevelService = new SkillLevelService(playerSkillDataStore);
@@ -195,7 +194,7 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
                 playerSkillDataStore,
                 castModeService,
                 plugin::appConfig,
-                triggerRegistry,
+                triggerView,
                 skillRegistryService::allDefinitions,
                 messageService,
                 scheduling
@@ -203,7 +202,7 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
         SkillsGuiService skillsGuiService = new SkillsGuiService(
                 plugin, guiService, guiTemplateLoader,
                 playerSkillStateService, playerSkillDataStore,
-                skillRegistryService, triggerRegistry,
+                skillRegistryService, triggerView,
                 castModeService, skillLevelService,
                 skillUpgradeService, messageService);
         ChatInputService chatInputService =
@@ -227,8 +226,7 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
                 equipmentSkillCollector,
                 skillSourceRegistry,
                 externalSkillDefinitionRegistry,
-                triggerRegistry,
-                triggerConflictResolver,
+                triggerView,
                 skillRegistryService,
                 playerSkillDataStore,
                 manualSkillSourceService,
@@ -278,14 +276,12 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
         plugin.languageLoader().setLanguage(plugin.appConfig().language());
 
         plugin.skillPipelineRuntime().invalidateAll();
-        loadTriggersIntoRegistry(plugin);
-        plugin.triggerConflictResolver().buildFromDefinitions(plugin.triggerRegistry().all());
         forEachOnlinePlayer(plugin, plugin.playerSkillStateService()::validateBindings).join();
         plugin.reloadScriptBridge();
         plugin.actionBarService().startRefreshTask();
         plugin.messageService().info(LogTag.LOADER, "console.skills_loaded", Map.of(
                 "skills", String.valueOf(plugin.skillRegistryService().allDefinitions().size()),
-                "triggers", String.valueOf(plugin.triggerRegistry().all().size())
+                "triggers", String.valueOf(CoreTriggerKind.values().length)
         ));
     }
 
@@ -337,8 +333,6 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
                             plugin.languageLoader().setLanguage(plugin.appConfig().language());
                             plugin.skillPipelineRuntime().invalidateAll();
                             plugin.reloadScriptBridge();
-                            loadTriggersIntoRegistry(plugin);
-                            plugin.triggerConflictResolver().buildFromDefinitions(plugin.triggerRegistry().all());
                             applyFuture.complete(null);
                         } catch (Throwable t) {
                             applyFuture.completeExceptionally(t);
@@ -578,67 +572,20 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
     }
 
     private void loadTriggersIntoRegistry(EmakiSkillsPlugin plugin) {
-        TriggerRegistry registry = plugin.triggerRegistry();
-        registry.clear();
-
-        for (TriggerDefinition def : SkillTriggerDefaults.defaultDefinitions()) {
-            registry.register(def);
+        plugin.closeTriggerSubscriptions();
+        for (CoreTriggerKind kind : CoreTriggerKind.values()) {
+            CoreTriggerSubscription subscription = kind.category() == CoreTriggerCategory.ACTIVE
+                    ? plugin.triggerDispatcher().subscribe(kind)
+                    : plugin.passiveTriggerDispatcher().subscribe(kind);
+            plugin.trackTriggerSubscription(subscription);
         }
-        for (TriggerDefinition def : SkillTriggerDefaults.defaultPassiveDefinitions()) {
-            registry.register(def);
-        }
-
-        Map<String, AppConfig.TriggerConfig> configTriggers = plugin.appConfig().triggers();
-        for (Map.Entry<String, AppConfig.TriggerConfig> entry : configTriggers.entrySet()) {
-            String id = entry.getKey();
-            AppConfig.TriggerConfig tc = entry.getValue();
-            Set<String> incompatible = tc.incompatibleWith() == null
-                    ? Set.of()
-                    : new HashSet<>(tc.incompatibleWith());
-            registry.register(new TriggerDefinition(
-                    id,
-                    tc.displayName(),
-                    null,
-                    tc.enabled(),
-                    incompatible,
-                    null
-            ));
-        }
-
-        Map<String, AppConfig.TriggerConfig> configPassiveTriggers = plugin.appConfig().passiveTriggers();
-        for (Map.Entry<String, AppConfig.TriggerConfig> entry : configPassiveTriggers.entrySet()) {
-            String id = entry.getKey();
-            AppConfig.TriggerConfig tc = entry.getValue();
-            Set<String> incompatible = tc.incompatibleWith() == null
-                    ? Set.of()
-                    : new HashSet<>(tc.incompatibleWith());
-            registry.register(new TriggerDefinition(
-                    id,
-                    tc.displayName(),
-                    null,
-                    tc.enabled(),
-                    incompatible,
-                    null,
-                    TriggerCategory.PASSIVE
-            ));
-        }
-
         for (var skill : plugin.skillRegistryService().allDefinitions().values()) {
-            if (!skill.cronExpression().isBlank()) {
-                registry.register(new TriggerDefinition(
-                        "cron_" + skill.id(),
-                        skill.displayName() + "(定时)",
-                        null,
-                        true,
-                        Set.of(),
-                        null,
-                        TriggerCategory.PASSIVE
-                ));
+            if (skill.cronExpression().isBlank()) {
+                continue;
             }
-        }
-        if (plugin.passiveTriggerSource() != null) {
-            plugin.passiveTriggerSource().reloadCronTasks(
-                    plugin, plugin.skillRegistryService().allDefinitions().values());
+            plugin.trackTriggerSubscription(EmakiCoreLibApi.subscribeCron(plugin,
+                    "cron_" + skill.id(), skill.cronExpression(), skill.cronMaxExecutions(),
+                    context -> plugin.passiveTriggerDispatcher().dispatchCron(context)));
         }
         plugin.skillRegistryService().rebuildPassiveSkillIndex();
     }

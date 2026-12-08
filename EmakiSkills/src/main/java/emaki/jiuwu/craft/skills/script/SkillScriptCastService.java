@@ -21,7 +21,7 @@ import emaki.jiuwu.craft.corelib.condition.ConditionEvaluator;
 import emaki.jiuwu.craft.skills.EmakiSkillsPlugin;
 
 import emaki.jiuwu.craft.skills.model.SkillDefinition;
-import emaki.jiuwu.craft.corelib.trigger.TriggerInvocation;
+import emaki.jiuwu.craft.skills.trigger.SkillTriggerContext;
 
 public final class SkillScriptCastService {
 
@@ -37,7 +37,7 @@ public final class SkillScriptCastService {
     public CompletableFuture<PipelineOutcome> cast(Player caster,
             SkillDefinition definition,
             String triggerId,
-            TriggerInvocation invocation,
+            SkillTriggerContext invocation,
             Map<String, String> variables) {
         if (caster == null || definition == null || !definition.script().enabled()) {
             return CompletableFuture.completedFuture(PipelineOutcome.failure(
@@ -54,13 +54,13 @@ public final class SkillScriptCastService {
     private CastSession newSession(Player caster,
             SkillDefinition definition,
             String triggerId,
-            TriggerInvocation invocation,
+            SkillTriggerContext invocation,
             Map<String, String> variables) {
         return new CastSession(caster, definition, variables, triggerTargets(invocation),
                 invocation == null ? null : invocation.targetLocation());
     }
 
-    private static List<CoreActionSubject> triggerTargets(TriggerInvocation invocation) {
+    private static List<CoreActionSubject> triggerTargets(SkillTriggerContext invocation) {
         if (invocation == null) {
             return List.of();
         }

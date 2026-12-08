@@ -23,7 +23,8 @@ public record CoreLibConfig(
         DialogConfig dialogConfig,
         DisplayConfig displayConfig,
         VanillaLanguageConfig vanillaLanguageConfig,
-        ScriptsConfig scriptsConfig
+        ScriptsConfig scriptsConfig,
+        TriggersConfig triggersConfig
 ) {
 
     public static CoreLibConfig defaults() {
@@ -31,7 +32,7 @@ public record CoreLibConfig(
                 PipelineConfig.defaults(), GuiConfig.defaults(),
  GameplayEventConfig.defaults(), DebugConfig.defaults(),
                 MiniMessageConfig.defaults(), DialogConfig.defaults(), DisplayConfig.defaults(),
-                VanillaLanguageConfig.defaults(), ScriptsConfig.defaults());
+                VanillaLanguageConfig.defaults(), ScriptsConfig.defaults(), TriggersConfig.defaults());
     }
 
     public static CoreLibConfig fromConfig(YamlSection configuration) {
@@ -60,8 +61,60 @@ public record CoreLibConfig(
                 DialogConfig.fromConfig(configuration.getSection("dialog")),
                 DisplayConfig.fromConfig(configuration.getSection("display")),
                 VanillaLanguageConfig.fromConfig(configuration.getSection("vanilla_language")),
-                ScriptsConfig.fromConfig(configuration.getSection("scripts"))
+                ScriptsConfig.fromConfig(configuration.getSection("scripts")),
+                TriggersConfig.fromConfig(configuration.getSection("triggers"))
         );
+    }
+
+    public record TriggersConfig(Map<String, TriggerEntry> entries,
+            long timerIntervalTicks,
+            long comboTimeoutTicks) {
+
+        public static TriggersConfig defaults() {
+            return new TriggersConfig(Map.of(), 20L, 60L);
+        }
+
+        public static TriggersConfig fromConfig(YamlSection section) {
+            TriggersConfig defaults = defaults();
+            if (section == null) {
+                return defaults;
+            }
+            Map<String, TriggerEntry> parsed = new LinkedHashMap<>();
+            for (String key : section.getKeys(false)) {
+                if ("timer_interval_ticks".equals(key) || "combo_timeout_ticks".equals(key)) {
+                    continue;
+                }
+                YamlSection entry = section.getSection(key);
+                if (entry != null) {
+                    parsed.put(key, TriggerEntry.fromConfig(entry));
+                }
+            }
+            Integer timer = section.getInt("timer_interval_ticks", (int) defaults.timerIntervalTicks());
+            Integer combo = section.getInt("combo_timeout_ticks", (int) defaults.comboTimeoutTicks());
+            return new TriggersConfig(Map.copyOf(parsed),
+                    timer == null || timer <= 0 ? defaults.timerIntervalTicks() : timer.longValue(),
+                    combo == null || combo <= 0 ? defaults.comboTimeoutTicks() : combo.longValue());
+        }
+
+        public boolean enabled(String triggerId) {
+            if (triggerId == null) {
+                return true;
+            }
+            TriggerEntry entry = entries.get(triggerId);
+            return entry == null || entry.enabled();
+        }
+    }
+
+    public record TriggerEntry(String displayName, boolean enabled, List<String> incompatibleWith) {
+
+        public static TriggerEntry fromConfig(YamlSection section) {
+            String displayName = section.getString("display_name", "");
+            Boolean enabled = section.getBoolean("enabled", true);
+            List<String> incompatible = section.getStringList("incompatible_with");
+            return new TriggerEntry(displayName == null ? "" : displayName,
+                    enabled == null || enabled,
+                    incompatible == null ? List.of() : List.copyOf(incompatible));
+        }
     }
 
     public record ScriptsConfig(boolean enabled, long timeoutMs) {

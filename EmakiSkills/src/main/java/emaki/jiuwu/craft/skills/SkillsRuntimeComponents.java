@@ -36,8 +36,7 @@ import emaki.jiuwu.craft.skills.service.SkillUpgradeService;
 import emaki.jiuwu.craft.skills.script.SkillPipelineRuntime;
 import emaki.jiuwu.craft.skills.script.SkillScriptCastService;
 import emaki.jiuwu.craft.skills.script.SkillVariableResolver;
-import emaki.jiuwu.craft.corelib.trigger.TriggerConflictResolver;
-import emaki.jiuwu.craft.corelib.trigger.TriggerRegistry;
+import emaki.jiuwu.craft.skills.trigger.SkillTriggerView;
 import emaki.jiuwu.craft.skills.editor.SkillsEditorModule;
 
 record SkillsRuntimeComponents(
@@ -53,8 +52,7 @@ record SkillsRuntimeComponents(
         EquipmentSkillCollector equipmentSkillCollector,
         SkillSourceRegistry skillSourceRegistry,
         ExternalSkillDefinitionRegistry externalSkillDefinitionRegistry,
-        TriggerRegistry triggerRegistry,
-        TriggerConflictResolver triggerConflictResolver,
+        SkillTriggerView triggerView,
         SkillRegistryService skillRegistryService,
         PlayerSkillDataStore playerSkillDataStore,
         ManualSkillSourceService manualSkillSourceService,
@@ -93,8 +91,7 @@ record SkillsRuntimeComponents(
                 RuntimeComponents.component(EquipmentSkillCollector.class, equipmentSkillCollector),
                 RuntimeComponents.component(SkillSourceRegistry.class, skillSourceRegistry),
                 RuntimeComponents.component(ExternalSkillDefinitionRegistry.class, externalSkillDefinitionRegistry),
-                RuntimeComponents.component(TriggerRegistry.class, triggerRegistry),
-                RuntimeComponents.component(TriggerConflictResolver.class, triggerConflictResolver),
+                RuntimeComponents.component(SkillTriggerView.class, triggerView),
                 RuntimeComponents.component(SkillRegistryService.class, skillRegistryService),
                 RuntimeComponents.component(PlayerSkillDataStore.class, playerSkillDataStore),
                 RuntimeComponents.component(ManualSkillSourceService.class, manualSkillSourceService),

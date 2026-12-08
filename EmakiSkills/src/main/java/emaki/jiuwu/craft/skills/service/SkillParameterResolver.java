@@ -9,7 +9,7 @@ import org.bukkit.entity.Player;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.skills.model.SkillActivationType;
 import emaki.jiuwu.craft.skills.model.SkillDefinition;
-import emaki.jiuwu.craft.corelib.trigger.TriggerInvocation;
+import emaki.jiuwu.craft.skills.trigger.SkillTriggerContext;
 
 public final class SkillParameterResolver {
 
@@ -22,7 +22,7 @@ public final class SkillParameterResolver {
     public Map<String, Object> variables(Player player,
             SkillDefinition definition,
             String triggerId,
-            TriggerInvocation invocation,
+            SkillTriggerContext invocation,
             int level,
             int targetLevel) {
         Map<String, Object> variables = new LinkedHashMap<>();

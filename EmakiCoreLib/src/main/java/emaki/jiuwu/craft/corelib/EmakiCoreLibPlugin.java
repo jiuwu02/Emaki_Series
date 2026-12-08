@@ -41,6 +41,10 @@ import emaki.jiuwu.craft.corelib.action.pipeline.registry.RegistryStageResolver;
 import emaki.jiuwu.craft.corelib.action.pipeline.registry.StageRebuildListeners;
 import emaki.jiuwu.craft.corelib.action.pipeline.registry.StageRegistry;
 import emaki.jiuwu.craft.corelib.action.pipeline.registry.TriggerRegistry;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
+import emaki.jiuwu.craft.corelib.trigger.BuiltinTriggerCenter;
+import emaki.jiuwu.craft.corelib.trigger.BuiltinTriggerDeclarations;
+import emaki.jiuwu.craft.corelib.trigger.BuiltinTriggerSources;
 import emaki.jiuwu.craft.corelib.action.select.ConfiguredSelectorRepository;
 import emaki.jiuwu.craft.corelib.action.select.TargetConditionEvaluator;
 import emaki.jiuwu.craft.corelib.action.select.TargetConditionRegistry;
@@ -194,6 +198,10 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
 
     final TriggerRegistry triggerRegistry = new TriggerRegistry();
 
+    BuiltinTriggerCenter builtinTriggerCenter;
+
+    BuiltinTriggerSources builtinTriggerSources;
+
     final AnimationRegistry animationRegistry = new AnimationRegistry();
     final AnimationPlaybackService animationPlaybackService =
             new AnimationPlaybackService(this, animationRegistry);
@@ -271,6 +279,11 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
         ExecutionBackendLoader.LoadedExecution loadedExecution = ExecutionBackendLoader.load(getServer(), platformCapabilities);
         executionDispatcher = loadedExecution.dispatcher();
         threadOwnership = loadedExecution.ownership();
+        builtinTriggerSources = new BuiltinTriggerSources(this, null,
+                EmakiCoreLibApi.scheduling(), () -> 60L, () -> 20L);
+        builtinTriggerCenter = new BuiltinTriggerCenter(this, builtinTriggerSources);
+        builtinTriggerSources.bindCenter(builtinTriggerCenter);
+        builtinTriggerCenter.bindTriggersConfig(() -> configModel.triggersConfig());
         coreLibApiBridge = new DefaultEmakiCoreLibApi(this);
         furnitureEventRelay = new FurnitureEventRelay(this);
         getServer().getPluginManager().registerEvents(furnitureEventRelay, this);
@@ -319,6 +332,12 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
             stageRegistry.clear();
         }
         triggerRegistry.clear();
+        if (builtinTriggerSources != null) {
+            builtinTriggerSources.stop();
+        }
+        if (builtinTriggerCenter != null) {
+            builtinTriggerCenter.close();
+        }
         stageRebuildListeners.clear();
         capabilityRegistry.clear();
         targetConditionRegistry.clear();
@@ -506,6 +525,12 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
         return true;
     }
 
+    private void registerBuiltinTriggerDeclarations() {
+        for (CoreTriggerKind kind : CoreTriggerKind.values()) {
+            triggerRegistry.register(this, BuiltinTriggerDeclarations.of(kind));
+        }
+    }
+
     private void installStageRuntime(StageRegistry candidate) {
         if (stageRegistry != null) {
             stageRegistry.revokeAll(this);
@@ -516,6 +541,7 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
         }
 
         triggerRegistry.clear();
+        registerBuiltinTriggerDeclarations();
         stageRegistry = candidate;
         if (stageDispatcher == null) {
             stageDispatcher = new StageDispatcher(executionDispatcher, platformCapabilities);
@@ -677,6 +703,8 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
     public StageRegistry stageRegistry() { return new EmakiCoreLibPluginDelegate(this).stageRegistry(); }
 
     public TriggerRegistry triggerRegistry() { return new EmakiCoreLibPluginDelegate(this).triggerRegistry(); }
+
+    public BuiltinTriggerCenter builtinTriggerCenter() { return builtinTriggerCenter; }
 
     public StageRebuildListeners stageRebuildListeners() { return new EmakiCoreLibPluginDelegate(this).stageRebuildListeners(); }
 

@@ -48,9 +48,8 @@ import emaki.jiuwu.craft.skills.service.PlayerSkillDataStore;
 import emaki.jiuwu.craft.skills.service.PlayerSkillStateService;
 import emaki.jiuwu.craft.skills.service.SkillLevelService;
 
-import emaki.jiuwu.craft.corelib.trigger.TriggerCategory;
-import emaki.jiuwu.craft.corelib.trigger.TriggerDefinition;
-import emaki.jiuwu.craft.corelib.trigger.TriggerRegistry;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
+import emaki.jiuwu.craft.skills.trigger.SkillTriggerView;
 import emaki.jiuwu.craft.skills.service.SkillRegistryService;
 import emaki.jiuwu.craft.skills.service.SkillUpgradeService;
 import emaki.jiuwu.craft.corelib.log.LogTag;
@@ -67,7 +66,7 @@ public final class SkillsGuiService {
     private final PlayerSkillStateService stateService;
     private final PlayerSkillDataStore dataStore;
     private final SkillRegistryService registryService;
-    private final TriggerRegistry triggerRegistry;
+    private final SkillTriggerView triggerView;
     private final CastModeService castModeService;
     private final SkillLevelService skillLevelService;
 
@@ -80,7 +79,7 @@ public final class SkillsGuiService {
             PlayerSkillStateService stateService,
             PlayerSkillDataStore dataStore,
             SkillRegistryService registryService,
-            TriggerRegistry triggerRegistry,
+            SkillTriggerView triggerView,
             CastModeService castModeService,
             SkillLevelService skillLevelService,
             SkillUpgradeService skillUpgradeService,
@@ -91,7 +90,7 @@ public final class SkillsGuiService {
         this.stateService = stateService;
         this.dataStore = dataStore;
         this.registryService = registryService;
-        this.triggerRegistry = triggerRegistry;
+        this.triggerView = triggerView;
         this.castModeService = castModeService;
         this.skillLevelService = skillLevelService;
         this.skillUpgradeService = skillUpgradeService;
@@ -139,7 +138,7 @@ public final class SkillsGuiService {
         Runnable onBack = () -> open(player);
 
         TriggerSelectGuiHandler handler = new TriggerSelectGuiHandler(
-                plugin, targetSlot, stateService, triggerRegistry,
+                plugin, targetSlot, stateService, triggerView,
                 messageService, onBack);
 
         Map<String, Object> replacements = new LinkedHashMap<>();
@@ -279,7 +278,7 @@ public final class SkillsGuiService {
 
         String triggerPlain = binding.triggerId() == null || binding.triggerId().isBlank()
                 ? messageService.message("gui.trigger_unbound")
-                : triggerRegistry.getDisplayName(binding.triggerId());
+                : triggerView.displayName(binding.triggerId());
 
         Map<String, Object> replacements = activeSlotReplacements(player, slotIndex, definition, binding, triggerPlain);
         return buildConfiguredItem(slot, definition.iconMaterial(), "<gold>" + definition.displayName(),
@@ -409,12 +408,13 @@ public final class SkillsGuiService {
     }
 
     private ItemStack renderTriggerOption(Player player, GuiSlot slot, int slotIndex, int targetSlot) {
-        List<TriggerDefinition> enabledTriggers = getEnabledTriggers();
+        List<CoreTriggerKind> enabledTriggers = getEnabledTriggers();
         if (slotIndex < 0 || slotIndex >= enabledTriggers.size()) {
             return new ItemStack(Material.AIR);
         }
 
-        TriggerDefinition trigger = enabledTriggers.get(slotIndex);
+        CoreTriggerKind trigger = enabledTriggers.get(slotIndex);
+        String triggerName = triggerView.displayName(trigger.id());
 
         String conflict = stateService.checkTriggerConflict(player, targetSlot, trigger.id());
         boolean hasConflict = conflict != null;
@@ -429,9 +429,7 @@ public final class SkillsGuiService {
         }
 
         String fallbackItem;
-        if (Texts.isNotBlank(trigger.material()) && ItemSourceUtil.resolveVanillaMaterial(trigger.material()) != null) {
-            fallbackItem = trigger.material();
-        } else if (currentlyBound) {
+        if (currentlyBound) {
             fallbackItem = "yellow_stained_glass_pane";
         } else if (hasConflict) {
             fallbackItem = "red_stained_glass_pane";
@@ -448,15 +446,15 @@ public final class SkillsGuiService {
                         : messageService.message("gui.click_to_bind");
         Map<String, Object> replacements = Map.of(
                 "target_slot", targetSlot,
-                "trigger", trigger.displayName(),
+                "trigger", triggerName,
                 "trigger_id", trigger.id(),
-                "description", Texts.toStringSafe(trigger.description()),
+                "description", "",
                 "conflict", Texts.toStringSafe(conflict),
                 "bound", currentlyBound,
                 "available", !currentlyBound && !hasConflict,
                 "status", status
         );
-        return buildConfiguredItem(slot, fallbackItem, nameColor + trigger.displayName(), List.of(), replacements);
+        return buildConfiguredItem(slot, fallbackItem, nameColor + triggerName, List.of(), replacements);
     }
 
     public void renderUpgradeGui(GuiSession session) {
@@ -689,14 +687,8 @@ public final class SkillsGuiService {
         return false;
     }
 
-    private List<TriggerDefinition> getEnabledTriggers() {
-        List<TriggerDefinition> result = new ArrayList<>();
-        for (TriggerDefinition def : triggerRegistry.all().values()) {
-            if (def.enabled() && def.category() == TriggerCategory.ACTIVE) {
-                result.add(def);
-            }
-        }
-        return result;
+    private List<CoreTriggerKind> getEnabledTriggers() {
+        return triggerView.enabledActiveKinds();
     }
 
     private void appendLevelLore(List<String> lore, Player player, SkillDefinition definition) {

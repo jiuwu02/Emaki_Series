@@ -3,17 +3,17 @@ package emaki.jiuwu.craft.skills.trigger;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.RejectedExecutionException;
-import java.util.function.Supplier;
 
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerHandler;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerSubscription;
 import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.trigger.TriggerDispatcher;
-import emaki.jiuwu.craft.corelib.trigger.TriggerInvocation;
-import emaki.jiuwu.craft.corelib.trigger.TriggerRegistry;
-import emaki.jiuwu.craft.skills.config.AppConfig;
 import emaki.jiuwu.craft.skills.model.BoundSkillTrigger;
 import emaki.jiuwu.craft.skills.model.CastAttemptResult;
 import emaki.jiuwu.craft.skills.model.PlayerSkillProfile;
@@ -25,58 +25,56 @@ import emaki.jiuwu.craft.skills.service.CastModeService;
 import emaki.jiuwu.craft.skills.service.PlayerSkillDataStore;
 import emaki.jiuwu.craft.skills.service.PlayerSkillStateService;
 
-public final class DefaultTriggerDispatcher implements TriggerDispatcher {
+public final class DefaultTriggerDispatcher {
 
     private final Plugin plugin;
     private final CastModeService castModeService;
-    private final TriggerRegistry triggerRegistry;
     private final PlayerSkillDataStore dataStore;
     private final PlayerSkillStateService stateService;
     private final EquipmentSkillCollector equipmentCollector;
     private final CastAttemptService castAttemptService;
-    private final Supplier<AppConfig> configSupplier;
     private final MessageService messageService;
     private final EmakiScheduling scheduling;
 
     public DefaultTriggerDispatcher(Plugin plugin,
             CastModeService castModeService,
-            TriggerRegistry triggerRegistry,
             PlayerSkillDataStore dataStore,
             PlayerSkillStateService stateService,
             EquipmentSkillCollector equipmentCollector,
             CastAttemptService castAttemptService,
-            Supplier<AppConfig> configSupplier,
             MessageService messageService,
             EmakiScheduling scheduling) {
         this.plugin = plugin;
         this.castModeService = castModeService;
-        this.triggerRegistry = triggerRegistry;
         this.dataStore = dataStore;
         this.stateService = stateService;
         this.equipmentCollector = equipmentCollector;
         this.castAttemptService = castAttemptService;
-        this.configSupplier = configSupplier;
         this.messageService = messageService;
         this.scheduling = scheduling;
     }
 
-    @Override
-    public void dispatch(TriggerInvocation invocation) {
-        Player player = invocation.player();
-        String triggerId = invocation.triggerId();
-        if (!castModeService.isCastModeEnabled(player) || !triggerRegistry.isEnabled(triggerId)) {
-            return;
-        }
+    public CoreTriggerSubscription subscribe(CoreTriggerKind kind) {
+        return EmakiCoreLibApi.subscribeTrigger(plugin, kind.id(), true, this::dispatch);
+    }
 
+    private CompletableFuture<Boolean> dispatch(CoreTriggerHandler.CoreTriggerContext context) {
+        if (context.playerId() == null) {
+            return CompletableFuture.completedFuture(Boolean.FALSE);
+        }
+        Player player = Bukkit.getPlayer(context.playerId());
+        if (player == null || !castModeService.isCastModeEnabled(player)) {
+            return CompletableFuture.completedFuture(Boolean.FALSE);
+        }
+        String triggerId = context.triggerId();
+        SkillTriggerContext invocation = SkillTriggerContext.of(context, player);
         SkillSlotBinding binding = findBoundSlot(player, triggerId);
         List<BoundSkillTrigger> directBindings = equipmentCollector == null
                 ? List.of()
                 : equipmentCollector.collectBoundTriggers(player, triggerId);
         if (binding == null && directBindings.isEmpty()) {
-            return;
+            return CompletableFuture.completedFuture(Boolean.FALSE);
         }
-
-        invocation.setCancelOriginalAction(true);
         CompletableFuture<Void> chain = CompletableFuture.completedFuture(null);
         if (binding != null) {
             chain = chain.thenCompose(_ -> castAttemptService.attemptCast(player, triggerId, binding, invocation))
@@ -93,7 +91,7 @@ public final class DefaultTriggerDispatcher implements TriggerDispatcher {
                             player, directBinding.triggerId(), definition, invocation))
                     .thenCompose(result -> reportFailureAsync(player, result));
         }
-        chain.exceptionally(_ -> null);
+        return chain.handle((ignored, throwable) -> Boolean.TRUE);
     }
 
     private CompletableFuture<Void> reportFailureAsync(Player player, CastAttemptResult result) {

@@ -43,7 +43,7 @@ import emaki.jiuwu.craft.skills.mythic.MythicSkillCastService;
 import emaki.jiuwu.craft.skills.script.SkillScriptCastService;
 import emaki.jiuwu.craft.skills.script.SkillScriptMode;
 import emaki.jiuwu.craft.skills.script.SkillVariableResolver;
-import emaki.jiuwu.craft.corelib.trigger.TriggerInvocation;
+import emaki.jiuwu.craft.skills.trigger.SkillTriggerContext;
 import emaki.jiuwu.craft.skills.model.SkillActivationType;
 import emaki.jiuwu.craft.skills.log.SkillsLogTag;
 
@@ -115,7 +115,7 @@ public final class CastAttemptService {
     public CompletableFuture<CastAttemptResult> attemptCast(Player player,
             String triggerId,
             SkillSlotBinding binding,
-            TriggerInvocation invocation) {
+            SkillTriggerContext invocation) {
         if (player == null || Texts.isBlank(triggerId)) {
             return completedFailure(FailureReason.NO_BINDING, "cast.invalid_input");
         }
@@ -130,7 +130,7 @@ public final class CastAttemptService {
     public CompletableFuture<CastAttemptResult> attemptPassiveCast(Player player,
             String triggerId,
             SkillDefinition definition,
-            TriggerInvocation invocation) {
+            SkillTriggerContext invocation) {
         if (player == null || Texts.isBlank(triggerId)) {
             return completedFailure(FailureReason.NO_BINDING, "cast.invalid_input");
         }
@@ -142,14 +142,14 @@ public final class CastAttemptService {
     public CompletableFuture<CastAttemptResult> attemptDirectCast(Player player,
             String triggerId,
             SkillDefinition definition,
-            TriggerInvocation invocation) {
+            SkillTriggerContext invocation) {
         return attemptDirectCast(player, triggerId, definition, invocation, CastBypass.none());
     }
 
     public CompletableFuture<CastAttemptResult> attemptDirectCast(Player player,
             String triggerId,
             SkillDefinition definition,
-            TriggerInvocation invocation,
+            SkillTriggerContext invocation,
             CastBypass bypass) {
         if (player == null || Texts.isBlank(triggerId)) {
             return completedFailure(FailureReason.NO_BINDING, "cast.invalid_input");
@@ -188,7 +188,7 @@ public final class CastAttemptService {
     private AttemptPlan prepareBoundAttempt(Player player,
             String triggerId,
             SkillSlotBinding suppliedBinding,
-            TriggerInvocation invocation) {
+            SkillTriggerContext invocation) {
         if (!castModeService.isCastModeEnabled(player)) {
             return AttemptPlan.failure(player, FailureReason.NOT_IN_CAST_MODE, "cast.not_in_cast_mode");
         }
@@ -215,7 +215,7 @@ public final class CastAttemptService {
     private AttemptPlan prepareDefinitionAttempt(Player player,
             SkillDefinition definition,
             String triggerId,
-            TriggerInvocation invocation,
+            SkillTriggerContext invocation,
             boolean requireActive) {
         return prepareDefinitionAttempt(player, definition, triggerId, invocation, requireActive,
                 CastBypass.none());
@@ -224,7 +224,7 @@ public final class CastAttemptService {
     private AttemptPlan prepareDefinitionAttempt(Player player,
             SkillDefinition definition,
             String triggerId,
-            TriggerInvocation invocation,
+            SkillTriggerContext invocation,
             boolean requireActive,
             CastBypass bypass) {
         if (definition == null || !definition.enabled()
@@ -378,7 +378,7 @@ public final class CastAttemptService {
     private CompletableFuture<PipelineOutcome> castSkillAsync(Player player,
             SkillDefinition definition,
             String triggerId,
-            TriggerInvocation invocation,
+            SkillTriggerContext invocation,
             Map<String, String> variables) {
         boolean hasScript = definition.script() != null && definition.script().enabled();
         String mythicSkillId = definition.mythicSkill();
@@ -424,7 +424,7 @@ public final class CastAttemptService {
 
     private PipelineOutcome castMythic(Player player,
             String mythicSkillId,
-            TriggerInvocation invocation,
+            SkillTriggerContext invocation,
             Map<String, String> variables) {
         if (mythicCastService == null) {
             return PipelineOutcome.failure(CoreActionFailureKind.OWNER_DISABLED,
@@ -677,7 +677,7 @@ public final class CastAttemptService {
     private record AttemptPlan(Player player,
             SkillDefinition definition,
             String triggerId,
-            TriggerInvocation invocation,
+            SkillTriggerContext invocation,
             CastKey key,
             CastBypass bypass,
             CastAttemptResult failure) {
@@ -685,14 +685,14 @@ public final class CastAttemptService {
         private static AttemptPlan ready(Player player,
                 SkillDefinition definition,
                 String triggerId,
-                TriggerInvocation invocation) {
+                SkillTriggerContext invocation) {
             return ready(player, definition, triggerId, invocation, CastBypass.none());
         }
 
         private static AttemptPlan ready(Player player,
                 SkillDefinition definition,
                 String triggerId,
-                TriggerInvocation invocation,
+                SkillTriggerContext invocation,
                 CastBypass bypass) {
             return new AttemptPlan(
                     player,

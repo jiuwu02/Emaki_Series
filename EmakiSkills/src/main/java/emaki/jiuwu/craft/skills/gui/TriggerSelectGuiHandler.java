@@ -13,10 +13,9 @@ import emaki.jiuwu.craft.corelib.gui.GuiSession;
 import emaki.jiuwu.craft.corelib.gui.GuiSessionHandler;
 import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
 import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.trigger.TriggerCategory;
-import emaki.jiuwu.craft.corelib.trigger.TriggerDefinition;
-import emaki.jiuwu.craft.corelib.trigger.TriggerRegistry;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
 import emaki.jiuwu.craft.skills.EmakiSkillsPlugin;
+import emaki.jiuwu.craft.skills.trigger.SkillTriggerView;
 import emaki.jiuwu.craft.skills.service.PlayerSkillStateService;
 
 public final class TriggerSelectGuiHandler implements GuiSessionHandler {
@@ -26,20 +25,20 @@ public final class TriggerSelectGuiHandler implements GuiSessionHandler {
     private final EmakiSkillsPlugin plugin;
     private final int targetSlot;
     private final PlayerSkillStateService stateService;
-    private final TriggerRegistry triggerRegistry;
+    private final SkillTriggerView triggerView;
     private final MessageService messageService;
     private final Runnable onBack;
 
     public TriggerSelectGuiHandler(EmakiSkillsPlugin plugin,
             int targetSlot,
             PlayerSkillStateService stateService,
-            TriggerRegistry triggerRegistry,
+            SkillTriggerView triggerView,
             MessageService messageService,
             Runnable onBack) {
         this.plugin = plugin;
         this.targetSlot = targetSlot;
         this.stateService = stateService;
-        this.triggerRegistry = triggerRegistry;
+        this.triggerView = triggerView;
         this.messageService = messageService;
         this.onBack = onBack;
     }
@@ -76,18 +75,19 @@ public final class TriggerSelectGuiHandler implements GuiSessionHandler {
     }
 
     private void handleTriggerOptionClick(GuiSession session, GuiTemplate.ResolvedSlot slot, Player player) {
-        List<TriggerDefinition> enabledTriggers = getEnabledTriggers();
+        List<CoreTriggerKind> enabledTriggers = getEnabledTriggers();
         int index = slot.slotIndex();
         if (index < 0 || index >= enabledTriggers.size()) {
             return;
         }
 
-        TriggerDefinition trigger = enabledTriggers.get(index);
+        CoreTriggerKind trigger = enabledTriggers.get(index);
+        String triggerName = triggerView.displayName(trigger.id());
 
         String conflict = stateService.checkTriggerConflict(player, targetSlot, trigger.id());
         if (conflict != null) {
             messageService.send(player, "gui.trigger_conflict", Map.of(
-                    "trigger", trigger.displayName(),
+                    "trigger", triggerName,
                     "reason", conflict
             ));
             return;
@@ -96,7 +96,7 @@ public final class TriggerSelectGuiHandler implements GuiSessionHandler {
         boolean success = stateService.bindTrigger(player, targetSlot, trigger.id());
         if (success) {
             messageService.send(player, "gui.trigger_bound", Map.of(
-                    "trigger", trigger.displayName(),
+                    "trigger", triggerName,
                     "slot", targetSlot
             ));
         } else {
@@ -111,13 +111,7 @@ public final class TriggerSelectGuiHandler implements GuiSessionHandler {
         onBack.run();
     }
 
-    List<TriggerDefinition> getEnabledTriggers() {
-        List<TriggerDefinition> result = new ArrayList<>();
-        for (TriggerDefinition def : triggerRegistry.all().values()) {
-            if (def.enabled() && def.category() == TriggerCategory.ACTIVE) {
-                result.add(def);
-            }
-        }
-        return result;
+    List<CoreTriggerKind> getEnabledTriggers() {
+        return triggerView.enabledActiveKinds();
     }
 }

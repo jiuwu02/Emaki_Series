@@ -56,13 +56,10 @@ import emaki.jiuwu.craft.skills.script.SkillScriptBridge;
 import emaki.jiuwu.craft.skills.script.SkillScriptCastService;
 import emaki.jiuwu.craft.skills.script.SkillVariableResolver;
 import emaki.jiuwu.craft.skills.trigger.DefaultTriggerDispatcher;
-import emaki.jiuwu.craft.skills.trigger.DropTriggerSource;
-import emaki.jiuwu.craft.skills.trigger.HotbarTriggerSource;
-import emaki.jiuwu.craft.skills.trigger.InteractTriggerSource;
 import emaki.jiuwu.craft.skills.trigger.PassiveTriggerDispatcher;
-import emaki.jiuwu.craft.skills.trigger.PassiveTriggerSource;
-import emaki.jiuwu.craft.corelib.trigger.TriggerConflictResolver;
-import emaki.jiuwu.craft.corelib.trigger.TriggerRegistry;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerSubscription;
+import java.util.ArrayList;
+import java.util.List;
 import emaki.jiuwu.craft.skills.listener.CastModeKeyListener;
 import emaki.jiuwu.craft.skills.listener.PlayerJoinQuitListener;
 import emaki.jiuwu.craft.skills.papi.SkillsPlaceholderExpansion;
@@ -111,8 +108,7 @@ public class EmakiSkillsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig
     private EquipmentSkillCollector equipmentSkillCollector;
     private SkillSourceRegistry skillSourceRegistry;
     private ExternalSkillDefinitionRegistry externalSkillDefinitionRegistry;
-    private TriggerRegistry triggerRegistry;
-    private TriggerConflictResolver triggerConflictResolver;
+    private final List<AutoCloseable> triggerSubscriptions = new ArrayList<>();
     private SkillRegistryService skillRegistryService;
     private PlayerSkillDataStore playerSkillDataStore;
     private ManualSkillSourceService manualSkillSourceService;
@@ -133,7 +129,6 @@ public class EmakiSkillsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig
     private SkillsPlaceholderExpansion placeholderExpansion;
     private DefaultTriggerDispatcher triggerDispatcher;
     private PassiveTriggerDispatcher passiveTriggerDispatcher;
-    private PassiveTriggerSource passiveTriggerSource;
     private SkillsStageRegistrar stageRegistrar;
     private SkillScriptBridge skillScriptBridge;
     private final EmakiSkillsApi.Bridge skillsApiBridge =
@@ -201,10 +196,7 @@ public class EmakiSkillsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig
             stageRegistrar.unregister();
             stageRegistrar = null;
         }
-        if (passiveTriggerSource != null) {
-            passiveTriggerSource.stop();
-            passiveTriggerSource = null;
-        }
+        closeTriggerSubscriptions();
         getServer().getServicesManager().unregisterAll(this);
         lifecycleCoordinator.shutdown(this);
     }
@@ -274,8 +266,6 @@ public class EmakiSkillsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig
         equipmentSkillCollector = components.equipmentSkillCollector();
         skillSourceRegistry = components.skillSourceRegistry();
         externalSkillDefinitionRegistry = components.externalSkillDefinitionRegistry();
-        triggerRegistry = components.triggerRegistry();
-        triggerConflictResolver = components.triggerConflictResolver();
         skillRegistryService = components.skillRegistryService();
         playerSkillDataStore = components.playerSkillDataStore();
         manualSkillSourceService = components.manualSkillSourceService();
@@ -323,18 +313,11 @@ public class EmakiSkillsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig
         }
 
         triggerDispatcher = new DefaultTriggerDispatcher(
-                this, castModeService, triggerRegistry, playerSkillDataStore,
+                this, castModeService, playerSkillDataStore,
                 playerSkillStateService, equipmentSkillCollector,
-                castAttemptService, this::appConfig, messageService, scheduling);
-        new InteractTriggerSource().register(this, triggerDispatcher);
-        new DropTriggerSource().register(this, triggerDispatcher);
-        new HotbarTriggerSource().register(this, triggerDispatcher);
-
+                castAttemptService, messageService, scheduling);
         passiveTriggerDispatcher = new PassiveTriggerDispatcher(
-                triggerRegistry, playerSkillStateService, castAttemptService);
-        passiveTriggerSource = new PassiveTriggerSource(this::appConfig);
-        passiveTriggerSource.register(this, passiveTriggerDispatcher, scheduling);
-        passiveTriggerSource.reloadCronTasks(this, skillRegistryService.allDefinitions().values());
+                this, playerSkillStateService, castAttemptService);
 
         getServer().getPluginManager().registerEvents(
                 new CastModeKeyListener(castModeService, actionBarService, messageService, this::appConfig),
@@ -422,13 +405,31 @@ public class EmakiSkillsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig
         return externalSkillDefinitionRegistry;
     }
 
-    public TriggerRegistry triggerRegistry() {
-        return triggerRegistry;
+    public DefaultTriggerDispatcher triggerDispatcher() {
+        return triggerDispatcher;
     }
 
-    public TriggerConflictResolver triggerConflictResolver() {
-        return triggerConflictResolver;
+    public PassiveTriggerDispatcher passiveTriggerDispatcher() {
+        return passiveTriggerDispatcher;
     }
+
+    public void trackTriggerSubscription(AutoCloseable subscription) {
+        if (subscription != null) {
+            triggerSubscriptions.add(subscription);
+        }
+    }
+
+    public void closeTriggerSubscriptions() {
+        for (AutoCloseable subscription : triggerSubscriptions) {
+            try {
+                subscription.close();
+            } catch (Exception exception) {
+                getLogger().warning("触发器订阅关闭失败: " + exception.getMessage());
+            }
+        }
+        triggerSubscriptions.clear();
+    }
+
 
     public SkillRegistryService skillRegistryService() {
         return skillRegistryService;
@@ -502,9 +503,6 @@ public class EmakiSkillsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig
         return mythicBridge;
     }
 
-    public PassiveTriggerSource passiveTriggerSource() {
-        return passiveTriggerSource;
-    }
 
     public SkillScriptBridge skillScriptBridge() {
         return skillScriptBridge;

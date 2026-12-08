@@ -19,7 +19,7 @@ import emaki.jiuwu.craft.skills.model.PlayerCastTimingState;
 import emaki.jiuwu.craft.skills.model.PlayerSkillProfile;
 import emaki.jiuwu.craft.skills.model.SkillDefinition;
 import emaki.jiuwu.craft.skills.model.SkillSlotBinding;
-import emaki.jiuwu.craft.corelib.trigger.TriggerRegistry;
+import emaki.jiuwu.craft.skills.trigger.SkillTriggerView;
 import emaki.jiuwu.craft.skills.log.SkillsLogTag;
 
 public final class ActionBarService {
@@ -28,7 +28,7 @@ public final class ActionBarService {
     private final PlayerSkillDataStore dataStore;
     private final CastModeService castModeService;
     private final Supplier<AppConfig> configSupplier;
-    private final TriggerRegistry triggerRegistry;
+    private final SkillTriggerView triggerView;
     private final Supplier<Map<String, SkillDefinition>> skillDefsSupplier;
     private final MessageService messageService;
     private final EmakiScheduling scheduling;
@@ -39,7 +39,7 @@ public final class ActionBarService {
             PlayerSkillDataStore dataStore,
             CastModeService castModeService,
             Supplier<AppConfig> configSupplier,
-            TriggerRegistry triggerRegistry,
+            SkillTriggerView triggerView,
             Supplier<Map<String, SkillDefinition>> skillDefsSupplier,
             MessageService messageService,
             EmakiScheduling scheduling) {
@@ -47,7 +47,7 @@ public final class ActionBarService {
         this.dataStore = dataStore;
         this.castModeService = castModeService;
         this.configSupplier = configSupplier;
-        this.triggerRegistry = triggerRegistry;
+        this.triggerView = triggerView;
         this.skillDefsSupplier = skillDefsSupplier;
         this.messageService = messageService;
         this.scheduling = scheduling;
@@ -177,7 +177,7 @@ public final class ActionBarService {
     private String resolveTriggerName(String triggerId) {
         return triggerId == null || triggerId.isBlank()
                 ? messageService.message("gui.trigger_unbound_short")
-                : triggerRegistry.getDisplayName(triggerId);
+                : triggerView.displayName(triggerId);
     }
 
     private String resolveSkillName(String skillId, Map<String, SkillDefinition> defs) {

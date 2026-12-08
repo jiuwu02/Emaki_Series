@@ -1,6 +1,7 @@
 package emaki.jiuwu.craft.corelib.apiimpl;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -37,6 +38,11 @@ import emaki.jiuwu.craft.corelib.api.action.CoreTargetIdentityProvider;
 import emaki.jiuwu.craft.corelib.api.action.CoreTargetRegistration;
 import emaki.jiuwu.craft.corelib.api.action.CoreTriggerDispatch;
 import emaki.jiuwu.craft.corelib.api.action.CoreTriggerRegistration;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreCronSubscription;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerHandler;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerSubscription;
+import emaki.jiuwu.craft.corelib.trigger.BuiltinTriggerCenter;
 import emaki.jiuwu.craft.corelib.api.action.descriptor.CoreActionStageDescriptor;
 import emaki.jiuwu.craft.corelib.api.action.descriptor.CoreActionTriggerDescriptor;
 import emaki.jiuwu.craft.corelib.api.action.execution.CoreActionExecutionContext;
@@ -243,7 +249,36 @@ public final class DefaultEmakiCoreLibApi implements EmakiCoreLibApi.Bridge {
 
     @Override
     public CoreTriggerRegistration registerActionTrigger(Plugin owner, CoreActionTrigger trigger) {
+        if (owner != null && owner != plugin
+                && trigger != null && trigger.id() != null
+                && trigger.id().trim().toLowerCase(Locale.ROOT).startsWith(CoreTriggerKind.NAMESPACE + ":")) {
+            return CoreTriggerRegistration.unavailable("action.trigger.register.reserved_namespace");
+        }
         return plugin.triggerRegistry().register(owner, trigger);
+    }
+
+    @Override
+    public CoreTriggerSubscription subscribeTrigger(Plugin owner, String triggerId,
+            boolean cancelable, CoreTriggerHandler handler) {
+        BuiltinTriggerCenter center = plugin.builtinTriggerCenter();
+        return center == null
+                ? CoreTriggerSubscription.unavailable("corelib_unavailable")
+                : center.subscribe(owner, triggerId, cancelable, handler);
+    }
+
+    @Override
+    public CoreCronSubscription subscribeCron(Plugin owner, String triggerId, String expression,
+            int maxExecutions, CoreTriggerHandler handler) {
+        BuiltinTriggerCenter center = plugin.builtinTriggerCenter();
+        return center == null
+                ? CoreCronSubscription.unavailable("corelib_unavailable")
+                : center.subscribeCron(owner, triggerId, expression, maxExecutions, handler);
+    }
+
+    @Override
+    public boolean builtinTriggerEnabled(String triggerId) {
+        BuiltinTriggerCenter center = plugin.builtinTriggerCenter();
+        return center == null || center.triggerEnabled(triggerId);
     }
 
     @Override
