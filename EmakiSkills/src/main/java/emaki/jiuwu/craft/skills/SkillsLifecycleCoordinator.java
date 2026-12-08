@@ -88,7 +88,7 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
                 AppConfig::defaults,
                 configuration -> parseAppConfig(plugin, configuration),
                 "console.loader_config_load_error", "version",
-                versioned -> new TriggerConfigMigrator(plugin, coreLibPlugin).migrate());
+                versioned -> new TriggerConfigMigrator(plugin, coreLibPlugin).migrate(versioned));
         appConfigLoader.load();
         LanguageLoader languageLoader = moduleLanguageLoader(plugin);
         SkillDefinitionLoader skillDefinitionLoader = new SkillDefinitionLoader(plugin);

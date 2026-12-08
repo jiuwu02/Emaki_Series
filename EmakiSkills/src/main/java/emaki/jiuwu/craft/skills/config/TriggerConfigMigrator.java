@@ -14,6 +14,7 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
+import emaki.jiuwu.craft.corelib.api.yaml.VersionedYamlFile;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.corelib.log.LogTag;
@@ -36,17 +37,17 @@ public final class TriggerConfigMigrator {
         this.coreLibPlugin = coreLibPlugin;
     }
 
-    public boolean migrate() {
-        File source = new File(plugin.getDataFolder(), "config.yml");
-        if (!source.isFile()) {
+    public boolean migrate(VersionedYamlFile skillsConfig) {
+        if (skillsConfig == null) {
             return false;
         }
+        File source = skillsConfig.file();
         File target = new File(coreLibPlugin.getDataFolder(), "config.yml");
-        if (!target.isFile()) {
+        if (!source.isFile() || !target.isFile()) {
             return false;
         }
         try {
-            YamlSection runtime = YamlFiles.load(source);
+            YamlSection runtime = skillsConfig.root();
             if (!hasLegacyContent(runtime)) {
                 return false;
             }
@@ -59,7 +60,6 @@ public final class TriggerConfigMigrator {
             }
             backup(source);
             YamlFiles.save(target, coreLib);
-            YamlFiles.save(source, runtime);
             LogTags.send(plugin, LogTag.CONFIG, Level.INFO, "config.trigger_migration_done",
                     Map.of("entries", String.valueOf(moved + movedSettings)));
             return true;
@@ -82,8 +82,12 @@ public final class TriggerConfigMigrator {
         collect(runtime.getSection(LEGACY_PASSIVE_SECTION), collected);
         int moved = 0;
         for (Map.Entry<String, YamlSection> entry : collected.entrySet()) {
-            String id = resolveId(entry.getKey());
-            if (id.isBlank() || !isCustomized(entry.getKey(), id, entry.getValue(), bundled)) {
+            String legacyKey = entry.getKey();
+            if (legacyKey.startsWith(HOTBAR_LEGACY_PREFIX)) {
+                continue;
+            }
+            String id = resolveId(legacyKey);
+            if (id.isBlank() || !isCustomized(id, entry.getValue(), bundled)) {
                 continue;
             }
             if (coreLib.contains(TARGET_SECTION + "." + id)) {
@@ -112,13 +116,10 @@ public final class TriggerConfigMigrator {
     }
 
     private static String resolveId(String key) {
-        if (key.startsWith(HOTBAR_LEGACY_PREFIX)) {
-            return CoreTriggerKind.HOTBAR.id();
-        }
         return CoreTriggerKind.byId(key) == null ? "" : key;
     }
 
-    private static boolean isCustomized(String legacyKey, String id, YamlSection value, YamlSection bundled) {
+    private static boolean isCustomized(String id, YamlSection value, YamlSection bundled) {
         if (bundled == null) {
             return true;
         }
@@ -126,14 +127,7 @@ public final class TriggerConfigMigrator {
         if (!bundled.isSection(bundledPath)) {
             return true;
         }
-        Map<String, Object> bundledValues = bundled.getSection(bundledPath).asMap();
-        Map<String, Object> runtimeValues = value.asMap();
-        if (legacyKey.equals(id)) {
-            return !runtimeValues.equals(bundledValues);
-        }
-        Map<String, Object> collapsed = new LinkedHashMap<>(bundledValues);
-        collapsed.putAll(runtimeValues);
-        return !collapsed.equals(bundledValues);
+        return !value.asMap().equals(bundled.getSection(bundledPath).asMap());
     }
 
     private int moveSettings(YamlSection runtime, YamlSection coreLib, YamlSection bundled) {
