@@ -1,5 +1,5 @@
 // EmakiSkillsApi (原 EmakiSkillsApi/pom.xml)
-version = '3.0.14'
+version = '3.0.15'
 
 dependencies {
     provided libs.paper.api

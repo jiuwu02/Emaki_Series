@@ -563,4 +563,16 @@ public final class PlayerStateService {
             spectateTargets.remove(playerId);
         }
     }
+
+    public int remainingLives(String instanceId, UUID playerId) {
+        if (instanceId == null || playerId == null) {
+            return -1;
+        }
+        LifeState state = states.get(instanceId);
+        if (state == null) {
+            return -1;
+        }
+        Integer lives = state.lives.get(playerId);
+        return lives == null ? -1 : lives;
+    }
 }

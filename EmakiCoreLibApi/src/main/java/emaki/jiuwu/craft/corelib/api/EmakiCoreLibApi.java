@@ -54,6 +54,8 @@ import emaki.jiuwu.craft.corelib.api.readiness.ModuleReadinessPhase;
 import emaki.jiuwu.craft.corelib.api.readiness.ReadinessRegistration;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreCronSubscription;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreDeathContextProvider;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreDeathContextRegistration;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerCategory;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerHandler;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
@@ -296,6 +298,18 @@ public final class EmakiCoreLibApi {
 
     /** {@return every built-in trigger kind, in declaration order} */
     public static @NotNull List<CoreTriggerKind> builtinTriggerKinds() { return List.of(CoreTriggerKind.values()); }
+
+    /** Registers a contributor of extra variables for the built-in {@code death} trigger.
+     * <p>The built-in death trigger knows only what Bukkit reports; a plugin owning a richer notion of where the
+     * player died registers a provider so one firing carries its variables too. Called on the main thread inside the
+     * death handler before subscribers run, so it must not block. One owner holds at most one provider: registering
+     * again replaces the earlier one. Keep the handle and close it on disable</p>
+     * @param owner plugin that owns the provider lifecycle
+     * @param provider the contributor; returning an empty map leaves the base death variables unchanged
+     * @return a revocable handle; an inactive handle when EmakiCoreLib is unavailable or the provider is {@code null}
+     */
+    public static @NotNull CoreDeathContextRegistration registerDeathContext(@Nullable Plugin owner,
+            @Nullable CoreDeathContextProvider provider) { return EmakiCoreLibApiDelegate.registerDeathContext(owner, provider); }
 
     /** Registers a stage/trigger re-registration callback for reload. A second callback for the same owner replaces the first; owner disable removes it automatically.
      * <p>This compatibility method retains replacement semantics. Prefer
@@ -618,6 +632,16 @@ public final class EmakiCoreLibApi {
                 boolean cancelable,
                 @Nullable CoreTriggerHandler handler) {
             return CoreTriggerSubscription.unavailable("corelib_unavailable");
+        }
+
+        /** Backs {@link EmakiCoreLibApi#registerDeathContext(Plugin, CoreDeathContextProvider)} by storing the provider in the built-in trigger centre. One owner holds at most one provider; a {@code null} provider resolves to an inactive handle
+         * @param owner plugin that owns the provider lifecycle
+         * @param provider the contributor of extra death variables
+         * @return a revocable handle
+         */
+        default @NotNull CoreDeathContextRegistration registerDeathContext(@Nullable Plugin owner,
+                @Nullable CoreDeathContextProvider provider) {
+            return CoreDeathContextRegistration.unavailable("corelib_unavailable");
         }
 
         /** Backs {@link EmakiCoreLibApi#dispatchTriggerAsync(Plugin, String, CoreTriggerDispatch)} by resolving the trigger contract and running the supplied lines through the pipeline. An unregistered id resolves to a {@code notFound} failure rather than a permissive run

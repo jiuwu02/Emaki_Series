@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.Set;
 
 import emaki.jiuwu.craft.corelib.api.text.Texts;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 
 public record ProficiencyGuardConfig(boolean dedupePerEvent,
@@ -16,9 +17,9 @@ public record ProficiencyGuardConfig(boolean dedupePerEvent,
         double decayMinimumRatio,
         Set<String> guardedTriggers) {
 
-    public static final String TRIGGER_DAMAGE_DEALT = "damage_dealt";
-    public static final String TRIGGER_KILL_ENTITY = "kill_entity";
-    public static final String TRIGGER_KILL_PLAYER = "kill_player";
+    public static final String TRIGGER_DAMAGE_DEALT = CoreTriggerKind.DAMAGE_DEALT.id();
+    public static final String TRIGGER_KILL_ENTITY = CoreTriggerKind.KILL_ENTITY.id();
+    public static final String TRIGGER_KILL_PLAYER = CoreTriggerKind.KILL_PLAYER.id();
 
     private static final Set<String> DEFAULT_TRIGGERS =
             Set.of(TRIGGER_DAMAGE_DEALT, TRIGGER_KILL_ENTITY, TRIGGER_KILL_PLAYER);

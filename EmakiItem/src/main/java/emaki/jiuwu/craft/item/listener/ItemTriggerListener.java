@@ -85,7 +85,7 @@ public final class ItemTriggerListener implements Listener {
         switch (event.getAction()) {
             case LEFT_CLICK_AIR -> {
                 run(player, definition, TriggerIds.LEFT_CLICK, EMPTY_PLACEHOLDERS);
-                run(player, definition, "left_click_air", EMPTY_PLACEHOLDERS);
+                run(player, definition, TriggerIds.LEFT_CLICK_AIR, EMPTY_PLACEHOLDERS);
                 if (player.isSneaking()) {
                     run(player, definition, TriggerIds.SHIFT_LEFT_CLICK, EMPTY_PLACEHOLDERS);
                 }
@@ -98,14 +98,14 @@ public final class ItemTriggerListener implements Listener {
             }
             case RIGHT_CLICK_AIR -> {
                 run(player, definition, TriggerIds.RIGHT_CLICK, EMPTY_PLACEHOLDERS);
-                run(player, definition, "right_click_air", EMPTY_PLACEHOLDERS);
+                run(player, definition, TriggerIds.RIGHT_CLICK_AIR, EMPTY_PLACEHOLDERS);
                 if (player.isSneaking()) {
                     run(player, definition, TriggerIds.SHIFT_RIGHT_CLICK, EMPTY_PLACEHOLDERS);
                 }
             }
             case RIGHT_CLICK_BLOCK -> {
                 run(player, definition, TriggerIds.RIGHT_CLICK, EMPTY_PLACEHOLDERS);
-                run(player, definition, "right_click_block", EMPTY_PLACEHOLDERS);
+                run(player, definition, TriggerIds.RIGHT_CLICK_BLOCK, EMPTY_PLACEHOLDERS);
                 if (player.isSneaking()) {
                     run(player, definition, TriggerIds.SHIFT_RIGHT_CLICK, EMPTY_PLACEHOLDERS);
                 }
@@ -167,7 +167,7 @@ public final class ItemTriggerListener implements Listener {
                     );
                     ItemStack item = heldItem(attacker);
                     run(attacker, definition, TriggerIds.LEFT_CLICK, placeholders, item);
-                    run(attacker, definition, "left_click_entity", placeholders, item);
+                    run(attacker, definition, TriggerIds.LEFT_CLICK_ENTITY, placeholders, item);
                     run(attacker, definition, TriggerIds.ATTACK, placeholders, item);
                 }
             }
@@ -199,15 +199,15 @@ public final class ItemTriggerListener implements Listener {
                 "damage", event.getFinalDamage()
         );
         ProficiencyGuard.Session guard = plugin.proficiencyGuard()
-                .session(attacker, "damage_dealt", targetIdentity(event.getEntity()));
+                .session(attacker, TriggerIds.DAMAGE_DEALT, targetIdentity(event.getEntity()));
         ItemStack weapon = damageSourceItem(attacker, event.getDamager());
         EmakiItemDefinition weaponDefinition = definition(weapon);
         if (weaponDefinition != null
                 && guard.admits(weaponDefinition.id(), EquipmentSlotMatcher.SLOT_MAIN_HAND)
-                && passes(attacker, weaponDefinition, "damage_dealt", weapon)) {
-            run(attacker, weaponDefinition, "damage_dealt", placeholders, weapon);
+                && passes(attacker, weaponDefinition, TriggerIds.DAMAGE_DEALT, weapon)) {
+            run(attacker, weaponDefinition, TriggerIds.DAMAGE_DEALT, placeholders, weapon);
         }
-        runForArmorSlots(attacker, "damage_dealt", placeholders, guard);
+        runForArmorSlots(attacker, TriggerIds.DAMAGE_DEALT, placeholders, guard);
     }
 
     private String targetIdentity(Entity target) {
@@ -360,10 +360,10 @@ public final class ItemTriggerListener implements Listener {
     public void onConsume(PlayerItemConsumeEvent event) {
         ItemStack consumed = event.getItem();
         EmakiItemDefinition definition = definition(consumed);
-        if (definition == null || !passes(event.getPlayer(), definition, "consume", consumed)) {
+        if (definition == null || !passes(event.getPlayer(), definition, TriggerIds.CONSUME, consumed)) {
             return;
         }
-        run(event.getPlayer(), definition, "consume", Map.of(
+        run(event.getPlayer(), definition, TriggerIds.CONSUME, Map.of(
                 "consumed_item", consumed.getType().name()
         ), consumed);
     }

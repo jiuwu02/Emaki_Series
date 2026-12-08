@@ -34,6 +34,7 @@ import emaki.jiuwu.craft.skills.bridge.EaBridge;
 import emaki.jiuwu.craft.skills.bridge.ExternalManaBridge;
 import emaki.jiuwu.craft.skills.bridge.MythicBridge;
 import emaki.jiuwu.craft.skills.config.AppConfig;
+import emaki.jiuwu.craft.skills.config.TriggerConfigMigrator;
 import emaki.jiuwu.craft.skills.gui.SkillsGuiService;
 import emaki.jiuwu.craft.skills.loader.LocalResourceDefinitionLoader;
 import emaki.jiuwu.craft.skills.loader.SkillDefinitionLoader;
@@ -86,7 +87,8 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
                 "config.yml", "config.yml",
                 AppConfig::defaults,
                 configuration -> parseAppConfig(plugin, configuration),
-                "console.loader_config_load_error", "version");
+                "console.loader_config_load_error", "version",
+                versioned -> new TriggerConfigMigrator(plugin, coreLibPlugin).migrate());
         appConfigLoader.load();
         LanguageLoader languageLoader = moduleLanguageLoader(plugin);
         SkillDefinitionLoader skillDefinitionLoader = new SkillDefinitionLoader(plugin);

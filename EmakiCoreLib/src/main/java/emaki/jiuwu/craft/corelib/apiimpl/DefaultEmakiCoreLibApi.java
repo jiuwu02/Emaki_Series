@@ -39,6 +39,8 @@ import emaki.jiuwu.craft.corelib.api.action.CoreTargetRegistration;
 import emaki.jiuwu.craft.corelib.api.action.CoreTriggerDispatch;
 import emaki.jiuwu.craft.corelib.api.action.CoreTriggerRegistration;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreCronSubscription;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreDeathContextProvider;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreDeathContextRegistration;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerHandler;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerSubscription;
@@ -279,6 +281,15 @@ public final class DefaultEmakiCoreLibApi implements EmakiCoreLibApi.Bridge {
     public boolean builtinTriggerEnabled(String triggerId) {
         BuiltinTriggerCenter center = plugin.builtinTriggerCenter();
         return center == null || center.triggerEnabled(triggerId);
+    }
+
+    @Override
+    public CoreDeathContextRegistration registerDeathContext(Plugin owner,
+            CoreDeathContextProvider provider) {
+        BuiltinTriggerCenter center = plugin.builtinTriggerCenter();
+        return center == null
+                ? CoreDeathContextRegistration.unavailable("corelib_unavailable")
+                : center.registerDeathContext(owner, provider);
     }
 
     @Override

@@ -42,6 +42,15 @@ public final class TriggerIds {
     /** 快捷栏切换, 槽位由上下文变量 slot 给出 */
     public static final String HOTBAR = CoreTriggerKind.HOTBAR.id();
 
+    /** 左键点击空气 */
+    public static final String LEFT_CLICK_AIR = CoreTriggerKind.LEFT_CLICK_AIR.id();
+
+    /** 右键点击空气 */
+    public static final String RIGHT_CLICK_AIR = CoreTriggerKind.RIGHT_CLICK_AIR.id();
+
+    /** 右键点击方块 */
+    public static final String RIGHT_CLICK_BLOCK = CoreTriggerKind.RIGHT_CLICK_BLOCK.id();
+
     /** 发起攻击 */
     public static final String ATTACK = CoreTriggerKind.ATTACK.id();
 
@@ -53,6 +62,12 @@ public final class TriggerIds {
 
     /** 死亡 */
     public static final String DEATH = CoreTriggerKind.DEATH.id();
+
+    /** 左键点击实体 */
+    public static final String LEFT_CLICK_ENTITY = CoreTriggerKind.LEFT_CLICK_ENTITY.id();
+
+    /** 造成伤害 */
+    public static final String DAMAGE_DEALT = CoreTriggerKind.DAMAGE_DEALT.id();
 
     /** 击杀实体 */
     public static final String KILL_ENTITY = CoreTriggerKind.KILL_ENTITY.id();

@@ -96,6 +96,7 @@ import emaki.jiuwu.craft.dungeon.settlement.SettlementService;
 import emaki.jiuwu.craft.dungeon.snapshot.PlayersDataStore;
 import emaki.jiuwu.craft.dungeon.snapshot.SnapshotManager;
 import emaki.jiuwu.craft.dungeon.snapshot.SnapshotsStore;
+import emaki.jiuwu.craft.dungeon.state.DungeonDeathContextProvider;
 import emaki.jiuwu.craft.dungeon.state.PlayerStateService;
 import emaki.jiuwu.craft.dungeon.storage.InstancesStore;
 import emaki.jiuwu.craft.dungeon.chat.ChatBackend;
@@ -118,6 +119,7 @@ import emaki.jiuwu.craft.dungeon.world.WorldNames;
 import emaki.jiuwu.craft.dungeon.world.WorldPool;
 import emaki.jiuwu.craft.dungeon.world.WorldPrewarmGate;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreDeathContextRegistration;
 import java.io.IOException;
 import java.util.Collection;
 import java.util.UUID;
@@ -184,6 +186,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
     private AuditService auditService;
     private PerformanceMonitor performanceMonitor;
     private InstanceRegistry registry;
+    private CoreDeathContextRegistration deathContextRegistration;
     private emaki.jiuwu.craft.dungeon.random.RandomDungeonService randomService;
     private Function<String, DungeonConfig> configOf;
     private DungeonTypeRegistry typeRegistry;
@@ -269,6 +272,10 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
             return;
         }
         revokeDungeonConditions();
+        if (deathContextRegistration != null) {
+            deathContextRegistration.close();
+            deathContextRegistration = null;
+        }
         AtomicInteger shutdownFailures = new AtomicInteger();
         CompletableFuture<Boolean> rewardBoxDrain = rewardBox == null
                 ? CompletableFuture.completedFuture(Boolean.TRUE)
@@ -818,6 +825,8 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         getServer().getPluginManager().registerEvents(teleportGuard, this);
         getServer().getPluginManager().registerEvents(
                 new PlayerStateListener(registry, stateService), this);
+        deathContextRegistration = EmakiCoreLibApi.registerDeathContext(this,
+                new DungeonDeathContextProvider(registry, stateService));
         getServer().getPluginManager().registerEvents(
                 new FlowEventListeners(registry, scriptManager), this);
         for (var mobDeathListener : MobDeathListener.sources(registry)) {

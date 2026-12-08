@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -17,6 +18,8 @@ import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.CoreLibConfig;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreCronSubscription;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreDeathContextProvider;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreDeathContextRegistration;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerCategory;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerHandler;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
@@ -39,6 +42,7 @@ public final class BuiltinTriggerCenter {
     private final Map<String, List<Entry>> subscriptions = new LinkedHashMap<>();
     private final Map<String, Listener> mounted = new LinkedHashMap<>();
     private final Map<String, CronEntry> cronEntries = new LinkedHashMap<>();
+    private final Map<String, DeathContextEntry> deathContextEntries = new LinkedHashMap<>();
     private final CronScheduler cronScheduler = new CronScheduler();
     private volatile Supplier<CoreLibConfig.TriggersConfig> triggersConfig = CoreLibConfig.TriggersConfig::defaults;
 
@@ -54,6 +58,49 @@ public final class BuiltinTriggerCenter {
     public boolean triggerEnabled(String triggerId) {
         CoreLibConfig.TriggersConfig config = triggersConfig.get();
         return config == null || config.enabled(triggerId);
+    }
+
+    public synchronized CoreDeathContextRegistration registerDeathContext(Plugin owner,
+            CoreDeathContextProvider provider) {
+        if (owner == null || provider == null) {
+            return CoreDeathContextRegistration.unavailable("corelib.death_context.invalid_input");
+        }
+        String ownerName = owner.getName();
+        DeathContextEntry entry = new DeathContextEntry(owner, provider);
+        deathContextEntries.put(ownerName, entry);
+        return new DeathContextHandle(this, ownerName, entry);
+    }
+
+    private synchronized void unregisterDeathContext(String ownerName, DeathContextEntry entry) {
+        if (deathContextEntries.get(ownerName) == entry) {
+            deathContextEntries.remove(ownerName);
+        }
+    }
+
+    public Map<String, String> deathVariables(UUID playerId) {
+        List<DeathContextEntry> entries;
+        synchronized (this) {
+            entries = List.copyOf(deathContextEntries.values());
+        }
+        if (entries.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, String> merged = new LinkedHashMap<>();
+        for (DeathContextEntry entry : entries) {
+            if (!entry.owner().isEnabled()) {
+                continue;
+            }
+            try {
+                Map<String, String> contributed = entry.provider().deathVariables(playerId);
+                if (contributed != null) {
+                    merged.putAll(contributed);
+                }
+            } catch (RuntimeException exception) {
+                LogTags.send(plugin, LogTag.TRIGGER, Level.WARNING, "trigger.death_context_failed",
+                        Map.of("owner", entry.owner().getName()), exception);
+            }
+        }
+        return merged;
     }
 
     public CoreCronSubscription subscribeCron(Plugin owner, String triggerId, String expression,
@@ -223,9 +270,52 @@ public final class BuiltinTriggerCenter {
         }
         mounted.clear();
         subscriptions.clear();
+        deathContextEntries.clear();
     }
 
     private record CronEntry(String expression, CronTaskHandle handle) {
+    }
+
+    private record DeathContextEntry(Plugin owner, CoreDeathContextProvider provider) {
+    }
+
+    private static final class DeathContextHandle implements CoreDeathContextRegistration {
+
+        private final BuiltinTriggerCenter center;
+        private final String ownerName;
+        private final DeathContextEntry entry;
+
+        private volatile boolean active = true;
+
+        private DeathContextHandle(BuiltinTriggerCenter center, String ownerName, DeathContextEntry entry) {
+            this.center = center;
+            this.ownerName = ownerName;
+            this.entry = entry;
+        }
+
+        @Override
+        public boolean successful() {
+            return true;
+        }
+
+        @Override
+        public String reasonKey() {
+            return "";
+        }
+
+        @Override
+        public boolean active() {
+            return active;
+        }
+
+        @Override
+        public void close() {
+            if (!active) {
+                return;
+            }
+            active = false;
+            center.unregisterDeathContext(ownerName, entry);
+        }
     }
 
     private static final class CronHandle implements CoreCronSubscription {

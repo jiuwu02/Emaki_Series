@@ -1,7 +1,7 @@
 # EmakiCoreLib 主配置
 # 为其他 Emaki 模块提供 GUI, 展示实体, 事件, 动作, 对话框与语言表能力
 
-version: "5.0.27"
+version: "5.0.28"
 
 # 对应 lang/<language>.yml
 language: "zh_CN"
@@ -98,7 +98,7 @@ action:
   # 写法与节点类型见 docs/modules/corelib/actions.md 的"目标选择器"一节
 
 # 内置触发器中心
-# 32 个内置触发器的启用开关, 显示名覆盖与互斥关系; 键名与触发器裸 id 一致
+# 35 个内置触发器的启用开关, 显示名覆盖与互斥关系; 键名与触发器裸 id 一致
 # 未列出的触发器一律启用, 显示名取 lang 的 trigger.<id> 键
 # timer_interval_ticks: timer 触发器的派发间隔, 单位 tick
 # combo_timeout_ticks: combo_attack 连击计数的超时重置间隔, 单位 tick

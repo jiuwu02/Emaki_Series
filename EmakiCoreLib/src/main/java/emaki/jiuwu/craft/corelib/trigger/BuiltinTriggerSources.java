@@ -43,6 +43,7 @@ import org.bukkit.projectiles.ProjectileSource;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreDeathContextProvider;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerHandler;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
 
@@ -80,10 +81,12 @@ public final class BuiltinTriggerSources {
 
     public Listener create(CoreTriggerKind kind) {
         return switch (kind) {
-            case LEFT_CLICK, RIGHT_CLICK, SHIFT_LEFT_CLICK, SHIFT_RIGHT_CLICK -> new InteractListener(kind);
+            case LEFT_CLICK, RIGHT_CLICK, SHIFT_LEFT_CLICK, SHIFT_RIGHT_CLICK,
+                    LEFT_CLICK_AIR, RIGHT_CLICK_AIR, RIGHT_CLICK_BLOCK -> new InteractListener(kind);
             case DROP_Q -> new DropQListener();
             case HOTBAR -> new HotbarListener();
-            case ATTACK, DAMAGED_BY_ENTITY, COMBO_ATTACK -> new DamageByEntityListener(kind);
+            case ATTACK, DAMAGED_BY_ENTITY, COMBO_ATTACK, LEFT_CLICK_ENTITY, DAMAGE_DEALT
+                    -> new DamageByEntityListener(kind);
             case DAMAGED -> new DamageListener();
             case DEATH -> new PlayerDeathListener();
             case KILL_ENTITY, KILL_PLAYER -> new EntityDeathListener(kind);
@@ -205,14 +208,23 @@ public final class BuiltinTriggerSources {
             }
             Player player = event.getPlayer();
             boolean sneaking = player.isSneaking();
-            CoreTriggerKind resolved = switch (event.getAction()) {
+            CoreTriggerKind base = switch (event.getAction()) {
                 case LEFT_CLICK_AIR, LEFT_CLICK_BLOCK ->
                         sneaking ? CoreTriggerKind.SHIFT_LEFT_CLICK : CoreTriggerKind.LEFT_CLICK;
                 case RIGHT_CLICK_AIR, RIGHT_CLICK_BLOCK ->
                         sneaking ? CoreTriggerKind.SHIFT_RIGHT_CLICK : CoreTriggerKind.RIGHT_CLICK;
                 default -> null;
             };
-            if (resolved != kind) {
+            if (base == null) {
+                return;
+            }
+            CoreTriggerKind surface = switch (event.getAction()) {
+                case LEFT_CLICK_AIR -> CoreTriggerKind.LEFT_CLICK_AIR;
+                case RIGHT_CLICK_AIR -> CoreTriggerKind.RIGHT_CLICK_AIR;
+                case RIGHT_CLICK_BLOCK -> CoreTriggerKind.RIGHT_CLICK_BLOCK;
+                default -> null;
+            };
+            if (base != kind && surface != kind) {
                 return;
             }
             Entity target = LookTargetResolver.resolve(player, LOOK_TARGET_DISTANCE);
@@ -273,6 +285,22 @@ public final class BuiltinTriggerSources {
                 fire(kind, damaged, event, event.getDamager(), values);
                 return;
             }
+            if (kind == CoreTriggerKind.LEFT_CLICK_ENTITY) {
+                Map<String, String> values = variables();
+                values.put("damage", String.valueOf(event.getDamage()));
+                fire(kind, attacker, event, event.getEntity(), values);
+                return;
+            }
+            if (kind == CoreTriggerKind.DAMAGE_DEALT) {
+                if (event.getFinalDamage() <= 0D || !event.getEntity().isValid()
+                        || attacker.equals(event.getEntity())) {
+                    return;
+                }
+                Map<String, String> values = variables();
+                values.put("damage", String.valueOf(event.getFinalDamage()));
+                fire(kind, attacker, event, event.getEntity(), values);
+                return;
+            }
             dispatchCombo(attacker, event, event.getEntity());
         }
 
@@ -325,6 +353,11 @@ public final class BuiltinTriggerSources {
             Location location = player.getLocation();
             putLocation(values, location);
             values.put("world", location.getWorld() == null ? "" : location.getWorld().getName());
+            values.put(CoreDeathContextProvider.IN_DUNGEON, "false");
+            values.put(CoreDeathContextProvider.DUNGEON_ID, "");
+            values.put(CoreDeathContextProvider.INSTANCE_ID, "");
+            values.put(CoreDeathContextProvider.REMAINING_LIVES, "");
+            values.putAll(center.deathVariables(player.getUniqueId()));
             fire(CoreTriggerKind.DEATH, player, event, values);
         }
     }

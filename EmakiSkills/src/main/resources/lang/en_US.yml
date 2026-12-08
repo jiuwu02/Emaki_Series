@@ -2,7 +2,7 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "3.0.14"
+version: "3.0.15"
 
 tags:
   actionbar: "[ actionbar ]"
@@ -627,6 +627,9 @@ persistence:
   read_player_profile_failed: "Failed to read %player%; this session remains read-only to protect existing files"
   create_data_directory_failed: "Could not create the data directory: %path%"
   hotbar_slot_migration_failed: "Hotbar slot migration failed; the trigger id could not be parsed: %trigger%"
+config:
+  trigger_migration_done: "Trigger configuration migrated to EmakiCoreLib, %entries% entries moved; see config.yml.migrated for the backup"
+  trigger_migration_failed: "Trigger configuration migration failed: %error%"
 registry:
   provider_collect_failed: "Provider '%id%' (owned by '%owner%') failed: %error%"
 shutdown:

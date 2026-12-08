@@ -2,7 +2,7 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "5.0.27"
+version: "5.0.28"
 
 # tags: log/message category head texts; defined centrally by CoreLib, composed by the tagged send interface
 tags:
@@ -1012,16 +1012,22 @@ trigger:
   cancel_timeout: "The cancel callback of trigger '%trigger%' did not return within the same tick; treated as no cancel"
   cancel_failed: "The cancel callback of trigger '%trigger%' threw; treated as no cancel"
   cron_failed: "The callback of cron trigger '%trigger%' threw"
+  death_context_failed: "A death context provider threw | provider=%owner%"
   left_click: "[Left Click]"
   right_click: "[Right Click]"
   shift_left_click: "[Shift + Left Click]"
   shift_right_click: "[Shift + Right Click]"
   drop_q: "[Q Key]"
   hotbar: "[Hotbar Switch]"
+  left_click_air: "[Left Click Air]"
+  right_click_air: "[Right Click Air]"
+  right_click_block: "[Right Click Block]"
   attack: "[Attack Hit]"
   damaged: "[Damaged]"
   damaged_by_entity: "[Damaged by Entity]"
   death: "[Death]"
+  left_click_entity: "[Left Click Entity]"
+  damage_dealt: "[Damage Dealt]"
   kill_entity: "[Kill Entity]"
   kill_player: "[Kill Player]"
   shoot_bow: "[Shoot Bow]"

@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "5.0.27"
+version: "5.0.28"
 
 # tags: 日志/消息分类头文案; 由 CoreLib 统一定义, 各模块消息发送接口按枚举拼接
 tags:
@@ -959,16 +959,22 @@ trigger:
   cancel_timeout: "触发器 '%trigger%' 的取消回调未在同 tick 内返回, 按不取消处理"
   cancel_failed: "触发器 '%trigger%' 的取消回调异常, 按不取消处理"
   cron_failed: "cron 触发器 '%trigger%' 的回调异常"
+  death_context_failed: "死亡上下文提供者异常 | 提供方=%owner%"
   left_click: "[左键]"
   right_click: "[右键]"
   shift_left_click: "[Shift + 左键]"
   shift_right_click: "[Shift + 右键]"
   drop_q: "[Q 键]"
   hotbar: "[快捷栏切换]"
+  left_click_air: "[左键点击空气]"
+  right_click_air: "[右键点击空气]"
+  right_click_block: "[右键点击方块]"
   attack: "[攻击命中]"
   damaged: "[受到伤害]"
   damaged_by_entity: "[被实体伤害]"
   death: "[死亡]"
+  left_click_entity: "[左键点击实体]"
+  damage_dealt: "[造成伤害]"
   kill_entity: "[击杀实体]"
   kill_player: "[击杀玩家]"
   shoot_bow: "[射出弓箭]"
