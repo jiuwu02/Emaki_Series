@@ -27,6 +27,7 @@ import emaki.jiuwu.craft.corelib.action.pipeline.registry.StageRegistry;
 import emaki.jiuwu.craft.corelib.api.action.CoreStageKind;
 import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
 import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckMessages;
+import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckFixOutcome;
 import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckFixResult;
 import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckReport;
 import emaki.jiuwu.craft.corelib.db.DatabaseMaintenance;
@@ -170,8 +171,10 @@ public final class CoreLibCommandRouter implements TabExecutor {
             sendLang(sender, "command.check_fix_summary", Map.of(
                     "fixed", String.valueOf(result.fixed()),
                     "failed", String.valueOf(result.failed())));
+            sendFixOutcomes(sender, result);
             if (result.fixed() > 0) {
-                sendLang(sender, "command.check_fix_reload_hint");
+                sendLang(sender, "command.check_fix_reload_hint", Map.of(
+                        "commands", String.join(", ", reloadCommands(result))));
             }
         }
         sendReport(sender, result.report());
@@ -434,6 +437,38 @@ public final class CoreLibCommandRouter implements TabExecutor {
                     : "debug.command.global_all_disabled");
         }
         return true;
+    }
+
+    private void sendFixOutcomes(CommandSender sender, ConfigPrecheckFixResult result) {
+        MessageService messageService = plugin.messageService();
+        for (ConfigPrecheckFixOutcome outcome : result.outcomes()) {
+            Map<String, String> replacements = Map.of(
+                    "module", outcome.module(),
+                    "path", outcome.path());
+            if (!outcome.applied()) {
+                messageService.sendRaw(sender, messageService.message("command.check_fix_item_failed", replacements));
+                continue;
+            }
+            messageService.sendRaw(sender, messageService.message("command.check_fix_item", Map.of(
+                    "module", outcome.module(),
+                    "path", outcome.path(),
+                    "action", messageService.message("command.check_fix_kind."
+                            + Texts.lower(outcome.kind().name())))));
+        }
+    }
+
+    private List<String> reloadCommands(ConfigPrecheckFixResult result) {
+        List<String> commands = new ArrayList<>();
+        for (ConfigPrecheckFixOutcome outcome : result.outcomes()) {
+            if (!outcome.applied()) {
+                continue;
+            }
+            String command = "/e" + outcome.module() + " reload";
+            if (!commands.contains(command)) {
+                commands.add(command);
+            }
+        }
+        return commands;
     }
 
     private void sendReport(CommandSender sender, ConfigPrecheckReport report) {

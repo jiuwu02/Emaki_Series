@@ -2,7 +2,7 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "5.0.29"
+version: "5.0.30"
 
 # tags: log/message category head texts; defined centrally by CoreLib, composed by the tagged send interface
 tags:
@@ -91,7 +91,7 @@ console:
       path_not_directory: "Path is not a directory"
       directory_not_readable: "Directory is not readable"
       config_keys_missing: "Missing %count% bundled default key (s)"
-      fixable_hint: "run check --fix to repair automatically"
+      fixable_hint: "run /ecorelib check --fix to repair automatically"
       fix_failed: "Auto-fix failed: %path%  (%kind%): %error%"
       unknown_module: "Unknown config precheck module. Available modules: %modules%"
       contributor_failed: "Config precheck contributor failed: %error%"
@@ -765,10 +765,16 @@ command:
   no_permission_admin: "<red>You do not have permission to run EmakiCoreLib admin commands</red>"
   reload_success: "<green>EmakiCoreLib has been reloaded</green>"
   reload_failed_precheck: "<red>EmakiCoreLib precheck failed. Reload was cancelled and the previous config is still active</red>"
-  check_no_report: "<yellow>No precheck report is available. Run /corelib check first</yellow>"
+  check_no_report: "<yellow>No precheck report is available. Run /ecorelib check first</yellow>"
   check_fix_none: "<gray>No automatically fixable issues were found</gray>"
   check_fix_summary: "<green>Fixed <yellow>%fixed%</yellow> issue (s), <yellow>%failed%</yellow> failed; re-check results:</green>"
-  check_fix_reload_hint: "<gray>Hint: reload the affected module or restart the server for fixed files to take effect</gray>"
+  check_fix_reload_hint: "<gray>Hint: run <white>%commands%</white> or restart the server for fixed files to take effect</gray>"
+  check_fix_item: "<gray>- <yellow>%module%</yellow>:<white>%path%</white> -> <green>%action%</green></gray>"
+  check_fix_item_failed: "<gray>- <yellow>%module%</yellow>:<white>%path%</white> -> <red>auto-fix failed, check this file manually</red></gray>"
+  check_fix_kind:
+    copy_resource: "restored the missing default config file"
+    create_directory: "created the missing directory"
+    merge_keys: "filled in the missing bundled default keys"
   loop_empty: "<gray>There are no active long-running tasks</gray>"
   loop_header: "<aqua>Active long-running tasks: </aqua><yellow>%count%</yellow>"
   loop_cancelled: "<green>Cancelled long-running task: <aqua>%key%</aqua></green>"
@@ -777,7 +783,7 @@ command:
   # Command: debug long-running task list entry; placeholders: %key%, %plugin%, %index%, %times%, %interval_ticks%, %player%
   loop_task_entry: "<gray>- key=<aqua>%key%</aqua> plugin=<yellow>%plugin%</yellow> index=<white>%index%/%times%</white> interval=<white>%interval_ticks%t</white> player=<gray>%player%</gray></gray>"
   action_unavailable: "<red>The action pipeline is not ready yet</red>"
-  action_usage: "<yellow>Usage: /corelib action run <action line></yellow>"
+  action_usage: "<yellow>Usage: /ecorelib action run <action line></yellow>"
   action_list_header: "<aqua>Currently registered stages: </aqua><yellow>%count%</yellow>"
   action_list_empty: "<gray>No stages are currently registered</gray>"
   action_list_item: "<gray>- <aqua>%id%</aqua> <dark_gray>[%kind%]</dark_gray> owner=<yellow>%owner%</yellow></gray>"

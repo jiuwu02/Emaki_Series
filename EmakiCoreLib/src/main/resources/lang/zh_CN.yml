@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "5.0.29"
+version: "5.0.30"
 
 # tags: 日志/消息分类头文案; 由 CoreLib 统一定义, 各模块消息发送接口按枚举拼接
 tags:
@@ -91,7 +91,7 @@ console:
       path_not_directory: "路径不是目录"
       directory_not_readable: "目录不可读"
       config_keys_missing: "缺少 %count% 个内置默认键"
-      fixable_hint: "可运行 check --fix 自动修复"
+      fixable_hint: "可运行 /ecorelib check --fix 自动修复"
       fix_failed: "自动修复失败: %path% (%kind%): %error%"
       unknown_module: "未知的配置预检模块, 可用模块: %modules%"
       contributor_failed: "配置预检贡献器执行失败: %error%"
@@ -712,10 +712,16 @@ command:
   no_permission_admin: "<red>你没有权限执行 EmakiCoreLib 管理命令</red>"
   reload_success: "<green>EmakiCoreLib 已重载</green>"
   reload_failed_precheck: "<red>EmakiCoreLib 预检失败, 本次重载已取消, 旧配置仍保持生效</red>"
-  check_no_report: "<yellow>暂无预检报告, 请先执行 /corelib check</yellow>"
+  check_no_report: "<yellow>暂无预检报告, 请先执行 /ecorelib check</yellow>"
   check_fix_none: "<gray>没有发现可自动修复的问题</gray>"
   check_fix_summary: "<green>已修复 <yellow>%fixed%</yellow> 项,<yellow>%failed%</yellow> 项修复失败, 复检结果如下:</green>"
-  check_fix_reload_hint: "<gray>提示: 已修复的文件需执行对应模块的 reload 或重启服务器后生效</gray>"
+  check_fix_reload_hint: "<gray>提示: 已修复的文件需执行 <white>%commands%</white> 或重启服务器后生效</gray>"
+  check_fix_item: "<gray>- <yellow>%module%</yellow>:<white>%path%</white> -> <green>%action%</green></gray>"
+  check_fix_item_failed: "<gray>- <yellow>%module%</yellow>:<white>%path%</white> -> <red>自动修复失败, 请手动检查该文件</red></gray>"
+  check_fix_kind:
+    copy_resource: "已补齐缺失的默认配置文件"
+    create_directory: "已创建缺失的目录"
+    merge_keys: "已补齐缺失的内置默认键"
   loop_empty: "<gray>当前没有活动长期任务</gray>"
   loop_header: "<aqua>活动长期任务:</aqua><yellow>%count%</yellow>"
   loop_cancelled: "<green>已取消长期任务: <aqua>%key%</aqua></green>"
@@ -724,7 +730,7 @@ command:
   # 命令: 调试长期任务列表条目; 占位符: %key%, %plugin%, %index%, %times%, %interval_ticks%, %player%
   loop_task_entry: "<gray>- key=<aqua>%key%</aqua> plugin=<yellow>%plugin%</yellow> index=<white>%index%/%times%</white> interval=<white>%interval_ticks%t</white> player=<gray>%player%</gray></gray>"
   action_unavailable: "<red>动作管道尚未就绪, 无法执行</red>"
-  action_usage: "<yellow>用法: /corelib action run <动作行></yellow>"
+  action_usage: "<yellow>用法: /ecorelib action run <动作行></yellow>"
   action_list_header: "<aqua>当前已注册段:</aqua><yellow>%count%</yellow>"
   action_list_empty: "<gray>当前没有已注册段</gray>"
   action_list_item: "<gray>- <aqua>%id%</aqua> <dark_gray>[%kind%]</dark_gray> owner=<yellow>%owner%</yellow></gray>"

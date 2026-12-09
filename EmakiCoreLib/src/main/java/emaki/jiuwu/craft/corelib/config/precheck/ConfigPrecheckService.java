@@ -86,23 +86,23 @@ public final class ConfigPrecheckService {
         ConfigPrecheckReport before = run(config, contributors);
         int fixed = 0;
         int failed = 0;
+        List<ConfigPrecheckFixOutcome> outcomes = new ArrayList<>();
         for (ConfigPrecheckIssue issue : before.issues()) {
             if (issue.fix() == null) {
                 continue;
             }
             ConfigPrecheckContributor contributor = registry.get(issue.module());
-            if (contributor == null || !contributor.supportsFix()) {
-                failed++;
-                continue;
-            }
-            if (contributor.applyFix(issue.fix())) {
+            boolean applied = contributor != null && contributor.supportsFix()
+                    && contributor.applyFix(issue.fix());
+            if (applied) {
                 fixed++;
             } else {
                 failed++;
             }
+            outcomes.add(new ConfigPrecheckFixOutcome(issue.module(), issue.path(), issue.fix().kind(), applied));
         }
         ConfigPrecheckReport after = run(config, contributors);
-        return new ConfigPrecheckFixResult(fixed, failed, after);
+        return new ConfigPrecheckFixResult(fixed, failed, after, outcomes);
     }
 
     private ConfigPrecheckReport run(CoreLibConfig config, List<ConfigPrecheckContributor> contributors) {
