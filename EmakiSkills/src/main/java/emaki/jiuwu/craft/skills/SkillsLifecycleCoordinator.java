@@ -53,9 +53,7 @@ import emaki.jiuwu.craft.skills.service.SkillParameterResolver;
 import emaki.jiuwu.craft.skills.service.SkillRegistryService;
 import emaki.jiuwu.craft.skills.service.SkillUpgradeService;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
-import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerCategory;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
-import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerSubscription;
 import emaki.jiuwu.craft.skills.trigger.SkillTriggerView;
 import emaki.jiuwu.craft.skills.script.SkillPipelineRuntime;
 import emaki.jiuwu.craft.skills.script.SkillScriptCastService;
@@ -87,9 +85,9 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
                 "config.yml", "config.yml",
                 AppConfig::defaults,
                 configuration -> parseAppConfig(plugin, configuration),
-                "console.loader_config_load_error", "version",
-                versioned -> new TriggerConfigMigrator(plugin, coreLibPlugin).migrate(versioned));
+                "console.loader_config_load_error", "version");
         appConfigLoader.load();
+        new TriggerConfigMigrator(plugin, coreLibPlugin).migrate();
         LanguageLoader languageLoader = moduleLanguageLoader(plugin);
         SkillDefinitionLoader skillDefinitionLoader = new SkillDefinitionLoader(plugin);
         LocalResourceDefinitionLoader localResourceDefinitionLoader = new LocalResourceDefinitionLoader(plugin);
@@ -278,6 +276,7 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
         plugin.languageLoader().setLanguage(plugin.appConfig().language());
 
         plugin.skillPipelineRuntime().invalidateAll();
+        plugin.subscribeBuiltinTriggers();
         forEachOnlinePlayer(plugin, plugin.playerSkillStateService()::validateBindings).join();
         plugin.reloadScriptBridge();
         plugin.actionBarService().startRefreshTask();
@@ -334,6 +333,7 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
                         try {
                             plugin.languageLoader().setLanguage(plugin.appConfig().language());
                             plugin.skillPipelineRuntime().invalidateAll();
+                            plugin.subscribeBuiltinTriggers();
                             plugin.reloadScriptBridge();
                             applyFuture.complete(null);
                         } catch (Throwable t) {
@@ -539,25 +539,6 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
                 intValue(section.getInt("max_targets_per_action"), defaults.maxTargetsPerAction()),
                 boolValue(section.getBoolean("debug"), defaults.debug())
         );
-    }
-
-    private void loadTriggersIntoRegistry(EmakiSkillsPlugin plugin) {
-        plugin.closeTriggerSubscriptions();
-        for (CoreTriggerKind kind : CoreTriggerKind.values()) {
-            CoreTriggerSubscription subscription = kind.category() == CoreTriggerCategory.ACTIVE
-                    ? plugin.triggerDispatcher().subscribe(kind)
-                    : plugin.passiveTriggerDispatcher().subscribe(kind);
-            plugin.trackTriggerSubscription(subscription);
-        }
-        for (var skill : plugin.skillRegistryService().allDefinitions().values()) {
-            if (skill.cronExpression().isBlank()) {
-                continue;
-            }
-            plugin.trackTriggerSubscription(EmakiCoreLibApi.subscribeCron(plugin,
-                    "cron_" + skill.id(), skill.cronExpression(), skill.cronMaxExecutions(),
-                    context -> plugin.passiveTriggerDispatcher().dispatchCron(context)));
-        }
-        plugin.skillRegistryService().rebuildPassiveSkillIndex();
     }
 
     private List<String> staticFiles(EmakiSkillsPlugin plugin) {

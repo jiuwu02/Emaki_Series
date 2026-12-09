@@ -9,12 +9,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
+import java.util.regex.Pattern;
 
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
-import emaki.jiuwu.craft.corelib.api.yaml.VersionedYamlFile;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.corelib.log.LogTag;
@@ -28,6 +28,7 @@ public final class TriggerConfigMigrator {
     private static final String TARGET_SECTION = "triggers";
     private static final String BACKUP_SUFFIX = ".migrated";
     private static final String HOTBAR_LEGACY_PREFIX = "hotbar_";
+    private static final Pattern LEGACY_HOTBAR_DISPLAY_NAME = Pattern.compile("\\[数字键 \\d]");
 
     private final Plugin plugin;
     private final JavaPlugin coreLibPlugin;
@@ -37,29 +38,30 @@ public final class TriggerConfigMigrator {
         this.coreLibPlugin = coreLibPlugin;
     }
 
-    public boolean migrate(VersionedYamlFile skillsConfig) {
-        if (skillsConfig == null) {
-            return false;
-        }
-        File source = skillsConfig.file();
+    public boolean migrate() {
+        File source = new File(plugin.getDataFolder(), "config.yml");
         File target = new File(coreLibPlugin.getDataFolder(), "config.yml");
         if (!source.isFile() || !target.isFile()) {
             return false;
         }
         try {
-            YamlSection runtime = skillsConfig.root();
-            if (!hasLegacyContent(runtime)) {
-                return false;
-            }
+            YamlSection runtime = YamlFiles.load(source);
             YamlSection coreLib = YamlFiles.load(target);
             YamlSection bundled = YamlFiles.loadResource(coreLibPlugin, "config.yml");
-            int moved = moveEntries(runtime, coreLib, bundled);
-            int movedSettings = moveSettings(runtime, coreLib, bundled);
-            if (moved == 0 && movedSettings == 0) {
+            boolean legacy = hasLegacyContent(runtime);
+            int moved = legacy ? moveEntries(runtime, coreLib, bundled) : 0;
+            int movedSettings = legacy ? moveSettings(runtime, coreLib, bundled) : 0;
+            boolean cleaned = cleanCollapsedHotbar(coreLib);
+            if (moved == 0 && movedSettings == 0 && !cleaned) {
                 return false;
             }
             backup(source);
-            YamlFiles.save(target, coreLib);
+            if (moved > 0 || movedSettings > 0 || cleaned) {
+                YamlFiles.save(target, coreLib);
+            }
+            if (legacy) {
+                YamlFiles.save(source, runtime);
+            }
             LogTags.send(plugin, LogTag.CONFIG, Level.INFO, "config.trigger_migration_done",
                     Map.of("entries", String.valueOf(moved + movedSettings)));
             return true;
@@ -68,6 +70,20 @@ public final class TriggerConfigMigrator {
                     Map.of("error", String.valueOf(exception.getMessage())), exception);
             return false;
         }
+    }
+
+    private static boolean cleanCollapsedHotbar(YamlSection coreLib) {
+        String hotbarId = CoreTriggerKind.HOTBAR.id();
+        String path = TARGET_SECTION + "." + hotbarId + ".display_name";
+        if (!coreLib.contains(path)) {
+            return false;
+        }
+        String current = coreLib.getString(path, "");
+        if (!LEGACY_HOTBAR_DISPLAY_NAME.matcher(current).matches()) {
+            return false;
+        }
+        coreLib.set(path, null);
+        return true;
     }
 
     private static boolean hasLegacyContent(YamlSection runtime) {
@@ -96,10 +112,8 @@ public final class TriggerConfigMigrator {
             coreLib.set(TARGET_SECTION + "." + id, entry.getValue().asMap());
             moved++;
         }
-        if (moved > 0) {
-            runtime.set(LEGACY_ACTIVE_SECTION, null);
-            runtime.set(LEGACY_PASSIVE_SECTION, null);
-        }
+        runtime.set(LEGACY_ACTIVE_SECTION, null);
+        runtime.set(LEGACY_PASSIVE_SECTION, null);
         return moved;
     }
 
@@ -149,9 +163,7 @@ public final class TriggerConfigMigrator {
             coreLib.set(TARGET_SECTION + "." + key, settings.get(key));
             moved++;
         }
-        if (moved > 0) {
-            runtime.set(LEGACY_SETTINGS_SECTION, null);
-        }
+        runtime.set(LEGACY_SETTINGS_SECTION, null);
         return moved;
     }
 

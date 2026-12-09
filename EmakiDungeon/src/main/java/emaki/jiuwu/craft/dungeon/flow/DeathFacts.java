@@ -61,12 +61,12 @@ public final class DeathFacts {
     }
 
     public static String killerOf(PlayerDeathEvent event) {
-        Player killer = event.getEntity().getKiller();
+        LivingEntity killer = causeOfDeathKiller(event);
         return killer == null ? "" : killer.getUniqueId().toString();
     }
 
     public static String killerTypeOf(PlayerDeathEvent event) {
-        Player killer = event.getEntity().getKiller();
+        LivingEntity killer = causeOfDeathKiller(event);
         return killer == null ? "" : killer.getType().name();
     }
 

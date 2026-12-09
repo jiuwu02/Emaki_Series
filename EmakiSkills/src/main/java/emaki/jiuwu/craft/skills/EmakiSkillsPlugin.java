@@ -57,6 +57,8 @@ import emaki.jiuwu.craft.skills.script.SkillScriptCastService;
 import emaki.jiuwu.craft.skills.script.SkillVariableResolver;
 import emaki.jiuwu.craft.skills.trigger.DefaultTriggerDispatcher;
 import emaki.jiuwu.craft.skills.trigger.PassiveTriggerDispatcher;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerCategory;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerSubscription;
 import java.util.ArrayList;
 import java.util.List;
@@ -159,6 +161,7 @@ public class EmakiSkillsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig
         ensureScriptBridge();
         registerCommandHandler();
         registerEventHandlers();
+        subscribeBuiltinTriggers();
         registerActionStages();
         registerPublicApi();
         ensurePlaceholderExpansion();
@@ -317,7 +320,7 @@ public class EmakiSkillsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig
                 playerSkillStateService, equipmentSkillCollector,
                 castAttemptService, messageService, scheduling);
         passiveTriggerDispatcher = new PassiveTriggerDispatcher(
-                this, playerSkillStateService, castAttemptService);
+                this, playerSkillStateService, castAttemptService, messageService);
 
         getServer().getPluginManager().registerEvents(
                 new CastModeKeyListener(castModeService, actionBarService, messageService, this::appConfig),
@@ -327,6 +330,28 @@ public class EmakiSkillsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig
                 new PlayerJoinQuitListener(this, playerSkillDataStore,
                         castModeService, actionBarService, this::appConfig),
                 this);
+    }
+
+    public void subscribeBuiltinTriggers() {
+        if (triggerDispatcher == null || passiveTriggerDispatcher == null) {
+            return;
+        }
+        closeTriggerSubscriptions();
+        for (CoreTriggerKind kind : CoreTriggerKind.values()) {
+            CoreTriggerSubscription subscription = kind.category() == CoreTriggerCategory.ACTIVE
+                    ? triggerDispatcher.subscribe(kind)
+                    : passiveTriggerDispatcher.subscribe(kind);
+            trackTriggerSubscription(subscription);
+        }
+        for (var skill : skillRegistryService.allDefinitions().values()) {
+            if (skill.cronExpression().isBlank()) {
+                continue;
+            }
+            trackTriggerSubscription(EmakiCoreLibApi.subscribeCron(this,
+                    "cron_" + skill.id(), skill.cronExpression(), skill.cronMaxExecutions(),
+                    context -> passiveTriggerDispatcher.dispatchCron(context)));
+        }
+        skillRegistryService.rebuildPassiveSkillIndex();
     }
 
     private void registerActionStages() {
