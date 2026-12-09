@@ -99,7 +99,7 @@ final class GemLoreBuilder {
 
     private boolean isSafeLoreAction(String action) {
         return switch (Texts.lower(action)) {
-            case "append", "prepend", "insert_below", "insert_above", "search_insert_below", "search_insert_above" -> true;
+            case "append", "prepend", "insert_below", "insert_above" -> true;
             default -> false;
         };
     }

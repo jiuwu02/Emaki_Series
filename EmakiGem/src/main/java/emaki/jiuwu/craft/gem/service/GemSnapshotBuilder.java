@@ -8,7 +8,6 @@ import java.util.Map;
 import emaki.jiuwu.craft.corelib.api.assembly.BaseNamePolicy;
 import emaki.jiuwu.craft.corelib.assembly.EmakiItemLayerSnapshot;
 import emaki.jiuwu.craft.corelib.api.assembly.EmakiNameContribution;
-import emaki.jiuwu.craft.corelib.api.assembly.EmakiLoreSectionContribution;
 import emaki.jiuwu.craft.corelib.api.assembly.EmakiStatContribution;
 import emaki.jiuwu.craft.corelib.api.assembly.EmakiStructuredPresentation;
 import emaki.jiuwu.craft.corelib.api.assembly.NamePosition;
@@ -25,7 +24,6 @@ import emaki.jiuwu.craft.gem.model.ResonanceEffects;
 public final class GemSnapshotBuilder {
 
     private static final String NAMESPACE_ID = "gem";
-    private static final int OBTAIN_SECTION_ORDER = 100;
 
     private final EmakiGemPlugin plugin;
     private final GemLoreBuilder loreBuilder;
@@ -91,24 +89,13 @@ public final class GemSnapshotBuilder {
             return null;
         }
         List<EmakiNameContribution> names = new ArrayList<>();
-        List<EmakiLoreSectionContribution> sections = new ArrayList<>();
         Map<String, Object> placeholders = loreBuilder.buildItemPlaceholders(itemDefinition, state);
-        int loreSequence = 0;
         String baseNameTemplate = appendNameContributions(names, itemDefinition.obtainConfig().nameActions(), placeholders);
-        List<String> lines = loreBuilder.extractSafeLoreLines(itemDefinition.obtainConfig().loreActions(), placeholders);
-        if (!lines.isEmpty()) {
-            sections.add(new EmakiLoreSectionContribution(
-                    "gem.obtain." + loreSequence,
-                    OBTAIN_SECTION_ORDER + loreSequence,
-                    lines,
-                    NAMESPACE_ID
-            ));
-        }
         EmakiStructuredPresentation presentation = new EmakiStructuredPresentation(
                 Texts.isBlank(baseNameTemplate) ? BaseNamePolicy.SOURCE_EFFECTIVE_NAME : BaseNamePolicy.EXPLICIT_TEMPLATE,
                 baseNameTemplate,
                 names,
-                sections
+                List.of()
         );
         return presentation.isEmpty() ? null : presentation;
     }
@@ -154,6 +141,10 @@ public final class GemSnapshotBuilder {
             aggregated.merge(contribution.statId(), contribution.amount(), Double::sum);
         }
         return Map.copyOf(aggregated);
+    }
+
+    public Map<String, Object> obtainPlaceholders(GemItemDefinition itemDefinition, GemState state) {
+        return loreBuilder.buildItemPlaceholders(itemDefinition, state);
     }
 
     public Map<String, Double> aggregateAttributes(GemState state) {

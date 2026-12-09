@@ -1,5 +1,6 @@
 package emaki.jiuwu.craft.gem.service;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +12,13 @@ import org.bukkit.inventory.ItemStack;
 import emaki.jiuwu.craft.corelib.assembly.EmakiItemAssemblyRequest;
 import emaki.jiuwu.craft.corelib.assembly.EmakiItemAssemblyService;
 import emaki.jiuwu.craft.corelib.assembly.EmakiItemLayerSnapshot;
+import emaki.jiuwu.craft.corelib.assembly.ItemOperationLedger;
+import emaki.jiuwu.craft.corelib.assembly.LoreOperationRegistry;
+import emaki.jiuwu.craft.corelib.assembly.OperationTemplateRenderer;
+import emaki.jiuwu.craft.corelib.api.assembly.ItemOperationEntry;
+import emaki.jiuwu.craft.corelib.api.math.Numbers;
+import emaki.jiuwu.craft.corelib.api.text.Texts;
+import emaki.jiuwu.craft.corelib.placeholder.PlaceholderRegistry;
 import emaki.jiuwu.craft.gem.EmakiGemPlugin;
 import emaki.jiuwu.craft.gem.model.GemDefinition;
 import emaki.jiuwu.craft.gem.model.GemItemDefinition;
@@ -36,23 +44,32 @@ public final class GemStateService {
     }
 
     private static final String NAMESPACE_ID = "gem";
+    private static final String OBTAIN_OPERATION_ID = "gem.obtain";
+    private static final String OBTAIN_OPERATION_NAMESPACE = "gem.obtain";
 
     private final EmakiGemPlugin plugin;
     private final GemItemMatcher itemMatcher;
     private final GemSnapshotBuilder snapshotBuilder;
     private final GemPdcAttributeWriter pdcAttributeWriter;
     private final EmakiItemAssemblyService assemblyService;
+    private final ItemOperationLedger operationLedger;
+    private final OperationTemplateRenderer templateRenderer;
+    private final LoreOperationRegistry loreOperations;
 
     public GemStateService(EmakiGemPlugin plugin,
             GemItemMatcher itemMatcher,
             GemSnapshotBuilder snapshotBuilder,
             GemPdcAttributeWriter pdcAttributeWriter,
-            EmakiItemAssemblyService assemblyService) {
+            EmakiItemAssemblyService assemblyService,
+            PlaceholderRegistry placeholderRegistry) {
         this.plugin = plugin;
         this.itemMatcher = itemMatcher;
         this.snapshotBuilder = snapshotBuilder;
         this.pdcAttributeWriter = pdcAttributeWriter;
         this.assemblyService = assemblyService;
+        this.operationLedger = new ItemOperationLedger(plugin::debugLogger, placeholderRegistry);
+        this.templateRenderer = new OperationTemplateRenderer(placeholderRegistry);
+        this.loreOperations = new LoreOperationRegistry(templateRenderer);
     }
 
     public GemItemDefinition resolveItemDefinition(ItemStack itemStack) {
@@ -126,6 +143,7 @@ public final class GemStateService {
         if (rebuilt == null) {
             return null;
         }
+        applyObtainLoreOperations(rebuilt, itemDefinition, state);
         pdcAttributeWriter.copyOtherSources(original, rebuilt);
         Map<String, Double> attributes = snapshotBuilder.aggregateAttributes(state);
         if (attributes.isEmpty() || !pdcAttributeWriter.available()) {
@@ -135,6 +153,93 @@ public final class GemStateService {
         }
         pdcAttributeWriter.applySkills(rebuilt, snapshotBuilder.aggregateSkillIds(state));
         return rebuilt;
+    }
+
+    private void applyObtainLoreOperations(ItemStack itemStack, GemItemDefinition itemDefinition, GemState state) {
+        List<Map<String, Object>> loreActions = itemDefinition.obtainConfig().loreActions();
+        if (loreActions.isEmpty()) {
+            if (!operationLedger.findByNamespace(itemStack, OBTAIN_OPERATION_NAMESPACE).isEmpty()) {
+                operationLedger.revertAll(itemStack, OBTAIN_OPERATION_NAMESPACE);
+            }
+            return;
+        }
+        Map<String, Object> variables = snapshotBuilder.obtainPlaceholders(itemDefinition, state);
+        if (obtainEntryUpToDate(itemStack, loreActions, variables)) {
+            return;
+        }
+        operationLedger.apply(
+                itemStack,
+                OBTAIN_OPERATION_ID,
+                OBTAIN_OPERATION_NAMESPACE,
+                null,
+                loreActions,
+                variables
+        );
+    }
+
+    private boolean obtainEntryUpToDate(ItemStack itemStack,
+            List<Map<String, Object>> loreActions,
+            Map<String, Object> variables) {
+        ItemOperationEntry stored = operationLedger.find(itemStack, OBTAIN_OPERATION_ID);
+        if (stored == null) {
+            return false;
+        }
+        List<ItemOperationEntry.LoreOperationRecord> expected = renderObtainRecords(loreActions, variables);
+        List<ItemOperationEntry.LoreOperationRecord> actual = stored.loreRecords();
+        if (expected.size() != actual.size()) {
+            return false;
+        }
+        for (int index = 0; index < expected.size(); index++) {
+            if (!sameObtainRecord(expected.get(index), actual.get(index))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean sameObtainRecord(ItemOperationEntry.LoreOperationRecord expected,
+            ItemOperationEntry.LoreOperationRecord actual) {
+        return expected.action().equals(actual.action())
+                && expected.anchor().equals(actual.anchor())
+                && expected.renderedLines().equals(actual.renderedLines())
+                && expected.requestedIndex() == actual.requestedIndex()
+                && expected.regexPattern().equals(actual.regexPattern())
+                && expected.regexReplacement().equals(actual.regexReplacement());
+    }
+
+    private List<ItemOperationEntry.LoreOperationRecord> renderObtainRecords(List<Map<String, Object>> loreActions,
+            Map<String, Object> variables) {
+        List<ItemOperationEntry.LoreOperationRecord> records = new ArrayList<>();
+        for (Map<String, Object> operation : templateRenderer.normalizeOperations(loreActions)) {
+            String action = Texts.lower(operation.get("action"));
+            if (Texts.isBlank(action) || loreOperations.getProcessor(action) == null) {
+                continue;
+            }
+            List<String> contentLines = templateRenderer.renderContent(
+                    operation, variables, null, plugin.debugLogger(), "item_operation.lore.record." + action);
+            Object rawAnchor = templateRenderer.resolveSearchPattern(operation);
+            String anchor = rawAnchor == null
+                    ? ""
+                    : templateRenderer.renderTemplate(
+                            rawAnchor, variables, null, plugin.debugLogger(), "item_operation.lore.anchor.record." + action);
+            Integer parsedIndex = Numbers.tryParseInt(operation.get("index"), null);
+            String regexPattern = "regex_replace".equals(action)
+                    ? Texts.toStringSafe(operation.get("regex_pattern"))
+                    : "";
+            String regexReplacement = "regex_replace".equals(action)
+                    ? Texts.formatTemplate(Texts.toStringSafe(operation.get("replacement")), variables)
+                    : "";
+            records.add(new ItemOperationEntry.LoreOperationRecord(
+                    action,
+                    contentLines,
+                    anchor,
+                    List.of(),
+                    parsedIndex == null ? 0 : Math.max(0, parsedIndex),
+                    regexPattern,
+                    regexReplacement
+            ));
+        }
+        return records;
     }
 
     public ItemStack clearGemLayer(ItemStack itemStack) {
@@ -147,6 +252,9 @@ public final class GemStateService {
         ItemStack rebuilt = assemblyService.removeLayer(itemStack, NAMESPACE_ID);
         if (rebuilt == null) {
             return null;
+        }
+        if (!operationLedger.findByNamespace(rebuilt, OBTAIN_OPERATION_NAMESPACE).isEmpty()) {
+            operationLedger.revertAll(rebuilt, OBTAIN_OPERATION_NAMESPACE);
         }
         rebuilt.setAmount(Math.max(1, itemStack.getAmount()));
         pdcAttributeWriter.copyOtherSources(itemStack, rebuilt);

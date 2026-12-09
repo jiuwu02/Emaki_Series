@@ -109,7 +109,8 @@ final class GemLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiGe
                 itemMatcher,
                 snapshotBuilder,
                 pdcAttributeWriter,
-                coreLibPlugin.itemAssemblyService()
+                coreLibPlugin.itemAssemblyService(),
+                coreLibPlugin.placeholderRegistry()
         );
         GemEconomyService economyService = new GemEconomyService(
                 plugin,
