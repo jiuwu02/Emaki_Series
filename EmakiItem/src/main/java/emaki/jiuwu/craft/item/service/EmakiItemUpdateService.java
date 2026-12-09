@@ -349,7 +349,7 @@ public final class EmakiItemUpdateService {
             ActionContext context) {
         int amount = updateConfig.preserveAmount() ? original.getAmount() : 1;
         int oldDamage = readDamage(original);
-        EmakiItemFactory.PreparedBuild prepared = itemFactory.prepareBuild(definition);
+        EmakiItemFactory.PreparedBuild prepared = itemFactory.prepareBuild(definition, context == null ? null : context.player());
         if (prepared == null) {
             return original;
         }

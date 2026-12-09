@@ -362,7 +362,7 @@ public final class ItemEditorModule implements EditorModule {
     }
 
     private void handleGetItem(EditorSession session) {
-        ItemStack created = plugin.itemFactory().create(session.document().docId(), 1);
+        ItemStack created = plugin.itemFactory().create(session.document().docId(), 1, session.player());
         if (created == null) {
             EditorFeedback.play(session.player(), false);
             return;
@@ -549,7 +549,8 @@ public final class ItemEditorModule implements EditorModule {
                     new EmakiItemDefinitionParser(plugin.getLogger())
                             .parse(YamlFiles.load(session.draft().text()),
                                     session.document().path().toString()),
-                    1);
+                    1,
+                    session.player());
         } catch (RuntimeException failure) {
             return service.renderer().buildStatic(slot);
         }

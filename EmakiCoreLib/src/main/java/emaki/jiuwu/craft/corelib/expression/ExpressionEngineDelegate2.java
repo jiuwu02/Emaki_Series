@@ -93,7 +93,8 @@ final class ExpressionEngineDelegate2 {
                 || ExpressionEngineSupport.isRandomCharConfigType(type)
                 || ExpressionEngineSupport.isWeightedRandomCharConfigType(type)
                 || ExpressionEngineSupport.isConditionalCharConfigType(type)
-                || ExpressionEngine.isBooleanConfigType(type)) {
+                || ExpressionEngine.isBooleanConfigType(type)
+                || ExpressionEngine.isPapiConfigType(type)) {
             return true;
         }
         return Texts.isBlank(type) && (ExpressionEngineSupport.hasRandomTextLines(config)
@@ -126,6 +127,33 @@ final class ExpressionEngineDelegate2 {
 
     static boolean isBooleanConfigType(String type) {
         return "boolean".equals(type);
+    }
+
+    static boolean isPapiConfigType(String type) {
+        return "papi".equals(type);
+    }
+
+    static boolean containsPapi(Object raw) {
+        Object value = ConfigNodes.toPlainData(raw);
+        if (value instanceof Map<?, ?> map) {
+            if (ExpressionEngine.isPapiConfigType(ExpressionEngine.normalizedConfigType(map))) {
+                return true;
+            }
+            for (Object nested : map.values()) {
+                if (containsPapi(nested)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        if (value instanceof Iterable<?> iterable) {
+            for (Object nested : iterable) {
+                if (containsPapi(nested)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     static boolean isNumericConfigType(String type) {

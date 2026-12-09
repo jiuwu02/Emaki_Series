@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import emaki.jiuwu.craft.corelib.action.ActionContext;
@@ -46,6 +47,9 @@ public final class EmakiItemFactory {
     );
     private static final List<String> RANDOM_TYPES = List.of(
             "range", "uniform", "gaussian", "normal", "skew_normal", "triangle"
+    );
+    private static final List<String> PLAYER_TEXT_COMPONENTS = List.of(
+            "minecraft:custom_name", "minecraft:item_name", "minecraft:lore"
     );
 
     private final EmakiItemLoader loader;
@@ -103,18 +107,26 @@ public final class EmakiItemFactory {
         return createDetailed(id, amount).itemStack();
     }
 
+    public ItemStack create(String id, int amount, Player player) {
+        return createDetailed(id, amount, player).itemStack();
+    }
+
     public CreateResult createDetailed(String id, int amount) {
+        return createDetailed(id, amount, null);
+    }
+
+    public CreateResult createDetailed(String id, int amount, Player player) {
         EmakiItemDefinition definition = idResolver == null ? loader.get(id) : idResolver.resolveDefinition(id);
         if (definition == null) {
             return CreateResult.created(null);
         }
         ItemStack itemStack;
-        if (definition.hasRandomElements()) {
-            itemStack = build(definition);
+        if (definition.hasRandomElements() || (player != null && requiresPlayerContext(definition))) {
+            itemStack = build(definition, player);
         } else {
             ItemStack prototype = prototypeCache.get(definition.id());
             if (prototype == null) {
-                prototype = build(definition);
+                prototype = build(definition, null);
                 if (prototype != null) {
                     prototypeCache.put(definition.id(), prototype.clone());
                 }
@@ -144,10 +156,14 @@ public final class EmakiItemFactory {
     }
 
     public ItemStack rebuildBase(EmakiItemDefinition definition, int amount) {
+        return rebuildBase(definition, amount, null);
+    }
+
+    public ItemStack rebuildBase(EmakiItemDefinition definition, int amount, Player player) {
         if (definition == null) {
             return null;
         }
-        ItemStack itemStack = build(definition);
+        ItemStack itemStack = build(definition, player);
         if (itemStack == null) {
             return null;
         }
@@ -155,17 +171,21 @@ public final class EmakiItemFactory {
         return itemStack;
     }
 
-    private ItemStack build(EmakiItemDefinition definition) {
-        PreparedBuild prepared = prepareBuild(definition);
+    private ItemStack build(EmakiItemDefinition definition, Player player) {
+        PreparedBuild prepared = prepareBuild(definition, player);
         return prepared == null ? null : finishBuild(prepared.itemStack(), definition, prepared.variables());
     }
 
     PreparedBuild prepareBuild(EmakiItemDefinition definition) {
+        return prepareBuild(definition, null);
+    }
+
+    PreparedBuild prepareBuild(EmakiItemDefinition definition, Player player) {
         if (definition == null) {
             return null;
         }
-        Map<String, Object> variables = resolveBuildVariables(definition.variables());
-        ConfiguredItemDefinition resolvedDefinition = resolveItemDefinition(definition.itemDefinition(), variables).withAmount(1);
+        Map<String, Object> variables = resolveBuildVariables(definition.variables(), player);
+        ConfiguredItemDefinition resolvedDefinition = resolveItemDefinition(definition.itemDefinition(), variables, player).withAmount(1);
         ItemBuildResult result = EmakiCoreLibApi.createConfiguredItem(resolvedDefinition);
         if (!result.success() || result.itemStack() == null) {
             return null;
@@ -278,23 +298,24 @@ public final class EmakiItemFactory {
         return Texts.isNotBlank(raw);
     }
 
-    private Map<String, Object> resolveBuildVariables(Map<String, Object> rawVariables) {
+    private Map<String, Object> resolveBuildVariables(Map<String, Object> rawVariables, Player player) {
         if (rawVariables == null || rawVariables.isEmpty()) {
             return Map.of();
         }
-        Map<String, Object> resolved = ExpressionEngine.resolveMixedVariables(rawVariables, Map.of());
+        Map<String, Object> resolved = ExpressionEngine.resolveMixedVariables(rawVariables, Map.of(), player);
         return resolved.isEmpty() ? Map.of() : Map.copyOf(resolved);
     }
 
     private ConfiguredItemDefinition resolveItemDefinition(ConfiguredItemDefinition definition,
-            Map<String, Object> variables) {
+            Map<String, Object> variables,
+            Player player) {
         if (definition == null) {
             return new ConfiguredItemDefinition(null, 1, Map.of());
         }
         Map<String, ItemComponentPatch> patches = new LinkedHashMap<>();
         definition.components().forEach((componentId, patch) -> patches.put(componentId,
                 patch.operation() == ItemComponentPatch.Operation.SET
-                        ? ItemComponentPatch.set(resolveComponentValue(componentId, patch.value(), variables))
+                        ? ItemComponentPatch.set(resolveComponentValue(componentId, patch.value(), variables, player))
                         : patch));
         String source = definition.source() == null
                 ? null
@@ -302,17 +323,17 @@ public final class EmakiItemFactory {
         return new ConfiguredItemDefinition(source, definition.amount(), patches);
     }
 
-    private Object resolveComponentValue(String componentId, Object raw, Map<String, Object> variables) {
+    private Object resolveComponentValue(String componentId, Object raw, Map<String, Object> variables, Player player) {
         if ("minecraft:custom_name".equals(componentId) || "minecraft:item_name".equals(componentId)) {
-            return ExpressionEngine.evaluateStringConfig(raw, variables);
+            return ExpressionEngine.evaluateStringConfig(raw, variables, player);
         }
         if ("minecraft:lore".equals(componentId)) {
-            return ExpressionEngine.evaluateStringLinesConfig(raw, variables);
+            return ExpressionEngine.evaluateStringLinesConfig(raw, variables, player);
         }
-        return resolvePlainValue(raw, variables);
+        return resolvePlainValue(raw, variables, player);
     }
 
-    private Object resolvePlainValue(Object raw, Map<String, Object> variables) {
+    private Object resolvePlainValue(Object raw, Map<String, Object> variables, Player player) {
         Object value = ConfigNodes.toPlainData(raw);
         if (value instanceof String text) {
             return Texts.formatTemplate(text, variables);
@@ -324,17 +345,35 @@ public final class EmakiItemFactory {
             Map<String, Object> resolved = new LinkedHashMap<>();
             map.forEach((key, nested) -> {
                 if (key != null) {
-                    resolved.put(String.valueOf(key), resolvePlainValue(nested, variables));
+                    resolved.put(String.valueOf(key), resolvePlainValue(nested, variables, player));
                 }
             });
             return resolved;
         }
         if (value instanceof Iterable<?> iterable) {
             List<Object> resolved = new ArrayList<>();
-            iterable.forEach(nested -> resolved.add(resolvePlainValue(nested, variables)));
+            iterable.forEach(nested -> resolved.add(resolvePlainValue(nested, variables, player)));
             return resolved;
         }
         return value;
+    }
+
+    private boolean requiresPlayerContext(EmakiItemDefinition definition) {
+        if (definition == null) {
+            return false;
+        }
+        if (ExpressionEngine.containsPapi(definition.variables())) {
+            return true;
+        }
+        Map<String, ItemComponentPatch> components = definition.itemDefinition().components();
+        for (String componentId : PLAYER_TEXT_COMPONENTS) {
+            ItemComponentPatch patch = components.get(componentId);
+            if (patch != null && patch.operation() == ItemComponentPatch.Operation.SET
+                    && ExpressionEngine.containsPapi(patch.value())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean isRandomConfig(Map<?, ?> map) {

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.bukkit.entity.Player;
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.math.Randoms;
@@ -80,6 +81,10 @@ final class ExpressionEngineDelegate {
     }
 
     static Map<String, Object> resolveMixedVariables(Map<String, Object> rawValues, Map<String, ?> context) {
+        return resolveMixedVariables(rawValues, context, null);
+    }
+
+    static Map<String, Object> resolveMixedVariables(Map<String, Object> rawValues, Map<String, ?> context, Player player) {
         Map<String, Object> resolved = new LinkedHashMap<>();
         if (rawValues == null || rawValues.isEmpty()) {
             return resolved;
@@ -93,7 +98,7 @@ final class ExpressionEngineDelegate {
             if (Texts.isBlank(key)) {
                 continue;
             }
-            Object value = ExpressionEngine.resolveMixedVariableValue(entry.getValue(), evalContext);
+            Object value = ExpressionEngine.resolveMixedVariableValue(entry.getValue(), evalContext, player);
             resolved.put(key, value);
             evalContext.put(key, value);
         }
@@ -131,12 +136,20 @@ final class ExpressionEngineDelegate {
         return ExpressionEngine.evaluateStringConfigDetailed(config, variables).value();
     }
 
+    static String evaluateStringConfig(Object config, Map<String, ?> variables, Player player) {
+        return ExpressionEngine.evaluateStringConfigDetailed(config, variables, player).value();
+    }
+
     static List<String> evaluateStringLinesConfig(Object config) {
         return ExpressionEngine.evaluateStringLinesConfig(config, Map.of());
     }
 
     static List<String> evaluateStringLinesConfig(Object config, Map<String, ?> variables) {
         return ExpressionEngine.evaluateStringConfigDetailed(config, variables).lines();
+    }
+
+    static List<String> evaluateStringLinesConfig(Object config, Map<String, ?> variables, Player player) {
+        return ExpressionEngine.evaluateStringConfigDetailed(config, variables, player).lines();
     }
 
     static Boolean evaluateBoolean(String expression) {
@@ -157,13 +170,17 @@ final class ExpressionEngineDelegate {
     }
 
     static Object resolveMixedVariableValue(Object raw, Map<String, ?> variables) {
+        return resolveMixedVariableValue(raw, variables, null);
+    }
+
+    static Object resolveMixedVariableValue(Object raw, Map<String, ?> variables, Player player) {
         if (raw == null) {
             return "";
         }
         if (raw instanceof Number || raw instanceof Boolean) {
             return raw;
         }
-        ExpressionEngine.TextEvaluationResult text = ExpressionEngine.evaluateStringConfigDetailed(raw, variables);
+        ExpressionEngine.TextEvaluationResult text = ExpressionEngine.evaluateStringConfigDetailed(raw, variables, player);
         if (text.success()) {
             return ExpressionEngine.coerceResolvedTextValue(raw, text.value());
         }
@@ -176,6 +193,10 @@ final class ExpressionEngineDelegate {
 
     static Object coerceResolvedTextValue(Object raw, String value) {
         String safeValue = Texts.toStringSafe(value);
+        if (ExpressionEngine.isPapiConfigType(ExpressionEngine.normalizedConfigType(raw))
+                && ExpressionEngine.VARIABLE_PATTERN.matcher(safeValue).find()) {
+            return new ExpressionEngine.PapiText(safeValue);
+        }
         if (raw instanceof Map<?, ?> && ExpressionEngine.looksLikeTextConfig(raw)) {
             return safeValue;
         }
@@ -347,6 +368,9 @@ final class ExpressionEngineDelegate {
         if (rawValue instanceof Boolean) {
             return ExpressionEngine.NumericEvaluationResult.failure("数值表达式变量 '{" + name + "}' 是布尔值, 不能用于数值表达式.");
         }
+        if (rawValue instanceof ExpressionEngine.PapiText papiText) {
+            return resolveNumericVariableValue(name, papiText.value(), scope, depth);
+        }
         if (rawValue instanceof String text) {
             ExpressionEngine.NumericEvaluationResult result = RandomExpressionEvaluator.evaluateNumericTextDetailed(text, scope, depth + 1, ExpressionRules.MAX_NESTED_DEPTH);
             if (result.success()) {
@@ -359,7 +383,9 @@ final class ExpressionEngineDelegate {
             return ExpressionEngine.NumericEvaluationResult.failure(issues);
         }
         String type = ExpressionEngine.normalizedConfigType(rawValue);
-        if (ExpressionEngine.isStringConfigType(type) || ExpressionEngine.isBooleanConfigType(type)) {
+        if (ExpressionEngine.isStringConfigType(type)
+                || ExpressionEngine.isBooleanConfigType(type)
+                || ExpressionEngine.isPapiConfigType(type)) {
             return ExpressionEngine.NumericEvaluationResult.failure("数值表达式变量 '{" + name + "}' 使用了 "
                     + type + " 配置, 不能用于数值表达式.");
         }

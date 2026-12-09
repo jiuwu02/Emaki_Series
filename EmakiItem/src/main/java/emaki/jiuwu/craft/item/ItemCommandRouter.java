@@ -281,7 +281,7 @@ final class ItemCommandRouter implements TabExecutor {
         String id = Texts.normalizeId(args[2]);
 
         int requestedAmount = args.length >= 4 ? Math.max(1, Numbers.tryParseInt(args[3], 1)) : 0;
-        ItemStack itemStack = plugin.itemFactory().create(id, requestedAmount);
+        ItemStack itemStack = plugin.itemFactory().create(id, requestedAmount, target);
         EmakiItemDefinition definition = plugin.idResolver().resolveDefinition(id);
         if (itemStack == null || definition == null) {
             plugin.messageService().send(sender, "general.item_not_found", Map.of("id", id));

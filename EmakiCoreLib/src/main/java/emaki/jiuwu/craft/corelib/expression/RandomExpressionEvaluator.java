@@ -67,7 +67,7 @@ final class RandomExpressionEvaluator {
                 evaluateTriangleDetailed(config, scoped, depth + 1, maxNestedDepth);
             case "expression" ->
                 evaluateRequiredChildConfig(config, "value", scoped, depth + 1, "expression", maxNestedDepth);
-            case "string", "boolean" ->
+            case "string", "boolean", "papi" ->
                 NumericEvaluationResult.failure("配置类型 '" + type
                         + "' 不能用于需要数值配置之处.");
             default ->

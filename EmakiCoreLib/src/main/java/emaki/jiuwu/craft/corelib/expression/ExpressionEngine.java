@@ -7,10 +7,13 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.bukkit.entity.Player;
+
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.math.Randoms;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
+import emaki.jiuwu.craft.corelib.placeholder.PlaceholderRenderer;
 import net.objecthunter.exp4j.Expression;
 import net.objecthunter.exp4j.ExpressionBuilder;
 import net.objecthunter.exp4j.function.Function;
@@ -145,6 +148,8 @@ public final class ExpressionEngine {
 
     public static Map<String, Object> resolveMixedVariables(Map<String, Object> rawValues, Map<String, ?> context) { return ExpressionEngineDelegate.resolveMixedVariables(rawValues, context); }
 
+    public static Map<String, Object> resolveMixedVariables(Map<String, Object> rawValues, Map<String, ?> context, Player player) { return ExpressionEngineDelegate.resolveMixedVariables(rawValues, context, player); }
+
     public static NumericEvaluationResult evaluateNumericDetailed(String expression) { return ExpressionEngineDelegate.evaluateNumericDetailed(expression); }
 
     public static NumericEvaluationResult evaluateNumericDetailed(String expression, Map<String, ?> variables) { return ExpressionEngineDelegate.evaluateNumericDetailed(expression, variables); }
@@ -157,9 +162,13 @@ public final class ExpressionEngine {
 
     public static String evaluateStringConfig(Object config, Map<String, ?> variables) { return ExpressionEngineDelegate.evaluateStringConfig(config, variables); }
 
+    public static String evaluateStringConfig(Object config, Map<String, ?> variables, Player player) { return ExpressionEngineDelegate.evaluateStringConfig(config, variables, player); }
+
     public static List<String> evaluateStringLinesConfig(Object config) { return ExpressionEngineDelegate.evaluateStringLinesConfig(config); }
 
     public static List<String> evaluateStringLinesConfig(Object config, Map<String, ?> variables) { return ExpressionEngineDelegate.evaluateStringLinesConfig(config, variables); }
+
+    public static List<String> evaluateStringLinesConfig(Object config, Map<String, ?> variables, Player player) { return ExpressionEngineDelegate.evaluateStringLinesConfig(config, variables, player); }
 
     public static TextEvaluationResult evaluateStringConfigDetailed(Object config) {
         return evaluateStringConfigDetailed(config, Map.of());
@@ -169,6 +178,10 @@ public final class ExpressionEngine {
         return evaluateStringConfigDetailed(config, TextEvaluationScope.of(variables), 0);
     }
 
+    public static TextEvaluationResult evaluateStringConfigDetailed(Object config, Map<String, ?> variables, Player player) {
+        return evaluateStringConfigDetailed(config, TextEvaluationScope.of(variables, player), 0);
+    }
+
     public static Boolean evaluateBoolean(String expression) { return ExpressionEngineDelegate.evaluateBoolean(expression); }
 
     public static Boolean evaluateBoolean(String expression, Map<String, ?> variables) { return ExpressionEngineDelegate.evaluateBoolean(expression, variables); }
@@ -176,6 +189,8 @@ public final class ExpressionEngine {
     public static boolean evaluateBoolean(String expression, Map<String, ?> variables, boolean fallback) { return ExpressionEngineDelegate.evaluateBoolean(expression, variables, fallback); }
 
     static Object resolveMixedVariableValue(Object raw, Map<String, ?> variables) { return ExpressionEngineDelegate.resolveMixedVariableValue(raw, variables); }
+
+    static Object resolveMixedVariableValue(Object raw, Map<String, ?> variables, Player player) { return ExpressionEngineDelegate.resolveMixedVariableValue(raw, variables, player); }
 
     static Object coerceResolvedTextValue(Object raw, String value) { return ExpressionEngineDelegate.coerceResolvedTextValue(raw, value); }
 
@@ -326,6 +341,9 @@ public final class ExpressionEngine {
         if (ExpressionEngineSupport.isConditionalCharConfigType(type)) {
             return evaluateConditionalCharDetailed(config, scoped, depth + 1);
         }
+        if (isPapiConfigType(type)) {
+            return evaluatePapiConfig(config, scoped, depth);
+        }
         if (isStringConfigType(type)) {
             Object value = ConfigNodes.get(config, "value");
             return value == null
@@ -352,7 +370,46 @@ public final class ExpressionEngine {
                     : TextEvaluationResult.failure(result.issues());
         }
         return TextEvaluationResult.failure("不支持的文本配置类型 '" + type
-                + "'.支持的文本类型: string, random_text, random_char, weighted_random_char, conditional_char, boolean.");
+                + "'.支持的文本类型: string, random_text, random_char, weighted_random_char, conditional_char, boolean, papi.");
+    }
+
+    private static TextEvaluationResult evaluatePapiConfig(Object config, TextEvaluationScope scope, int depth) {
+        Object value = ConfigNodes.get(config, "value");
+        if (value == null) {
+            return TextEvaluationResult.success("");
+        }
+        if (!(value instanceof String text)) {
+            return TextEvaluationResult.failure("papi 配置的 'value' 必须是字符串.");
+        }
+        if (!ExpressionEngineSupport.validateExpressionLength(text)
+                || ExpressionEngineSupport.containsDangerousChars(text)) {
+            return TextEvaluationResult.failure("papi 配置的 'value' 超过长度上限或包含不支持的字符: "
+                    + abbreviate(text));
+        }
+        List<String> issues = new ArrayList<>();
+        String prepared = resolveKnownTextVariables(text, scope, depth + 1, issues);
+        String resolved = PlaceholderRenderer.renderPapi(scope.player(), prepared, null, "expression.papi");
+        return new TextEvaluationResult(issues.isEmpty(), resolved,
+                resolved.isEmpty() ? List.of() : List.of(resolved), issues);
+    }
+
+    private static String resolveKnownTextVariables(String template,
+            TextEvaluationScope scope,
+            int depth,
+            List<String> issues) {
+        Matcher matcher = VARIABLE_PATTERN.matcher(template);
+        StringBuilder buffer = new StringBuilder();
+        while (matcher.find()) {
+            String name = matcher.group(1);
+            if (!scope.variables().containsKey(name)) {
+                continue;
+            }
+            TextEvaluationResult variable = resolveTextVariable(name, scope.variables().get(name), scope, depth);
+            issues.addAll(variable.issues());
+            matcher.appendReplacement(buffer, Matcher.quoteReplacement(variable.value()));
+        }
+        matcher.appendTail(buffer);
+        return buffer.toString();
     }
 
     static TextEvaluationResult evaluateRandomTextLinesDetailed(Object config,
@@ -490,6 +547,9 @@ public final class ExpressionEngine {
         if (rawValue instanceof Boolean bool) {
             return TextEvaluationResult.success(Boolean.toString(bool));
         }
+        if (rawValue instanceof PapiText papiText) {
+            return TextEvaluationResult.success(papiText.value());
+        }
         if (rawValue instanceof String text) {
             return evaluateStringTemplateDetailed(text, scope, depth + 1);
         }
@@ -610,6 +670,10 @@ public final class ExpressionEngine {
 
     static boolean isBooleanConfigType(String type) { return ExpressionEngineDelegate2.isBooleanConfigType(type); }
 
+    static boolean isPapiConfigType(String type) { return ExpressionEngineDelegate2.isPapiConfigType(type); }
+
+    public static boolean containsPapi(Object raw) { return ExpressionEngineDelegate2.containsPapi(raw); }
+
     static boolean isNumericConfigType(String type) { return ExpressionEngineDelegate2.isNumericConfigType(type); }
 
     public record NumericEvaluationResult(boolean success, double value, List<String> issues) {
@@ -698,6 +762,34 @@ public final class ExpressionEngine {
         }
     }
 
+    static final class PapiText {
+
+        private final String value;
+
+        PapiText(String value) {
+            this.value = Texts.toStringSafe(value);
+        }
+
+        String value() {
+            return value;
+        }
+
+        @Override
+        public String toString() {
+            return value;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof PapiText papiText && value.equals(papiText.value);
+        }
+
+        @Override
+        public int hashCode() {
+            return value.hashCode();
+        }
+    }
+
     record TextBooleanResult(boolean value, List<String> issues) {
 
         TextBooleanResult {
@@ -720,24 +812,30 @@ public final class ExpressionEngine {
         }
     }
 
-    record TextEvaluationScope(Map<String, ?> variables, List<String> resolvingVariables) {
+    record TextEvaluationScope(Map<String, ?> variables, List<String> resolvingVariables, Player player) {
 
         static TextEvaluationScope of(Map<String, ?> variables) {
+            return of(variables, null);
+        }
+
+        static TextEvaluationScope of(Map<String, ?> variables, Player player) {
             return new TextEvaluationScope(
                     variables == null || variables.isEmpty() ? Map.of() : variables,
-                    new ArrayList<>()
+                    new ArrayList<>(),
+                    player
             );
         }
 
         TextEvaluationScope withVariables(Map<String, ?> variables) {
             return new TextEvaluationScope(
                     variables == null || variables.isEmpty() ? Map.of() : variables,
-                    resolvingVariables
+                    resolvingVariables,
+                    player
             );
         }
 
         TextEvaluationScope fresh() {
-            return new TextEvaluationScope(variables, new ArrayList<>());
+            return new TextEvaluationScope(variables, new ArrayList<>(), player);
         }
     }
 

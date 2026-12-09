@@ -216,7 +216,7 @@ public final class ItemBrowserGuiService {
         if (definition == null) {
             return new ItemStack(Material.AIR);
         }
-        ItemStack icon = plugin.itemFactory().rebuildBase(definition, 1);
+        ItemStack icon = plugin.itemFactory().rebuildBase(definition, 1, session.viewer());
         if (icon == null) {
             return new ItemStack(Material.AIR);
         }
@@ -282,7 +282,7 @@ public final class ItemBrowserGuiService {
     }
 
     int deliverFullStack(Player player, String itemId) {
-        ItemStack probe = plugin.itemFactory().create(itemId, 1);
+        ItemStack probe = plugin.itemFactory().create(itemId, 1, player);
         if (probe == null || probe.getType().isAir()) {
             return 0;
         }
@@ -294,7 +294,7 @@ public final class ItemBrowserGuiService {
         if (definition == null) {
             return 0;
         }
-        ItemStack probe = plugin.itemFactory().create(itemId, 1);
+        ItemStack probe = plugin.itemFactory().create(itemId, 1, player);
         if (probe == null || probe.getType().isAir()) {
             return 0;
         }
@@ -304,7 +304,7 @@ public final class ItemBrowserGuiService {
         ItemStack reference = null;
         while (remaining > 0) {
             int chunk = Math.min(remaining, maxStack);
-            ItemStack stack = plugin.itemFactory().create(itemId, chunk);
+            ItemStack stack = plugin.itemFactory().create(itemId, chunk, player);
             if (stack == null || stack.getType().isAir()) {
                 break;
             }

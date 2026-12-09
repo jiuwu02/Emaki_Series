@@ -135,7 +135,7 @@ public final class EmakiItemActionService {
         placeholders.put("player", player == null ? "" : player.getName());
         placeholders.put("item_id", definition.id());
         placeholders.put("item_trigger", trigger == null ? "" : trigger);
-        placeholders.put("item_name", ItemTextBridge.effectiveNamePlain(plugin.itemFactory().create(definition.id(), 1)));
+        placeholders.put("item_name", ItemTextBridge.effectiveNamePlain(plugin.itemFactory().create(definition.id(), 1, player)));
         if (extraPlaceholders != null) {
             placeholders.putAll(extraPlaceholders);
         }
