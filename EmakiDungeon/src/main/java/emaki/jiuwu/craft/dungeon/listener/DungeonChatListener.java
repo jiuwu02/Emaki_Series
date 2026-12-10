@@ -32,6 +32,11 @@ public final class DungeonChatListener implements Listener {
         this.sessionId = sessionId == null ? "" : sessionId;
     }
 
+    private String sessionIdOf(PartyView party) {
+        String prefix = sessionId == null || sessionId.isBlank() ? "dungeon" : sessionId;
+        return party == null || party.teamId() == null ? prefix : prefix + "_" + party.teamId();
+    }
+
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onChat(AsyncChatEvent event) {
         Player player = event.getPlayer();
@@ -41,7 +46,7 @@ public final class DungeonChatListener implements Listener {
                 event.setCancelled(true);
                 String plain = MiniMessages.plainText(event.message());
                 if (chatBackend != null && chatBackend.available()
-                        && chatBackend.sendToSession(player, sessionId, plain)) {
+                        && chatBackend.sendToSession(player, sessionIdOf(party), plain)) {
                     return;
                 }
                 String rendered = Texts.formatTemplate(format, Map.of(

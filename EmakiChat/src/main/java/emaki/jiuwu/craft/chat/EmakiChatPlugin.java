@@ -33,9 +33,7 @@ import emaki.jiuwu.craft.chat.mute.MuteStore;
 import emaki.jiuwu.craft.chat.notify.AlertService;
 import emaki.jiuwu.craft.chat.notify.MentionService;
 import emaki.jiuwu.craft.chat.papi.ChatPlaceholderExpansion;
-import emaki.jiuwu.craft.chat.routing.EmakiTeamTeamLookup;
 import emaki.jiuwu.craft.chat.routing.RoutingEngine;
-import emaki.jiuwu.craft.chat.routing.TeamLookup;
 import emaki.jiuwu.craft.chat.state.PlayerChannelStateStore;
 import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
@@ -93,6 +91,7 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
     private AuditQueryService auditQueryService;
     private final List<TaskToken> cleanerTasks = new java.util.ArrayList<>();
     private TaskToken muteSweepTask;
+    private TaskToken queuePumpTask;
 
     public EmakiChatPlugin() {
         super(AppConfig::defaults);
@@ -228,13 +227,11 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         PlayerMsgStateStore msgStore = new PlayerMsgStateStore(repository);
         msgService = new MsgService(msgStore, filterService, auditService, messageService, this::appConfig);
 
-        TeamLookup teamLookup = getServer().getPluginManager().isPluginEnabled("EmakiTeam")
-                ? new EmakiTeamTeamLookup()
-                : TeamLookup.NOOP;
-        RoutingEngine routing = new RoutingEngine(stateStore, teamLookup, messageService);
+        RoutingEngine routing = new RoutingEngine(stateStore, messageService);
         ChatApiService chatApiService = new ChatApiService(registry, stateStore, scheduling, this);
         routing.attachApiService(chatApiService);
         EmakiChatApi.install(chatApiService);
+        queuePumpTask = scheduling.runGlobalTimer(this, () -> chatApiService.pumpQueues(routing), 20L, 20L);
         chatService = new ChatService(registry, stateStore, routing, messageService, this::appConfig,
                 muteService, filterService, mentionService, auditService);
 
@@ -405,6 +402,10 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         EmakiChatApi.install(null);
         unregisterPlaceholderExpansion();
         chatService = null;
+        if (queuePumpTask != null) {
+            queuePumpTask.cancel();
+            queuePumpTask = null;
+        }
         if (muteSweepTask != null) {
             muteSweepTask.cancel();
             muteSweepTask = null;

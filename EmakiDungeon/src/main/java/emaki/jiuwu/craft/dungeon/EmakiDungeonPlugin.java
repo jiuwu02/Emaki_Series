@@ -101,6 +101,7 @@ import emaki.jiuwu.craft.dungeon.state.PlayerStateService;
 import emaki.jiuwu.craft.dungeon.storage.InstancesStore;
 import emaki.jiuwu.craft.dungeon.chat.ChatBackend;
 import emaki.jiuwu.craft.dungeon.chat.ChatBackendRegistry;
+import emaki.jiuwu.craft.dungeon.chat.DungeonChatSessionSync;
 import emaki.jiuwu.craft.dungeon.team.TeamAccess;
 import emaki.jiuwu.craft.dungeon.team.TeamBackendRegistry;
 import emaki.jiuwu.craft.dungeon.team.TeamLifecycleHook;
@@ -591,6 +592,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
             candidateParties = new PartyService(this, dispatcher, messageService, debugLogger(), candidateStore,
                     appConfig.partyMaxSize(), appConfig.partyInviteMode(), allocator::isPartyBusy);
             candidateParties.bindScriptManager(scriptManager);
+            candidateParties.bindChatSessions(new DungeonChatSessionSync(appConfig.chatAdapterSessionId()));
             partiesStore = candidateStore;
         }
         TeamAccess.bindPartyService(candidateParties);

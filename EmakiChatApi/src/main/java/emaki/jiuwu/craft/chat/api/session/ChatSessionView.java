@@ -8,7 +8,7 @@ package emaki.jiuwu.craft.chat.api.session;
  *
  * @param chatId     会话/频道 id (如 {@code global})
  * @param display    显示名
- * @param scopeType  范围类型: {@code global} / {@code world} / {@code radius} / {@code permission} / {@code team}
+ * @param scopeType  范围类型: {@code global} / {@code world} / {@code radius} / {@code permission}
  * @param scopeValue 范围参数 (radius 为半径, permission 为权限节点, 其余为空)
  * @param enabled    是否启用
  * @param forced     是否强制接收 (不可被玩家关闭)

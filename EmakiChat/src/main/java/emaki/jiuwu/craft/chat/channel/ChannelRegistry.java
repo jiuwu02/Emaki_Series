@@ -15,7 +15,7 @@ import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 
 public final class ChannelRegistry {
 
-    private static final Set<String> SCOPE_TYPES = Set.of("global", "world", "radius", "permission", "team");
+    private static final Set<String> SCOPE_TYPES = Set.of("global", "world", "radius", "permission");
 
     private final File storageFile;
     private final Map<String, ChannelDefinition> seed;

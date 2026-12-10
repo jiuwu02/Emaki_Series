@@ -2,16 +2,22 @@ package emaki.jiuwu.craft.chat.apiimpl;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.logging.Level;
+
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 
 import emaki.jiuwu.craft.chat.api.EmakiChatApiBridge;
 import emaki.jiuwu.craft.chat.api.event.ChatEvent;
@@ -25,13 +31,17 @@ import emaki.jiuwu.craft.chat.api.message.ChatMessage;
 import emaki.jiuwu.craft.chat.api.message.MessageQueueService;
 import emaki.jiuwu.craft.chat.api.result.ApiErrorCode;
 import emaki.jiuwu.craft.chat.api.result.Result;
+import emaki.jiuwu.craft.chat.api.session.ChatScope;
 import emaki.jiuwu.craft.chat.api.session.ChatSessionService;
 import emaki.jiuwu.craft.chat.api.session.ChatSessionView;
 import emaki.jiuwu.craft.chat.channel.ChannelRegistry;
 import emaki.jiuwu.craft.chat.config.AppConfig.ChannelDefinition;
+import emaki.jiuwu.craft.chat.routing.RoutingEngine;
 import emaki.jiuwu.craft.chat.state.PlayerChannelStateStore;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
+import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.log.LogTags;
 
 public final class ChatApiService implements EmakiChatApiBridge {
 
@@ -39,6 +49,7 @@ public final class ChatApiService implements EmakiChatApiBridge {
     private static final String ALL = "*";
 
     private final ChannelRegistry registry;
+    private final DynamicSessionRegistry dynamicSessions = new DynamicSessionRegistry();
     private final PlayerChannelStateStore stateStore;
     private final EmakiScheduling scheduling;
     private final org.bukkit.plugin.Plugin plugin;
@@ -93,6 +104,31 @@ public final class ChatApiService implements EmakiChatApiBridge {
         @Override
         public Result<Integer> release(String chatId) {
             return releaseSession(chatId);
+        }
+
+        @Override
+        public Result<ChatSessionView> register(String chatId, String display, ChatScope scope) {
+            return registerDynamicSession(chatId, display, scope);
+        }
+
+        @Override
+        public Result<Integer> unregister(String chatId) {
+            return unregisterDynamicSession(chatId);
+        }
+
+        @Override
+        public Result<Integer> addMembers(String chatId, Collection<UUID> playerIds) {
+            return mutateMembers(chatId, playerIds, true);
+        }
+
+        @Override
+        public Result<Integer> removeMembers(String chatId, Collection<UUID> playerIds) {
+            return mutateMembers(chatId, playerIds, false);
+        }
+
+        @Override
+        public Result<Integer> setMembers(String chatId, Collection<UUID> playerIds) {
+            return replaceMembers(chatId, playerIds);
         }
     }
 
@@ -155,16 +191,23 @@ public final class ChatApiService implements EmakiChatApiBridge {
             return Result.fail(ApiErrorCode.INVALID_ARGUMENT, "chatId 不能为空");
         }
         ChannelDefinition channel = registry.byId(chatId).orElse(null);
-        if (channel == null) {
+        if (channel != null) {
+            return Result.ok(viewOf(channel));
+        }
+        DynamicSessionRegistry.DynamicSession dynamic = dynamicSessions.get(chatId);
+        if (dynamic == null) {
             return Result.fail(ApiErrorCode.NOT_FOUND, "会话不存在: " + chatId);
         }
-        return Result.ok(viewOf(channel));
+        return Result.ok(viewOfDynamic(dynamic));
     }
 
     Result<List<ChatSessionView>> listSessions() {
         List<ChatSessionView> views = new ArrayList<>();
         for (ChannelDefinition channel : registry.snapshot().values()) {
             views.add(viewOf(channel));
+        }
+        for (DynamicSessionRegistry.DynamicSession dynamic : dynamicSessions.snapshot().values()) {
+            views.add(viewOfDynamic(dynamic));
         }
         views.sort(Comparator.comparing(ChatSessionView::chatId));
         return Result.ok(views);
@@ -174,12 +217,109 @@ public final class ChatApiService implements EmakiChatApiBridge {
         if (isBlank(chatId)) {
             return Result.fail(ApiErrorCode.INVALID_ARGUMENT, "chatId 不能为空");
         }
-        if (registry.byId(chatId).isEmpty()) {
+        if (!sessionExists(chatId)) {
             return Result.fail(ApiErrorCode.NOT_FOUND, "会话不存在: " + chatId);
         }
         int cancelled = cancelBindings(chatId);
         int cleared = clearQueue(chatId);
         return Result.ok(cancelled + cleared);
+    }
+
+    Result<ChatSessionView> registerDynamicSession(String chatId, String display, ChatScope scope) {
+        if (isBlank(chatId)) {
+            return Result.fail(ApiErrorCode.INVALID_ARGUMENT, "chatId 不能为空");
+        }
+        if (scope == null || !scope.isMembers()) {
+            return Result.fail(ApiErrorCode.INVALID_ARGUMENT, "动态会话仅支持 members 范围");
+        }
+        if (sessionExists(chatId)) {
+            return Result.fail(ApiErrorCode.ALREADY_EXISTS, "会话已存在: " + chatId);
+        }
+        if (!dynamicSessions.register(chatId, display, scope)) {
+            return Result.fail(ApiErrorCode.ALREADY_EXISTS, "会话已存在: " + chatId);
+        }
+        return Result.ok(viewOfDynamic(dynamicSessions.get(chatId)));
+    }
+
+    Result<Integer> unregisterDynamicSession(String chatId) {
+        if (isBlank(chatId)) {
+            return Result.fail(ApiErrorCode.INVALID_ARGUMENT, "chatId 不能为空");
+        }
+        if (!dynamicSessions.contains(chatId)) {
+            return Result.fail(ApiErrorCode.NOT_FOUND, "动态会话不存在: " + chatId);
+        }
+        int cancelled = cancelBindings(chatId);
+        int cleared = clearQueue(chatId);
+        dynamicSessions.unregister(chatId);
+        return Result.ok(cancelled + cleared);
+    }
+
+    Result<Integer> mutateMembers(String chatId, Collection<UUID> playerIds, boolean add) {
+        if (isBlank(chatId)) {
+            return Result.fail(ApiErrorCode.INVALID_ARGUMENT, "chatId 不能为空");
+        }
+        if (playerIds == null) {
+            return Result.fail(ApiErrorCode.INVALID_ARGUMENT, "playerIds 不能为空");
+        }
+        DynamicSessionRegistry.DynamicSession session = dynamicSessions.get(chatId);
+        if (session == null) {
+            return Result.fail(ApiErrorCode.NOT_FOUND, "动态会话不存在: " + chatId);
+        }
+        if (!session.scope().isMembers()) {
+            return Result.fail(ApiErrorCode.INVALID_ARGUMENT, "会话非成员名单范围: " + chatId);
+        }
+        int changed = add
+                ? dynamicSessions.addMembers(chatId, playerIds)
+                : dynamicSessions.removeMembers(chatId, playerIds);
+        return Result.ok(Math.max(0, changed));
+    }
+
+    Result<Integer> replaceMembers(String chatId, Collection<UUID> playerIds) {
+        if (isBlank(chatId)) {
+            return Result.fail(ApiErrorCode.INVALID_ARGUMENT, "chatId 不能为空");
+        }
+        if (playerIds == null) {
+            return Result.fail(ApiErrorCode.INVALID_ARGUMENT, "playerIds 不能为空");
+        }
+        DynamicSessionRegistry.DynamicSession session = dynamicSessions.get(chatId);
+        if (session == null) {
+            return Result.fail(ApiErrorCode.NOT_FOUND, "动态会话不存在: " + chatId);
+        }
+        if (!session.scope().isMembers()) {
+            return Result.fail(ApiErrorCode.INVALID_ARGUMENT, "会话非成员名单范围: " + chatId);
+        }
+        Set<UUID> members = session.members();
+        synchronized (members) {
+            members.clear();
+            for (UUID playerId : playerIds) {
+                if (playerId != null) {
+                    members.add(playerId);
+                }
+            }
+            return Result.ok(members.size());
+        }
+    }
+
+    private boolean sessionExists(String chatId) {
+        return registry.byId(chatId).isPresent() || dynamicSessions.contains(chatId);
+    }
+
+    private ChatSessionView viewOfDynamic(DynamicSessionRegistry.DynamicSession session) {
+        if (session == null) {
+            return null;
+        }
+        int online = 0;
+        for (UUID memberId : dynamicSessions.membersOf(session.chatId())) {
+            if (Bukkit.getPlayer(memberId) != null) {
+                online++;
+            }
+        }
+        long queued;
+        synchronized (lockOf(session.chatId())) {
+            queued = queueOf(session.chatId()).size();
+        }
+        return session.toSessionView(online, queued,
+                countListeners(session.chatId()), countTasks(session.chatId()));
     }
 
     Result<ChatMessage> enqueueMessage(String chatId, UUID sender, String senderName,
@@ -193,7 +333,7 @@ public final class ChatApiService implements EmakiChatApiBridge {
         if (delayMillis < 0) {
             return Result.fail(ApiErrorCode.INVALID_ARGUMENT, "delayMillis 不得为负");
         }
-        if (registry.byId(chatId).isEmpty()) {
+        if (!sessionExists(chatId)) {
             return Result.fail(ApiErrorCode.NOT_FOUND, "会话不存在: " + chatId);
         }
         long now = System.currentTimeMillis();
@@ -251,7 +391,7 @@ public final class ChatApiService implements EmakiChatApiBridge {
         if (isBlank(chatId) || listener == null) {
             return Result.fail(ApiErrorCode.INVALID_ARGUMENT, "chatId/listener 不能为空");
         }
-        if (!ALL.equals(chatId) && registry.byId(chatId).isEmpty()) {
+        if (!ALL.equals(chatId) && !sessionExists(chatId)) {
             return Result.fail(ApiErrorCode.NOT_FOUND, "会话不存在: " + chatId);
         }
         SubscriptionImpl subscription = new SubscriptionImpl(chatId, listener);
@@ -273,7 +413,7 @@ public final class ChatApiService implements EmakiChatApiBridge {
         if (ALL.equals(chatId)) {
             return Result.fail(ApiErrorCode.INVALID_ARGUMENT, "cancelChatEvents 不接受通配会话 '*'");
         }
-        if (registry.byId(chatId).isEmpty()) {
+        if (!sessionExists(chatId)) {
             return Result.fail(ApiErrorCode.NOT_FOUND, "会话不存在: " + chatId);
         }
         return Result.ok(cancelBindings(chatId));
@@ -286,7 +426,7 @@ public final class ChatApiService implements EmakiChatApiBridge {
         if (delayMillis < 0) {
             return Result.fail(ApiErrorCode.INVALID_ARGUMENT, "delayMillis 不得为负");
         }
-        if (registry.byId(chatId).isEmpty()) {
+        if (!sessionExists(chatId)) {
             return Result.fail(ApiErrorCode.NOT_FOUND, "会话不存在: " + chatId);
         }
         TaskImpl handle = new TaskImpl(chatId, periodMillis <= 0);
@@ -300,6 +440,39 @@ public final class ChatApiService implements EmakiChatApiBridge {
         return Result.ok(handle);
     }
 
+
+    public void pumpQueues(RoutingEngine routing) {
+        if (routing == null) {
+            return;
+        }
+        for (DynamicSessionRegistry.DynamicSession session : dynamicSessions.snapshot().values()) {
+            String chatId = session.chatId();
+            Set<UUID> members = dynamicSessions.membersOf(chatId);
+            if (members.isEmpty()) {
+                continue;
+            }
+            List<ChatMessage> due = new ArrayList<>();
+            long now = System.currentTimeMillis();
+            synchronized (lockOf(chatId)) {
+                Queue<ChatMessage> queue = queueOf(chatId);
+                while (!queue.isEmpty() && queue.peek().scheduledAt() <= now) {
+                    due.add(queue.poll());
+                }
+            }
+            for (ChatMessage message : due) {
+                routing.deliverToMembers(session.display(), message.senderName(), message.content(), members);
+                fireMessage(message);
+            }
+        }
+    }
+
+    public void clearDynamicSessions() {
+        for (String chatId : dynamicSessions.snapshot().keySet()) {
+            cancelBindings(chatId);
+            clearQueue(chatId);
+        }
+        dynamicSessions.clear();
+    }
 
     public void fireMessage(ChatMessage message) {
         fire(new ChatMessageEvent(message, System.currentTimeMillis()));
@@ -325,7 +498,9 @@ public final class ChatApiService implements EmakiChatApiBridge {
             }
             try {
                 subscription.listener().onEvent(event);
-            } catch (Throwable ignored) {
+            } catch (Throwable throwable) {
+                LogTags.send(plugin, LogTag.CHAT, Level.WARNING, "chat.api_listener_failed",
+                        Map.of("chat", event.chatId()), throwable);
             }
         }
     }
@@ -382,7 +557,9 @@ public final class ChatApiService implements EmakiChatApiBridge {
         }
         try {
             task.run();
-        } catch (Throwable ignored) {
+        } catch (Throwable throwable) {
+            LogTags.send(plugin, LogTag.CHAT, Level.WARNING, "chat.api_task_failed",
+                    Map.of("chat", handle.chatId()), throwable);
         }
         if (handle.oneShot()) {
             handle.deactivate();
@@ -401,7 +578,7 @@ public final class ChatApiService implements EmakiChatApiBridge {
             queued = queueOf(channel.id()).size();
         }
         int receivers = 0;
-        for (org.bukkit.entity.Player player : org.bukkit.Bukkit.getOnlinePlayers()) {
+        for (Player player : Bukkit.getOnlinePlayers()) {
             if (channel.isForced() || !stateStore.get(player.getUniqueId()).hidden(channel.id())) {
                 receivers++;
             }

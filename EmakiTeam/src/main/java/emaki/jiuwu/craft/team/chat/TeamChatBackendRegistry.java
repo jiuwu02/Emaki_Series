@@ -44,7 +44,8 @@ public final class TeamChatBackendRegistry {
         return pluginName != null && Bukkit.getPluginManager().isPluginEnabled(pluginName);
     }
 
-    public static TeamChatBackend create(String id, String sessionId, LogMessages messages) {
+    public static TeamChatBackend create(String id, TeamChatSessionSync sessions, String thirdPartyChannelId,
+            LogMessages messages) {
         if (BuiltinTeamChatBackend.ID.equals(id)) {
             return new BuiltinTeamChatBackend();
         }
@@ -53,7 +54,7 @@ public final class TeamChatBackendRegistry {
             return new BuiltinTeamChatBackend();
         }
         try {
-            TeamChatBackend backend = instantiate(id, sessionId);
+            TeamChatBackend backend = instantiate(id, sessions, thirdPartyChannelId);
             if (backend == null || !backend.available()) {
                 warnFallback(messages, id);
                 return new BuiltinTeamChatBackend();
@@ -71,12 +72,12 @@ public final class TeamChatBackendRegistry {
         }
     }
 
-    private static TeamChatBackend instantiate(String id, String sessionId)
+    private static TeamChatBackend instantiate(String id, TeamChatSessionSync sessions, String thirdPartyChannelId)
             throws ReflectiveOperationException {
         return switch (id) {
-            case EmakiChatTeamChatBackend.ID -> new EmakiChatTeamChatBackend(sessionId);
-            case TrChatTeamChatBackend.ID -> new TrChatTeamChatBackend(sessionId);
-            case CarbonChatTeamChatBackend.ID -> new CarbonChatTeamChatBackend(sessionId);
+            case EmakiChatTeamChatBackend.ID -> new EmakiChatTeamChatBackend(sessions);
+            case TrChatTeamChatBackend.ID -> new TrChatTeamChatBackend(thirdPartyChannelId);
+            case CarbonChatTeamChatBackend.ID -> new CarbonChatTeamChatBackend(thirdPartyChannelId);
             default -> null;
         };
     }

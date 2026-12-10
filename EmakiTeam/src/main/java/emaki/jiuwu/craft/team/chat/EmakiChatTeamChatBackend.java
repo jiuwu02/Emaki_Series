@@ -13,10 +13,10 @@ final class EmakiChatTeamChatBackend implements TeamChatBackend {
 
     static final String ID = "emakichat";
 
-    private final String sessionId;
+    private final TeamChatSessionSync sessions;
 
-    EmakiChatTeamChatBackend(String sessionId) {
-        this.sessionId = sessionId == null || sessionId.isEmpty() ? "team" : sessionId;
+    EmakiChatTeamChatBackend(TeamChatSessionSync sessions) {
+        this.sessions = sessions;
     }
 
     @Override
@@ -26,7 +26,7 @@ final class EmakiChatTeamChatBackend implements TeamChatBackend {
 
     @Override
     public boolean available() {
-        return EmakiChatApi.available();
+        return sessions != null && sessions.available();
     }
 
     @Override
@@ -36,15 +36,17 @@ final class EmakiChatTeamChatBackend implements TeamChatBackend {
 
     @Override
     public boolean send(Player sender, UUID teamId, String teamName, String plainMessage) {
-        if (sender == null || plainMessage == null || plainMessage.isEmpty() || !EmakiChatApi.available()) {
+        if (sender == null || teamId == null || plainMessage == null || plainMessage.isEmpty()
+                || sessions == null || !sessions.available()) {
             return false;
         }
-        Result<ChatSessionView> view = EmakiChatApi.sessions().session(sessionId);
+        String chatId = sessions.chatIdOf(teamId);
+        Result<ChatSessionView> view = EmakiChatApi.sessions().session(chatId);
         if (view == null || !view.success() || view.value() == null || !view.value().enabled()) {
             return false;
         }
         Result<ChatMessage> queued = EmakiChatApi.messages()
-                .enqueue(sessionId, sender.getUniqueId(), sender.getName(), plainMessage, 0L);
+                .enqueue(chatId, sender.getUniqueId(), sender.getName(), plainMessage, 0L);
         return queued != null && queued.success();
     }
 

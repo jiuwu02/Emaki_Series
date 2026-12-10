@@ -1,5 +1,6 @@
 package emaki.jiuwu.craft.dungeon.chat;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.bukkit.entity.Player;
@@ -13,8 +14,6 @@ final class EmakiChatBackend implements ChatBackend {
 
     static final String ID = "emakichat";
 
-    private static final String GAP_LEAVE_SESSION = "leave_session";
-
     @Override
     public String id() {
         return ID;
@@ -27,7 +26,7 @@ final class EmakiChatBackend implements ChatBackend {
 
     @Override
     public boolean capabilityGap(String capability) {
-        return GAP_LEAVE_SESSION.equals(capability);
+        return false;
     }
 
     @Override
@@ -50,7 +49,12 @@ final class EmakiChatBackend implements ChatBackend {
 
     @Override
     public boolean leaveSession(Player player, String sessionId) {
-        return false;
+        if (player == null || sessionId == null || sessionId.isEmpty() || !EmakiChatApi.available()) {
+            return false;
+        }
+        Result<Integer> removed = EmakiChatApi.sessions()
+                .removeMembers(sessionId, List.of(player.getUniqueId()));
+        return removed != null && removed.success();
     }
 
     @Override

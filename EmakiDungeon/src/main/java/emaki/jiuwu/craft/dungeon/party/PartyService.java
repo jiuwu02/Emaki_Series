@@ -12,6 +12,7 @@ import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 import emaki.jiuwu.craft.corelib.debug.DebugLogger;
 import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
 import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.dungeon.chat.DungeonChatSessionSync;
 import emaki.jiuwu.craft.dungeon.script.ScriptRuntimeManager;
 import emaki.jiuwu.craft.dungeon.trigger.TriggerType;
 import java.util.List;
@@ -66,6 +67,7 @@ public final class PartyService {
     private final int maxSize;
     private volatile InviteMode inviteMode;
     private final Predicate<UUID> partyBusyProbe;
+    private volatile DungeonChatSessionSync chatSessions;
 
     private final Map<UUID, Party> byPlayer = new ConcurrentHashMap<>();
     private final Map<UUID, Party> byId = new ConcurrentHashMap<>();
@@ -105,6 +107,10 @@ public final class PartyService {
         this.partyBusyProbe = partyBusyProbe;
     }
 
+    public void bindChatSessions(DungeonChatSessionSync sync) {
+        this.chatSessions = sync;
+    }
+
     public void start() {
         try {
             store.load();
@@ -118,6 +124,9 @@ public final class PartyService {
             for (UUID memberId : party.members()) {
                 byPlayer.put(memberId, party);
             }
+        }
+        if (chatSessions != null) {
+            chatSessions.onPartiesLoaded(store.parties().values());
         }
         cleanupTask = dispatcher.runGlobalTimer(plugin, this::cleanupOnce, CLEANUP_PERIOD_TICKS, CLEANUP_PERIOD_TICKS);
     }
@@ -544,6 +553,9 @@ public final class PartyService {
         byId.remove(party.id());
         store.parties().remove(party.id());
         store.saveAsync();
+        if (chatSessions != null) {
+            chatSessions.onPartyDissolved(party.id());
+        }
         debug.logRaw("dungeon", (UUID) null, "party dissolved | party=" + party.id());
     }
 
@@ -567,5 +579,8 @@ public final class PartyService {
     private void persist(Party party) {
         store.parties().put(party.id(), party);
         store.saveAsync();
+        if (chatSessions != null) {
+            chatSessions.onPartyChanged(party);
+        }
     }
 }

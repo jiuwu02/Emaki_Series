@@ -1,6 +1,6 @@
 # EmakiChat 中文语言文件
 # version 由 emaki_manager.py 的「同步 config/lang 资源版本号」统一写入, 请勿手工修改
-version: "1.0.9"
+version: "1.0.11"
 
 # 标签: 日志分类头
 tags:
@@ -51,7 +51,6 @@ console:
 # 聊天: 路由、切换、接收开关
 chat:
   nearby_empty: "<gray>附近没有其他玩家</gray>"
-  team_degraded: "<yellow>未检测到队伍插件, 队伍频道已降级为世界范围</yellow>"
   no_channel: "<red>当前无可用频道</red>"
   channel_disabled: "<red>频道 <white>%channel%</white> 已停用</red>"
   channel_unavailable: "<red>频道 <white>%channel%</white> 不可用</red>"
@@ -61,6 +60,8 @@ chat:
   switched: "<green>已切换到频道 <white>%channel%</white></green>"
   receive_on: "<green>已开启频道 <white>%channel%</white> 的接收</green>"
   receive_off: "<gray>已关闭频道 <white>%channel%</white> 的接收</gray>"
+  api_listener_failed: "会话 %chat% 的事件监听器异常"
+  api_task_failed: "会话 %chat% 的回调任务异常"
 
 # 命令: 用法、帮助与结果
 command:

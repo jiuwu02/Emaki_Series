@@ -1,9 +1,13 @@
 package emaki.jiuwu.craft.team;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
+import emaki.jiuwu.craft.chat.api.EmakiChatApi;
+import emaki.jiuwu.craft.chat.api.session.ChatScope;
 import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDataLease;
@@ -44,10 +48,14 @@ import emaki.jiuwu.craft.team.config.AppConfig;
 import emaki.jiuwu.craft.team.listener.ConnectionListener;
 import emaki.jiuwu.craft.team.listener.TeamChatListener;
 import emaki.jiuwu.craft.team.listener.WarmupListener;
+import emaki.jiuwu.craft.team.domain.TeamMember;
+import emaki.jiuwu.craft.team.domain.TeamRecord;
 import emaki.jiuwu.craft.team.registry.TeamRegistry;
 import emaki.jiuwu.craft.team.service.RenameInputService;
 import emaki.jiuwu.craft.team.chat.TeamChatBackend;
 import emaki.jiuwu.craft.team.chat.TeamChatBackendRegistry;
+import emaki.jiuwu.craft.team.chat.TeamChatSessionListener;
+import emaki.jiuwu.craft.team.chat.TeamChatSessionSync;
 import emaki.jiuwu.craft.team.service.TeamChatService;
 import emaki.jiuwu.craft.team.service.TeamService;
 import emaki.jiuwu.craft.team.service.TeleportService;
@@ -85,6 +93,7 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
     private TeleportService teleportService;
     private TeamChatService chatService;
     private TeamChatBackend chatBackend;
+    private TeamChatSessionSync chatSessionSync;
     private RenameInputService renameInputs;
     private BonusService bonusService;
     private ContributionProviderRegistration attributeRegistration;
@@ -145,8 +154,9 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
                 auditService, debugLogger());
         renameInputs = new RenameInputService(this, teamService, messageService, scheduling, debugLogger());
         chatService = new TeamChatService(this::appConfig);
+        chatSessionSync = new TeamChatSessionSync(appConfig().integration().chatSessionId());
         String chatBackendId = TeamChatBackendRegistry.normalize(appConfig().integration().resolvedChatPlugin());
-        chatBackend = TeamChatBackendRegistry.create(chatBackendId,
+        chatBackend = TeamChatBackendRegistry.create(chatBackendId, chatSessionSync,
                 appConfig().integration().chatSessionId(), messageService);
         CombatTracker combatTracker = new CombatTracker(this::appConfig);
         bonusService = new BonusService(this::appConfig, registry, combatTracker, messageService);
@@ -164,6 +174,7 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         getServer().getPluginManager().registerEvents(
                 new TeamChatListener(teamService, chatService, messageService, debugLogger(), renameInputs,
                         chatBackend), this);
+        getServer().getPluginManager().registerEvents(new TeamChatSessionListener(chatSessionSync), this);
         getServer().getPluginManager().registerEvents(new WarmupListener(teleportService), this);
         getServer().getPluginManager().registerEvents(new TeamDropListener(this, bonusService, teamService), this);
         getServer().getPluginManager().registerEvents(new TeamExpListener(bonusService, expMarks), this);
@@ -181,6 +192,7 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         }
         bridge = new TeamApiBridge(getPluginMeta().getVersion(), teamService, teleportService);
         EmakiTeamApi.install(bridge);
+        registerExistingTeamSessions();
         sweepTimer = scheduling.runGlobalTimer(this, () -> {
             teamService.expireSweep();
             teleportService.expireSweep();
@@ -196,6 +208,25 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         messageService.info(TeamLogTag.TEAM, "console.started",
                 Map.of("backend", store.backendId(), "teams", registry.teams().size()));
         messageService.info(LogTag.STARTUP, "console.plugin_started");
+    }
+
+    private void registerExistingTeamSessions() {
+        if (chatSessionSync == null || !chatSessionSync.available()) {
+            return;
+        }
+        for (var team : registry.teams()) {
+            EmakiChatApi.sessions().register(chatSessionSync.chatIdOf(team.id()), team.name(),
+                    ChatScope.members());
+            EmakiChatApi.sessions().setMembers(chatSessionSync.chatIdOf(team.id()), memberIdsOf(team));
+        }
+    }
+
+    private static Set<UUID> memberIdsOf(TeamRecord team) {
+        Set<UUID> ids = new LinkedHashSet<>();
+        for (TeamMember member : team.members()) {
+            ids.add(member.playerId());
+        }
+        return ids;
     }
 
     @Override

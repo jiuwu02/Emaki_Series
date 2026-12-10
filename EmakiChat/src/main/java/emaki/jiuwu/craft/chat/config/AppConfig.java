@@ -20,7 +20,7 @@ public record AppConfig(
         AuditSection audit,
         List<String> issues) {
 
-    private static final Set<String> SCOPE_TYPES = Set.of("global", "world", "radius", "permission", "team");
+    private static final Set<String> SCOPE_TYPES = Set.of("global", "world", "radius", "permission");
 
     private static final String DEFAULT_FORMAT = "<white>%player%</white>: %message%";
 

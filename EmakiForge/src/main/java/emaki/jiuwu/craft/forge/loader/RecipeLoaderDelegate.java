@@ -209,7 +209,11 @@ final class RecipeLoaderDelegate {
     }
 
     Object guiItemAlternatives(Object item, Object slot) {
-        Object source = ConfigNodes.get(item, "source");
+        Object source = ConfigNodes.get(item, "item_source");
+        if (source != null) {
+            return source;
+        }
+        source = ConfigNodes.get(item, "source");
         if (source != null) {
             return source;
         }

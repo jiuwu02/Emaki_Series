@@ -1,6 +1,6 @@
 # EmakiChat English language file
 # version is written by the emaki_manager.py "sync config/lang resource version" step; do not edit by hand
-version: "1.0.9"
+version: "1.0.11"
 
 # Tags: log category headers
 tags:
@@ -51,7 +51,6 @@ console:
 # Chat: routing, switching, receive toggle
 chat:
   nearby_empty: "<gray>No other players nearby</gray>"
-  team_degraded: "<yellow>No team plugin detected, team channel degraded to world scope</yellow>"
   no_channel: "<red>No available channel</red>"
   channel_disabled: "<red>Channel <white>%channel%</white> is disabled</red>"
   channel_unavailable: "<red>Channel <white>%channel%</white> is unavailable</red>"
@@ -61,6 +60,8 @@ chat:
   switched: "<green>Switched to channel <white>%channel%</white></green>"
   receive_on: "<green>Receiving enabled for <white>%channel%</white></green>"
   receive_off: "<gray>Receiving disabled for <white>%channel%</white></gray>"
+  api_listener_failed: "An event listener of session %chat% threw"
+  api_task_failed: "A callback task of session %chat% threw"
 
 # Commands: usage, help and results
 command:

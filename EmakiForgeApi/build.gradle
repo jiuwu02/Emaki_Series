@@ -1,5 +1,5 @@
 // EmakiForgeApi (原 EmakiForgeApi/pom.xml)
-version = '5.0.11'
+version = '5.0.12'
 
 dependencies {
     provided project(':EmakiCoreLibApi')
