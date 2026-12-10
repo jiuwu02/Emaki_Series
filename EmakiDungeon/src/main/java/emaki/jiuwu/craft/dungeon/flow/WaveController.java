@@ -278,14 +278,9 @@ public final class WaveController {
     }
 
     static String resolveMobId(FlowModules.MobSpawnRef ref) {
-        String id = ref.mobId();
-        String source = ref.source() == null ? "auto" : ref.source();
-        return switch (source) {
-            case "vanilla" -> bareMobId(id);
-            case "mythic" -> id.indexOf(':') >= 0 ? id : "mythic:" + id;
-            case "emaki-mobs" -> id.indexOf(':') >= 0 ? id : "emakimobs:" + id;
-            default -> id;
-        };
+        String source = ref.source() == null ? MobIdentity.SOURCE_VANILLA : ref.source();
+        String bare = bareMobId(ref.mobId());
+        return MobIdentity.SOURCE_VANILLA.equals(source) ? bare : MobIdentity.prefixed(source, bare);
     }
 
     private static String bareMobId(String id) {

@@ -46,6 +46,10 @@ libreforge = "2026.44"
 betterhud = "2.0.0"
 modelengine = "R4.2.0"
 bettermodel = "3.6.0"
+# 副本第三方生物源 (M7; 全部 provided, 不进 shadeBundle)
+elitemobs = "10.9.20"
+# Citizens 仓库只发布 SNAPSHOT, 无 release 版本
+citizens = "2.0.45-SNAPSHOT"
 # 聊天与组队集成适配器 (全部 provided; 见 .spigot-dev/DECISIONS.md #107)
 parties = "3.2.18"
 carbonchat = "3.0.0-beta.32"
@@ -98,3 +102,5 @@ bettermodel-bukkit-api = { module = "io.github.toxicity188:bettermodel-bukkit-ap
 parties-api = { module = "com.alessiodp.parties:parties-api", version.ref = "parties" }
 carbonchat-api = { module = "de.hexaoxi:carbonchat-api", version.ref = "carbonchat" }
 mcmmo = { module = "com.gmail.nossr50.mcMMO:mcMMO", version.ref = "mcmmo" }
+elitemobs = { module = "com.magmaguy:EliteMobs", version.ref = "elitemobs" }
+citizens-main = { module = "net.citizensnpcs:citizens-main", version.ref = "citizens" }

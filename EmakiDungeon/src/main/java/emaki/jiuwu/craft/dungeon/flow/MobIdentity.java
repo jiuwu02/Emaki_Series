@@ -9,19 +9,26 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 
+import com.magmaguy.elitemobs.entitytracker.EntityTracker;
+
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.item.api.EmakiItemApi;
 import emaki.jiuwu.craft.mobs.api.EmakiMobsApi;
 import io.lumine.mythic.bukkit.MythicBukkit;
+import net.citizensnpcs.api.CitizensAPI;
 
 public final class MobIdentity {
 
     public static final String SOURCE_VANILLA = "vanilla";
     public static final String SOURCE_EMAKIMOBS = "emakimobs";
     public static final String SOURCE_MYTHICMOBS = "mythicmobs";
+    public static final String SOURCE_CITIZENS = "citizens";
+    public static final String SOURCE_ELITEMOBS = "elitemobs";
 
     public static final String PREFIX_EMAKIMOBS = "emakimobs:";
     public static final String PREFIX_MYTHICMOBS = "mythicmobs:";
+    public static final String PREFIX_CITIZENS = "citizens:";
+    public static final String PREFIX_ELITEMOBS = "elitemobs:";
     public static final String PREFIX_VANILLA = "vanilla:";
 
     private MobIdentity() {
@@ -40,10 +47,16 @@ public final class MobIdentity {
     }
 
     public static String prefixed(String source, String bareId) {
+        return prefixOf(source) + bareId;
+    }
+
+    public static String prefixOf(String source) {
         return switch (source == null ? "" : source) {
-            case SOURCE_EMAKIMOBS -> PREFIX_EMAKIMOBS + bareId;
-            case SOURCE_MYTHICMOBS -> PREFIX_MYTHICMOBS + bareId;
-            default -> PREFIX_VANILLA + bareId;
+            case SOURCE_EMAKIMOBS -> PREFIX_EMAKIMOBS;
+            case SOURCE_MYTHICMOBS -> PREFIX_MYTHICMOBS;
+            case SOURCE_CITIZENS -> PREFIX_CITIZENS;
+            case SOURCE_ELITEMOBS -> PREFIX_ELITEMOBS;
+            default -> PREFIX_VANILLA;
         };
     }
 
@@ -63,9 +76,24 @@ public final class MobIdentity {
         return entityId == null ? null : MythicCalls.internalName(entityId);
     }
 
+    public static String eliteMobsName(Entity entity) {
+        return entity == null ? null : EliteMobsCalls.name(entity);
+    }
+
+    public static String citizensName(Entity entity) {
+        return entity == null ? null : CitizensCalls.name(entity);
+    }
+
+    public static String citizensMobId(Entity entity) {
+        String name = citizensName(entity);
+        return name == null ? null : PREFIX_CITIZENS + entityTypeLower(entity) + ":" + name;
+    }
+
     public static boolean managed(LivingEntity entity) {
         return emakiMobsId(entity) != null
-                || mythicInternalName(entity == null ? null : entity.getUniqueId()) != null;
+                || mythicInternalName(entity == null ? null : entity.getUniqueId()) != null
+                || eliteMobsName(entity) != null
+                || citizensName(entity) != null;
     }
 
     public static String killerMobId(LivingEntity killer) {
@@ -77,7 +105,15 @@ public final class MobIdentity {
             return PREFIX_EMAKIMOBS + mobsId;
         }
         String mythicName = mythicInternalName(killer.getUniqueId());
-        return mythicName == null ? "" : PREFIX_MYTHICMOBS + mythicName;
+        if (mythicName != null) {
+            return PREFIX_MYTHICMOBS + mythicName;
+        }
+        String eliteName = eliteMobsName(killer);
+        if (eliteName != null) {
+            return PREFIX_ELITEMOBS + eliteName;
+        }
+        String citizensId = citizensMobId(killer);
+        return citizensId == null ? "" : citizensId;
     }
 
     public static String killerSource(LivingEntity killer) {
@@ -87,7 +123,13 @@ public final class MobIdentity {
         if (emakiMobsId(killer) != null) {
             return SOURCE_EMAKIMOBS;
         }
-        return mythicInternalName(killer.getUniqueId()) != null ? SOURCE_MYTHICMOBS : SOURCE_VANILLA;
+        if (mythicInternalName(killer.getUniqueId()) != null) {
+            return SOURCE_MYTHICMOBS;
+        }
+        if (eliteMobsName(killer) != null) {
+            return SOURCE_ELITEMOBS;
+        }
+        return citizensName(killer) != null ? SOURCE_CITIZENS : SOURCE_VANILLA;
     }
 
     public static String dropId(ItemStack stack) {
@@ -139,6 +181,48 @@ public final class MobIdentity {
                     return null;
                 }
                 return EmakiItemApi.catalog().identify(stack).optionalValue().orElse(null);
+            } catch (Throwable throwable) {
+                return null;
+            }
+        }
+    }
+
+    static final class EliteMobsCalls {
+
+        private static String name(Entity entity) {
+            try {
+                if (!Bukkit.getPluginManager().isPluginEnabled("EliteMobs")) {
+                    return null;
+                }
+                var elite = EntityTracker.getEliteMobEntity(entity);
+                if (elite == null) {
+                    return null;
+                }
+                String name = elite.getName();
+                return name == null || name.isEmpty() ? null : name;
+            } catch (Throwable throwable) {
+                return null;
+            }
+        }
+    }
+
+    static final class CitizensCalls {
+
+        private static String name(Entity entity) {
+            try {
+                if (!Bukkit.getPluginManager().isPluginEnabled("Citizens")) {
+                    return null;
+                }
+                var registry = CitizensAPI.getNPCRegistry();
+                if (registry == null || !registry.isNPC(entity)) {
+                    return null;
+                }
+                var npc = registry.getNPC(entity);
+                if (npc == null) {
+                    return null;
+                }
+                String name = npc.getName();
+                return name == null || name.isEmpty() ? null : name;
             } catch (Throwable throwable) {
                 return null;
             }

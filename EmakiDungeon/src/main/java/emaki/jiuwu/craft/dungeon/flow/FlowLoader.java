@@ -256,7 +256,7 @@ public final class FlowLoader {
         int count = mobMap.get("count") instanceof Number number ? number.intValue() : 1;
         int weight = mobMap.get("weight") instanceof Number number ? number.intValue() : 1;
         Object rawSource = mobMap.get("source");
-        String source = mobSource(rawSource == null ? "auto" : String.valueOf(rawSource));
+        String source = mobSource(rawSource == null ? "" : String.valueOf(rawSource));
         boolean boss = mobMap.get("boss") instanceof Boolean flag && flag;
         if (mobId.isEmpty()) {
             return null;
@@ -267,8 +267,12 @@ public final class FlowLoader {
     private String mobSource(String raw) {
         String value = raw == null ? "" : raw.trim().toLowerCase(Locale.ROOT);
         return switch (value) {
-            case "auto", "vanilla", "mythic", "emaki-mobs" -> value;
-            default -> "auto";
+            case MobIdentity.SOURCE_VANILLA,
+                    MobIdentity.SOURCE_MYTHICMOBS,
+                    MobIdentity.SOURCE_EMAKIMOBS,
+                    MobIdentity.SOURCE_CITIZENS,
+                    MobIdentity.SOURCE_ELITEMOBS -> value;
+            default -> MobIdentity.SOURCE_VANILLA;
         };
     }
 

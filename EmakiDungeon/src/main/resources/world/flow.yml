@@ -4,6 +4,6 @@
 # 模块 ID 在副本内唯一, 加载期校验重复与越界定义
 # 文件位置: plugins/EmakiDungeon/world/<副本ID>/flow.yml
 
-version: "1.0.0"
+version: "1.1.0"
 
 rooms: {}

@@ -1,5 +1,5 @@
 // EmakiDungeon.
-version = '1.0.79'
+version = '1.0.80'
 
 dependencies {
     shadeBundle project(':EmakiDungeonApi')
@@ -24,4 +24,8 @@ dependencies {
     provided libs.parties.api
     provided(libs.carbonchat.api) { transitive = false }
     provided(libs.mcmmo) { transitive = false }
+    // 第三方生物源 (M7); EliteMobs 的 Gradle module 元数据 apiElements 变体无传递依赖,
+    // citizens-main 的 pom 带 compile 作用域的 citizensapi 与 libby-bukkit, 一律切断传递依赖
+    provided libs.elitemobs
+    provided(libs.citizens.main) { transitive = false }
 }

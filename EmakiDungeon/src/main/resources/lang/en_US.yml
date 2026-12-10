@@ -2,7 +2,7 @@
 # Messages use MiniMessage; keep the placeholders noted next to each group
 # version is maintained by the resource sync flow for merging new default keys
 
-version: "1.0.79"
+version: "1.0.80"
 
 tags:
   challenge: "[ challenge ]"
@@ -705,6 +705,7 @@ debug:
   script_entry_registered: "Entry registered | instance=%instance% | entry=%entry%"
   script_entry_cleared: "Entries removed with instance destroy | instance=%instance% | count=%count%"
   script_stopped: "Script stopped, instance continues | instance=%instance% | script=%script%"
+  mob_spawn_failed: "Mob spawn failed | source=%source% | mobId=%mobId% | reason=%reason%"
 hud:
   bossbar_title: "Dungeon %dungeon% | difficulty %difficulty% | type %type% | party %emakidungeon_party_size%"
   scoreboard_title: "Dungeon %dungeon%"

@@ -18,6 +18,8 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.inventory.ItemStack;
 
+import com.magmaguy.elitemobs.api.EliteMobDeathEvent;
+
 import emaki.jiuwu.craft.dungeon.flow.EventIngressKeys;
 import emaki.jiuwu.craft.dungeon.flow.MobDeathDeduplicator;
 import emaki.jiuwu.craft.dungeon.flow.MobDeathReport;
@@ -28,6 +30,7 @@ import emaki.jiuwu.craft.dungeon.instance.EventIngress.IngressEvent;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
 import emaki.jiuwu.craft.mobs.api.event.EmakiMobDeathEvent;
 import io.lumine.mythic.bukkit.events.MythicMobDeathEvent;
+import net.citizensnpcs.api.event.NPCDeathEvent;
 
 public final class MobDeathListener implements Listener {
 
@@ -143,6 +146,61 @@ public final class MobDeathListener implements Listener {
         }
     }
 
+    static final class EliteMobsCalls implements Listener {
+
+        private final MobDeathListener owner;
+
+        EliteMobsCalls(MobDeathListener owner) {
+            this.owner = owner;
+        }
+
+        @EventHandler(priority = EventPriority.MONITOR)
+        public void onMobDeath(EliteMobDeathEvent event) {
+            Entity raw = event.getEntity();
+            if (!(raw instanceof LivingEntity entity)) {
+                return;
+            }
+            DungeonInstance instance = owner.registry.get(entity.getWorld().getName());
+            if (instance == null || !owner.deduplicator.accept(entity.getUniqueId())) {
+                return;
+            }
+            var elite = event.getEliteEntity();
+            String name = elite == null || elite.getName() == null ? "" : elite.getName();
+            var deathEvent = event.getEntityDeathEvent();
+            owner.post(instance, owner.report(instance, entity, MobIdentity.SOURCE_ELITEMOBS,
+                    MobIdentity.prefixed(MobIdentity.SOURCE_ELITEMOBS, name),
+                    MobIdentity.displayName(entity), "", false, entity.getKiller(),
+                    deathEvent == null ? "" : dropIds(deathEvent.getDrops())));
+        }
+    }
+
+    static final class CitizensCalls implements Listener {
+
+        private final MobDeathListener owner;
+
+        CitizensCalls(MobDeathListener owner) {
+            this.owner = owner;
+        }
+
+        @EventHandler(priority = EventPriority.MONITOR)
+        public void onMobDeath(NPCDeathEvent event) {
+            var npc = event.getNPC();
+            Entity raw = npc == null ? null : npc.getEntity();
+            if (!(raw instanceof LivingEntity entity)) {
+                return;
+            }
+            DungeonInstance instance = owner.registry.get(entity.getWorld().getName());
+            if (instance == null || !owner.deduplicator.accept(entity.getUniqueId())) {
+                return;
+            }
+            String name = npc.getName() == null ? "" : npc.getName();
+            owner.post(instance, owner.report(instance, entity, MobIdentity.SOURCE_CITIZENS,
+                    MobIdentity.PREFIX_CITIZENS + MobIdentity.entityTypeLower(entity) + ":" + name,
+                    MobIdentity.displayName(entity), "", false, entity.getKiller(),
+                    dropIds(event.getDrops())));
+        }
+    }
+
     public static List<Listener> sources(InstanceRegistry registry) {
         MobDeathListener owner = new MobDeathListener(registry);
         List<Listener> listeners = new ArrayList<>();
@@ -152,6 +210,12 @@ public final class MobDeathListener implements Listener {
         }
         if (Bukkit.getPluginManager().isPluginEnabled("MythicMobs")) {
             listeners.add(new MythicCalls(owner));
+        }
+        if (Bukkit.getPluginManager().isPluginEnabled("EliteMobs")) {
+            listeners.add(new EliteMobsCalls(owner));
+        }
+        if (Bukkit.getPluginManager().isPluginEnabled("Citizens")) {
+            listeners.add(new CitizensCalls(owner));
         }
         return listeners;
     }

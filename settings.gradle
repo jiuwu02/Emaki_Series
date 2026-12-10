@@ -28,6 +28,8 @@ dependencyResolutionManagement {
         maven { name = 'opencollab-releases'; url = 'https://repo.opencollab.dev/maven-releases/' }
         maven { name = 'alessiodp'; url = 'https://repo.alessiodp.com/releases/' }
         maven { name = 'neetgames'; url = 'https://nexus.neetgames.com/repository/maven-releases/' }
+        maven { name = 'magmaguy-releases'; url = 'https://repo.magmaguy.com/releases' }
+        maven { name = 'citizensnpcs'; url = 'https://maven.citizensnpcs.co/repo' }
         mavenCentral()
     }
 }

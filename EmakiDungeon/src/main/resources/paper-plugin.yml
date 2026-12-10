@@ -25,6 +25,14 @@ dependencies:
       load: BEFORE
       required: false
       join-classpath: true
+    EliteMobs:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    Citizens:
+      load: BEFORE
+      required: false
+      join-classpath: true
     WorldGuard:
       load: BEFORE
       required: false

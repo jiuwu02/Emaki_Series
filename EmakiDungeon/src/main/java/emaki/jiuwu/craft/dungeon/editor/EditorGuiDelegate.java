@@ -3,6 +3,7 @@ package emaki.jiuwu.craft.dungeon.editor;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.bukkit.Bukkit;
@@ -593,7 +594,7 @@ final class EditorGuiDelegate {
             }
             int count = parts.length > 1 ? ownerRef.parsePositive(parts[1], 1) : 1;
             int weight = parts.length > 2 ? ownerRef.parsePositive(parts[2], 1) : 1;
-            String source = mobSource(parts.length > 3 ? parts[3] : "auto");
+            String source = mobSource(parts.length > 3 ? parts[3] : "vanilla");
             boolean boss = parts.length > 4 && Boolean.parseBoolean(Texts.trim(parts[4]));
             Map<String, Object> mob = new LinkedHashMap<>();
             mob.put("id", mobId);
@@ -612,11 +613,10 @@ final class EditorGuiDelegate {
     }
 
     String mobSource(String raw) {
-        String value = Texts.trim(raw).toLowerCase(java.util.Locale.ROOT);
+        String value = Texts.trim(raw).toLowerCase(Locale.ROOT);
         return switch (value) {
-            case "auto", "vanilla", "mythic", "emaki-mobs" -> value;
-            case "emakimobs" -> "emaki-mobs";
-            default -> "auto";
+            case "vanilla", "mythicmobs", "emakimobs", "citizens", "elitemobs" -> value;
+            default -> "vanilla";
         };
     }
 

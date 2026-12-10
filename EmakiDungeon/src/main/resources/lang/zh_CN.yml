@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "1.0.79"
+version: "1.0.80"
 
 tags:
   challenge: "[ 挑战 ]"
@@ -705,6 +705,7 @@ debug:
   script_entry_registered: "词条已注册 | 实例=%instance% | 词条=%entry%"
   script_entry_cleared: "词条已随实例销毁摘除 | 实例=%instance% | 数量=%count%"
   script_stopped: "脚本已停用, 实例继续运行 | 实例=%instance% | 脚本=%script%"
+  mob_spawn_failed: "生物生成失败 | 源=%source% | mobId=%mobId% | 原因=%reason%"
 hud:
   bossbar_title: "副本 %dungeon% | 难度 %difficulty% | 类型 %type% | 队伍 %emakidungeon_party_size% 人"
   scoreboard_title: "副本 %dungeon%"

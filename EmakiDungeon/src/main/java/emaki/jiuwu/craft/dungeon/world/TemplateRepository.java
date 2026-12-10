@@ -81,6 +81,7 @@ public final class TemplateRepository {
             YamlFiles.copyResourceIfMissing(
                     plugin, "world/flow.yml", flowFile);
         }
+        FlowPrefixMigrator.migrate(flowFile);
         return flowFile;
     }
 

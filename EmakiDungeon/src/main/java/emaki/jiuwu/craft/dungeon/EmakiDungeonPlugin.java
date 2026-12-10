@@ -959,7 +959,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         var gateController = new emaki.jiuwu.craft.dungeon.flow.GateController(this, instance, debugLogger());
         var waveController = new emaki.jiuwu.craft.dungeon.flow.WaveController(
                 this, EmakiCoreLibApi.requireService(ExecutionDispatcher.class), instance,
-                new emaki.jiuwu.craft.dungeon.flow.MobSource(), debugLogger(), configOf);
+                new emaki.jiuwu.craft.dungeon.flow.MobSource(debugLogger()), debugLogger(), configOf);
         gateController.bindWaveController(waveController);
         var controllers = new emaki.jiuwu.craft.dungeon.flow.GameplayControllers(
                 this, instance, messageService, chatInputService, debugLogger(),
