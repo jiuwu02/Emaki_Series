@@ -5,6 +5,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.jetbrains.annotations.NotNull;
 
 import emaki.jiuwu.craft.corelib.api.condition.ConditionContext;
@@ -35,7 +43,16 @@ public final class DungeonConditions {
                 new PlayerState(),
                 new Script(),
                 new DeathCause(),
-                new MobKilled()
+                new MobKilled(),
+                new DamageTaken(),
+                new HealthBelow(),
+                new ScoreAbove(),
+                new PartySize(),
+                new TimeElapsed(),
+                new ItemsHave(),
+                new MobsAlive(),
+                new PotionActive(),
+                new CooldownReady()
         );
     }
 
@@ -62,6 +79,30 @@ public final class DungeonConditions {
         }
     }
 
+    static double factDouble(ConditionContext context, String key, double fallback) {
+        Object value = fact(context, key);
+        if (value instanceof Number number) {
+            return number.doubleValue();
+        }
+        try {
+            return value == null ? fallback : Double.parseDouble(String.valueOf(value));
+        } catch (NumberFormatException exception) {
+            return fallback;
+        }
+    }
+
+    static long factLong(ConditionContext context, String key, long fallback) {
+        Object value = fact(context, key);
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        try {
+            return value == null ? fallback : Long.parseLong(String.valueOf(value));
+        } catch (NumberFormatException exception) {
+            return fallback;
+        }
+    }
+
     static String field(Map<String, Object> fields, String key, String fallback) {
         Object value = fields == null ? null : fields.get(key);
         String text = Texts.toStringSafe(value).trim();
@@ -78,6 +119,35 @@ public final class DungeonConditions {
         } catch (NumberFormatException exception) {
             return fallback;
         }
+    }
+
+    static double doubleField(Map<String, Object> fields, String key, double fallback) {
+        Object value = fields == null ? null : fields.get(key);
+        if (value instanceof Number number) {
+            return number.doubleValue();
+        }
+        try {
+            return value == null ? fallback : Double.parseDouble(String.valueOf(value).trim());
+        } catch (NumberFormatException exception) {
+            return fallback;
+        }
+    }
+
+    static boolean flagField(Map<String, Object> fields, String key, boolean fallback) {
+        Object value = fields == null ? null : fields.get(key);
+        if (value instanceof Boolean flag) {
+            return flag;
+        }
+        return value == null ? fallback : Boolean.parseBoolean(String.valueOf(value).trim());
+    }
+
+    static Player playerOf(ConditionContext context) {
+        return context == null ? null : context.player();
+    }
+
+    static double maxHealth(Player player) {
+        AttributeInstance attribute = player.getAttribute(Attribute.MAX_HEALTH);
+        return attribute == null ? 20.0D : attribute.getValue();
     }
 
     static CoreConditionOutcome verdict(boolean passed) {
@@ -441,6 +511,243 @@ public final class DungeonConditions {
         public @NotNull CoreConditionOutcome test(@NotNull Map<String, Object> fields, @NotNull ConditionContext context) {
             Object result = fact(context, Facts.SCRIPT_RESULT);
             return verdict(result == null || Boolean.TRUE.equals(result));
+        }
+    }
+
+    static final class DamageTaken implements CoreCondition {
+
+        @Override
+        public @NotNull String id() {
+            return "damage_taken";
+        }
+
+        @Override
+        public @NotNull String description() {
+            return "玩家最近一次或累计受到的伤害达到阈值";
+        }
+
+        @Override
+        public @NotNull CoreConditionOutcome test(@NotNull Map<String, Object> fields, @NotNull ConditionContext context) {
+            double required = doubleField(fields, "amount", 0.0D);
+            boolean total = flagField(fields, "total", false);
+            double actual = total
+                    ? factDouble(context, Facts.SCORE_DEFENSE, 0.0D)
+                    : factDouble(context, Facts.DAMAGE_TAKEN_RECENT, 0.0D);
+            return verdict(actual >= required);
+        }
+    }
+
+    static final class HealthBelow implements CoreCondition {
+
+        @Override
+        public @NotNull String id() {
+            return "health_below";
+        }
+
+        @Override
+        public @NotNull String description() {
+            return "玩家当前生命比例低于阈值";
+        }
+
+        @Override
+        public @NotNull CoreConditionOutcome test(@NotNull Map<String, Object> fields, @NotNull ConditionContext context) {
+            Player player = playerOf(context);
+            if (player == null) {
+                return CoreConditionOutcome.FAIL;
+            }
+            double max = maxHealth(player);
+            if (max <= 0.0D) {
+                return CoreConditionOutcome.FAIL;
+            }
+            double required = doubleField(fields, "percent", 30.0D);
+            double percent = player.getHealth() / max * 100.0D;
+            return verdict(percent < required);
+        }
+    }
+
+    static final class ScoreAbove implements CoreCondition {
+
+        @Override
+        public @NotNull String id() {
+            return "score_above";
+        }
+
+        @Override
+        public @NotNull String description() {
+            return "玩家单项分数或五项总分高于阈值";
+        }
+
+        @Override
+        public @NotNull CoreConditionOutcome test(@NotNull Map<String, Object> fields, @NotNull ConditionContext context) {
+            double required = doubleField(fields, "amount", 0.0D);
+            String stat = lower(field(fields, "stat", "total"));
+            String key = switch (stat) {
+                case "damage" -> Facts.SCORE_DAMAGE;
+                case "kills" -> Facts.SCORE_KILLS;
+                case "heal" -> Facts.SCORE_HEAL;
+                case "death" -> Facts.SCORE_DEATH;
+                case "defense" -> Facts.SCORE_DEFENSE;
+                default -> Facts.SCORE_TOTAL;
+            };
+            return verdict(factDouble(context, key, 0.0D) > required);
+        }
+    }
+
+    static final class PartySize implements CoreCondition {
+
+        @Override
+        public @NotNull String id() {
+            return "party_size";
+        }
+
+        @Override
+        public @NotNull String description() {
+            return "副本内玩家数落在区间内";
+        }
+
+        @Override
+        public @NotNull CoreConditionOutcome test(@NotNull Map<String, Object> fields, @NotNull ConditionContext context) {
+            int actual = factInt(context, Facts.PARTY_SIZE, 0);
+            int minimum = intField(fields, "min", 1);
+            int maximum = intField(fields, "max", -1);
+            if (actual < minimum) {
+                return CoreConditionOutcome.FAIL;
+            }
+            return verdict(maximum < 0 || actual <= maximum);
+        }
+    }
+
+    static final class TimeElapsed implements CoreCondition {
+
+        @Override
+        public @NotNull String id() {
+            return "time_elapsed";
+        }
+
+        @Override
+        public @NotNull String description() {
+            return "副本已进行秒数达到阈值";
+        }
+
+        @Override
+        public @NotNull CoreConditionOutcome test(@NotNull Map<String, Object> fields, @NotNull ConditionContext context) {
+            int required = intField(fields, "seconds", 0);
+            return verdict(factInt(context, Facts.TIME_ELAPSED, 0) >= required);
+        }
+    }
+
+    static final class ItemsHave implements CoreCondition {
+
+        @Override
+        public @NotNull String id() {
+            return "items_have";
+        }
+
+        @Override
+        public @NotNull String description() {
+            return "玩家背包内指定物品数量达到阈值";
+        }
+
+        @Override
+        public @NotNull CoreConditionOutcome test(@NotNull Map<String, Object> fields, @NotNull ConditionContext context) {
+            Player player = playerOf(context);
+            String item = field(fields, "item", "");
+            if (player == null || item.isEmpty()) {
+                return CoreConditionOutcome.FAIL;
+            }
+            int required = intField(fields, "amount", 1);
+            int actual = 0;
+            for (ItemStack stack : player.getInventory().getContents()) {
+                if (stack == null || stack.getAmount() <= 0) {
+                    continue;
+                }
+                if (item.equalsIgnoreCase(MobIdentity.dropId(stack))) {
+                    actual += stack.getAmount();
+                }
+            }
+            return verdict(actual >= required);
+        }
+    }
+
+    static final class MobsAlive implements CoreCondition {
+
+        @Override
+        public @NotNull String id() {
+            return "mobs_alive";
+        }
+
+        @Override
+        public @NotNull String description() {
+            return "副本内存活生物数满足比较方式";
+        }
+
+        @Override
+        public @NotNull CoreConditionOutcome test(@NotNull Map<String, Object> fields, @NotNull ConditionContext context) {
+            int required = intField(fields, "count", 0);
+            int actual = factInt(context, Facts.MOBS_ALIVE, 0);
+            String mode = lower(field(fields, "mode", "at_least"));
+            return verdict(switch (mode) {
+                case "at_most" -> actual <= required;
+                case "exactly" -> actual == required;
+                default -> actual >= required;
+            });
+        }
+    }
+
+    static final class PotionActive implements CoreCondition {
+
+        @Override
+        public @NotNull String id() {
+            return "potion_active";
+        }
+
+        @Override
+        public @NotNull String description() {
+            return "玩家身上存在指定药水效果";
+        }
+
+        @Override
+        public @NotNull CoreConditionOutcome test(@NotNull Map<String, Object> fields, @NotNull ConditionContext context) {
+            Player player = playerOf(context);
+            String effect = field(fields, "effect", "");
+            if (player == null || effect.isEmpty()) {
+                return CoreConditionOutcome.FAIL;
+            }
+            NamespacedKey key = NamespacedKey.fromString(effect.toLowerCase(Locale.ROOT));
+            PotionEffectType type = key == null ? null : Registry.MOB_EFFECT.get(key);
+            if (type == null) {
+                return CoreConditionOutcome.FAIL;
+            }
+            PotionEffect active = player.getPotionEffect(type);
+            if (active == null) {
+                return CoreConditionOutcome.FAIL;
+            }
+            int required = intField(fields, "amplifier", -1);
+            return verdict(required < 0 || active.getAmplifier() >= required);
+        }
+    }
+
+    static final class CooldownReady implements CoreCondition {
+
+        @Override
+        public @NotNull String id() {
+            return "cooldown_ready";
+        }
+
+        @Override
+        public @NotNull String description() {
+            return "指定冷却不存在或已到期";
+        }
+
+        @Override
+        public @NotNull CoreConditionOutcome test(@NotNull Map<String, Object> fields, @NotNull ConditionContext context) {
+            String key = field(fields, "key", "");
+            Object deadline = fact(context, Facts.cooldown(key));
+            if (deadline == null) {
+                return CoreConditionOutcome.PASS;
+            }
+            long until = factLong(context, Facts.cooldown(key), 0L);
+            return verdict(System.currentTimeMillis() >= until);
         }
     }
 }

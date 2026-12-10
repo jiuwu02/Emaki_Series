@@ -1,6 +1,8 @@
 package emaki.jiuwu.craft.dungeon.flow;
 
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -182,6 +184,7 @@ public final class WaveController {
                         waveRuntime.alive.incrementAndGet();
                         origins.put(entity.getUniqueId(), new MobOrigin(spawnId, waveIndex,
                                 ref.boss() ? ref.mobId() : null));
+                        fireMobSpawn(entity, mobId, spawnId, waveIndex);
                     }
                 }
             });
@@ -194,6 +197,64 @@ public final class WaveController {
 
     public MobOrigin originOf(UUID entityId) {
         return entityId == null ? null : origins.get(entityId);
+    }
+
+    public boolean spawnSingle(String mobId, FlowPoint point, int count) {
+        if (mobId == null || mobId.isBlank() || point == null || count <= 0) {
+            return false;
+        }
+        if (instance.state() != InstanceState.RUNNING) {
+            return false;
+        }
+        instance.commands().submit(new WorldCommand() {
+            @Override
+            public int blockCost() {
+                return 0;
+            }
+
+            @Override
+            public WorldCommandTarget target() {
+                return WorldCommandTarget.LOCATION;
+            }
+
+            @Override
+            public String worldName() {
+                return instance.instanceId();
+            }
+
+            @Override
+            public double[] anchor() {
+                return new double[] {point.x(), point.y(), point.z()};
+            }
+
+            @Override
+            public void execute() {
+                MobSource.SpawnResult result = mobSource.spawn(instance.instanceId(), point, mobId, count);
+                for (LivingEntity entity : result.spawned()) {
+                    applyDifficultyTuning(entity);
+                    origins.put(entity.getUniqueId(), new MobOrigin("", -1, null));
+                    fireMobSpawn(entity, mobId, "", -1);
+                }
+            }
+        });
+        return true;
+    }
+
+    private void fireMobSpawn(LivingEntity entity, String mobId, String spawnId, int waveIndex) {
+        Location location = entity.getLocation();
+        Map<String, String> context = new LinkedHashMap<>();
+        context.put("mobId", mobId);
+        context.put("source", MobIdentity.sourceOf(mobId));
+        context.put("spawnId", spawnId == null ? "" : spawnId);
+        context.put("wave", waveIndex < 0 ? "" : String.valueOf(waveIndex));
+        context.put("x", format(location.getX()));
+        context.put("y", format(location.getY()));
+        context.put("z", format(location.getZ()));
+        fireTrigger(TriggerType.onMobSpawn, context);
+    }
+
+    private static String format(double value) {
+        return String.format(Locale.ROOT, "%.2f", value);
     }
 
     public void onMobDeath(UUID entityId) {
@@ -330,6 +391,7 @@ public final class WaveController {
                         }
                         origins.put(entity.getUniqueId(),
                                 new MobOrigin(spawnPoint.spawnId(), -1, ref.mobId()));
+                        fireMobSpawn(entity, mobId, spawnPoint.spawnId(), -1);
                     }
                     debug.logRaw("dungeon", (UUID) null,
                             "boss spawned | boss=" + ref.mobId());

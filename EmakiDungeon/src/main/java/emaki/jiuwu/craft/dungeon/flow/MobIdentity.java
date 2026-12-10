@@ -140,6 +140,28 @@ public final class MobIdentity {
         return identified == null ? stack.getType().name() : identified;
     }
 
+    public static String mobIdOf(LivingEntity entity) {
+        if (entity == null) {
+            return "";
+        }
+        return managed(entity) ? killerMobId(entity) : vanillaMobId(entity);
+    }
+
+    public static String sourceOf(String mobId) {
+        if (mobId == null) {
+            return SOURCE_VANILLA;
+        }
+        int separator = mobId.indexOf(':');
+        if (separator <= 0) {
+            return SOURCE_VANILLA;
+        }
+        String prefix = mobId.substring(0, separator);
+        return switch (prefix) {
+            case SOURCE_EMAKIMOBS, SOURCE_MYTHICMOBS, SOURCE_CITIZENS, SOURCE_ELITEMOBS -> prefix;
+            default -> SOURCE_VANILLA;
+        };
+    }
+
     static final class MobsCalls {
 
         private static String identify(LivingEntity entity) {

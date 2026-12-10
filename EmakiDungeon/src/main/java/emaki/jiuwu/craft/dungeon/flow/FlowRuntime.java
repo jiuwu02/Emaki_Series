@@ -31,6 +31,8 @@ import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.instance.EventIngress.IngressEvent;
 import emaki.jiuwu.craft.dungeon.instance.WorldCommand;
 import emaki.jiuwu.craft.dungeon.instance.WorldCommandTarget;
+import emaki.jiuwu.craft.dungeon.score.ScoreStats;
+import emaki.jiuwu.craft.dungeon.score.ScoreTracker;
 import emaki.jiuwu.craft.dungeon.script.TriggerSink;
 import emaki.jiuwu.craft.dungeon.trigger.TriggerType;
 import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
@@ -40,6 +42,7 @@ import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Sound;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
@@ -57,6 +60,7 @@ public final class FlowRuntime {
     volatile TriggerSink scriptSink;
     volatile boolean scriptTakeover;
     volatile DebugLogger debug;
+    volatile ScoreTracker score;
 
     final AtomicLong generation = new AtomicLong();
     final Set<TaskToken> scheduledTasks = ConcurrentHashMap.newKeySet();
@@ -65,6 +69,8 @@ public final class FlowRuntime {
     final Map<UUID, BossBar> hintBossBars = new ConcurrentHashMap<>();
     final Set<String> openedGates = ConcurrentHashMap.newKeySet();
     final Set<String> triggeredSpawns = ConcurrentHashMap.newKeySet();
+    final Map<UUID, Long> despawnSeen = new ConcurrentHashMap<>();
+    final Map<UUID, Boolean> lowHealthArmed = new ConcurrentHashMap<>();
     volatile int currentRoomOrder = Integer.MIN_VALUE;
     volatile String checkpointId = "";
     private static final int MAX_TIMELINE = 50;
@@ -88,6 +94,7 @@ public final class FlowRuntime {
         if (!definition.rooms().isEmpty()) {
             this.currentRoomOrder = definition.rooms().get(0).order() - 1;
         }
+        adjudicator.evaluator().bindLive(this::contributeLive);
     }
 
     public void bindControllers(FlowControllers controllers) { new FlowRuntimeDelegate(this).bindControllers(controllers); }
@@ -99,6 +106,45 @@ public final class FlowRuntime {
     public void setScriptTakeover(boolean scriptTakeover) { new FlowRuntimeDelegate(this).setScriptTakeover(scriptTakeover); }
 
     public void bindDebug(DebugLogger debug) { new FlowRuntimeDelegate(this).bindDebug(debug); }
+
+    public void bindScore(ScoreTracker score) { new FlowRuntimeDelegate(this).bindScore(score); }
+
+    void contributeLive(UUID playerId, Map<String, Object> variables) {
+        World world = Bukkit.getWorld(instance.instanceId());
+        variables.put(DungeonConditions.FACT_PREFIX + Facts.PARTY_SIZE,
+                world == null ? 0 : world.getPlayers().size());
+        variables.put(DungeonConditions.FACT_PREFIX + Facts.TIME_ELAPSED,
+                (int) ((System.currentTimeMillis() - createdAt) / 1000L));
+        variables.put(DungeonConditions.FACT_PREFIX + Facts.MOBS_ALIVE,
+                world == null ? 0 : aliveMobs(world));
+        ScoreTracker tracker = score;
+        if (tracker == null || playerId == null) {
+            return;
+        }
+        ScoreStats stats = tracker.snapshot(instance.instanceId()).get(playerId);
+        double damage = stats == null ? 0.0D : stats.damage();
+        double kills = stats == null ? 0.0D : stats.kills();
+        double heal = stats == null ? 0.0D : stats.heal();
+        double death = stats == null ? 0.0D : stats.death();
+        double defense = stats == null ? 0.0D : stats.defense();
+        variables.put(DungeonConditions.FACT_PREFIX + Facts.SCORE_DAMAGE, damage);
+        variables.put(DungeonConditions.FACT_PREFIX + Facts.SCORE_KILLS, kills);
+        variables.put(DungeonConditions.FACT_PREFIX + Facts.SCORE_HEAL, heal);
+        variables.put(DungeonConditions.FACT_PREFIX + Facts.SCORE_DEATH, death);
+        variables.put(DungeonConditions.FACT_PREFIX + Facts.SCORE_DEFENSE, defense);
+        variables.put(DungeonConditions.FACT_PREFIX + Facts.SCORE_TOTAL,
+                damage + kills + heal + death + defense);
+    }
+
+    private static int aliveMobs(World world) {
+        int count = 0;
+        for (LivingEntity entity : world.getLivingEntities()) {
+            if (!(entity instanceof Player)) {
+                count++;
+            }
+        }
+        return count;
+    }
 
     void anchor(String message) { new FlowRuntimeDelegate(this).anchor(message); }
 
@@ -187,6 +233,16 @@ public final class FlowRuntime {
                 }
             }
             case EventIngressKeys.CHEST -> onChestOpen(event);
+            case EventIngressKeys.PLAYER_DAMAGE -> onPlayerDamage(event);
+            case EventIngressKeys.PLAYER_HEAL -> onPlayerHeal(event);
+            case EventIngressKeys.MOB_DAMAGE -> onMobDamage(event);
+            case EventIngressKeys.MOB_DESPAWN -> onMobDespawn(event);
+            case EventIngressKeys.ITEM_PICKUP -> onItemPickup(event);
+            case EventIngressKeys.ITEM_DROP -> onItemDrop(event);
+            case EventIngressKeys.PLAYER_CHAT -> onPlayerChat(event);
+            case EventIngressKeys.SCORE_UPDATE -> onScoreUpdate(event);
+            case EventIngressKeys.POTION_EFFECT -> onPotionEffect(event);
+            case EventIngressKeys.INTERACT_ENTITY -> onInteractEntity(event);
             default -> {
             }
         }
@@ -195,6 +251,38 @@ public final class FlowRuntime {
     void onChestOpen(IngressEvent event) { new FlowRuntimeDelegate(this).onChestOpen(event); }
 
     private void onMobDeath(IngressEvent event) { new FlowRuntimeDelegate(this).onMobDeath(event); }
+
+    private void onPlayerDamage(IngressEvent event) { new FlowRuntimeDelegate(this).onPlayerDamage(event); }
+
+    private void onPlayerHeal(IngressEvent event) { new FlowRuntimeDelegate(this).onPlayerHeal(event); }
+
+    private void onMobDamage(IngressEvent event) { new FlowRuntimeDelegate(this).onMobDamage(event); }
+
+    private void onMobDespawn(IngressEvent event) { new FlowRuntimeDelegate(this).onMobDespawn(event); }
+
+    private void onItemPickup(IngressEvent event) { new FlowRuntimeDelegate(this).onItemPickup(event); }
+
+    private void onItemDrop(IngressEvent event) { new FlowRuntimeDelegate(this).onItemDrop(event); }
+
+    private void onPlayerChat(IngressEvent event) { new FlowRuntimeDelegate(this).onPlayerChat(event); }
+
+    private void onScoreUpdate(IngressEvent event) { new FlowRuntimeDelegate(this).onScoreUpdate(event); }
+
+    private void onPotionEffect(IngressEvent event) { new FlowRuntimeDelegate(this).onPotionEffect(event); }
+
+    private void onInteractEntity(IngressEvent event) { new FlowRuntimeDelegate(this).onInteractEntity(event); }
+
+    void fireMobDespawn(UUID entityId, String mobId, String source, String reason) {
+        new FlowRuntimeDelegate(this).fireMobDespawn(entityId, mobId, source, reason);
+    }
+
+    void evaluateLowHealth(UUID playerId, double percent) {
+        new FlowRuntimeDelegate(this).evaluateLowHealth(playerId, percent);
+    }
+
+    Map<String, String> scoreContext(UUID playerId) {
+        return new FlowRuntimeDelegate(this).scoreContext(playerId);
+    }
 
     public MobOrigin mobOriginOf(UUID entityId) { return new FlowRuntimeDelegate(this).mobOriginOf(entityId); }
 
@@ -427,9 +515,7 @@ public final class FlowRuntime {
         }
         long expected = generation.get();
         long deadline = System.currentTimeMillis() + roomTimer.seconds() * 1000L;
-        boolean scheduled = schedule(() -> dispatcher.runGlobalLater(plugin,
-                () -> fireRoomTimer(roomTimer, playerId, expected), roomTimer.seconds() * 20L),
-                "房间倒计时 " + roomTimer.head().id());
+        boolean scheduled = scheduleRoomTimerTick(roomTimer, playerId, expected, roomTimer.seconds());
         if (!scheduled) {
             anchor("room timer aborted | instance=" + instance.instanceId()
                     + " | timer=" + roomTimer.head().id() + " | reason=调度被拒绝");
@@ -439,6 +525,31 @@ public final class FlowRuntime {
         setFact(key + ":deadline", deadline);
         anchor("room timer scheduled | instance=" + instance.instanceId()
                 + " | timer=" + roomTimer.head().id() + " | seconds=" + roomTimer.seconds());
+    }
+
+    private boolean scheduleRoomTimerTick(FlowModules.RoomTimerDef roomTimer, UUID playerId,
+            long expected, int remaining) {
+        return scheduleGlobal(20L, "房间倒计时 " + roomTimer.head().id(), () -> {
+            if (!isCurrentGeneration(expected)) {
+                anchor("room timer discarded | instance=" + instance.instanceId()
+                        + " | timer=" + roomTimer.head().id() + " | reason=实例代际已失效");
+                return;
+            }
+            int after = Math.max(0, remaining - 1);
+            Map<String, String> context = new LinkedHashMap<>();
+            context.put("moduleId", roomTimer.head().id());
+            context.put("remainingSeconds", String.valueOf(after));
+            fireTrigger(TriggerType.onTimerTick, context);
+            setFact(Facts.TIMER_REMAINING, after);
+            if (remaining <= 1) {
+                fireRoomTimer(roomTimer, playerId, expected);
+                return;
+            }
+            if (!scheduleRoomTimerTick(roomTimer, playerId, expected, after)) {
+                anchor("room timer aborted | instance=" + instance.instanceId()
+                        + " | timer=" + roomTimer.head().id() + " | reason=调度被拒绝");
+            }
+        });
     }
 
     private void fireRoomTimer(FlowModules.RoomTimerDef roomTimer, UUID playerId, long expected) {
@@ -520,8 +631,342 @@ public final class FlowRuntime {
                     controllers.giveTempItem(this, action.param("item", ""), action.paramInt("amount", 1));
                 }
             }
+            case "damage" -> submitDamage(action, playerId);
+            case "heal" -> submitHeal(action, playerId);
+            case "give_effect" -> submitGiveEffect(action, playerId);
+            case "set_health" -> submitSetHealth(action, playerId);
+            case "spawn_mob" -> submitSpawnMob(action, playerId);
+            case "remove_mobs" -> submitRemoveMobs(action);
+            case "set_variable" -> applyVariable(action);
+            case "broadcast" -> submitHint(null, action.param("text", ""), action.param("channel", "message"));
+            case "play_sound" -> submitPlaySound(action);
+            case "set_time" -> submitWorldCommand("time set " + Math.max(0, action.paramInt("time", 1000)));
+            case "set_weather" -> submitWeather(action);
+            case "add_score" -> applyScore(action, playerId);
+            case "teleport_all" -> submitTeleportAll(action);
             default -> anchor("unknown action ignored | instance=" + instance.instanceId()
                     + " | type=" + action.type());
+        }
+    }
+
+    private static boolean flag(FlowActionDef action, String key, boolean fallback) {
+        Object value = action.params().get(key);
+        if (value instanceof Boolean flag) {
+            return flag;
+        }
+        return value == null ? fallback : Boolean.parseBoolean(String.valueOf(value).trim());
+    }
+
+    private List<UUID> targetsOf(UUID playerId, boolean all) {
+        if (!all) {
+            return playerId == null ? List.of() : List.of(playerId);
+        }
+        World world = Bukkit.getWorld(instance.instanceId());
+        if (world == null) {
+            return List.of();
+        }
+        List<UUID> targets = new ArrayList<>();
+        for (Player player : world.getPlayers()) {
+            targets.add(player.getUniqueId());
+        }
+        return targets;
+    }
+
+    private WorldCommand entityCommand(UUID playerId, Consumer<Player> action) {
+        return new WorldCommand() {
+            @Override
+            public int blockCost() {
+                return 0;
+            }
+
+            @Override
+            public WorldCommandTarget target() {
+                return WorldCommandTarget.ENTITY;
+            }
+
+            @Override
+            public UUID entityId() {
+                return playerId;
+            }
+
+            @Override
+            public void execute() {
+                Player player = Bukkit.getPlayer(playerId);
+                if (player != null) {
+                    action.accept(player);
+                }
+            }
+        };
+    }
+
+    private void submitDamage(FlowActionDef action, UUID playerId) {
+        double amount = action.paramDouble("amount", 1.0D);
+        if (amount <= 0.0D) {
+            return;
+        }
+        for (UUID target : targetsOf(playerId, flag(action, "all", false))) {
+            instance.commands().submit(entityCommand(target, player -> player.damage(amount)));
+        }
+    }
+
+    private void submitHeal(FlowActionDef action, UUID playerId) {
+        double amount = action.paramDouble("amount", 1.0D);
+        if (amount <= 0.0D) {
+            return;
+        }
+        for (UUID target : targetsOf(playerId, flag(action, "all", false))) {
+            instance.commands().submit(entityCommand(target, player -> player.heal(amount)));
+        }
+    }
+
+    private void submitGiveEffect(FlowActionDef action, UUID playerId) {
+        String effect = action.param("effect", "");
+        NamespacedKey key = effect.isBlank() ? null : NamespacedKey.fromString(effect.toLowerCase(Locale.ROOT));
+        PotionEffectType type = key == null ? null : Registry.MOB_EFFECT.get(key);
+        if (type == null) {
+            anchor("give_effect ignored | instance=" + instance.instanceId()
+                    + " | reason=unknown_effect | effect=" + effect);
+            return;
+        }
+        int amplifier = Math.max(0, action.paramInt("amplifier", 0));
+        int duration = Math.max(1, action.paramInt("duration_ticks", 200));
+        for (UUID target : targetsOf(playerId, flag(action, "all", false))) {
+            instance.commands().submit(entityCommand(target, player -> player.addPotionEffect(
+                    new PotionEffect(type, duration, amplifier, true, true))));
+        }
+    }
+
+    private void submitSetHealth(FlowActionDef action, UUID playerId) {
+        boolean byPercent = action.params().containsKey("percent");
+        double value = byPercent
+                ? action.paramDouble("percent", 100.0D)
+                : action.paramDouble("health", 20.0D);
+        for (UUID target : targetsOf(playerId, flag(action, "all", false))) {
+            instance.commands().submit(entityCommand(target, player -> {
+                double max = DungeonConditions.maxHealth(player);
+                double health = byPercent ? max * Math.max(0.0D, Math.min(100.0D, value)) / 100.0D : value;
+                player.setHealth(Math.max(0.0D, Math.min(max, health)));
+            }));
+        }
+    }
+
+    private FlowPoint pointOf(FlowActionDef action, UUID playerId) {
+        if (action.params().containsKey("x") || action.params().containsKey("y")
+                || action.params().containsKey("z")) {
+            return new FlowPoint(
+                    action.paramDouble("x", 0.0D),
+                    action.paramDouble("y", 64.0D),
+                    action.paramDouble("z", 0.0D),
+                    (float) action.paramDouble("yaw", 0.0D),
+                    (float) action.paramDouble("pitch", 0.0D));
+        }
+        if (playerId == null) {
+            return null;
+        }
+        Player player = Bukkit.getPlayer(playerId);
+        if (player == null) {
+            return null;
+        }
+        Location location = player.getLocation();
+        return new FlowPoint(location.getX(), location.getY(), location.getZ(),
+                location.getYaw(), location.getPitch());
+    }
+
+    private void submitSpawnMob(FlowActionDef action, UUID playerId) {
+        String mobId = action.param("mob", "");
+        if (mobId.isBlank()) {
+            anchor("spawn_mob ignored | instance=" + instance.instanceId() + " | reason=missing_mob");
+            return;
+        }
+        FlowPoint point = pointOf(action, playerId);
+        if (point == null) {
+            anchor("spawn_mob ignored | instance=" + instance.instanceId() + " | reason=missing_location");
+            return;
+        }
+        FlowControllers bound = controllers;
+        if (bound == null) {
+            anchor("spawn_mob ignored | instance=" + instance.instanceId() + " | reason=controllers_absent");
+            return;
+        }
+        bound.spawnMob(this, mobId, point, Math.max(1, action.paramInt("count", 1)));
+    }
+
+    private static boolean matchesMob(String filter, String mobId) {
+        if (filter == null || filter.isBlank()) {
+            return true;
+        }
+        if (filter.endsWith(":")) {
+            return mobId.regionMatches(true, 0, filter, 0, filter.length());
+        }
+        return filter.equalsIgnoreCase(mobId);
+    }
+
+    private void submitRemoveMobs(FlowActionDef action) {
+        String mobFilter = action.param("mob", "");
+        String spawnFilter = action.param("spawn", "");
+        instance.commands().submit(new WorldCommand() {
+            @Override
+            public int blockCost() {
+                return 0;
+            }
+
+            @Override
+            public WorldCommandTarget target() {
+                return WorldCommandTarget.GLOBAL;
+            }
+
+            @Override
+            public void execute() {
+                World world = Bukkit.getWorld(instance.instanceId());
+                if (world == null) {
+                    return;
+                }
+                List<LivingEntity> doomed = new ArrayList<>();
+                for (LivingEntity entity : world.getLivingEntities()) {
+                    if (entity instanceof Player) {
+                        continue;
+                    }
+                    if (!matchesMob(mobFilter, MobIdentity.mobIdOf(entity))) {
+                        continue;
+                    }
+                    if (!spawnFilter.isBlank()) {
+                        MobOrigin origin = mobOriginOf(entity.getUniqueId());
+                        if (origin == null || !spawnFilter.equals(origin.spawnId())) {
+                            continue;
+                        }
+                    }
+                    doomed.add(entity);
+                }
+                for (LivingEntity entity : doomed) {
+                    String mobId = MobIdentity.mobIdOf(entity);
+                    fireMobDespawn(entity.getUniqueId(), mobId, MobIdentity.sourceOf(mobId), "cleanup");
+                    entity.remove();
+                }
+            }
+        });
+    }
+
+    private void applyVariable(FlowActionDef action) {
+        String key = action.param("key", "");
+        if (key.isBlank()) {
+            anchor("set_variable ignored | instance=" + instance.instanceId() + " | reason=missing_key");
+            return;
+        }
+        setFact(key, action.param("value", ""));
+        int cooldown = action.paramInt("cooldown", 0);
+        if (cooldown > 0) {
+            setFact(Facts.cooldown(key), System.currentTimeMillis() + cooldown * 1000L);
+        }
+    }
+
+    private void submitPlaySound(FlowActionDef action) {
+        String sound = action.param("sound", "");
+        if (sound.isBlank()) {
+            return;
+        }
+        float volume = (float) action.paramDouble("volume", 1.0D);
+        float pitch = (float) action.paramDouble("pitch", 1.0D);
+        boolean located = action.params().containsKey("x");
+        double x = action.paramDouble("x", 0.0D);
+        double y = action.paramDouble("y", 64.0D);
+        double z = action.paramDouble("z", 0.0D);
+        instance.commands().submit(new WorldCommand() {
+            @Override
+            public int blockCost() {
+                return 0;
+            }
+
+            @Override
+            public WorldCommandTarget target() {
+                return WorldCommandTarget.GLOBAL;
+            }
+
+            @Override
+            public void execute() {
+                World world = Bukkit.getWorld(instance.instanceId());
+                if (world == null) {
+                    return;
+                }
+                Sound resolved = SoundParser.resolve(sound);
+                if (resolved == null) {
+                    return;
+                }
+                for (Player player : world.getPlayers()) {
+                    Location at = located ? new Location(world, x, y, z) : player.getLocation();
+                    player.playSound(at, resolved, volume, pitch);
+                }
+            }
+        });
+    }
+
+    private void submitWeather(FlowActionDef action) {
+        String weather = switch (action.param("weather", "clear").trim().toLowerCase(Locale.ROOT)) {
+            case "rain" -> "rain";
+            case "thunder" -> "thunder";
+            default -> "clear";
+        };
+        int duration = action.paramInt("duration", 0);
+        submitWorldCommand(duration > 0
+                ? "weather " + weather + " " + duration
+                : "weather " + weather);
+    }
+
+    private void submitWorldCommand(String command) {
+        if (command.isBlank()) {
+            return;
+        }
+        instance.commands().submit(new WorldCommand() {
+            @Override
+            public int blockCost() {
+                return 0;
+            }
+
+            @Override
+            public WorldCommandTarget target() {
+                return WorldCommandTarget.GLOBAL;
+            }
+
+            @Override
+            public void execute() {
+                World world = Bukkit.getWorld(instance.instanceId());
+                if (world == null) {
+                    return;
+                }
+                Bukkit.dispatchCommand(Bukkit.getConsoleSender(),
+                        "execute in " + world.getKey() + " run " + command);
+            }
+        });
+    }
+
+    private void applyScore(FlowActionDef action, UUID playerId) {
+        ScoreTracker tracker = score;
+        if (tracker == null) {
+            anchor("add_score ignored | instance=" + instance.instanceId() + " | reason=score_tracker_absent");
+            return;
+        }
+        ScoreTracker.Stat stat = switch (action.param("stat", "damage").trim().toLowerCase(Locale.ROOT)) {
+            case "kills" -> ScoreTracker.Stat.KILLS;
+            case "heal" -> ScoreTracker.Stat.HEAL;
+            case "death" -> ScoreTracker.Stat.DEATH;
+            case "defense" -> ScoreTracker.Stat.DEFENSE;
+            default -> ScoreTracker.Stat.DAMAGE;
+        };
+        double amount = action.paramDouble("amount", 1.0D);
+        for (UUID target : targetsOf(playerId, flag(action, "all", false))) {
+            tracker.add(instance.instanceId(), target, stat, amount);
+            fireTrigger(TriggerType.onScoreUpdate, scoreContext(target));
+        }
+    }
+
+    private void submitTeleportAll(FlowActionDef action) {
+        FlowPoint point = new FlowPoint(
+                action.paramDouble("x", 0.0D),
+                action.paramDouble("y", 64.0D),
+                action.paramDouble("z", 0.0D),
+                (float) action.paramDouble("yaw", 0.0D),
+                (float) action.paramDouble("pitch", 0.0D));
+        for (UUID target : targetsOf(null, true)) {
+            submitTeleport(target, point);
         }
     }
 

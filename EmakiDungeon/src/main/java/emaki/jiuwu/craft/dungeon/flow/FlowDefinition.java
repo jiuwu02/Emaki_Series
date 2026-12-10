@@ -30,6 +30,7 @@ import emaki.jiuwu.craft.dungeon.flow.FlowModules.TriggerZoneDef;
 public final class FlowDefinition {
 
     private SpawnPointDef spawnPoint;
+    private int lowHealthPercent = 30;
     private final Map<String, CheckpointDef> checkpoints = new LinkedHashMap<>();
     private final Map<String, RespawnPointDef> respawnPoints = new LinkedHashMap<>();
     private final Map<String, ExitPointDef> exitPoints = new LinkedHashMap<>();
@@ -53,6 +54,14 @@ public final class FlowDefinition {
 
     public SpawnPointDef spawnPoint() {
         return spawnPoint;
+    }
+
+    public int lowHealthPercent() {
+        return lowHealthPercent;
+    }
+
+    void setLowHealthPercent(int lowHealthPercent) {
+        this.lowHealthPercent = Math.max(1, Math.min(100, lowHealthPercent));
     }
 
     public Map<String, CheckpointDef> checkpoints() {

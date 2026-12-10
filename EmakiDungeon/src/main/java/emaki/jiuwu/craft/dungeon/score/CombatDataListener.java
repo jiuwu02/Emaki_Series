@@ -17,6 +17,12 @@ import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Entity;
 
+import emaki.jiuwu.craft.dungeon.flow.EventIngressKeys;
+import emaki.jiuwu.craft.dungeon.instance.EventIngress.IngressEvent;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
 public final class CombatDataListener implements Listener {
 
     private final InstanceRegistry registry;
@@ -25,6 +31,16 @@ public final class CombatDataListener implements Listener {
     public CombatDataListener(InstanceRegistry registry, ScoreTracker tracker) {
         this.registry = registry;
         this.tracker = tracker;
+    }
+
+    private void notifyScore(DungeonInstance instance, UUID playerId) {
+        if (instance.flowRuntime() == null || playerId == null) {
+            return;
+        }
+        Map<String, Object> payload = new HashMap<>();
+        payload.put(EventIngressKeys.KEY_PLAYER, playerId);
+        instance.ingress().post(new IngressEvent(EventIngressKeys.SCORE_UPDATE,
+                playerId.toString(), payload));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -40,11 +56,13 @@ public final class CombatDataListener implements Listener {
         if (attacker != null && !(target instanceof Player)) {
             tracker.add(instance.instanceId(), attacker.getUniqueId(),
                     ScoreTracker.Stat.DAMAGE, event.getFinalDamage());
+            notifyScore(instance, attacker.getUniqueId());
             return;
         }
         if (target instanceof Player defender) {
             tracker.add(instance.instanceId(), defender.getUniqueId(),
                     ScoreTracker.Stat.DEFENSE, event.getFinalDamage());
+            notifyScore(instance, defender.getUniqueId());
         }
     }
 
@@ -58,6 +76,7 @@ public final class CombatDataListener implements Listener {
         if (killer != null) {
             tracker.add(instance.instanceId(), killer.getUniqueId(),
                     ScoreTracker.Stat.KILLS, 1.0D);
+            notifyScore(instance, killer.getUniqueId());
         }
     }
 
@@ -69,6 +88,7 @@ public final class CombatDataListener implements Listener {
             return;
         }
         tracker.add(instance.instanceId(), player.getUniqueId(), ScoreTracker.Stat.DEATH, 1.0D);
+        notifyScore(instance, player.getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -89,6 +109,7 @@ public final class CombatDataListener implements Listener {
                 }
                 tracker.add(instance.instanceId(), thrower.getUniqueId(),
                         ScoreTracker.Stat.HEAL, missing * event.getIntensity(target));
+                notifyScore(instance, thrower.getUniqueId());
             }
         }
     }

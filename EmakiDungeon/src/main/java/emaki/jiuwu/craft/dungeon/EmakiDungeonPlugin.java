@@ -76,6 +76,8 @@ import emaki.jiuwu.craft.dungeon.match.MatchmakingService;
 import emaki.jiuwu.craft.dungeon.listener.DungeonChatListener;
 import emaki.jiuwu.craft.dungeon.listener.DungeonLifecycleListener;
 import emaki.jiuwu.craft.dungeon.listener.FlowEventListeners;
+import emaki.jiuwu.craft.dungeon.listener.FlowMobListener;
+import emaki.jiuwu.craft.dungeon.listener.FlowPlayerListener;
 import emaki.jiuwu.craft.dungeon.listener.MobDeathListener;
 import emaki.jiuwu.craft.dungeon.listener.PlayerStateListener;
 import emaki.jiuwu.craft.dungeon.monitor.PerformanceMonitor;
@@ -834,6 +836,10 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         for (var mobDeathListener : MobDeathListener.sources(registry)) {
             getServer().getPluginManager().registerEvents(mobDeathListener, this);
         }
+        getServer().getPluginManager().registerEvents(new FlowPlayerListener(registry), this);
+        for (var mobFlowListener : FlowMobListener.sources(registry)) {
+            getServer().getPluginManager().registerEvents(mobFlowListener, this);
+        }
         getServer().getPluginManager().registerEvents(
                 new emaki.jiuwu.craft.dungeon.script.TriggerBridge(scriptManager), this);
         getServer().getPluginManager().registerEvents(
@@ -1008,6 +1014,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         runtime.bindControllers(controllers);
         runtime.bindStateHook(stateService::onPlayerDeath);
         runtime.bindDebug(debugLogger());
+        runtime.bindScore(scoreTracker);
         if (scriptManager != null) {
             runtime.bindScript(scriptManager.sink());
             waveController.bindTriggerSink(scriptManager);

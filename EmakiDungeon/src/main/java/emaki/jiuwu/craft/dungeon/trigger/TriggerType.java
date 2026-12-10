@@ -44,5 +44,19 @@ public enum TriggerType {
     onPlayerJoinServer,
     onDailyReset,
     onAdminForceStop,
-    onCommandDenied
+    onCommandDenied,
+    onPlayerDamage,
+    onPlayerHeal,
+    onMobDamage,
+    onMobSpawn,
+    onMobDespawn,
+    onPlayerRevive,
+    onItemPickup,
+    onItemDrop,
+    onPlayerChat,
+    onScoreUpdate,
+    onLowHealth,
+    onTimerTick,
+    onPotionEffect,
+    onInteractEntity
 }

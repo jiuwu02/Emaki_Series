@@ -201,6 +201,10 @@ public final class PlayerStateService {
         }
         fireTrigger(TriggerType.onRespawn, instance,
                 Map.of("player", String.valueOf(player.getUniqueId())));
+        Map<String, String> reviveContext = new LinkedHashMap<>();
+        reviveContext.put("player", String.valueOf(player.getUniqueId()));
+        reviveContext.put("method", "respawn_point");
+        fireTrigger(TriggerType.onPlayerRevive, instance, reviveContext);
         FlowRuntime runtime = instance.flowRuntime();
         if (runtime == null) {
             return world.getSpawnLocation();

@@ -24,6 +24,16 @@ public final class Facts {
     public static final String MOB_DEATH_SOURCE = "mob_death_source";
     public static final String MOB_DEATH_TYPE = "mob_death_type";
     public static final String MOB_DEATH_IS_BOSS = "mob_death_is_boss";
+    public static final String DAMAGE_TAKEN_RECENT = "damage_taken_recent";
+    public static final String PARTY_SIZE = "party_size";
+    public static final String TIME_ELAPSED = "time_elapsed";
+    public static final String MOBS_ALIVE = "mobs_alive";
+    public static final String SCORE_DAMAGE = "score_damage";
+    public static final String SCORE_KILLS = "score_kills";
+    public static final String SCORE_HEAL = "score_heal";
+    public static final String SCORE_DEATH = "score_death";
+    public static final String SCORE_DEFENSE = "score_defense";
+    public static final String SCORE_TOTAL = "score_total";
 
     public static String waveCleared(String spawnId) {
         return "wave_cleared:" + spawnId;
@@ -39,6 +49,10 @@ public final class Facts {
 
     public static String timerMark(String moduleId) {
         return "timer_mark:" + moduleId;
+    }
+
+    public static String cooldown(String key) {
+        return "cooldown:" + key;
     }
 
     private Facts() {

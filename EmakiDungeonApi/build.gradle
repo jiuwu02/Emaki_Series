@@ -1,5 +1,5 @@
 // EmakiDungeonApi.
-version = '1.0.80'
+version = '1.0.81'
 
 dependencies {
     provided project(':EmakiCoreLibApi')

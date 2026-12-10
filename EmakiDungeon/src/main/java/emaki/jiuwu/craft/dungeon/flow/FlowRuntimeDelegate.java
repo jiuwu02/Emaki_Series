@@ -30,6 +30,8 @@ import emaki.jiuwu.craft.dungeon.instance.EventIngress.IngressEvent;
 import emaki.jiuwu.craft.dungeon.instance.WorldCommand;
 import emaki.jiuwu.craft.dungeon.instance.WorldCommandTarget;
 import emaki.jiuwu.craft.dungeon.script.TriggerSink;
+import emaki.jiuwu.craft.dungeon.score.ScoreStats;
+import emaki.jiuwu.craft.dungeon.score.ScoreTracker;
 import emaki.jiuwu.craft.dungeon.trigger.TriggerType;
 import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
 import java.time.Duration;
@@ -42,6 +44,9 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
 final class FlowRuntimeDelegate {
+
+    private static final long DESPAWN_WINDOW_MS = 200L;
+    private static final int DESPAWN_PRUNE_THRESHOLD = 256;
 
     private final FlowRuntime ownerRef;
 
@@ -67,6 +72,10 @@ final class FlowRuntimeDelegate {
 
     void bindDebug(DebugLogger debug) {
         ownerRef.debug = debug;
+    }
+
+    void bindScore(ScoreTracker score) {
+        ownerRef.score = score;
     }
 
     void anchor(String message) {
@@ -439,6 +448,7 @@ final class FlowRuntimeDelegate {
         context.put("z", report.z());
         context.put("drops", report.drops());
         ownerRef.fireTrigger(TriggerType.onMobDeath, context);
+        ownerRef.fireMobDespawn(report.entityId(), report.mobId(), report.source(), "death");
         ownerRef.evaluateGates(EventIngressKeys.player(event.payload()));
     }
 
@@ -632,4 +642,191 @@ final class FlowRuntimeDelegate {
         return commandLine.replace("%player%", name);
     }
 
+    private static String text(Map<String, Object> payload, String key) {
+        Object value = payload == null ? null : payload.get(key);
+        return value == null ? "" : String.valueOf(value);
+    }
+
+    private static double number(Map<String, Object> payload, String key, double fallback) {
+        Object value = payload == null ? null : payload.get(key);
+        if (value instanceof Number number) {
+            return number.doubleValue();
+        }
+        try {
+            return value == null ? fallback : Double.parseDouble(String.valueOf(value));
+        } catch (NumberFormatException exception) {
+            return fallback;
+        }
+    }
+
+    private static String whole(double value) {
+        return String.valueOf(Math.round(value));
+    }
+
+    void onPlayerDamage(IngressEvent event) {
+        Map<String, Object> payload = event.payload();
+        UUID victimId = EventIngressKeys.player(payload);
+        ownerRef.setFact(Facts.DAMAGE_TAKEN_RECENT,
+                number(payload, EventIngressKeys.KEY_DAMAGE, 0.0D));
+        Map<String, String> context = new LinkedHashMap<>();
+        context.put("attacker", text(payload, EventIngressKeys.KEY_ATTACKER));
+        context.put("victim", victimId == null ? "" : victimId.toString());
+        context.put("damage", text(payload, EventIngressKeys.KEY_DAMAGE));
+        context.put("cause", text(payload, EventIngressKeys.KEY_CAUSE));
+        context.put("isCritical", text(payload, EventIngressKeys.KEY_CRITICAL));
+        context.put("isBlocked", text(payload, EventIngressKeys.KEY_BLOCKED));
+        ownerRef.fireTrigger(TriggerType.onPlayerDamage, context);
+        ownerRef.evaluateLowHealth(victimId,
+                number(payload, EventIngressKeys.KEY_HEALTH_PERCENT, 100.0D));
+    }
+
+    void onPlayerHeal(IngressEvent event) {
+        Map<String, Object> payload = event.payload();
+        UUID targetId = EventIngressKeys.player(payload);
+        Map<String, String> context = new LinkedHashMap<>();
+        context.put("healer", text(payload, EventIngressKeys.KEY_HEALER));
+        context.put("target", targetId == null ? "" : targetId.toString());
+        context.put("amount", text(payload, EventIngressKeys.KEY_AMOUNT));
+        context.put("cause", text(payload, EventIngressKeys.KEY_CAUSE));
+        ownerRef.fireTrigger(TriggerType.onPlayerHeal, context);
+        ownerRef.evaluateLowHealth(targetId,
+                number(payload, EventIngressKeys.KEY_HEALTH_PERCENT, 100.0D));
+    }
+
+    void onMobDamage(IngressEvent event) {
+        Map<String, Object> payload = event.payload();
+        Map<String, String> context = new LinkedHashMap<>();
+        context.put("attacker", text(payload, EventIngressKeys.KEY_ATTACKER));
+        context.put("victimMobId", text(payload, EventIngressKeys.KEY_MOB_ID));
+        context.put("damage", text(payload, EventIngressKeys.KEY_DAMAGE));
+        context.put("remainingHealth", text(payload, EventIngressKeys.KEY_REMAINING_HEALTH));
+        ownerRef.fireTrigger(TriggerType.onMobDamage, context);
+    }
+
+    void onMobDespawn(IngressEvent event) {
+        Map<String, Object> payload = event.payload();
+        ownerRef.fireMobDespawn(EventIngressKeys.entity(payload),
+                text(payload, EventIngressKeys.KEY_MOB_ID),
+                text(payload, EventIngressKeys.KEY_SOURCE),
+                text(payload, EventIngressKeys.KEY_REASON));
+    }
+
+    void fireMobDespawn(UUID entityId, String mobId, String source, String reason) {
+        if (entityId != null) {
+            long now = System.currentTimeMillis();
+            Long previous = ownerRef.despawnSeen.get(entityId);
+            if (previous != null && now - previous <= DESPAWN_WINDOW_MS) {
+                return;
+            }
+            ownerRef.despawnSeen.put(entityId, now);
+            if (ownerRef.despawnSeen.size() > DESPAWN_PRUNE_THRESHOLD) {
+                ownerRef.despawnSeen.entrySet()
+                        .removeIf(entry -> now - entry.getValue() > DESPAWN_WINDOW_MS);
+            }
+        }
+        Map<String, String> context = new LinkedHashMap<>();
+        context.put("mobId", mobId == null ? "" : mobId);
+        context.put("source", source == null ? "" : source);
+        context.put("reason", reason == null ? "" : reason);
+        ownerRef.fireTrigger(TriggerType.onMobDespawn, context);
+    }
+
+    void evaluateLowHealth(UUID playerId, double percent) {
+        if (playerId == null) {
+            return;
+        }
+        int threshold = ownerRef.definition.lowHealthPercent();
+        if (percent >= threshold) {
+            ownerRef.lowHealthArmed.put(playerId, Boolean.TRUE);
+            return;
+        }
+        if (!ownerRef.lowHealthArmed.getOrDefault(playerId, Boolean.TRUE)) {
+            return;
+        }
+        ownerRef.lowHealthArmed.put(playerId, Boolean.FALSE);
+        Map<String, String> context = new LinkedHashMap<>();
+        context.put("player", playerId.toString());
+        context.put("healthPercent", String.format(Locale.ROOT, "%.2f", percent));
+        ownerRef.fireTrigger(TriggerType.onLowHealth, context);
+    }
+
+    void onItemPickup(IngressEvent event) {
+        Map<String, Object> payload = event.payload();
+        UUID playerId = EventIngressKeys.player(payload);
+        Map<String, String> context = new LinkedHashMap<>();
+        context.put("player", playerId == null ? "" : playerId.toString());
+        context.put("itemId", text(payload, EventIngressKeys.KEY_ITEM_ID));
+        context.put("amount", text(payload, EventIngressKeys.KEY_AMOUNT));
+        ownerRef.fireTrigger(TriggerType.onItemPickup, context);
+    }
+
+    void onItemDrop(IngressEvent event) {
+        Map<String, Object> payload = event.payload();
+        UUID playerId = EventIngressKeys.player(payload);
+        Map<String, String> context = new LinkedHashMap<>();
+        context.put("player", playerId == null ? "" : playerId.toString());
+        context.put("itemId", text(payload, EventIngressKeys.KEY_ITEM_ID));
+        context.put("amount", text(payload, EventIngressKeys.KEY_AMOUNT));
+        ownerRef.fireTrigger(TriggerType.onItemDrop, context);
+    }
+
+    void onPlayerChat(IngressEvent event) {
+        Map<String, Object> payload = event.payload();
+        UUID playerId = EventIngressKeys.player(payload);
+        Map<String, String> context = new LinkedHashMap<>();
+        context.put("player", playerId == null ? "" : playerId.toString());
+        context.put("channel", text(payload, EventIngressKeys.KEY_CHANNEL));
+        context.put("message", text(payload, EventIngressKeys.KEY_MESSAGE));
+        ownerRef.fireTrigger(TriggerType.onPlayerChat, context);
+    }
+
+    void onPotionEffect(IngressEvent event) {
+        Map<String, Object> payload = event.payload();
+        UUID playerId = EventIngressKeys.player(payload);
+        Map<String, String> context = new LinkedHashMap<>();
+        context.put("player", playerId == null ? "" : playerId.toString());
+        context.put("effectType", text(payload, EventIngressKeys.KEY_EFFECT_TYPE));
+        context.put("amplifier", text(payload, EventIngressKeys.KEY_AMPLIFIER));
+        context.put("duration", text(payload, EventIngressKeys.KEY_DURATION));
+        ownerRef.fireTrigger(TriggerType.onPotionEffect, context);
+    }
+
+    void onInteractEntity(IngressEvent event) {
+        Map<String, Object> payload = event.payload();
+        UUID playerId = EventIngressKeys.player(payload);
+        Map<String, String> context = new LinkedHashMap<>();
+        context.put("player", playerId == null ? "" : playerId.toString());
+        context.put("entityUuid", text(payload, EventIngressKeys.KEY_ENTITY));
+        context.put("entityType", text(payload, EventIngressKeys.KEY_ENTITY_TYPE));
+        context.put("mobId", text(payload, EventIngressKeys.KEY_MOB_ID));
+        ownerRef.fireTrigger(TriggerType.onInteractEntity, context);
+    }
+
+    void onScoreUpdate(IngressEvent event) {
+        UUID playerId = EventIngressKeys.player(event.payload());
+        if (playerId == null) {
+            return;
+        }
+        ownerRef.fireTrigger(TriggerType.onScoreUpdate, scoreContext(playerId));
+    }
+
+    Map<String, String> scoreContext(UUID playerId) {
+        ScoreTracker tracker = ownerRef.score;
+        ScoreStats stats = tracker == null ? null
+                : tracker.snapshot(ownerRef.instance.instanceId()).get(playerId);
+        double damage = stats == null ? 0.0D : stats.damage();
+        double kills = stats == null ? 0.0D : stats.kills();
+        double heal = stats == null ? 0.0D : stats.heal();
+        double death = stats == null ? 0.0D : stats.death();
+        double defense = stats == null ? 0.0D : stats.defense();
+        Map<String, String> context = new LinkedHashMap<>();
+        context.put("player", playerId.toString());
+        context.put("damage", whole(damage));
+        context.put("kills", whole(kills));
+        context.put("heal", whole(heal));
+        context.put("death", whole(death));
+        context.put("defense", whole(defense));
+        context.put("total", whole(damage + kills + heal + death + defense));
+        return context;
+    }
 }

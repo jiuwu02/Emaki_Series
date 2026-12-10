@@ -495,6 +495,11 @@ public final class GameplayControllers implements FlowControllers {
     }
 
     @Override
+    public boolean spawnMob(FlowRuntime runtime, String mobId, FlowPoint point, int count) {
+        return waveController.spawnSingle(mobId, point, count);
+    }
+
+    @Override
     public MobOrigin mobOriginOf(UUID entityId) {
         return waveController.originOf(entityId);
     }

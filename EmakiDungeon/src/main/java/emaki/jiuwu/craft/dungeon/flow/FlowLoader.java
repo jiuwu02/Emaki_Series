@@ -57,7 +57,20 @@ public final class FlowLoader {
             "spawn_wave",
             "fail",
             "complete",
-            "give_temp_item");
+            "give_temp_item",
+            "damage",
+            "heal",
+            "give_effect",
+            "set_health",
+            "spawn_mob",
+            "remove_mobs",
+            "set_variable",
+            "broadcast",
+            "play_sound",
+            "set_time",
+            "set_weather",
+            "add_score",
+            "teleport_all");
 
     private final List<String> warnings = new ArrayList<>();
     private final List<FlowLoadIssue> errors = new ArrayList<>();
@@ -70,6 +83,7 @@ public final class FlowLoader {
             throw new IllegalArgumentException("流程文件缺失或为空");
         }
         FlowDefinition definition = new FlowDefinition();
+        parseTriggerSettings(root, definition);
         parseSpawnPoint(root, definition);
         parseCheckpoints(root, definition);
         parseRespawnPoints(root, definition);
@@ -139,6 +153,14 @@ public final class FlowLoader {
         } catch (RuntimeException | LinkageError exception) {
             return null;
         }
+    }
+
+    private void parseTriggerSettings(YamlSection root, FlowDefinition definition) {
+        YamlSection section = root.getSection("trigger");
+        if (section == null || section.isEmpty()) {
+            return;
+        }
+        definition.setLowHealthPercent(section.getInt("health_percent", 30));
     }
 
     private void parseSpawnPoint(YamlSection root, FlowDefinition definition) {
