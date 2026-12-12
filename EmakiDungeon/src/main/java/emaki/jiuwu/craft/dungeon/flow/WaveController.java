@@ -170,6 +170,12 @@ public final class WaveController {
 
                 @Override
                 public void execute() {
+                    if (!runtime.allowSpawn(point)) {
+                        debug.logRaw("dungeon", (UUID) null,
+                                "wave spawn blocked | spawn=" + spawnId + " | reason=mob_cap_reached | retry_ticks=20");
+                        scheduleSpawn(runtime, spawnId, waveIndex, dropLoot, point, ref, 20, waveRuntime);
+                        return;
+                    }
                     MobSource.SpawnResult result = mobSource.spawn(instance.instanceId(), point, mobId, 1);
                     if (!result.success()) {
                         return;
@@ -184,6 +190,7 @@ public final class WaveController {
                         waveRuntime.alive.incrementAndGet();
                         origins.put(entity.getUniqueId(), new MobOrigin(spawnId, waveIndex,
                                 ref.boss() ? ref.mobId() : null));
+                        runtime.applyMobModifiers(entity);
                         fireMobSpawn(entity, mobId, spawnId, waveIndex);
                     }
                 }
@@ -229,10 +236,19 @@ public final class WaveController {
 
             @Override
             public void execute() {
+                FlowRuntime runtime = instance.flowRuntime();
+                if (runtime != null && !runtime.allowSpawn(point)) {
+                    debug.logRaw("dungeon", (UUID) null,
+                            "single spawn blocked | mob=" + mobId + " | reason=mob_cap_reached");
+                    return;
+                }
                 MobSource.SpawnResult result = mobSource.spawn(instance.instanceId(), point, mobId, count);
                 for (LivingEntity entity : result.spawned()) {
                     applyDifficultyTuning(entity);
                     origins.put(entity.getUniqueId(), new MobOrigin("", -1, null));
+                    if (runtime != null) {
+                        runtime.applyMobModifiers(entity);
+                    }
                     fireMobSpawn(entity, mobId, "", -1);
                 }
             }
@@ -272,6 +288,21 @@ public final class WaveController {
             fireTrigger(TriggerType.onBossKill,
                     Map.of("bossId", origin.bossId()));
         }
+        settleWave(entityId, origin, runtime);
+    }
+
+    public void onMobRemoved(UUID entityId) {
+        if (entityId == null) {
+            return;
+        }
+        MobOrigin origin = origins.remove(entityId);
+        if (origin == null) {
+            return;
+        }
+        settleWave(entityId, origin, instance.flowRuntime());
+    }
+
+    private void settleWave(UUID entityId, MobOrigin origin, FlowRuntime runtime) {
         if (origin.waveIndex() < 0) {
             return;
         }
@@ -354,51 +385,62 @@ public final class WaveController {
         FlowModules.MobSpawnRef ref = wave.mobs().get(0);
         String mobId = resolveMobId(ref);
         FlowPoint point = spawnPoint.point();
-        dispatcher.runGlobal(plugin, () -> {
-            if (instance.state() != InstanceState.RUNNING) {
-                return;
+        dispatcher.runGlobal(plugin, () -> submitBoss(runtime, spawnPoint, wave, ref, mobId, point));
+    }
+
+    private void submitBoss(FlowRuntime runtime, FlowModules.SpawnPointModuleDef spawnPoint,
+            FlowModules.WaveDef wave, FlowModules.MobSpawnRef ref, String mobId, FlowPoint point) {
+        if (instance.state() != InstanceState.RUNNING || runtime == null || !runtime.running) {
+            return;
+        }
+        instance.commands().submit(new WorldCommand() {
+            @Override
+            public int blockCost() {
+                return 0;
             }
-            instance.commands().submit(new WorldCommand() {
-                @Override
-                public int blockCost() {
-                    return 0;
-                }
 
-                @Override
-                public WorldCommandTarget target() {
-                    return WorldCommandTarget.LOCATION;
-                }
+            @Override
+            public WorldCommandTarget target() {
+                return WorldCommandTarget.LOCATION;
+            }
 
-                @Override
-                public String worldName() {
-                    return instance.instanceId();
-                }
+            @Override
+            public String worldName() {
+                return instance.instanceId();
+            }
 
-                @Override
-                public double[] anchor() {
-                    return new double[] {point.x(), point.y(), point.z()};
-                }
+            @Override
+            public double[] anchor() {
+                return new double[] {point.x(), point.y(), point.z()};
+            }
 
-                @Override
-                public void execute() {
-                    MobSource.SpawnResult result =
-                            mobSource.spawn(instance.instanceId(), point, mobId, 1);
-                    for (LivingEntity entity : result.spawned()) {
-                        applyDifficultyTuning(entity);
-                        if (!wave.dropLoot()) {
-                            entity.getPersistentDataContainer().set(NO_DROP_KEY,
-                                    PersistentDataType.BYTE, (byte) 1);
-                        }
-                        origins.put(entity.getUniqueId(),
-                                new MobOrigin(spawnPoint.spawnId(), -1, ref.mobId()));
-                        fireMobSpawn(entity, mobId, spawnPoint.spawnId(), -1);
-                    }
+            @Override
+            public void execute() {
+                if (!runtime.allowSpawn(point)) {
                     debug.logRaw("dungeon", (UUID) null,
-                            "boss spawned | boss=" + ref.mobId());
-                    fireTrigger(TriggerType.onBossSpawn,
-                            Map.of("bossId", ref.mobId()));
+                            "boss spawn blocked | boss=" + ref.mobId() + " | reason=mob_cap_reached | retry_ticks=20");
+                    dispatcher.runGlobalLater(plugin,
+                            () -> submitBoss(runtime, spawnPoint, wave, ref, mobId, point), 20L);
+                    return;
                 }
-            });
+                MobSource.SpawnResult result =
+                        mobSource.spawn(instance.instanceId(), point, mobId, 1);
+                for (LivingEntity entity : result.spawned()) {
+                    applyDifficultyTuning(entity);
+                    if (!wave.dropLoot()) {
+                        entity.getPersistentDataContainer().set(NO_DROP_KEY,
+                                PersistentDataType.BYTE, (byte) 1);
+                    }
+                    origins.put(entity.getUniqueId(),
+                            new MobOrigin(spawnPoint.spawnId(), -1, ref.mobId()));
+                    runtime.applyMobModifiers(entity);
+                    fireMobSpawn(entity, mobId, spawnPoint.spawnId(), -1);
+                }
+                debug.logRaw("dungeon", (UUID) null,
+                        "boss spawned | boss=" + ref.mobId());
+                fireTrigger(TriggerType.onBossSpawn,
+                        Map.of("bossId", ref.mobId()));
+            }
         });
     }
 

@@ -58,5 +58,6 @@ public enum TriggerType {
     onLowHealth,
     onTimerTick,
     onPotionEffect,
-    onInteractEntity
+    onInteractEntity,
+    onKillStreak
 }

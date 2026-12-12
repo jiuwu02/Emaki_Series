@@ -147,6 +147,60 @@ public final class FlowModules {
             List<ConditionDef> conditions, TriggerSpec trigger) {
     }
 
+    public record DamageModifierDef(Head head, FlowRegion region, double multiplier, double min, double max,
+            List<ConditionDef> conditions, TriggerSpec trigger) {
+    }
+
+    public record HealZoneDef(Head head, FlowRegion region, double amount, int intervalTicks,
+            List<ConditionDef> conditions, TriggerSpec trigger) {
+    }
+
+    public record BuffZoneDef(Head head, FlowRegion region, List<String> effects, int intervalTicks,
+            List<ConditionDef> conditions, TriggerSpec trigger) {
+    }
+
+    public record ShieldZoneDef(Head head, FlowRegion region, String mob, double amount, int intervalTicks,
+            List<ConditionDef> conditions, TriggerSpec trigger) {
+    }
+
+    public record MobModifierDef(Head head, String mob, double healthMultiplier, double damageMultiplier,
+            boolean glow, String namePrefix, List<ConditionDef> conditions, TriggerSpec trigger) {
+    }
+
+    public record LootChestDef(Head head, FlowPoint point, String lootTable, int refillSeconds,
+            List<ConditionDef> conditions, TriggerSpec trigger) {
+    }
+
+    public record ShopItem(String item, int amount, int price) {
+    }
+
+    public record CheckpointShopDef(Head head, FlowPoint point, String currency, String provider,
+            List<ShopItem> items, List<ConditionDef> conditions, TriggerSpec trigger) {
+    }
+
+    public record VariableZoneDef(Head head, FlowRegion region, String key, String value, String leaveValue,
+            List<ConditionDef> conditions, TriggerSpec trigger) {
+    }
+
+    public record SpectatorZoneDef(Head head, FlowRegion region, List<ConditionDef> conditions,
+            TriggerSpec trigger) {
+    }
+
+    public record TimeScaleDef(Head head, double rate, List<ConditionDef> conditions, TriggerSpec trigger) {
+    }
+
+    public record WeatherControlDef(Head head, String weather, int duration, List<ConditionDef> conditions,
+            TriggerSpec trigger) {
+    }
+
+    public record MobCapDef(Head head, FlowRegion region, int max, List<ConditionDef> conditions,
+            TriggerSpec trigger) {
+    }
+
+    public record KillStreakDef(Head head, String target, int count, int timeoutSeconds,
+            List<FlowActionDef> actions, List<ConditionDef> conditions, TriggerSpec trigger) {
+    }
+
     private FlowModules() {
     }
 }

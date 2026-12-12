@@ -1,6 +1,8 @@
 package emaki.jiuwu.craft.dungeon.flow;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -17,6 +19,8 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Registry;
 import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
@@ -71,11 +75,22 @@ public final class FlowRuntime {
     final Set<String> triggeredSpawns = ConcurrentHashMap.newKeySet();
     final Map<UUID, Long> despawnSeen = new ConcurrentHashMap<>();
     final Map<UUID, Boolean> lowHealthArmed = new ConcurrentHashMap<>();
+    final Map<String, Map<UUID, StreakState>> killStreaks = new ConcurrentHashMap<>();
+    final Map<UUID, Set<String>> appliedModifiers = new ConcurrentHashMap<>();
+    final Map<String, Long> shieldMobAt = new ConcurrentHashMap<>();
+    volatile boolean daylightOverridden;
+    private int moduleTicks;
     volatile int currentRoomOrder = Integer.MIN_VALUE;
     volatile String checkpointId = "";
     private static final int MAX_TIMELINE = 50;
     private final long createdAt = System.currentTimeMillis();
     private final List<String> timeline = new ArrayList<>();
+
+    static final class StreakState {
+
+        int count;
+        long at;
+    }
 
     public FlowRuntime(DungeonInstance instance,
             FlowDefinition definition,
@@ -95,6 +110,7 @@ public final class FlowRuntime {
             this.currentRoomOrder = definition.rooms().get(0).order() - 1;
         }
         adjudicator.evaluator().bindLive(this::contributeLive);
+        schedule(() -> dispatcher.runGlobalTimer(plugin, this::tickModules, 20L, 20L), "副本模块周期任务");
     }
 
     public void bindControllers(FlowControllers controllers) { new FlowRuntimeDelegate(this).bindControllers(controllers); }
@@ -228,8 +244,12 @@ public final class FlowRuntime {
             case EventIngressKeys.ACTIVATE -> onActivate(event);
             case EventIngressKeys.REDSTONE -> onRedstone(event);
             case EventIngressKeys.PLAYER_STATE -> {
-                if (stateHook != null && "death".equals(event.payload().get("kind"))) {
+                boolean death = "death".equals(event.payload().get("kind"));
+                if (stateHook != null && death) {
                     stateHook.onPlayerDeath(instance, DeathFacts.contextOf(event.payload()));
+                }
+                if (death) {
+                    resetKillStreaks(EventIngressKeys.player(event.payload()));
                 }
             }
             case EventIngressKeys.CHEST -> onChestOpen(event);
@@ -285,6 +305,14 @@ public final class FlowRuntime {
     }
 
     public MobOrigin mobOriginOf(UUID entityId) { return new FlowRuntimeDelegate(this).mobOriginOf(entityId); }
+
+    private EvalContext zoneContext(UUID playerId, Map<String, Object> payload) {
+        Map<String, Object> merged = new HashMap<>(factsView());
+        if (payload != null) {
+            merged.putAll(payload);
+        }
+        return new EvalContext(playerId, merged);
+    }
 
     private void onZone(IngressEvent event) {
         String zoneId = event.sourceId();
@@ -358,7 +386,51 @@ public final class FlowRuntime {
         if (effectZone != null && effectZone.head().enabled()
                 && Boolean.TRUE.equals(payload.get("effect_tick"))) {
             if (adjudicator.adjudicate(effectZone.head(), effectZone.conditions(), context, playerId).allowed()) {
-                applyEffects(effectZone, playerId);
+                applyEffectList(playerId, effectZone.effects());
+            }
+        }
+
+        FlowModules.HealZoneDef healZone = definition.healZones().get(zoneId);
+        if (healZone != null && healZone.head().enabled()
+                && Boolean.TRUE.equals(payload.get("heal_tick"))) {
+            if (adjudicator.adjudicate(healZone.head(), healZone.conditions(),
+                    zoneContext(playerId, payload), playerId).allowed()) {
+                applyHeal(playerId, healZone.amount());
+            }
+        }
+
+        FlowModules.BuffZoneDef buffZone = definition.buffZones().get(zoneId);
+        if (buffZone != null && buffZone.head().enabled()) {
+            if (Boolean.TRUE.equals(payload.get("buff_tick"))) {
+                if (adjudicator.adjudicate(buffZone.head(), buffZone.conditions(),
+                        zoneContext(playerId, payload), playerId).allowed()) {
+                    applyEffectList(playerId, buffZone.effects());
+                }
+            } else if (Boolean.TRUE.equals(payload.get(Facts.REGION_LEFT))) {
+                clearEffectList(playerId, buffZone.effects());
+            }
+        }
+
+        FlowModules.ShieldZoneDef shieldZone = definition.shieldZones().get(zoneId);
+        if (shieldZone != null && shieldZone.head().enabled() && shieldZone.mob().isBlank()
+                && Boolean.TRUE.equals(payload.get("shield_tick"))) {
+            if (adjudicator.adjudicate(shieldZone.head(), shieldZone.conditions(),
+                    zoneContext(playerId, payload), playerId).allowed()) {
+                applyShield(playerId, shieldZone.amount());
+            }
+        }
+
+        FlowModules.VariableZoneDef variableZone = definition.variableZones().get(zoneId);
+        if (variableZone != null && variableZone.head().enabled() && !variableZone.key().isBlank()) {
+            if (Boolean.TRUE.equals(payload.get(Facts.REGION_ENTERED))) {
+                if (adjudicator.adjudicate(variableZone.head(), variableZone.conditions(),
+                        zoneContext(playerId, payload), playerId).allowed()) {
+                    setFact(variableZone.key(), variableZone.value());
+                }
+            } else if (Boolean.TRUE.equals(payload.get(Facts.REGION_LEFT))
+                    && variableZone.value().equals(String.valueOf(fact(variableZone.key())))) {
+                setFact(variableZone.key(),
+                        variableZone.leaveValue().isBlank() ? null : variableZone.leaveValue());
             }
         }
 
@@ -791,7 +863,312 @@ public final class FlowRuntime {
         bound.spawnMob(this, mobId, point, Math.max(1, action.paramInt("count", 1)));
     }
 
-    private static boolean matchesMob(String filter, String mobId) {
+    public boolean allowSpawn(FlowPoint point) {
+        if (point == null || definition.mobCaps().isEmpty()) {
+            return true;
+        }
+        World world = Bukkit.getWorld(instance.instanceId());
+        if (world == null) {
+            return true;
+        }
+        EvalContext context = new EvalContext(null, factsView());
+        for (FlowModules.MobCapDef cap : definition.mobCaps().values()) {
+            if (!cap.head().enabled() || cap.region() == null || !cap.region().contains(point)) {
+                continue;
+            }
+            if (!adjudicator.evaluator().evaluateAll(cap.conditions(), "AND", context)) {
+                continue;
+            }
+            if (aliveIn(world, cap.region()) >= Math.max(0, cap.max())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static int aliveIn(World world, FlowRegion region) {
+        int count = 0;
+        for (LivingEntity entity : world.getLivingEntities()) {
+            if (entity instanceof Player) {
+                continue;
+            }
+            Location location = entity.getLocation();
+            if (region.contains(location.getX(), location.getY(), location.getZ())) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    void applyMobModifiers(LivingEntity entity) {
+        if (entity == null || entity instanceof Player || definition.mobModifiers().isEmpty()) {
+            return;
+        }
+        String mobId = MobIdentity.mobIdOf(entity);
+        EvalContext context = new EvalContext(null, factsView());
+        for (Map.Entry<String, FlowModules.MobModifierDef> entry : definition.mobModifiers().entrySet()) {
+            FlowModules.MobModifierDef def = entry.getValue();
+            if (!def.head().enabled() || !matchesMob(def.mob(), mobId)) {
+                continue;
+            }
+            if (!adjudicator.evaluator().evaluateAll(def.conditions(), "AND", context)) {
+                continue;
+            }
+            if (!entity.isValid()) {
+                continue;
+            }
+            Set<String> applied = appliedModifiers.computeIfAbsent(entity.getUniqueId(),
+                    key -> ConcurrentHashMap.newKeySet());
+            if (!applied.add(entry.getKey())) {
+                continue;
+            }
+            applyModifier(entity, def);
+        }
+    }
+
+    private static void applyModifier(LivingEntity entity, FlowModules.MobModifierDef def) {
+        if (def.healthMultiplier() != 1.0D) {
+            AttributeInstance maxHealth = entity.getAttribute(Attribute.MAX_HEALTH);
+            if (maxHealth != null) {
+                double boosted = maxHealth.getValue() * def.healthMultiplier();
+                maxHealth.setBaseValue(boosted);
+                entity.setHealth(Math.min(boosted, entity.getHealth() * def.healthMultiplier()));
+            }
+        }
+        if (def.damageMultiplier() != 1.0D) {
+            AttributeInstance attack = entity.getAttribute(Attribute.ATTACK_DAMAGE);
+            if (attack != null) {
+                attack.setBaseValue(attack.getValue() * def.damageMultiplier());
+            }
+        }
+        if (def.glow()) {
+            entity.setGlowing(true);
+        }
+        if (!def.namePrefix().isBlank()) {
+            entity.customName(MiniMessages.parse(def.namePrefix() + " " + MobIdentity.displayName(entity)));
+            entity.setCustomNameVisible(true);
+        }
+    }
+
+    void resetKillStreaks(UUID playerId) {
+        if (playerId == null || killStreaks.isEmpty()) {
+            return;
+        }
+        for (Map.Entry<String, Map<UUID, StreakState>> module : killStreaks.entrySet()) {
+            if (module.getValue().remove(playerId) != null) {
+                setFact(Facts.killStreak(module.getKey(), playerId), 0);
+            }
+        }
+    }
+
+    private void tickModules() {
+        if (!running) {
+            return;
+        }
+        World world = Bukkit.getWorld(instance.instanceId());
+        if (world == null) {
+            return;
+        }
+        moduleTicks++;
+        tickTimeScale();
+        if (moduleTicks % 5 == 0) {
+            tickWeather();
+        }
+        tickKillStreaks();
+        if (definition.mobCaps().isEmpty() && definition.mobModifiers().isEmpty()
+                && definition.shieldZones().isEmpty()) {
+            return;
+        }
+        instance.commands().submit(new WorldCommand() {
+            @Override
+            public int blockCost() {
+                return 0;
+            }
+
+            @Override
+            public WorldCommandTarget target() {
+                return WorldCommandTarget.GLOBAL;
+            }
+
+            @Override
+            public void execute() {
+                World current = Bukkit.getWorld(instance.instanceId());
+                if (current == null) {
+                    return;
+                }
+                tickMobCaps(current);
+                tickMobModifiers(current);
+                tickShieldMobs(current);
+            }
+        });
+    }
+
+    private void tickTimeScale() {
+        double rate = 1.0D;
+        EvalContext context = new EvalContext(null, factsView());
+        for (FlowModules.TimeScaleDef def : definition.timeScales().values()) {
+            if (!def.head().enabled()
+                    || !adjudicator.evaluator().evaluateAll(def.conditions(), "AND", context)) {
+                continue;
+            }
+            rate = Math.max(0.0D, def.rate());
+            break;
+        }
+        if (rate == 1.0D) {
+            if (daylightOverridden) {
+                daylightOverridden = false;
+                submitWorldCommand("gamerule doDaylightCycle true");
+            }
+            return;
+        }
+        if (!daylightOverridden) {
+            daylightOverridden = true;
+            submitWorldCommand("gamerule doDaylightCycle false");
+        }
+        long delta = Math.round(20.0D * rate);
+        if (delta > 0L) {
+            submitWorldCommand("time add " + delta);
+        }
+    }
+
+    private void tickWeather() {
+        EvalContext context = new EvalContext(null, factsView());
+        for (FlowModules.WeatherControlDef def : definition.weatherControls().values()) {
+            if (!def.head().enabled()
+                    || !adjudicator.evaluator().evaluateAll(def.conditions(), "AND", context)) {
+                continue;
+            }
+            submitWorldCommand(def.duration() > 0
+                    ? "weather " + def.weather() + " " + def.duration()
+                    : "weather " + def.weather());
+            break;
+        }
+    }
+
+    private void tickMobCaps(World world) {
+        if (definition.mobCaps().isEmpty()) {
+            return;
+        }
+        EvalContext context = new EvalContext(null, factsView());
+        for (FlowModules.MobCapDef cap : definition.mobCaps().values()) {
+            if (!cap.head().enabled() || cap.region() == null
+                    || !adjudicator.evaluator().evaluateAll(cap.conditions(), "AND", context)) {
+                continue;
+            }
+            List<LivingEntity> inside = new ArrayList<>();
+            for (LivingEntity entity : world.getLivingEntities()) {
+                if (entity instanceof Player) {
+                    continue;
+                }
+                Location location = entity.getLocation();
+                if (cap.region().contains(location.getX(), location.getY(), location.getZ())) {
+                    inside.add(entity);
+                }
+            }
+            int excess = inside.size() - Math.max(0, cap.max());
+            for (int index = 0; index < excess; index++) {
+                LivingEntity entity = inside.get(inside.size() - 1 - index);
+                String mobId = MobIdentity.mobIdOf(entity);
+                fireMobDespawn(entity.getUniqueId(), mobId, MobIdentity.sourceOf(mobId), "cleanup");
+                FlowControllers bound = controllers;
+                if (bound != null) {
+                    bound.handleMobRemoved(this, entity.getUniqueId());
+                }
+                entity.remove();
+            }
+        }
+    }
+
+    private void tickMobModifiers(World world) {
+        if (definition.mobModifiers().isEmpty()) {
+            return;
+        }
+        Set<UUID> live = new HashSet<>();
+        for (LivingEntity entity : world.getLivingEntities()) {
+            if (!(entity instanceof Player)) {
+                live.add(entity.getUniqueId());
+                applyMobModifiers(entity);
+            }
+        }
+        appliedModifiers.keySet().retainAll(live);
+    }
+
+    private void tickShieldMobs(World world) {
+        if (definition.shieldZones().isEmpty()) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        EvalContext context = new EvalContext(null, factsView());
+        for (Map.Entry<String, FlowModules.ShieldZoneDef> entry : definition.shieldZones().entrySet()) {
+            FlowModules.ShieldZoneDef def = entry.getValue();
+            if (!def.head().enabled() || def.mob().isBlank() || def.region() == null) {
+                continue;
+            }
+            if (now - shieldMobAt.getOrDefault(entry.getKey(), 0L) < Math.max(1, def.intervalTicks()) * 50L) {
+                continue;
+            }
+            if (!adjudicator.evaluator().evaluateAll(def.conditions(), "AND", context)) {
+                continue;
+            }
+            boolean applied = false;
+            for (LivingEntity entity : world.getLivingEntities()) {
+                if (entity instanceof Player || !matchesMob(def.mob(), MobIdentity.mobIdOf(entity))) {
+                    continue;
+                }
+                Location location = entity.getLocation();
+                if (!def.region().contains(location.getX(), location.getY(), location.getZ())) {
+                    continue;
+                }
+                entity.setAbsorptionAmount(Math.max(entity.getAbsorptionAmount(), def.amount()));
+                applied = true;
+            }
+            if (applied) {
+                shieldMobAt.put(entry.getKey(), now);
+            }
+        }
+    }
+
+    private void tickKillStreaks() {
+        if (killStreaks.isEmpty()) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        for (Map.Entry<String, Map<UUID, StreakState>> module : killStreaks.entrySet()) {
+            FlowModules.KillStreakDef def = definition.killStreaks().get(module.getKey());
+            if (def == null || def.timeoutSeconds() <= 0) {
+                continue;
+            }
+            for (Map.Entry<UUID, StreakState> entry : module.getValue().entrySet()) {
+                StreakState state = entry.getValue();
+                synchronized (state) {
+                    if (state.count <= 0 || now - state.at <= def.timeoutSeconds() * 1000L) {
+                        continue;
+                    }
+                    state.count = 0;
+                }
+                setFact(Facts.killStreak(module.getKey(), entry.getKey()), 0);
+            }
+        }
+    }
+
+    void restoreWorldRules() {
+        if (!daylightOverridden) {
+            return;
+        }
+        daylightOverridden = false;
+        World world = Bukkit.getWorld(instance.instanceId());
+        if (world == null) {
+            return;
+        }
+        String command = "execute in " + world.getKey() + " run gamerule doDaylightCycle true";
+        if (Bukkit.isPrimaryThread()) {
+            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
+            return;
+        }
+        dispatcher.runGlobal(plugin, () -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command));
+    }
+
+    static boolean matchesMob(String filter, String mobId) {
         if (filter == null || filter.isBlank()) {
             return true;
         }
@@ -970,39 +1347,40 @@ public final class FlowRuntime {
         }
     }
 
-    private void applyEffects(FlowModules.EffectZoneDef effectZone, UUID playerId) {
-        if (playerId == null || effectZone.effects().isEmpty()) {
+    private void applyEffectList(UUID playerId, List<String> effects) {
+        if (playerId == null || effects.isEmpty()) {
             return;
         }
-        List<String> effects = List.copyOf(effectZone.effects());
-        instance.commands().submit(new WorldCommand() {
-            @Override
-            public int blockCost() {
-                return 0;
-            }
+        List<String> specs = List.copyOf(effects);
+        instance.commands().submit(entityCommand(playerId, player -> applyEffectSpecs(player, specs)));
+    }
 
-            @Override
-            public WorldCommandTarget target() {
-                return WorldCommandTarget.ENTITY;
-            }
+    private void clearEffectList(UUID playerId, List<String> effects) {
+        if (playerId == null || effects.isEmpty()) {
+            return;
+        }
+        List<String> specs = List.copyOf(effects);
+        instance.commands().submit(entityCommand(playerId, player -> removeEffectSpecs(player, specs)));
+    }
 
-            @Override
-            public UUID entityId() {
-                return playerId;
-            }
+    private void applyHeal(UUID playerId, double amount) {
+        if (playerId == null || amount <= 0.0D) {
+            return;
+        }
+        instance.commands().submit(entityCommand(playerId, player -> player.heal(amount)));
+    }
 
-            @Override
-            public void execute() {
-                Player player = Bukkit.getPlayer(playerId);
-                if (player == null) {
-                    return;
-                }
-                applyEffectSpecs(player, effects);
-            }
-        });
+    private void applyShield(UUID playerId, double amount) {
+        if (playerId == null || amount <= 0.0D) {
+            return;
+        }
+        instance.commands().submit(entityCommand(playerId,
+                player -> player.setAbsorptionAmount(Math.max(player.getAbsorptionAmount(), amount))));
     }
 
     private void applyEffectSpecs(Player player, List<String> effects) { new FlowRuntimeDelegate(this).applyEffectSpecs(player, effects); }
+
+    private void removeEffectSpecs(Player player, List<String> effects) { new FlowRuntimeDelegate(this).removeEffectSpecs(player, effects); }
 
     void submitHint(UUID playerId, String text, String channel) {
         List<UUID> audience = audienceOf(playerId);

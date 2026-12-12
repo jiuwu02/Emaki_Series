@@ -52,7 +52,8 @@ public final class DungeonConditions {
                 new ItemsHave(),
                 new MobsAlive(),
                 new PotionActive(),
-                new CooldownReady()
+                new CooldownReady(),
+                new Variable()
         );
     }
 
@@ -748,6 +749,57 @@ public final class DungeonConditions {
             }
             long until = factLong(context, Facts.cooldown(key), 0L);
             return verdict(System.currentTimeMillis() >= until);
+        }
+    }
+
+    static final class Variable implements CoreCondition {
+
+        @Override
+        public @NotNull String id() {
+            return "variable";
+        }
+
+        @Override
+        public @NotNull String description() {
+            return "实例变量与期望值匹配";
+        }
+
+        @Override
+        public @NotNull CoreConditionOutcome test(@NotNull Map<String, Object> fields, @NotNull ConditionContext context) {
+            String key = field(fields, "key", "");
+            if (key.isEmpty()) {
+                return CoreConditionOutcome.FAIL;
+            }
+            Object actual = fact(context, key);
+            if (actual == null) {
+                return CoreConditionOutcome.FAIL;
+            }
+            String expected = field(fields, "value", "");
+            String mode = lower(field(fields, "mode", "equals"));
+            if ("equals".equals(mode)) {
+                return verdict(Texts.toStringSafe(actual).trim().equalsIgnoreCase(expected));
+            }
+            double left = parseDouble(actual);
+            double right = parseDouble(expected);
+            if (Double.isNaN(left) || Double.isNaN(right)) {
+                return CoreConditionOutcome.FAIL;
+            }
+            return verdict(switch (mode) {
+                case "at_most" -> left <= right;
+                case "exactly" -> left == right;
+                default -> left >= right;
+            });
+        }
+
+        private static double parseDouble(Object value) {
+            if (value instanceof Number number) {
+                return number.doubleValue();
+            }
+            try {
+                return Double.parseDouble(String.valueOf(value).trim());
+            } catch (NumberFormatException exception) {
+                return Double.NaN;
+            }
         }
     }
 }

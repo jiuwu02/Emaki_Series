@@ -865,6 +865,85 @@ public final class EditorService implements Listener {
                 node.put("timing", "entry");
                 node.put("hint", "");
             }
+            case "damage_modifier" -> {
+                node.put("region", nestedRegion(first, second));
+                node.put("multiplier", 1.0D);
+                node.put("min", -1.0D);
+                node.put("max", -1.0D);
+                node.put("conditions", new ArrayList<>());
+            }
+            case "heal_zone" -> {
+                node.put("region", nestedRegion(first, second));
+                node.put("amount", 1.0D);
+                node.put("interval_ticks", 40);
+                node.put("conditions", new ArrayList<>());
+            }
+            case "buff_zone" -> {
+                node.put("region", nestedRegion(first, second));
+                node.put("effects", new ArrayList<>());
+                node.put("interval_ticks", 40);
+                node.put("conditions", new ArrayList<>());
+            }
+            case "shield" -> {
+                node.put("region", nestedRegion(first, second));
+                node.put("mob", "");
+                node.put("amount", 4.0D);
+                node.put("interval_ticks", 40);
+                node.put("conditions", new ArrayList<>());
+            }
+            case "mob_modifier" -> {
+                node.put("mob", "");
+                node.put("health_multiplier", 1.0D);
+                node.put("damage_multiplier", 1.0D);
+                node.put("glow", false);
+                node.put("name_prefix", "");
+                node.put("conditions", new ArrayList<>());
+            }
+            case "loot_chest" -> {
+                node.put("location", locationMap(point));
+                node.put("loot_table", "");
+                node.put("refill_seconds", 0);
+                node.put("conditions", new ArrayList<>());
+            }
+            case "checkpoint_shop" -> {
+                node.put("location", locationMap(point));
+                node.put("currency", "tokens");
+                node.put("provider", "");
+                node.put("items", new ArrayList<>());
+                node.put("conditions", new ArrayList<>());
+            }
+            case "variable_zone" -> {
+                node.put("region", nestedRegion(first, second));
+                node.put("key", "");
+                node.put("value", "");
+                node.put("leave_value", "");
+                node.put("conditions", new ArrayList<>());
+            }
+            case "spectator_zone" -> {
+                node.put("region", nestedRegion(first, second));
+                node.put("conditions", new ArrayList<>());
+            }
+            case "time_scale" -> {
+                node.put("rate", 1.0D);
+                node.put("conditions", new ArrayList<>());
+            }
+            case "weather_control" -> {
+                node.put("weather", "clear");
+                node.put("duration", 0);
+                node.put("conditions", new ArrayList<>());
+            }
+            case "mob_cap" -> {
+                node.put("region", nestedRegion(first, second));
+                node.put("max", 0);
+                node.put("conditions", new ArrayList<>());
+            }
+            case "kill_streak" -> {
+                node.put("target", "");
+                node.put("count", 3);
+                node.put("timeout_seconds", 0);
+                node.put("actions", new ArrayList<>());
+                node.put("conditions", new ArrayList<>());
+            }
             default -> {
             }
         }

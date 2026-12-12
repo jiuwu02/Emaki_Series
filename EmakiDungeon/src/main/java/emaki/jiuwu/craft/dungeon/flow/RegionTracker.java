@@ -119,21 +119,30 @@ public final class RegionTracker {
             FlowRegion region = definition.effectZones().get(zoneId).region();
             boolean present = region != null && region.contains(x, y, z);
             zoneTransition(runtime, player, zoneId, present, now, base);
-            if (present) {
-                int interval = Math.max(1, definition.effectZones().get(zoneId).intervalTicks());
-                String key = base + ":" + zoneId;
-                long nowMillis = System.currentTimeMillis();
-                long last = lastEffectAt.getOrDefault(key, 0L);
-                if (nowMillis - last >= interval * 50L) {
-                    lastEffectAt.put(key, nowMillis);
-                    Map<String, Object> payload = basePayload(player);
-                    payload.put(Facts.REGION_ENTERED, true);
-                    payload.put("effect_tick", true);
-                    runtime.instance().ingress().post(
-                            new EventIngress.IngressEvent(
-                                    EventIngressKeys.ZONE, zoneId, payload));
-                }
-            }
+            periodicTick(runtime, player, zoneId, present,
+                    definition.effectZones().get(zoneId).intervalTicks(), "effect_tick", base);
+        }
+        for (String zoneId : definition.healZones().keySet()) {
+            FlowModules.HealZoneDef zone = definition.healZones().get(zoneId);
+            boolean present = zone.region() != null && zone.region().contains(x, y, z);
+            zoneTransition(runtime, player, zoneId, present, now, base);
+            periodicTick(runtime, player, zoneId, present, zone.intervalTicks(), "heal_tick", base);
+        }
+        for (String zoneId : definition.buffZones().keySet()) {
+            FlowModules.BuffZoneDef zone = definition.buffZones().get(zoneId);
+            boolean present = zone.region() != null && zone.region().contains(x, y, z);
+            zoneTransition(runtime, player, zoneId, present, now, base);
+            periodicTick(runtime, player, zoneId, present, zone.intervalTicks(), "buff_tick", base);
+        }
+        for (String zoneId : definition.shieldZones().keySet()) {
+            FlowModules.ShieldZoneDef zone = definition.shieldZones().get(zoneId);
+            boolean present = zone.region() != null && zone.region().contains(x, y, z);
+            zoneTransition(runtime, player, zoneId, present, now, base);
+            periodicTick(runtime, player, zoneId, present, zone.intervalTicks(), "shield_tick", base);
+        }
+        for (String zoneId : definition.variableZones().keySet()) {
+            FlowRegion region = definition.variableZones().get(zoneId).region();
+            zoneTransition(runtime, player, zoneId, region != null && region.contains(x, y, z), now, base);
         }
         for (String zoneId : definition.roomTimers().keySet()) {
             FlowRegion region = definition.roomTimers().get(zoneId).region();
@@ -235,6 +244,25 @@ public final class RegionTracker {
     private String teamKeyOf(UUID playerId) {
         var team = TeamAccess.of(playerId);
         return team.isEmpty() ? "self:" + playerId : "party:" + team.teamId();
+    }
+
+    private void periodicTick(FlowRuntime runtime, Player player, String zoneId, boolean present,
+            int intervalTicks, String tickKey, String base) {
+        if (!present) {
+            return;
+        }
+        String key = base + ":" + zoneId + ":" + tickKey;
+        long nowMillis = System.currentTimeMillis();
+        long last = lastEffectAt.getOrDefault(key, 0L);
+        if (nowMillis - last < Math.max(1, intervalTicks) * 50L) {
+            return;
+        }
+        lastEffectAt.put(key, nowMillis);
+        Map<String, Object> payload = basePayload(player);
+        payload.put(Facts.REGION_ENTERED, true);
+        payload.put(tickKey, true);
+        runtime.instance().ingress().post(
+                new EventIngress.IngressEvent(EventIngressKeys.ZONE, zoneId, payload));
     }
 
     private void zoneTransition(FlowRuntime runtime, Player player, String zoneId, boolean present,

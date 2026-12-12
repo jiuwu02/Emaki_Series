@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "1.0.81"
+version: "1.0.82"
 
 tags:
   challenge: "[ 挑战 ]"
@@ -428,6 +428,19 @@ editor:
     entry: "入本点 (spawn_point)"
     kill_target: "击杀目标"
     temp_item: "临时物品"
+    damage_modifier: "伤害修正区"
+    heal_zone: "治疗区"
+    buff_zone: "增益区"
+    shield: "护盾区"
+    mob_modifier: "生物强化"
+    loot_chest: "战利品箱"
+    checkpoint_shop: "检查点商店"
+    variable_zone: "变量区"
+    spectator_zone: "观战区"
+    time_scale: "时间流速"
+    weather_control: "天气控制"
+    mob_cap: "生物上限区"
+    kill_streak: "连杀"
   input_prompt: "<yellow>请输入 <field> 的新值 (输入 取消 放弃)</yellow>"
   input_invalid: "<red>输入无效: <value></red>"
   field_updated: "<green>已更新 <field> -> <value> (保存后生效)</green>"
@@ -588,6 +601,19 @@ flow:
     returned: "<red>副本失败 (%reason%), 已送回进入前位置</red>"
   temp_item:
     full: "<yellow>背包已满, 部分临时物品 <item> 未能发放</yellow>"
+  shop:
+    prompt: "<yellow>请选择兑换项: </yellow><gray>%options%</gray><yellow> (输入序号, 货币: %currency%)</yellow>"
+    empty: "<yellow>商店暂无可兑换物品</yellow>"
+    invalid: "<red>无效的选择</red>"
+    insufficient: "<red>余额不足, 需要 %price%, 当前 %balance%</red>"
+    bought: "<green>已兑换 %item% x%amount%, 花费 %price%</green>"
+    aborted: "<gray>已取消本次兑换</gray>"
+    expired: "<yellow>兑换超时, 未做出选择</yellow>"
+    economy_unavailable: "<red>兑换失败, 经济提供者 %provider% 不可用</red>"
+    failed: "<red>兑换失败, 扣款没有成功</red>"
+  loot_chest:
+    claimed: "<yellow>这只箱子已被领取, 刷新后才能再领</yellow>"
+    granted: "<green>已获得 %count% 组战利品</green>"
   timer:
     warning: "<yellow>剩余 <seconds> 秒</yellow>"
 

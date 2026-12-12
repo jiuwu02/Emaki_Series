@@ -1,5 +1,7 @@
 package emaki.jiuwu.craft.dungeon.flow;
 
+import java.util.UUID;
+
 public final class Facts {
 
     public static final String RANGE_PLAYERS = "range_players";
@@ -53,6 +55,22 @@ public final class Facts {
 
     public static String cooldown(String key) {
         return "cooldown:" + key;
+    }
+
+    public static String killStreak(String moduleId, UUID playerId) {
+        return "kill_streak:" + moduleId + ":" + playerId;
+    }
+
+    public static String killStreakReached(String moduleId) {
+        return "kill_streak_reached:" + moduleId;
+    }
+
+    public static String lootChestOwner(String moduleId) {
+        return "loot_chest_owner:" + moduleId;
+    }
+
+    public static String lootChestRefill(String moduleId) {
+        return "loot_chest_refill:" + moduleId;
     }
 
     private Facts() {

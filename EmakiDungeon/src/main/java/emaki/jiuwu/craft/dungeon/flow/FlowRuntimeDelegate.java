@@ -94,6 +94,7 @@ final class FlowRuntimeDelegate {
     }
 
     void shutdown() {
+        ownerRef.restoreWorldRules();
         ownerRef.running = false;
         ownerRef.generation.incrementAndGet();
         for (TaskToken token : ownerRef.scheduledTasks) {
@@ -449,7 +450,56 @@ final class FlowRuntimeDelegate {
         context.put("drops", report.drops());
         ownerRef.fireTrigger(TriggerType.onMobDeath, context);
         ownerRef.fireMobDespawn(report.entityId(), report.mobId(), report.source(), "death");
+        handleKillStreak(report);
         ownerRef.evaluateGates(EventIngressKeys.player(event.payload()));
+    }
+
+    void handleKillStreak(MobDeathReport report) {
+        UUID killerId = report.killerId();
+        if (killerId == null || !"PLAYER".equalsIgnoreCase(report.killerType())
+                || ownerRef.definition.killStreaks().isEmpty()) {
+            return;
+        }
+        for (Map.Entry<String, FlowModules.KillStreakDef> entry : ownerRef.definition.killStreaks().entrySet()) {
+            FlowModules.KillStreakDef def = entry.getValue();
+            if (!def.head().enabled()) {
+                continue;
+            }
+            if (!def.target().isBlank() && !FlowRuntime.matchesMob(def.target(), report.mobId())) {
+                continue;
+            }
+            EvalContext context = new EvalContext(killerId, ownerRef.factsView());
+            if (!ownerRef.adjudicator.evaluator().evaluateAll(def.conditions(), "AND", context)) {
+                continue;
+            }
+            Map<UUID, FlowRuntime.StreakState> streaks = ownerRef.killStreaks
+                    .computeIfAbsent(entry.getKey(), key -> new ConcurrentHashMap<>());
+            FlowRuntime.StreakState state = streaks.computeIfAbsent(killerId,
+                    key -> new FlowRuntime.StreakState());
+            int current;
+            boolean reached;
+            synchronized (state) {
+                state.count++;
+                state.at = System.currentTimeMillis();
+                current = state.count;
+                reached = current >= Math.max(1, def.count());
+                if (reached) {
+                    state.count = 0;
+                }
+            }
+            ownerRef.setFact(Facts.killStreak(entry.getKey(), killerId), reached ? 0 : current);
+            if (!reached) {
+                continue;
+            }
+            ownerRef.setFact(Facts.killStreakReached(entry.getKey()), def.count());
+            ownerRef.executeActions(def.actions(), context, killerId);
+            Map<String, String> streakContext = new LinkedHashMap<>();
+            streakContext.put("player", killerId.toString());
+            streakContext.put("moduleId", entry.getKey());
+            streakContext.put("count", String.valueOf(def.count()));
+            streakContext.put("mobId", report.mobId());
+            ownerRef.fireTrigger(TriggerType.onKillStreak, streakContext);
+        }
     }
 
     void onEntityDeath(IngressEvent event) {
@@ -576,6 +626,23 @@ final class FlowRuntimeDelegate {
                 }
             } catch (IllegalArgumentException ignored) {
                 FailureRecorder.recordIgnoredFailure("EmakiDungeon", "FlowRuntime.java#1", ignored);
+            }
+        }
+    }
+
+    void removeEffectSpecs(Player player, List<String> effects) {
+        for (String raw : effects) {
+            String[] parts = raw.split(":");
+            if (parts.length == 0 || parts[0].isBlank()) {
+                continue;
+            }
+            NamespacedKey key = NamespacedKey.fromString(parts[0].toLowerCase(Locale.ROOT));
+            if (key == null) {
+                continue;
+            }
+            PotionEffectType type = Registry.MOB_EFFECT.get(key);
+            if (type != null) {
+                player.removePotionEffect(type);
             }
         }
     }

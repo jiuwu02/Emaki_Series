@@ -88,6 +88,7 @@ public final class PlayerStateService {
 
     private final Map<String, LifeState> states = new ConcurrentHashMap<>();
     private final Set<UUID> spectators = ConcurrentHashMap.newKeySet();
+    private final Set<UUID> roaming = ConcurrentHashMap.newKeySet();
     private final Map<UUID, UUID> spectateTargets = new ConcurrentHashMap<>();
     private final Map<String, Set<Integer>> warnedMarks = new ConcurrentHashMap<>();
 
@@ -126,6 +127,7 @@ public final class PlayerStateService {
         states.clear();
         spectators.clear();
         spectateTargets.clear();
+        roaming.clear();
     }
 
     public void register(DungeonInstance instance) {
@@ -291,6 +293,21 @@ public final class PlayerStateService {
 
     public boolean isSpectator(UUID playerId) {
         return playerId != null && spectators.contains(playerId);
+    }
+
+    public void setRoaming(UUID playerId, boolean value) {
+        if (playerId == null) {
+            return;
+        }
+        if (value) {
+            roaming.add(playerId);
+        } else {
+            roaming.remove(playerId);
+        }
+    }
+
+    public boolean isRoaming(UUID playerId) {
+        return playerId != null && roaming.contains(playerId);
     }
 
     public void switchSpectateTarget(UUID playerId, boolean next) {
@@ -516,7 +533,8 @@ public final class PlayerStateService {
             return;
         }
         for (Player member : world.getPlayers()) {
-            if (!isSpectator(member.getUniqueId())) {
+            if (!isSpectator(member.getUniqueId())
+                    || member.getGameMode() != GameMode.SPECTATOR) {
                 continue;
             }
             UUID lockedId = spectateTargets.get(member.getUniqueId());
@@ -558,6 +576,7 @@ public final class PlayerStateService {
         for (Player player : players) {
             spectators.remove(player.getUniqueId());
             spectateTargets.remove(player.getUniqueId());
+            roaming.remove(player.getUniqueId());
         }
     }
 
@@ -565,6 +584,7 @@ public final class PlayerStateService {
         if (playerId != null) {
             spectators.remove(playerId);
             spectateTargets.remove(playerId);
+            roaming.remove(playerId);
         }
     }
 

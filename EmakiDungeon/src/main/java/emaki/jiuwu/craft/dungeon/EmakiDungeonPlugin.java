@@ -77,6 +77,7 @@ import emaki.jiuwu.craft.dungeon.listener.DungeonChatListener;
 import emaki.jiuwu.craft.dungeon.listener.DungeonLifecycleListener;
 import emaki.jiuwu.craft.dungeon.listener.FlowEventListeners;
 import emaki.jiuwu.craft.dungeon.listener.FlowMobListener;
+import emaki.jiuwu.craft.dungeon.listener.FlowModuleListener;
 import emaki.jiuwu.craft.dungeon.listener.FlowPlayerListener;
 import emaki.jiuwu.craft.dungeon.listener.MobDeathListener;
 import emaki.jiuwu.craft.dungeon.listener.PlayerStateListener;
@@ -177,6 +178,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
     private DungeonCommandRouter router;
     private RegionTracker regionTracker;
     private PlayerStateService stateService;
+    private FlowModuleListener flowModuleListener;
     private ActionBridge actionBridge;
     private ScoreTracker scoreTracker;
     private LeaderboardStore leaderboard;
@@ -314,6 +316,10 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         if (stateService != null) {
             stateService.shutdown();
             stateService = null;
+        }
+        if (flowModuleListener != null) {
+            flowModuleListener.shutdown();
+            flowModuleListener = null;
         }
         if (actionBridge != null) {
             actionBridge.closeAll();
@@ -840,6 +846,10 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         for (var mobFlowListener : FlowMobListener.sources(registry)) {
             getServer().getPluginManager().registerEvents(mobFlowListener, this);
         }
+        flowModuleListener = new FlowModuleListener(this, dispatcher, registry, stateService,
+                rewardChests, chatInputService, messageService);
+        flowModuleListener.start();
+        getServer().getPluginManager().registerEvents(flowModuleListener, this);
         getServer().getPluginManager().registerEvents(
                 new emaki.jiuwu.craft.dungeon.script.TriggerBridge(scriptManager), this);
         getServer().getPluginManager().registerEvents(

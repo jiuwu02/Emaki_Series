@@ -16,16 +16,24 @@ import emaki.jiuwu.craft.corelib.condition.ConditionTypeRegistry;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.BlockInteractionDef;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.BlockStateTarget;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.BoundaryZoneDef;
+import emaki.jiuwu.craft.dungeon.flow.FlowModules.BuffZoneDef;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.CheckpointDef;
+import emaki.jiuwu.craft.dungeon.flow.FlowModules.CheckpointShopDef;
+import emaki.jiuwu.craft.dungeon.flow.FlowModules.DamageModifierDef;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.EffectZoneDef;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.ExitPointDef;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.FxDef;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.GateDef;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.Head;
+import emaki.jiuwu.craft.dungeon.flow.FlowModules.HealZoneDef;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.HintDef;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.ItemInteractionDef;
+import emaki.jiuwu.craft.dungeon.flow.FlowModules.KillStreakDef;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.KillTargetDef;
+import emaki.jiuwu.craft.dungeon.flow.FlowModules.LootChestDef;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.MechanismDef;
+import emaki.jiuwu.craft.dungeon.flow.FlowModules.MobCapDef;
+import emaki.jiuwu.craft.dungeon.flow.FlowModules.MobModifierDef;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.MobSpawnRef;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.OptionCase;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.OptionDef;
@@ -33,14 +41,20 @@ import emaki.jiuwu.craft.dungeon.flow.FlowModules.RespawnPointDef;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.RewardDef;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.RoomDef;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.RoomTimerDef;
+import emaki.jiuwu.craft.dungeon.flow.FlowModules.ShieldZoneDef;
+import emaki.jiuwu.craft.dungeon.flow.FlowModules.ShopItem;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.SpawnPointDef;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.SpawnPointModuleDef;
+import emaki.jiuwu.craft.dungeon.flow.FlowModules.SpectatorZoneDef;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.TeleportZoneDef;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.TempItemDef;
+import emaki.jiuwu.craft.dungeon.flow.FlowModules.TimeScaleDef;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.TriggerLimits;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.TriggerSpec;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.TriggerZoneDef;
+import emaki.jiuwu.craft.dungeon.flow.FlowModules.VariableZoneDef;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.WaveDef;
+import emaki.jiuwu.craft.dungeon.flow.FlowModules.WeatherControlDef;
 
 public final class FlowLoader {
 
@@ -104,6 +118,19 @@ public final class FlowLoader {
         parseItemInteractions(root, definition);
         parseFxPoints(root, definition);
         parseTempItems(root, definition);
+        parseDamageModifiers(root, definition);
+        parseHealZones(root, definition);
+        parseBuffZones(root, definition);
+        parseShieldZones(root, definition);
+        parseMobModifiers(root, definition);
+        parseLootChests(root, definition);
+        parseCheckpointShops(root, definition);
+        parseVariableZones(root, definition);
+        parseSpectatorZones(root, definition);
+        parseTimeScales(root, definition);
+        parseWeatherControls(root, definition);
+        parseMobCaps(root, definition);
+        parseKillStreaks(root, definition);
         parseRooms(root, definition);
         if (!definition.validate()) {
             throw new IllegalArgumentException("duplicate module id in flow definition");
@@ -435,22 +462,26 @@ public final class FlowLoader {
     private void parseEffectZones(YamlSection root, FlowDefinition definition) {
         for (Map.Entry<String, YamlSection> entry : moduleSections(root, "effect_zones").entrySet()) {
             YamlSection section = entry.getValue();
-            List<String> effects = new ArrayList<>();
-            List<?> rawEffects = section.getList("effects");
-            if (rawEffects != null) {
-                for (Object rawEffect : rawEffects) {
-                    effects.add(String.valueOf(rawEffect));
-                }
-            }
             definition.effectZones().put(entry.getKey(), new EffectZoneDef(
                     head(section),
                     region(section.getSection("region")),
-                    effects,
+                    effectSpecs(section.getList("effects")),
                     section.getInt("interval_ticks", 40),
                     conditions(section.getList("conditions"), "effect_zones." + entry.getKey() + ".conditions"),
                     triggerOf(section)
             ));
         }
+    }
+
+    private List<String> effectSpecs(List<?> raw) {
+        List<String> effects = new ArrayList<>();
+        if (raw == null) {
+            return effects;
+        }
+        for (Object rawEffect : raw) {
+            effects.add(String.valueOf(rawEffect));
+        }
+        return effects;
     }
 
     private void parseMechanisms(YamlSection root, FlowDefinition definition) {
@@ -550,6 +581,231 @@ public final class FlowLoader {
                     section.getString("timing", "entry"),
                     section.getString("hint", ""),
                     conditions(section.getList("conditions"), "temp_items." + entry.getKey() + ".conditions"),
+                    triggerOf(section)
+            ));
+        }
+    }
+
+    private void parseDamageModifiers(YamlSection root, FlowDefinition definition) {
+        for (Map.Entry<String, YamlSection> entry : moduleSections(root, "damage_modifier_zones").entrySet()) {
+            YamlSection section = entry.getValue();
+            definition.damageModifiers().put(entry.getKey(), new DamageModifierDef(
+                    head(section),
+                    region(section.getSection("region")),
+                    section.getDouble("multiplier", 1.0D),
+                    section.getDouble("min", -1.0D),
+                    section.getDouble("max", -1.0D),
+                    conditions(section.getList("conditions"),
+                            "damage_modifier_zones." + entry.getKey() + ".conditions"),
+                    triggerOf(section)
+            ));
+        }
+    }
+
+    private void parseHealZones(YamlSection root, FlowDefinition definition) {
+        for (Map.Entry<String, YamlSection> entry : moduleSections(root, "heal_zones").entrySet()) {
+            YamlSection section = entry.getValue();
+            definition.healZones().put(entry.getKey(), new HealZoneDef(
+                    head(section),
+                    region(section.getSection("region")),
+                    section.getDouble("amount", 1.0D),
+                    section.getInt("interval_ticks", 40),
+                    conditions(section.getList("conditions"),
+                            "heal_zones." + entry.getKey() + ".conditions"),
+                    triggerOf(section)
+            ));
+        }
+    }
+
+    private void parseBuffZones(YamlSection root, FlowDefinition definition) {
+        for (Map.Entry<String, YamlSection> entry : moduleSections(root, "buff_zones").entrySet()) {
+            YamlSection section = entry.getValue();
+            definition.buffZones().put(entry.getKey(), new BuffZoneDef(
+                    head(section),
+                    region(section.getSection("region")),
+                    effectSpecs(section.getList("effects")),
+                    section.getInt("interval_ticks", 40),
+                    conditions(section.getList("conditions"),
+                            "buff_zones." + entry.getKey() + ".conditions"),
+                    triggerOf(section)
+            ));
+        }
+    }
+
+    private void parseShieldZones(YamlSection root, FlowDefinition definition) {
+        for (Map.Entry<String, YamlSection> entry : moduleSections(root, "shield_zones").entrySet()) {
+            YamlSection section = entry.getValue();
+            definition.shieldZones().put(entry.getKey(), new ShieldZoneDef(
+                    head(section),
+                    region(section.getSection("region")),
+                    section.getString("mob", ""),
+                    section.getDouble("amount", 4.0D),
+                    section.getInt("interval_ticks", 40),
+                    conditions(section.getList("conditions"),
+                            "shield_zones." + entry.getKey() + ".conditions"),
+                    triggerOf(section)
+            ));
+        }
+    }
+
+    private void parseMobModifiers(YamlSection root, FlowDefinition definition) {
+        for (Map.Entry<String, YamlSection> entry : moduleSections(root, "mob_modifiers").entrySet()) {
+            YamlSection section = entry.getValue();
+            definition.mobModifiers().put(entry.getKey(), new MobModifierDef(
+                    head(section),
+                    section.getString("mob", ""),
+                    section.getDouble("health_multiplier", 1.0D),
+                    section.getDouble("damage_multiplier", 1.0D),
+                    section.getBoolean("glow", false),
+                    section.getString("name_prefix", ""),
+                    conditions(section.getList("conditions"),
+                            "mob_modifiers." + entry.getKey() + ".conditions"),
+                    triggerOf(section)
+            ));
+        }
+    }
+
+    private void parseLootChests(YamlSection root, FlowDefinition definition) {
+        for (Map.Entry<String, YamlSection> entry : moduleSections(root, "loot_chests").entrySet()) {
+            YamlSection section = entry.getValue();
+            definition.lootChests().put(entry.getKey(), new LootChestDef(
+                    head(section),
+                    point(section.getSection("location")),
+                    section.getString("loot_table", ""),
+                    section.getInt("refill_seconds", 0),
+                    conditions(section.getList("conditions"),
+                            "loot_chests." + entry.getKey() + ".conditions"),
+                    triggerOf(section)
+            ));
+        }
+    }
+
+    private void parseCheckpointShops(YamlSection root, FlowDefinition definition) {
+        for (Map.Entry<String, YamlSection> entry : moduleSections(root, "checkpoint_shops").entrySet()) {
+            YamlSection section = entry.getValue();
+            definition.checkpointShops().put(entry.getKey(), new CheckpointShopDef(
+                    head(section),
+                    point(section.getSection("location")),
+                    section.getString("currency", "tokens"),
+                    section.getString("provider", ""),
+                    shopItems(section.getList("items")),
+                    conditions(section.getList("conditions"),
+                            "checkpoint_shops." + entry.getKey() + ".conditions"),
+                    triggerOf(section)
+            ));
+        }
+    }
+
+    private List<ShopItem> shopItems(List<?> raw) {
+        List<ShopItem> items = new ArrayList<>();
+        if (raw == null) {
+            return items;
+        }
+        for (Object entry : raw) {
+            if (!(entry instanceof Map<?, ?> map)) {
+                continue;
+            }
+            Object rawItem = map.get("item");
+            String item = rawItem == null ? "" : String.valueOf(rawItem);
+            if (item.isBlank()) {
+                continue;
+            }
+            int amount = map.get("amount") instanceof Number number ? number.intValue() : 1;
+            int price = map.get("price") instanceof Number number ? number.intValue() : 0;
+            items.add(new ShopItem(item, Math.max(1, amount), Math.max(0, price)));
+        }
+        return items;
+    }
+
+    private void parseVariableZones(YamlSection root, FlowDefinition definition) {
+        for (Map.Entry<String, YamlSection> entry : moduleSections(root, "variable_zones").entrySet()) {
+            YamlSection section = entry.getValue();
+            definition.variableZones().put(entry.getKey(), new VariableZoneDef(
+                    head(section),
+                    region(section.getSection("region")),
+                    section.getString("key", ""),
+                    section.getString("value", ""),
+                    section.getString("leave_value", ""),
+                    conditions(section.getList("conditions"),
+                            "variable_zones." + entry.getKey() + ".conditions"),
+                    triggerOf(section)
+            ));
+        }
+    }
+
+    private void parseSpectatorZones(YamlSection root, FlowDefinition definition) {
+        for (Map.Entry<String, YamlSection> entry : moduleSections(root, "spectator_zones").entrySet()) {
+            YamlSection section = entry.getValue();
+            definition.spectatorZones().put(entry.getKey(), new SpectatorZoneDef(
+                    head(section),
+                    region(section.getSection("region")),
+                    conditions(section.getList("conditions"),
+                            "spectator_zones." + entry.getKey() + ".conditions"),
+                    triggerOf(section)
+            ));
+        }
+    }
+
+    private void parseTimeScales(YamlSection root, FlowDefinition definition) {
+        for (Map.Entry<String, YamlSection> entry : moduleSections(root, "time_scales").entrySet()) {
+            YamlSection section = entry.getValue();
+            definition.timeScales().put(entry.getKey(), new TimeScaleDef(
+                    head(section),
+                    section.getDouble("rate", 1.0D),
+                    conditions(section.getList("conditions"),
+                            "time_scales." + entry.getKey() + ".conditions"),
+                    triggerOf(section)
+            ));
+        }
+    }
+
+    private void parseWeatherControls(YamlSection root, FlowDefinition definition) {
+        for (Map.Entry<String, YamlSection> entry : moduleSections(root, "weather_controls").entrySet()) {
+            YamlSection section = entry.getValue();
+            definition.weatherControls().put(entry.getKey(), new WeatherControlDef(
+                    head(section),
+                    weather(section.getString("weather", "clear")),
+                    section.getInt("duration", 0),
+                    conditions(section.getList("conditions"),
+                            "weather_controls." + entry.getKey() + ".conditions"),
+                    triggerOf(section)
+            ));
+        }
+    }
+
+    private String weather(String raw) {
+        String value = raw == null ? "" : raw.trim().toLowerCase(Locale.ROOT);
+        return switch (value) {
+            case "rain", "thunder" -> value;
+            default -> "clear";
+        };
+    }
+
+    private void parseMobCaps(YamlSection root, FlowDefinition definition) {
+        for (Map.Entry<String, YamlSection> entry : moduleSections(root, "mob_cap_zones").entrySet()) {
+            YamlSection section = entry.getValue();
+            definition.mobCaps().put(entry.getKey(), new MobCapDef(
+                    head(section),
+                    region(section.getSection("region")),
+                    section.getInt("max", 0),
+                    conditions(section.getList("conditions"),
+                            "mob_cap_zones." + entry.getKey() + ".conditions"),
+                    triggerOf(section)
+            ));
+        }
+    }
+
+    private void parseKillStreaks(YamlSection root, FlowDefinition definition) {
+        for (Map.Entry<String, YamlSection> entry : moduleSections(root, "kill_streaks").entrySet()) {
+            YamlSection section = entry.getValue();
+            definition.killStreaks().put(entry.getKey(), new KillStreakDef(
+                    head(section),
+                    section.getString("target", ""),
+                    section.getInt("count", 3),
+                    section.getInt("timeout_seconds", 0),
+                    actions(section.getList("actions"), "kill_streaks." + entry.getKey() + ".actions"),
+                    conditions(section.getList("conditions"),
+                            "kill_streaks." + entry.getKey() + ".conditions"),
                     triggerOf(section)
             ));
         }

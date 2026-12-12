@@ -4,7 +4,7 @@
 # 重载不会中断运行中实例, 仅对新创建的副本生效
 # 文件位置: plugins/EmakiDungeon/config.yml
 
-version: "1.0.81"
+version: "1.0.82"
 language: "zh_CN"
 
 # 组队插件适配: default(内置组队) / emakiteam / parties / betterteams / mcmmo

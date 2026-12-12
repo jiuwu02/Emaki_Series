@@ -524,6 +524,19 @@ public final class EditorModuleMarkers {
             case "room_timer" -> Color.fromRGB(0xFF8C00);
             case "item" -> Color.fromRGB(0xDAA520);
             case "fx" -> Color.fromRGB(0xE0FFFF);
+            case "damage_modifier" -> Color.fromRGB(0xB22222);
+            case "heal_zone" -> Color.fromRGB(0x98FB98);
+            case "buff_zone" -> Color.fromRGB(0x7B68EE);
+            case "shield" -> Color.fromRGB(0x87CEEB);
+            case "mob_modifier" -> Color.fromRGB(0x8B0000);
+            case "loot_chest" -> Color.fromRGB(0xFFA500);
+            case "checkpoint_shop" -> Color.fromRGB(0xDAA520);
+            case "variable_zone" -> Color.fromRGB(0x20B2AA);
+            case "spectator_zone" -> Color.fromRGB(0xC0C0C0);
+            case "time_scale" -> Color.fromRGB(0x4169E1);
+            case "weather_control" -> Color.fromRGB(0x708090);
+            case "mob_cap" -> Color.fromRGB(0xDC143C);
+            case "kill_streak" -> Color.fromRGB(0xFF4500);
             default -> Color.WHITE;
         };
     }

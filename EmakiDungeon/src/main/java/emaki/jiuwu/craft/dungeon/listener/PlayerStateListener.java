@@ -100,7 +100,8 @@ public final class PlayerStateListener implements Listener {
             return;
         }
         Player player = event.getPlayer();
-        if (!stateService.isSpectator(player.getUniqueId())) {
+        if (!stateService.isSpectator(player.getUniqueId())
+                || stateService.isRoaming(player.getUniqueId())) {
             return;
         }
         if (registry.get(player.getWorld().getName()) == null) {

@@ -2,7 +2,7 @@
 # Messages use MiniMessage; keep the placeholders noted next to each group
 # version is maintained by the resource sync flow for merging new default keys
 
-version: "1.0.81"
+version: "1.0.82"
 
 tags:
   challenge: "[ challenge ]"
@@ -428,6 +428,19 @@ editor:
     entry: "Entry point (spawn_point)"
     kill_target: "Kill target"
     temp_item: "Temp item"
+    damage_modifier: "Damage modifier zone"
+    heal_zone: "Heal zone"
+    buff_zone: "Buff zone"
+    shield: "Shield zone"
+    mob_modifier: "Mob modifier"
+    loot_chest: "Loot chest"
+    checkpoint_shop: "Checkpoint shop"
+    variable_zone: "Variable zone"
+    spectator_zone: "Spectator zone"
+    time_scale: "Time scale"
+    weather_control: "Weather control"
+    mob_cap: "Mob cap zone"
+    kill_streak: "Kill streak"
   input_prompt: "<yellow>Enter the new value for <field> (type cancel to abort)</yellow>"
   input_invalid: "<red>Invalid input: <value></red>"
   field_updated: "<green>Updated <field> -> <value> (applies on save)</green>"
@@ -588,6 +601,19 @@ flow:
     returned: "<red>Dungeon failed (%reason%), returned to your origin</red>"
   temp_item:
     full: "<yellow>Inventory full, some temp items (<item>) could not be granted</yellow>"
+  shop:
+    prompt: "<yellow>Pick an item: </yellow><gray>%options%</gray><yellow> (type a number, currency: %currency%)</yellow>"
+    empty: "<yellow>This shop has nothing to trade</yellow>"
+    invalid: "<red>Invalid selection</red>"
+    insufficient: "<red>Not enough balance, needs %price%, you have %balance%</red>"
+    bought: "<green>Traded %item% x%amount% for %price%</green>"
+    aborted: "<gray>Trade aborted</gray>"
+    expired: "<yellow>Trade timed out, nothing chosen</yellow>"
+    economy_unavailable: "<red>Trade failed, the economy provider %provider% is unavailable</red>"
+    failed: "<red>Trade failed, the charge did not go through</red>"
+  loot_chest:
+    claimed: "<yellow>This chest was already claimed, wait for the refill</yellow>"
+    granted: "<green>Received %count% loot stacks</green>"
   timer:
     warning: "<yellow><seconds> seconds remaining</yellow>"
 
