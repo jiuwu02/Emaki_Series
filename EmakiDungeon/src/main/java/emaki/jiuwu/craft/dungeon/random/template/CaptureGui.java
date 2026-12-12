@@ -33,7 +33,9 @@ public final class CaptureGui implements Listener {
             "spawn_point", "mob_spawn_points", "respawn_points", "check_points", "exit_points", "block_points",
             "reward_points", "option_points", "tip_points", "teleport_zones", "boundary_zones",
             "effect_zones", "mechanism_zones", "room_timer_zones", "item_points", "fx_points",
-            "temp_items", "kill_targets");
+            "temp_items", "kill_targets", "damage_modifier_zones", "heal_zones", "buff_zones",
+            "shield_zones", "mob_modifiers", "loot_chests", "checkpoint_shops", "variable_zones",
+            "spectator_zones", "time_scales", "weather_controls", "mob_cap_zones", "kill_streaks");
 
     private enum Panel {
         MAIN, META, ANCHORS, DOOR, NODES, NODE, PLACE, STRUCTURE, CREATE

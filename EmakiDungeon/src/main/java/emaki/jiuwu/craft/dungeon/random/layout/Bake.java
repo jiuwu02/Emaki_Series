@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import emaki.jiuwu.craft.dungeon.random.build.CorridorAssembler;
 import emaki.jiuwu.craft.dungeon.random.layout.Placement.CorridorRun;
@@ -16,6 +17,11 @@ import emaki.jiuwu.craft.dungeon.random.model.TemplateModel.DoorAnchor;
 import emaki.jiuwu.craft.dungeon.random.model.TemplateModel.ModuleNode;
 
 public final class Bake {
+
+    private static final Set<String> REGION_MODULES = Set.of(
+            "teleport_zones", "boundary_zones", "effect_zones", "room_timer_zones",
+            "damage_modifier_zones", "heal_zones", "buff_zones", "shield_zones",
+            "variable_zones", "spectator_zones", "mob_cap_zones");
 
     public record Result(Map<String, Object> flowRoot, int[] spawnPoint, List<String> warnings) {
     }
@@ -60,7 +66,7 @@ public final class Bake {
         for (RoomPlacement room : layout.rooms()) {
             for (ModuleNode node : room.meta().nodes()) {
                 String section = node.moduleType();
-                if (section == null || section.isBlank()) {
+                if (section == null || section.isBlank() || TemplateModel.TYPE_ENTRY.equals(section)) {
                     continue;
                 }
                 DoorAnchor anchor = node.anchorId().isBlank() ? null : room.meta().anchor(node.anchorId());
@@ -68,12 +74,26 @@ public final class Bake {
                         ? new int[] {room.originX(), room.originY(), room.originZ()}
                         : room.anchorWorld(anchor);
                 Map<String, Object> body = bakeParams(node.params(), anchorWorld, room);
+                int localX = (anchor == null ? 0 : anchor.x()) + (int) Math.round(node.dx());
+                int localY = (anchor == null ? 0 : anchor.y()) + (int) Math.round(node.dy());
+                int localZ = (anchor == null ? 0 : anchor.z()) + (int) Math.round(node.dz());
+                int[] offset = Transforms.transform(room.meta(), room.variant(), localX, localY, localZ);
+                int nodeX = room.originX() + offset[0];
+                int nodeY = room.originY() + offset[1];
+                int nodeZ = room.originZ() + offset[2];
                 String id = node.nodeId() == null || node.nodeId().isBlank()
                         ? section + "_" + sectionCounter.merge(section, 1, Integer::sum)
                         : node.nodeId();
                 body.put("id", id);
                 body.putIfAbsent("enabled", true);
-                body.putIfAbsent("location", pointMap(anchorWorld[0], anchorWorld[1], anchorWorld[2], (int) node.yaw()));
+                body.putIfAbsent("location", pointMap(nodeX, nodeY, nodeZ, (int) node.yaw()));
+                if (REGION_MODULES.contains(section)) {
+                    body.putIfAbsent("region", structureRegion(room.meta(), room.variant(),
+                            room.originX(), room.originY(), room.originZ()));
+                }
+                if ("teleport_zones".equals(section)) {
+                    body.putIfAbsent("target", pointMap(nodeX, nodeY, nodeZ, (int) node.yaw()));
+                }
                 Map<String, Object> sectionMap = sections.computeIfAbsent(section,
                         key -> new LinkedHashMap<>());
                 if (sectionMap.containsKey(id)) {
@@ -106,9 +126,12 @@ public final class Bake {
                 int originY = tile[1];
                 int originZ = tile[2];
                 int rotations = tile[3];
+                Transforms.Variant variant = run.variant() == null
+                        ? new Transforms.Variant(0, false)
+                        : run.variant();
                 for (ModuleNode node : meta.nodes()) {
                     String section = node.moduleType();
-                    if (section == null || section.isBlank()) {
+                    if (section == null || section.isBlank() || TemplateModel.TYPE_ENTRY.equals(section)) {
                         continue;
                     }
                     DoorAnchor anchor = node.anchorId().isBlank() ? null : meta.anchor(node.anchorId());
@@ -118,10 +141,10 @@ public final class Bake {
                     int localX = baseX + (int) Math.round(node.dx());
                     int localY = baseY + (int) Math.round(node.dy());
                     int localZ = baseZ + (int) Math.round(node.dz());
-                    int[] rotated = rotateOffset(rotations, localX, localZ);
-                    int worldX = originX + rotated[0];
-                    int worldY = originY + localY;
-                    int worldZ = originZ + rotated[1];
+                    int[] placed = Transforms.transform(meta, variant, localX, localY, localZ);
+                    int worldX = originX + placed[0];
+                    int worldY = originY + placed[1];
+                    int worldZ = originZ + placed[2];
                     int yaw = (int) node.yaw() + rotations;
                     String id = node.nodeId() == null || node.nodeId().isBlank()
                             ? section + "_" + sectionCounter.merge(section, 1, Integer::sum)
@@ -131,6 +154,12 @@ public final class Bake {
                     body.put("enabled", true);
                     body.put("location", pointMap(worldX, worldY, worldZ, yaw));
                     body.putAll(node.params());
+                    if (REGION_MODULES.contains(section)) {
+                        body.putIfAbsent("region", structureRegion(meta, variant, originX, originY, originZ));
+                    }
+                    if ("teleport_zones".equals(section)) {
+                        body.putIfAbsent("target", pointMap(worldX, worldY, worldZ, yaw));
+                    }
                     Map<String, Object> sectionMap = sections.computeIfAbsent(section,
                             key -> new LinkedHashMap<>());
                     if (sectionMap.containsKey(id)) {
@@ -142,15 +171,6 @@ public final class Bake {
                 }
             }
         }
-    }
-
-    private static int[] rotateOffset(int rotations, int dx, int dz) {
-        return switch (Math.floorMod(Math.floorDiv(rotations, 90), 4)) {
-            case 1 -> new int[] {-dz, dx};
-            case 2 -> new int[] {-dx, -dz};
-            case 3 -> new int[] {dz, -dx};
-            default -> new int[] {dx, dz};
-        };
     }
 
     private static Map<String, Object> findEntryNode(List<RoomPlacement> rooms) {
@@ -299,6 +319,14 @@ public final class Bake {
         point.put("yaw", yaw);
         point.put("pitch", 0.0D);
         return point;
+    }
+
+    private static Map<String, Object> structureRegion(TemplateMeta meta, Transforms.Variant variant,
+            int originX, int originY, int originZ) {
+        return regionMap(originX, originY, originZ,
+                originX + Transforms.footprintX(meta, variant) - 1,
+                originY + meta.sizeY() - 1,
+                originZ + Transforms.footprintZ(meta, variant) - 1);
     }
 
     private static Map<String, Object> regionMap(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
