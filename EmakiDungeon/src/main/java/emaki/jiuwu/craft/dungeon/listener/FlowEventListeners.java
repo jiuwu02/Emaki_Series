@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -20,6 +21,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import emaki.jiuwu.craft.dungeon.flow.EventIngressKeys;
 import emaki.jiuwu.craft.dungeon.flow.Facts;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules;
+import emaki.jiuwu.craft.dungeon.flow.MobIdentity;
 import emaki.jiuwu.craft.dungeon.flow.FlowPoint;
 import emaki.jiuwu.craft.dungeon.flow.FlowRuntime;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
@@ -71,6 +73,8 @@ public final class FlowEventListeners implements Listener {
         Map<String, Object> payload = new HashMap<>();
         payload.put(EventIngressKeys.KEY_ENTITY, entity.getUniqueId());
         payload.put("mob", entity.getType().name().toLowerCase(Locale.ROOT));
+        payload.put(EventIngressKeys.KEY_MOB_ID,
+                entity instanceof LivingEntity living ? MobIdentity.mobIdOf(living) : "");
         if (killer != null) {
             payload.put(EventIngressKeys.KEY_PLAYER, killer.getUniqueId());
         }

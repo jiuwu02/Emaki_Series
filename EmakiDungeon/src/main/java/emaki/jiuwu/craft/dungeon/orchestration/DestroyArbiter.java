@@ -11,6 +11,12 @@ public final class DestroyArbiter {
         return instanceId != null && arbitrating.add(instanceId);
     }
 
+    public void release(String instanceId) {
+        if (instanceId != null) {
+            arbitrating.remove(instanceId);
+        }
+    }
+
     public void reset() {
         arbitrating.clear();
     }

@@ -28,7 +28,8 @@ public final class DummyCommandRouter {
 
     private static final List<String> SUB_COMMANDS = List.of(
             "help", "join", "leave", "say", "cmd", "walk", "look", "interact", "attack",
-            "click", "teleport", "exp", "inv", "list", "scenario", "stop-all");
+            "click", "teleport", "exp", "inv", "list", "scenario", "stop-all",
+            "swing", "sneak", "drop", "hotbar", "use", "interact-entity", "hit", "dig");
     private static final List<String> SCENARIO_ACTIONS = List.of("run", "stop");
     private static final String PERMISSION_ADMIN = "emakidummy.admin";
 
@@ -64,6 +65,14 @@ public final class DummyCommandRouter {
             case "list" -> routeList(sender);
             case "scenario" -> routeScenario(sender, args);
             case "stop-all" -> routeStopAll(sender);
+            case "swing" -> routeSwing(sender, args);
+            case "sneak" -> routeSneak(sender, args);
+            case "drop" -> routeDrop(sender, args);
+            case "hotbar" -> routeHotbar(sender, args);
+            case "use" -> routeUse(sender, args);
+            case "interact-entity" -> routeInteractEntity(sender, args);
+            case "hit" -> routeHit(sender, args);
+            case "dig" -> routeDig(sender, args);
             default -> messages.send(sender, "general.unknown_command", Map.of("sub", args[0]));
         }
     }
@@ -84,8 +93,24 @@ public final class DummyCommandRouter {
         if ("inv".equals(sub) && args.length == 3) {
             return prefixFilter(materialNames(), args[2]);
         }
+        if ("sneak".equals(sub) && args.length == 3) {
+            return prefixFilter(List.of("on", "off", "toggle"), args[2]);
+        }
+        if ("hotbar".equals(sub) && args.length == 3) {
+            return CommandTabHelper.completeIntRange(args[2], 1, 9);
+        }
+        if ("drop".equals(sub) && args.length == 3) {
+            return prefixFilter(List.of("all"), args[2]);
+        }
+        if (("swing".equals(sub) || "use".equals(sub)) && args.length == 3) {
+            return prefixFilter(List.of("main", "off"), args[2]);
+        }
+        if ("dig".equals(sub) && (args.length == 3 || args.length == 4 || args.length == 5)) {
+            return List.of();
+        }
         if (List.of("leave", "say", "cmd", "walk", "look", "interact", "attack", "click",
-                "teleport", "exp", "inv").contains(sub)) {
+                "teleport", "exp", "inv", "swing", "sneak", "drop", "hotbar", "use",
+                "interact-entity", "hit", "dig").contains(sub)) {
             return dummyNames(args);
         }
         if ("scenario".equals(sub) && sender.hasPermission(PERMISSION_ADMIN)) {
@@ -248,6 +273,189 @@ public final class DummyCommandRouter {
                 "name", args[1], "entity", entityId));
     }
 
+    private void routeSwing(CommandSender sender, String[] args) {
+        if (args.length < 2 || args.length > 3) {
+            messages.send(sender, "command.swing.usage");
+            return;
+        }
+        boolean offHand = args.length == 3 && "off".equalsIgnoreCase(args[2]);
+        int outcome = manager.swing(args[1], offHand);
+        if (outcome == -1) {
+            messages.send(sender, "command.swing.not_found", Map.of("name", args[1]));
+            return;
+        }
+        if (outcome != 0) {
+            messages.send(sender, "command.swing.no_pose", Map.of("name", args[1]));
+            return;
+        }
+        messages.send(sender, "command.swing.done", Map.of(
+                "name", args[1], "hand", offHand ? "off" : "main"));
+    }
+
+    private void routeSneak(CommandSender sender, String[] args) {
+        if (args.length < 3) {
+            messages.send(sender, "command.sneak.usage");
+            return;
+        }
+        String mode = args[2].toLowerCase(Locale.ROOT);
+        if (!List.of("on", "off", "toggle").contains(mode)) {
+            messages.send(sender, "general.invalid_args");
+            return;
+        }
+        int outcome = manager.sneak(args[1], mode);
+        if (outcome == -1) {
+            messages.send(sender, "command.sneak.not_found", Map.of("name", args[1]));
+            return;
+        }
+        if (outcome < 0) {
+            messages.send(sender, "command.sneak.no_pose", Map.of("name", args[1]));
+            return;
+        }
+        messages.send(sender, "command.sneak.done", Map.of(
+                "name", args[1], "state", outcome == 1 ? "on" : "off"));
+    }
+
+    private void routeDrop(CommandSender sender, String[] args) {
+        if (args.length < 2 || args.length > 3) {
+            messages.send(sender, "command.drop.usage");
+            return;
+        }
+        boolean wholeStack = args.length == 3 && "all".equalsIgnoreCase(args[2]);
+        int outcome = manager.drop(args[1], wholeStack);
+        if (outcome == -1) {
+            messages.send(sender, "command.drop.not_found", Map.of("name", args[1]));
+            return;
+        }
+        if (outcome != 0) {
+            messages.send(sender, "command.drop.no_pose", Map.of("name", args[1]));
+            return;
+        }
+        messages.send(sender, "command.drop.done", Map.of(
+                "name", args[1], "mode", wholeStack ? "all" : "one"));
+    }
+
+    private void routeHotbar(CommandSender sender, String[] args) {
+        if (args.length < 3) {
+            messages.send(sender, "command.hotbar.usage");
+            return;
+        }
+        int slot;
+        try {
+            slot = Integer.parseInt(args[2]);
+        } catch (NumberFormatException failure) {
+            messages.send(sender, "general.invalid_args");
+            return;
+        }
+        if (slot < 1 || slot > 9) {
+            messages.send(sender, "command.hotbar.out_of_range", Map.of("slot", args[2]));
+            return;
+        }
+        int outcome = manager.hotbar(args[1], slot);
+        if (outcome == -1) {
+            messages.send(sender, "command.hotbar.not_found", Map.of("name", args[1]));
+            return;
+        }
+        if (outcome == -3) {
+            messages.send(sender, "command.hotbar.out_of_range", Map.of("slot", args[2]));
+            return;
+        }
+        if (outcome != 0) {
+            messages.send(sender, "command.hotbar.no_pose", Map.of("name", args[1]));
+            return;
+        }
+        messages.send(sender, "command.hotbar.done", Map.of(
+                "name", args[1], "slot", String.valueOf(slot)));
+    }
+
+    private void routeUse(CommandSender sender, String[] args) {
+        if (args.length < 2 || args.length > 3) {
+            messages.send(sender, "command.use.usage");
+            return;
+        }
+        boolean offHand = args.length == 3 && "off".equalsIgnoreCase(args[2]);
+        int outcome = manager.useItem(args[1], offHand);
+        if (outcome == -1) {
+            messages.send(sender, "command.use.not_found", Map.of("name", args[1]));
+            return;
+        }
+        if (outcome == -4) {
+            messages.send(sender, "command.use.empty_hand", Map.of("name", args[1]));
+            return;
+        }
+        if (outcome != 0) {
+            messages.send(sender, "command.use.no_pose", Map.of("name", args[1]));
+            return;
+        }
+        messages.send(sender, "command.use.done", Map.of(
+                "name", args[1], "hand", offHand ? "off" : "main"));
+    }
+
+    private void routeInteractEntity(CommandSender sender, String[] args) {
+        if (args.length < 2) {
+            messages.send(sender, "command.interact_entity.usage");
+            return;
+        }
+        int entityId = manager.interactEntity(args[1]);
+        if (entityId == -2) {
+            messages.send(sender, "command.interact_entity.not_found", Map.of("name", args[1]));
+            return;
+        }
+        if (entityId == -1) {
+            messages.send(sender, "command.interact_entity.no_target", Map.of("name", args[1]));
+            return;
+        }
+        messages.send(sender, "command.interact_entity.done", Map.of(
+                "name", args[1], "entity", String.valueOf(entityId)));
+    }
+
+    private void routeHit(CommandSender sender, String[] args) {
+        if (args.length < 2) {
+            messages.send(sender, "command.hit.usage");
+            return;
+        }
+        int entityId = manager.hit(args[1]);
+        if (entityId == -2) {
+            messages.send(sender, "command.hit.not_found", Map.of("name", args[1]));
+            return;
+        }
+        if (entityId == -1) {
+            messages.send(sender, "command.hit.no_target", Map.of("name", args[1]));
+            return;
+        }
+        messages.send(sender, "command.hit.done", Map.of(
+                "name", args[1], "entity", String.valueOf(entityId)));
+    }
+
+    private void routeDig(CommandSender sender, String[] args) {
+        if (args.length < 2 || args.length == 3 || args.length == 4 || args.length > 5) {
+            messages.send(sender, "command.dig.usage");
+            return;
+        }
+        Double x = null;
+        Double y = null;
+        Double z = null;
+        if (args.length == 5) {
+            try {
+                x = Double.parseDouble(args[2]);
+                y = Double.parseDouble(args[3]);
+                z = Double.parseDouble(args[4]);
+            } catch (NumberFormatException failure) {
+                messages.send(sender, "general.invalid_args");
+                return;
+            }
+        }
+        DummyManager.InteractOutcome outcome = manager.dig(args[1], x, y, z);
+        if (outcome.code() == -1) {
+            messages.send(sender, "command.dig.not_found", Map.of("name", args[1]));
+            return;
+        }
+        if (outcome.code() != 0) {
+            messages.send(sender, "command.dig.no_pose", Map.of("name", args[1]));
+            return;
+        }
+        messages.send(sender, "command.dig.done", Map.of(
+                "name", args[1], "block", outcome.block()));
+    }
     private void routeClick(CommandSender sender, String[] args) {
         if (args.length < 3) {
             messages.send(sender, "command.click.usage");
@@ -445,7 +653,10 @@ public final class DummyCommandRouter {
                     "command.help_entry_cmd", "command.help_entry_walk", "command.help_entry_look",
                     "command.help_entry_interact", "command.help_entry_attack", "command.help_entry_click",
                     "command.help_entry_teleport", "command.help_entry_exp", "command.help_entry_inv",
-                    "command.help_entry_list");
+                    "command.help_entry_list", "command.help_entry_swing", "command.help_entry_sneak",
+                    "command.help_entry_drop", "command.help_entry_hotbar", "command.help_entry_use",
+                    "command.help_entry_interact_entity", "command.help_entry_hit",
+                    "command.help_entry_dig");
             if (sender.hasPermission(PERMISSION_ADMIN)) {
                 sendHelpLines(sender, root, "command.help_entry_scenario", "command.help_entry_stop_all");
             }
@@ -460,7 +671,23 @@ public final class DummyCommandRouter {
                     "command.help_value_desc_attack_name", "attack");
             case "interact" -> sendNameHelp(sender, root, "command.help_interact_name_header",
                     "command.help_value_desc_interact_name", "interact");
-            case "scenario" -> {
+            case "swing" -> sendNameHelp(sender, root, "command.help_swing_name_header",
+                    "command.help_value_desc_swing_name", "swing");
+            case "sneak" -> sendNameHelp(sender, root, "command.help_sneak_name_header",
+                    "command.help_value_desc_sneak_name", "sneak");
+            case "drop" -> sendNameHelp(sender, root, "command.help_drop_name_header",
+                    "command.help_value_desc_drop_name", "drop");
+            case "hotbar" -> sendNameHelp(sender, root, "command.help_hotbar_name_header",
+                    "command.help_value_desc_hotbar_name", "hotbar");
+            case "use" -> sendNameHelp(sender, root, "command.help_use_name_header",
+                    "command.help_value_desc_use_name", "use");
+            case "interact-entity" -> sendNameHelp(sender, root,
+                    "command.help_interact_entity_name_header",
+                    "command.help_value_desc_interact_entity_name", "interact-entity");
+            case "hit" -> sendNameHelp(sender, root, "command.help_hit_name_header",
+                    "command.help_value_desc_hit_name", "hit");
+            case "dig" -> sendNameHelp(sender, root, "command.help_dig_name_header",
+                    "command.help_value_desc_dig_name", "dig");            case "scenario" -> {
                 if (sender.hasPermission(PERMISSION_ADMIN)) {
                     sendScenarioHelp(sender, root, path);
                 } else {

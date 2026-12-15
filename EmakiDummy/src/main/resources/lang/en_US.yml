@@ -2,7 +2,7 @@
 # Messages use MiniMessage; placeholder syntax is %key%
 # version is maintained by the resource sync flow to merge new default keys
 
-version: "1.0.10"
+version: "1.0.11"
 
 tags:
   action: '[ action ]'
@@ -37,6 +37,14 @@ command:
   help_entry_exp: "- <hover:show_text:'<gray>exp</gray> <dark_gray>·</dark_gray> <gray>Show the dummy level and experience</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Usage </gray><white>%root% exp [name]</white>'><gray>exp</gray></hover> <hover:show_text:'<gray>Argument: name</gray><newline><gray>the dummy to query</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Must be typed by you</gray><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests online dummies</gray>'><gray>[ name ]</gray></hover>"
   help_entry_inv: "- <hover:show_text:'<gray>inv</gray> <dark_gray>·</dark_gray> <gray>Show item counts of the dummy inventory</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Give an item ID to count that item only</gray><newline><dark_gray>▸</dark_gray> <gray>Usage </gray><white>%root% inv [name] [item]</white>'><gray>inv</gray></hover> <hover:show_text:'<gray>Argument: name</gray><newline><gray>the dummy to query</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Must be typed by you</gray><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests online dummies</gray>'><gray>[ name ]</gray></hover> <hover:show_text:'<gray>Argument: item</gray><newline><gray>optional material name like DIAMOND_SWORD</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests item IDs</gray>'><gray>[ item ]</gray></hover>"
   help_entry_list: "- <hover:show_text:'<gray>list</gray> <dark_gray>·</dark_gray> <gray>List online dummies with state and position</gray>'><gray>list</gray></hover> <click:run_command:'%root% list'><green>[ ✦ Run ]</green></click>"
+  help_entry_swing: "- <hover:show_text:'<gray>swing</gray> <dark_gray>·</dark_gray> <gray>Make the dummy swing its arm</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Usage </gray><white>%root% swing [name] [main|off]</white><newline><dark_gray>▸</dark_gray> <gray>Server ray traces from the eye to pick the swing target</gray>'><gray>swing</gray></hover> <click:run_command:'%root% help swing name'><yellow>[ ✦ Show values ]</yellow></click>"
+  help_entry_sneak: "- <hover:show_text:'<gray>sneak</gray> <dark_gray>·</dark_gray> <gray>Toggle the dummy sneak state</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Usage </gray><white>%root% sneak [name] [on|off|toggle]</white><newline><dark_gray>▸</dark_gray> <gray>Only the shift bit is set, every other input bit stays false</gray>'><gray>sneak</gray></hover> <click:run_command:'%root% help sneak name'><yellow>[ ✦ Show values ]</yellow></click>"
+  help_entry_drop: "- <hover:show_text:'<gray>drop</gray> <dark_gray>·</dark_gray> <gray>Make the dummy drop the held item</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Usage </gray><white>%root% drop [name] [all]</white><newline><dark_gray>▸</dark_gray> <gray>all drops the whole stack, otherwise a single item</gray>'><gray>drop</gray></hover> <click:run_command:'%root% help drop name'><yellow>[ ✦ Show values ]</yellow></click>"
+  help_entry_hotbar: "- <hover:show_text:'<gray>hotbar</gray> <dark_gray>·</dark_gray> <gray>Switch the dummy hotbar slot</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Usage </gray><white>%root% hotbar [name] [1-9]</white><newline><dark_gray>▸</dark_gray> <gray>Slot starts at 1, matching the HOTBAR trigger slot variable</gray>'><gray>hotbar</gray></hover> <click:run_command:'%root% help hotbar name'><yellow>[ ✦ Show values ]</yellow></click>"
+  help_entry_use: "- <hover:show_text:'<gray>use</gray> <dark_gray>·</dark_gray> <gray>Make the dummy use the held item</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Usage </gray><white>%root% use [name] [main|off]</white><newline><dark_gray>▸</dark_gray> <gray>No packet is sent when that hand is empty</gray>'><gray>use</gray></hover> <click:run_command:'%root% help use name'><yellow>[ ✦ Show values ]</yellow></click>"
+  help_entry_interact_entity: "- <hover:show_text:'<gray>interact_entity</gray> <dark_gray>·</dark_gray> <gray>Make the dummy right click the nearest entity</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Usage </gray><white>%root% interact-entity [name]</white><newline><dark_gray>▸</dark_gray> <gray>Fires PlayerInteractAtEntityEvent</gray>'><gray>interact_entity</gray></hover> <click:run_command:'%root% help interact_entity name'><yellow>[ ✦ Show values ]</yellow></click>"
+  help_entry_hit: "- <hover:show_text:'<gray>hit</gray> <dark_gray>·</dark_gray> <gray>Make the dummy attack the nearest entity over the protocol</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Usage </gray><white>%root% hit [name]</white><newline><dark_gray>▸</dark_gray> <gray>Uses the attack packet, producing a real damage event</gray>'><gray>hit</gray></hover> <click:run_command:'%root% help hit name'><yellow>[ ✦ Show values ]</yellow></click>"
+  help_entry_dig: "- <hover:show_text:'<gray>dig</gray> <dark_gray>·</dark_gray> <gray>Make the dummy dig a block</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Usage </gray><white>%root% dig [name] [x] [y] [z]</white><newline><dark_gray>▸</dark_gray> <gray>Without coordinates it digs the block in front</gray>'><gray>dig</gray></hover> <click:run_command:'%root% help dig name'><yellow>[ ✦ Show values ]</yellow></click>"
   help_entry_scenario: "- <hover:show_text:'<gray>scenario</gray> <dark_gray>·</dark_gray> <gray>Run or stop a test scenario</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakidummy.admin</white><newline><dark_gray>▸</dark_gray> <gray>Scenario files live in </gray><white>plugins/EmakiDummy/scenarios/</white><newline><dark_gray>▸</dark_gray> <gray>Only one scenario can run at a time</gray>'><gray>scenario</gray></hover> <click:run_command:'%root% help scenario'><hover:show_text:'<gray>Optional arguments</gray><newline><gray>run</gray> <dark_gray>·</dark_gray> <gray>run the given scenario</gray><newline><gray>stop</gray> <dark_gray>·</dark_gray> <gray>stop the given scenario</gray>'><gray>[ ✦ Args ]</gray></click>"
   help_entry_stop_all: "- <hover:show_text:'<gray>stop-all</gray> <dark_gray>·</dark_gray> <gray>Disconnect all dummies and stop the running scenario</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakidummy.admin</white>'><gray>stop-all</gray></hover> <click:run_command:'%root% stop-all'><green>[ ✦ Run ]</green></click>"
   help_entry_help: "- <hover:show_text:'<gray>help</gray> <dark_gray>·</dark_gray> <gray>Show this help page</gray>'><gray>help</gray></hover> <click:run_command:'%root% help'><green>[ ✦ Run ]</green></click>"
@@ -55,6 +63,22 @@ command:
   help_value_desc_interact_name: "Make dummy %value% right click the block in front"
   help_value_desc_scenario_run_id: "Run test scenario %value%"
   help_value_desc_scenario_stop_id: "Stop test scenario %value%"
+  help_swing_name_header: "<gray><st>        </st></gray> <gradient:#22D3EE:#14B8A6>EmakiDummy swing [name] values</gradient> <gray><st>        </st></gray>"
+  help_sneak_name_header: "<gray><st>        </st></gray> <gradient:#22D3EE:#14B8A6>EmakiDummy sneak [name] values</gradient> <gray><st>        </st></gray>"
+  help_drop_name_header: "<gray><st>        </st></gray> <gradient:#22D3EE:#14B8A6>EmakiDummy drop [name] values</gradient> <gray><st>        </st></gray>"
+  help_hotbar_name_header: "<gray><st>        </st></gray> <gradient:#22D3EE:#14B8A6>EmakiDummy hotbar [name] values</gradient> <gray><st>        </st></gray>"
+  help_use_name_header: "<gray><st>        </st></gray> <gradient:#22D3EE:#14B8A6>EmakiDummy use [name] values</gradient> <gray><st>        </st></gray>"
+  help_interact_entity_name_header: "<gray><st>        </st></gray> <gradient:#22D3EE:#14B8A6>EmakiDummy interact_entity [name] values</gradient> <gray><st>        </st></gray>"
+  help_hit_name_header: "<gray><st>        </st></gray> <gradient:#22D3EE:#14B8A6>EmakiDummy hit [name] values</gradient> <gray><st>        </st></gray>"
+  help_dig_name_header: "<gray><st>        </st></gray> <gradient:#22D3EE:#14B8A6>EmakiDummy dig [name] values</gradient> <gray><st>        </st></gray>"
+  help_value_desc_swing_name: "Make dummy %value% swing"
+  help_value_desc_sneak_name: "Toggle the sneak state of dummy %value%"
+  help_value_desc_drop_name: "Make dummy %value% drop an item"
+  help_value_desc_hotbar_name: "Make dummy %value% switch hotbar slot"
+  help_value_desc_use_name: "Make dummy %value% use the held item"
+  help_value_desc_interact_entity_name: "Make dummy %value% right click the nearest entity"
+  help_value_desc_hit_name: "Make dummy %value% attack the nearest entity over the protocol"
+  help_value_desc_dig_name: "Make dummy %value% dig a block"
   help_footer: "<gray><st>                                        </st></gray>"
   join:
     duplicate: "<yellow>Dummy %name% already exists</yellow>"
@@ -124,6 +148,49 @@ command:
   stopall:
     none: "<gray>No dummies currently</gray>"
     done: "<green>Disconnected all dummies (%count%)</green>"
+
+  swing:
+    usage: "<red>Usage: /edummy swing <name> [main|off]</red>"
+    not_found: "<yellow>Dummy %name% does not exist or is not connected</yellow>"
+    no_pose: "<yellow>Dummy %name% has no position yet, cannot swing</yellow>"
+    done: "<gray>Dummy %name% swung with the %hand% hand</gray>"
+  sneak:
+    usage: "<red>Usage: /edummy sneak <name> <on|off|toggle></red>"
+    not_found: "<yellow>Dummy %name% does not exist or is not connected</yellow>"
+    no_pose: "<yellow>Dummy %name% has no position yet, cannot change sneak</yellow>"
+    done: "<gray>Dummy %name% sneak state is now %state%</gray>"
+  drop:
+    usage: "<red>Usage: /edummy drop <name> [all]</red>"
+    not_found: "<yellow>Dummy %name% does not exist or is not connected</yellow>"
+    no_pose: "<yellow>Dummy %name% has no position yet, cannot drop</yellow>"
+    done: "<gray>Dummy %name% dropped an item (%mode%)</gray>"
+  hotbar:
+    usage: "<red>Usage: /edummy hotbar <name> <1-9></red>"
+    not_found: "<yellow>Dummy %name% does not exist or is not connected</yellow>"
+    no_pose: "<yellow>Dummy %name% has no position yet, cannot switch slot</yellow>"
+    out_of_range: "<red>Slot %slot% is out of range, only 1 to 9 are allowed</red>"
+    done: "<gray>Dummy %name% switched to hotbar slot %slot%</gray>"
+  use:
+    usage: "<red>Usage: /edummy use <name> [main|off]</red>"
+    not_found: "<yellow>Dummy %name% does not exist or is not connected</yellow>"
+    no_pose: "<yellow>Dummy %name% has no position yet, cannot use an item</yellow>"
+    empty_hand: "<yellow>Dummy %name% has an empty hand, no packet sent (the server returns early for an empty hand)</yellow>"
+    done: "<gray>Dummy %name% used an item with the %hand% hand</gray>"
+  interact_entity:
+    usage: "<red>Usage: /edummy interact-entity <name></red>"
+    not_found: "<yellow>Dummy %name% does not exist or is not connected</yellow>"
+    no_target: "<yellow>Dummy %name% has no nearby entity to interact with</yellow>"
+    done: "<gray>Dummy %name% right clicked entity #%entity%</gray>"
+  hit:
+    usage: "<red>Usage: /edummy hit <name></red>"
+    not_found: "<yellow>Dummy %name% does not exist or is not connected</yellow>"
+    no_target: "<yellow>Dummy %name% has no nearby entity to attack</yellow>"
+    done: "<gray>Dummy %name% attacked entity #%entity% over the protocol</gray>"
+  dig:
+    usage: "<red>Usage: /edummy dig <name> [x] [y] [z]</red>"
+    not_found: "<yellow>Dummy %name% does not exist or is not connected</yellow>"
+    no_pose: "<yellow>Dummy %name% has no position yet, cannot dig</yellow>"
+    done: "<gray>Dummy %name% dug block %block%</gray>"
 
 console:
   plugin_starting: "<gray>Starting dummy test infrastructure...</gray>"

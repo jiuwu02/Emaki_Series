@@ -81,15 +81,14 @@ public final class PlayerStateListener implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
         DungeonInstance instance = registry.get(player.getWorld().getName());
-        if (instance != null && stateService.isSpectator(player.getUniqueId())) {
-            player.setGameMode(GameMode.SPECTATOR);
+        if (instance != null) {
+            if (stateService.isSpectator(instance.instanceId(), player.getUniqueId())) {
+                player.setGameMode(GameMode.SPECTATOR);
+            }
             return;
         }
         if (stateService.isSpectator(player.getUniqueId())) {
-            String pointer = pointerOf(player);
-            if (instance == null && pointer == null) {
-                stateService.forgetPlayer(player.getUniqueId());
-            }
+            stateService.forgetPlayer(player.getUniqueId());
         }
     }
 
@@ -100,11 +99,10 @@ public final class PlayerStateListener implements Listener {
             return;
         }
         Player player = event.getPlayer();
-        if (!stateService.isSpectator(player.getUniqueId())
+        DungeonInstance owner = registry.get(player.getWorld().getName());
+        if (owner == null
+                || !stateService.isSpectator(owner.instanceId(), player.getUniqueId())
                 || stateService.isRoaming(player.getUniqueId())) {
-            return;
-        }
-        if (registry.get(player.getWorld().getName()) == null) {
             return;
         }
         Location from = event.getFrom();
@@ -115,10 +113,5 @@ public final class PlayerStateListener implements Listener {
         locked.setYaw(to.getYaw());
         locked.setPitch(to.getPitch());
         event.setTo(locked);
-    }
-
-    private String pointerOf(Player player) {
-        DungeonInstance instance = registry.get(player.getWorld().getName());
-        return instance == null ? null : instance.instanceId();
     }
 }

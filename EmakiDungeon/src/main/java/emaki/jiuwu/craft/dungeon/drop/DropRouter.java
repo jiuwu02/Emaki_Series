@@ -2,6 +2,7 @@ package emaki.jiuwu.craft.dungeon.drop;
 
 import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -19,8 +20,11 @@ import org.bukkit.inventory.ItemStack;
 
 import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.dungeon.config.DungeonConfig;
+import emaki.jiuwu.craft.dungeon.flow.EventIngressKeys;
+import emaki.jiuwu.craft.dungeon.flow.MobIdentity;
 import emaki.jiuwu.craft.dungeon.flow.WaveController;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
+import emaki.jiuwu.craft.dungeon.instance.EventIngress.IngressEvent;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
 import emaki.jiuwu.craft.dungeon.rewardbox.RewardBoxService;
 import emaki.jiuwu.craft.dungeon.team.TeamAccess;
@@ -166,6 +170,16 @@ public final class DropRouter implements Listener {
         rewardChests.stage(instance.instanceId(), player.getUniqueId(), List.of(stack));
         event.getItem().remove();
         rewardBox.notifyStored(player, itemLabel(stack), stack.getAmount());
+        publishPickup(instance, player, stack);
+    }
+
+    private void publishPickup(DungeonInstance instance, Player player, ItemStack stack) {
+        Map<String, Object> payload = new HashMap<>();
+        payload.put(EventIngressKeys.KEY_PLAYER, player.getUniqueId());
+        payload.put(EventIngressKeys.KEY_ITEM_ID, MobIdentity.dropId(stack));
+        payload.put(EventIngressKeys.KEY_AMOUNT, String.valueOf(stack.getAmount()));
+        instance.ingress().post(new IngressEvent(EventIngressKeys.ITEM_PICKUP,
+                player.getUniqueId().toString(), payload));
     }
 
     private void dropAsDiscard(DungeonInstance instance, List<ItemStack> items,

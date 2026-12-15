@@ -735,6 +735,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         scoreTracker = new emaki.jiuwu.craft.dungeon.score.ScoreTracker();
         coordinator.bindScoreTracker(scoreTracker);
         coordinator.bindDropCleanup(instanceId -> rewardChests.remove(instanceId));
+        coordinator.bindStateCleanup(stateService::removeInstance);
         recovery.bindStaging(rewardChests::clearStaging);
         settlement = new emaki.jiuwu.craft.dungeon.settlement.SettlementService(
                 this, dispatcher, registry, scoreTracker, snapshots, recovery,

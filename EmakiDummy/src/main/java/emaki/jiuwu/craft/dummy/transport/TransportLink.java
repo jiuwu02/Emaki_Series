@@ -18,6 +18,22 @@ public interface TransportLink extends AutoCloseable {
 
     int clickSlot(int slot);
 
+    boolean sendSwing(boolean offHand);
+
+    boolean sendSneak(boolean shift);
+
+    boolean sendDrop(boolean wholeStack);
+
+    boolean sendHeldSlot(int slot);
+
+    int sendUseItem(boolean offHand);
+
+    int sendInteractNearest(double maxDistance);
+
+    int sendDigBlock(int x, int y, int z, int face);
+
+    boolean isSneaking();
+
     double[] pose();
 
     boolean hasPose();

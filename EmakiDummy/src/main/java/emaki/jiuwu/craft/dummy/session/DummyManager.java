@@ -289,6 +289,170 @@ public final class DummyManager {
         return target.getEntityId();
     }
 
+    public int swing(String name, boolean offHand) {
+        DummySession session = activeSession(name);
+        if (session == null) {
+            return -1;
+        }
+        TransportLink link = session.link();
+        if (link == null || !link.hasPose()) {
+            return -2;
+        }
+        if (!link.sendSwing(offHand)) {
+            return -2;
+        }
+        logger.log(LogLevel.ACTION, session.name(), "swing -> " + (offHand ? "off" : "main"));
+        return 0;
+    }
+
+    public int sneak(String name, String mode) {
+        DummySession session = activeSession(name);
+        if (session == null) {
+            return -1;
+        }
+        TransportLink link = session.link();
+        if (link == null || !link.hasPose()) {
+            return -2;
+        }
+        boolean next;
+        String normalized = mode == null ? "" : mode.toLowerCase(Locale.ROOT);
+        if ("toggle".equals(normalized)) {
+            next = !link.isSneaking();
+        } else {
+            next = "on".equals(normalized);
+        }
+        if (!link.sendSneak(next)) {
+            return -2;
+        }
+        logger.log(LogLevel.ACTION, session.name(), "sneak -> " + (next ? "on" : "off"));
+        return next ? 1 : 0;
+    }
+
+    public int drop(String name, boolean wholeStack) {
+        DummySession session = activeSession(name);
+        if (session == null) {
+            return -1;
+        }
+        TransportLink link = session.link();
+        if (link == null || !link.hasPose()) {
+            return -2;
+        }
+        if (!link.sendDrop(wholeStack)) {
+            return -2;
+        }
+        logger.log(LogLevel.ACTION, session.name(), "drop -> " + (wholeStack ? "all" : "one"));
+        return 0;
+    }
+
+    public int hotbar(String name, int slot) {
+        DummySession session = activeSession(name);
+        if (session == null) {
+            return -1;
+        }
+        if (slot < 1 || slot > 9) {
+            return -3;
+        }
+        TransportLink link = session.link();
+        if (link == null || !link.hasPose()) {
+            return -2;
+        }
+        if (!link.sendHeldSlot(slot - 1)) {
+            return -2;
+        }
+        logger.log(LogLevel.ACTION, session.name(), "hotbar -> " + slot);
+        return 0;
+    }
+
+    public int useItem(String name, boolean offHand) {
+        DummySession session = activeSession(name);
+        if (session == null) {
+            return -1;
+        }
+        TransportLink link = session.link();
+        if (link == null || !link.hasPose()) {
+            return -2;
+        }
+        if (handEmpty(session, offHand)) {
+            return -4;
+        }
+        if (link.sendUseItem(offHand) != 0) {
+            return -2;
+        }
+        logger.log(LogLevel.ACTION, session.name(), "use -> " + (offHand ? "off" : "main"));
+        return 0;
+    }
+
+    public int interactEntity(String name) {
+        DummySession session = activeSession(name);
+        if (session == null) {
+            return -1;
+        }
+        TransportLink link = session.link();
+        if (link == null || !link.hasPose()) {
+            return -2;
+        }
+        int entityId = link.sendInteractNearest(ATTACK_RANGE);
+        if (entityId < 0) {
+            return -1;
+        }
+        logger.log(LogLevel.ACTION, session.name(), "interact-entity -> entity=" + entityId);
+        return entityId;
+    }
+
+    public int hit(String name) {
+        DummySession session = activeSession(name);
+        if (session == null) {
+            return -2;
+        }
+        int entityId = session.link().sendAttackNearest(ATTACK_RANGE);
+        if (entityId >= 0) {
+            logger.log(LogLevel.ACTION, session.name(), "hit -> entity=" + entityId);
+        }
+        return entityId;
+    }
+
+    public InteractOutcome dig(String name, Double targetX, Double targetY, Double targetZ) {
+        DummySession session = activeSession(name);
+        if (session == null) {
+            return new InteractOutcome(-1, "");
+        }
+        TransportLink link = session.link();
+        if (link == null || !link.hasPose()) {
+            return new InteractOutcome(-2, "");
+        }
+        double[] pose = link.pose();
+        int blockX;
+        int blockY;
+        int blockZ;
+        if (targetX != null && targetY != null && targetZ != null) {
+            blockX = (int) Math.floor(targetX);
+            blockY = (int) Math.floor(targetY);
+            blockZ = (int) Math.floor(targetZ);
+        } else {
+            double[] forward = forwardVector((float) pose[3], (float) pose[4]);
+            double eyeY = pose[1] + 1.62D;
+            blockX = (int) Math.floor(pose[0] + forward[0] * 1.5D);
+            blockY = (int) Math.floor(eyeY + forward[1] * 1.5D);
+            blockZ = (int) Math.floor(pose[2] + forward[2] * 1.5D);
+        }
+        int face = dominantFace(pose, blockX, blockY, blockZ);
+        if (link.sendDigBlock(blockX, blockY, blockZ, face) != 0) {
+            return new InteractOutcome(-2, "");
+        }
+        String block = formatBlock(blockX, blockY, blockZ);
+        logger.log(LogLevel.ACTION, session.name(), "dig -> block=" + block + " face=" + face);
+        return new InteractOutcome(0, block);
+    }
+
+    private static boolean handEmpty(DummySession session, boolean offHand) {
+        Player player = Bukkit.getPlayerExact(session.name());
+        if (player == null || !player.isOnline()) {
+            return false;
+        }
+        ItemStack held = offHand ? player.getInventory().getItemInOffHand()
+                : player.getInventory().getItemInMainHand();
+        return held == null || held.getType().isAir();
+    }
     public int click(String name, int slot) {
         DummySession session = activeSession(name);
         if (session == null) {

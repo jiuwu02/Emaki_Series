@@ -53,6 +53,7 @@ public final class InstanceCoordinator {
     private volatile AuditService audit;
     private volatile ScoreTracker scoreTracker;
     private volatile Consumer<String> dropCleanup;
+    private volatile Consumer<String> stateCleanup;
 
     private volatile boolean shuttingDown;
     private final Map<String, Long> disposingSince = new ConcurrentHashMap<>();
@@ -93,6 +94,10 @@ public final class InstanceCoordinator {
 
     public void bindDropCleanup(Consumer<String> dropCleanup) {
         this.dropCleanup = dropCleanup;
+    }
+
+    public void bindStateCleanup(Consumer<String> stateCleanup) {
+        this.stateCleanup = stateCleanup;
     }
 
     public void bindScriptManager(ScriptRuntimeManager scriptManager) {
@@ -217,9 +222,11 @@ public final class InstanceCoordinator {
         }
         InstanceState current = instance.state();
         if (current == InstanceState.DISPOSING || current == InstanceState.DISPOSED) {
+            arbiter.release(instanceId);
             return;
         }
         if (!instance.transition(current, InstanceState.DISPOSING)) {
+            arbiter.release(instanceId);
             return;
         }
         disposingSince.put(instanceId, System.currentTimeMillis());
@@ -283,12 +290,20 @@ public final class InstanceCoordinator {
     private void finish(DungeonInstance instance, boolean held) {
         disposingSince.remove(instance.instanceId());
         disposingAlerted.remove(instance.instanceId());
+        String instanceId = instance.instanceId();
+        arbiter.release(instanceId);
         UUID partyId = instance.partyId();
         if (partyId != null) {
             allocator.releaseParty(partyId);
             instance.setPartyId(null);
         }
-        String instanceId = instance.instanceId();
+        if (stateCleanup != null) {
+            try {
+                stateCleanup.accept(instanceId);
+            } catch (RuntimeException ignored) {
+                FailureRecorder.recordIgnoredFailure("EmakiDungeon", "InstanceCoordinator.java#6", ignored);
+            }
+        }
         registry.unregister(instanceId);
         if (scoreTracker != null) {
             scoreTracker.remove(instanceId);

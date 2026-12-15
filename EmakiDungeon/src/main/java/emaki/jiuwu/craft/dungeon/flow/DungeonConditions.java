@@ -57,6 +57,34 @@ public final class DungeonConditions {
         );
     }
 
+    static int killCount(ConditionContext context, String target) {
+        if (context == null || context.variables() == null || target == null || target.isBlank()) {
+            return 0;
+        }
+        String prefix = FACT_PREFIX + Facts.KILL_COUNT_PREFIX;
+        int total = 0;
+        for (Map.Entry<String, Object> entry : context.variables().entrySet()) {
+            String key = entry.getKey();
+            if (key == null || !key.startsWith(prefix)) {
+                continue;
+            }
+            if (!Facts.killCountKeyMatches(target, key.substring(prefix.length()))) {
+                continue;
+            }
+            Object value = entry.getValue();
+            if (value instanceof Number number) {
+                total += number.intValue();
+            } else if (value != null) {
+                try {
+                    total += Integer.parseInt(String.valueOf(value));
+                } catch (NumberFormatException ignored) {
+                    total += 0;
+                }
+            }
+        }
+        return total;
+    }
+
     static Object fact(ConditionContext context, String key) {
         if (context == null || context.variables() == null) {
             return null;
@@ -312,7 +340,7 @@ public final class DungeonConditions {
         @Override
         public @NotNull CoreConditionOutcome test(@NotNull Map<String, Object> fields, @NotNull ConditionContext context) {
             int required = intField(fields, "count", 1);
-            return verdict(factInt(context, Facts.killCount(field(fields, "target", "")), 0) >= required);
+            return verdict(killCount(context, field(fields, "target", "")) >= required);
         }
     }
 

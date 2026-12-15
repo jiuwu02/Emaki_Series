@@ -79,6 +79,8 @@ public final class FlowRuntime {
     final Map<UUID, Set<String>> appliedModifiers = new ConcurrentHashMap<>();
     final Map<String, Long> shieldMobAt = new ConcurrentHashMap<>();
     volatile boolean daylightOverridden;
+    private volatile int livePartySize;
+    private volatile int liveMobsAlive;
     private int moduleTicks;
     volatile int currentRoomOrder = Integer.MIN_VALUE;
     volatile String checkpointId = "";
@@ -111,6 +113,7 @@ public final class FlowRuntime {
         }
         adjudicator.evaluator().bindLive(this::contributeLive);
         schedule(() -> dispatcher.runGlobalTimer(plugin, this::tickModules, 20L, 20L), "副本模块周期任务");
+        submitLiveRefresh();
     }
 
     public void bindControllers(FlowControllers controllers) { new FlowRuntimeDelegate(this).bindControllers(controllers); }
@@ -126,13 +129,24 @@ public final class FlowRuntime {
     public void bindScore(ScoreTracker score) { new FlowRuntimeDelegate(this).bindScore(score); }
 
     void contributeLive(UUID playerId, Map<String, Object> variables) {
+        int partySize = livePartySize;
+        int mobsAlive = liveMobsAlive;
         World world = Bukkit.getWorld(instance.instanceId());
-        variables.put(DungeonConditions.FACT_PREFIX + Facts.PARTY_SIZE,
-                world == null ? 0 : world.getPlayers().size());
+        if (Bukkit.isPrimaryThread() && world != null
+                && Bukkit.isOwnedByCurrentRegion(world.getSpawnLocation())) {
+            try {
+                partySize = world.getPlayers().size();
+                mobsAlive = aliveMobs(world);
+                livePartySize = partySize;
+                liveMobsAlive = mobsAlive;
+            } catch (Throwable ignored) {
+                FailureRecorder.recordIgnoredFailure("EmakiDungeon", "FlowRuntime.java#3", ignored);
+            }
+        }
+        variables.put(DungeonConditions.FACT_PREFIX + Facts.PARTY_SIZE, partySize);
         variables.put(DungeonConditions.FACT_PREFIX + Facts.TIME_ELAPSED,
                 (int) ((System.currentTimeMillis() - createdAt) / 1000L));
-        variables.put(DungeonConditions.FACT_PREFIX + Facts.MOBS_ALIVE,
-                world == null ? 0 : aliveMobs(world));
+        variables.put(DungeonConditions.FACT_PREFIX + Facts.MOBS_ALIVE, mobsAlive);
         ScoreTracker tracker = score;
         if (tracker == null || playerId == null) {
             return;
@@ -570,7 +584,7 @@ public final class FlowRuntime {
 
     private void onEntityDeath(IngressEvent event) { new FlowRuntimeDelegate(this).onEntityDeath(event); }
 
-    void evaluateKillTargets(String mobId, UUID playerId) { new FlowRuntimeDelegate(this).evaluateKillTargets(mobId, playerId); }
+    void evaluateKillTargets(String mobId, String mobType, UUID playerId) { new FlowRuntimeDelegate(this).evaluateKillTargets(mobId, mobType, playerId); }
 
     private void onActivate(IngressEvent event) { new FlowRuntimeDelegate(this).onActivate(event); }
 
@@ -975,6 +989,7 @@ public final class FlowRuntime {
             tickWeather();
         }
         tickKillStreaks();
+        submitLiveRefresh();
         if (definition.mobCaps().isEmpty() && definition.mobModifiers().isEmpty()
                 && definition.shieldZones().isEmpty()) {
             return;
@@ -999,6 +1014,37 @@ public final class FlowRuntime {
                 tickMobCaps(current);
                 tickMobModifiers(current);
                 tickShieldMobs(current);
+            }
+        });
+    }
+
+    private void captureLive(World current) {
+        try {
+            livePartySize = current.getPlayers().size();
+            liveMobsAlive = aliveMobs(current);
+        } catch (Throwable ignored) {
+            FailureRecorder.recordIgnoredFailure("EmakiDungeon", "FlowRuntime.java#4", ignored);
+        }
+    }
+
+    private void submitLiveRefresh() {
+        instance.commands().submit(new WorldCommand() {
+            @Override
+            public int blockCost() {
+                return 0;
+            }
+
+            @Override
+            public WorldCommandTarget target() {
+                return WorldCommandTarget.LOCATION;
+            }
+
+            @Override
+            public void execute() {
+                World current = Bukkit.getWorld(instance.instanceId());
+                if (current != null) {
+                    captureLive(current);
+                }
             }
         });
     }

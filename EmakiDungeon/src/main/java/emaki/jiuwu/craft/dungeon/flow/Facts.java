@@ -1,5 +1,6 @@
 package emaki.jiuwu.craft.dungeon.flow;
 
+import java.util.Map;
 import java.util.UUID;
 
 public final class Facts {
@@ -36,6 +37,7 @@ public final class Facts {
     public static final String SCORE_DEATH = "score_death";
     public static final String SCORE_DEFENSE = "score_defense";
     public static final String SCORE_TOTAL = "score_total";
+    public static final String KILL_COUNT_PREFIX = "kill_count:";
 
     public static String waveCleared(String spawnId) {
         return "wave_cleared:" + spawnId;
@@ -46,7 +48,44 @@ public final class Facts {
     }
 
     public static String killCount(String target) {
-        return "kill_count:" + target;
+        return KILL_COUNT_PREFIX + target;
+    }
+
+    public static boolean killCountKeyMatches(String target, String key) {
+        if (target == null || target.isBlank() || key == null || key.isBlank()) {
+            return false;
+        }
+        if ((target.indexOf(':') >= 0) != (key.indexOf(':') >= 0)) {
+            return false;
+        }
+        return FlowRuntime.matchesMob(target, key);
+    }
+
+    public static int killCount(Map<String, Object> facts, String target) {
+        if (facts == null || target == null || target.isBlank()) {
+            return 0;
+        }
+        int total = 0;
+        for (Map.Entry<String, Object> entry : facts.entrySet()) {
+            String key = entry.getKey();
+            if (key == null || !key.startsWith(KILL_COUNT_PREFIX)) {
+                continue;
+            }
+            if (!killCountKeyMatches(target, key.substring(KILL_COUNT_PREFIX.length()))) {
+                continue;
+            }
+            Object value = entry.getValue();
+            if (value instanceof Number number) {
+                total += number.intValue();
+            } else if (value != null) {
+                try {
+                    total += Integer.parseInt(String.valueOf(value));
+                } catch (NumberFormatException ignored) {
+                    total += 0;
+                }
+            }
+        }
+        return total;
     }
 
     public static String timerMark(String moduleId) {

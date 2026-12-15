@@ -429,9 +429,8 @@ public final class FlowModuleListener implements Listener {
     private void sweepSpectators() {
         visible.removeIf(playerId -> {
             Player player = Bukkit.getPlayer(playerId);
-            boolean live = player != null
-                    && registry.get(player.getWorld().getName()) != null
-                    && stateService.isSpectator(playerId);
+            DungeonInstance owner = player == null ? null : registry.get(player.getWorld().getName());
+            boolean live = owner != null && stateService.isSpectator(owner.instanceId(), playerId);
             if (live) {
                 return false;
             }
@@ -450,7 +449,7 @@ public final class FlowModuleListener implements Listener {
             for (Player player : world.getPlayers()) {
                 UUID playerId = player.getUniqueId();
                 boolean marked = visible.contains(playerId);
-                if (!stateService.isSpectator(playerId)) {
+                if (!stateService.isSpectator(instance.instanceId(), playerId)) {
                     if (marked) {
                         visible.remove(playerId);
                         stateService.setRoaming(playerId, false);

@@ -1,7 +1,6 @@
 package emaki.jiuwu.craft.dungeon.state;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -87,8 +86,8 @@ public final class PlayerStateService {
     }
 
     private final Map<String, LifeState> states = new ConcurrentHashMap<>();
-    private final Set<UUID> spectators = ConcurrentHashMap.newKeySet();
-    private final Set<UUID> roaming = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, String> spectators = new ConcurrentHashMap<>();
+    private final Map<UUID, String> roaming = new ConcurrentHashMap<>();
     private final Map<UUID, UUID> spectateTargets = new ConcurrentHashMap<>();
     private final Map<String, Set<Integer>> warnedMarks = new ConcurrentHashMap<>();
 
@@ -144,6 +143,16 @@ public final class PlayerStateService {
             }
         }
         states.put(instance.instanceId(), state);
+        for (UUID playerId : List.copyOf(spectators.keySet())) {
+            if (instance.instanceId().equals(spectators.get(playerId))) {
+                forgetPlayer(playerId);
+            }
+        }
+        if (instance.partyId() != null) {
+            for (UUID memberId : TeamAccess.memberIds(TeamAccess.byId(instance.partyId()))) {
+                forgetPlayer(memberId);
+            }
+        }
     }
 
     public void onPlayerDeath(DungeonInstance instance, PlayerStateHook.DeathContext context) {
@@ -258,9 +267,10 @@ public final class PlayerStateService {
     }
 
     private void toSpectator(DungeonInstance instance, UUID playerId) {
-        if (!spectators.add(playerId)) {
+        if (spectators.putIfAbsent(playerId, instance.instanceId()) != null) {
             return;
         }
+        roaming.remove(playerId);
         instance.commands().submit(new WorldCommand() {
             @Override
             public int blockCost() {
@@ -292,7 +302,11 @@ public final class PlayerStateService {
     }
 
     public boolean isSpectator(UUID playerId) {
-        return playerId != null && spectators.contains(playerId);
+        return playerId != null && spectators.containsKey(playerId);
+    }
+
+    public boolean isSpectator(String instanceId, UUID playerId) {
+        return instanceId != null && playerId != null && instanceId.equals(spectators.get(playerId));
     }
 
     public void setRoaming(UUID playerId, boolean value) {
@@ -300,24 +314,29 @@ public final class PlayerStateService {
             return;
         }
         if (value) {
-            roaming.add(playerId);
+            String pointer = recovery.pointerOf(playerId);
+            if (pointer == null) {
+                roaming.remove(playerId);
+                return;
+            }
+            roaming.put(playerId, pointer);
         } else {
             roaming.remove(playerId);
         }
     }
 
     public boolean isRoaming(UUID playerId) {
-        return playerId != null && roaming.contains(playerId);
+        return playerId != null && roaming.containsKey(playerId);
     }
 
     public void switchSpectateTarget(UUID playerId, boolean next) {
         dispatcher.runEntity(plugin, Bukkit.getPlayer(playerId), () -> {
             Player spectator = Bukkit.getPlayer(playerId);
-            if (spectator == null || !isSpectator(playerId)) {
+            if (spectator == null) {
                 return;
             }
             String pointer = recovery.pointerOf(playerId);
-            if (pointer == null) {
+            if (pointer == null || !isSpectator(pointer, playerId)) {
                 return;
             }
             DungeonInstance instance = registry.get(pointer);
@@ -328,7 +347,7 @@ public final class PlayerStateService {
             }
             List<Player> candidates = new ArrayList<>();
             for (Player member : world.getPlayers()) {
-                if (!isSpectator(member.getUniqueId())) {
+                if (!isSpectator(pointer, member.getUniqueId())) {
                     candidates.add(member);
                 }
             }
@@ -377,7 +396,7 @@ public final class PlayerStateService {
             String pointer = recovery.pointerOf(memberId);
             if (instance.instanceId().equals(pointer)) {
                 anyMemberInside = true;
-                if (!spectators.contains(memberId)) {
+                if (!isSpectator(instance.instanceId(), memberId)) {
                     return;
                 }
             }
@@ -522,9 +541,10 @@ public final class PlayerStateService {
         if (world == null) {
             return;
         }
+        String instanceId = instance.instanceId();
         Player target = null;
         for (Player member : world.getPlayers()) {
-            if (!isSpectator(member.getUniqueId())) {
+            if (!isSpectator(instanceId, member.getUniqueId())) {
                 target = member;
                 break;
             }
@@ -533,14 +553,15 @@ public final class PlayerStateService {
             return;
         }
         for (Player member : world.getPlayers()) {
-            if (!isSpectator(member.getUniqueId())
+            if (!isSpectator(instanceId, member.getUniqueId())
                     || member.getGameMode() != GameMode.SPECTATOR) {
                 continue;
             }
             UUID lockedId = spectateTargets.get(member.getUniqueId());
             if (lockedId != null) {
                 Player locked = Bukkit.getPlayer(lockedId);
-                if (locked != null && world.equals(locked.getWorld()) && !isSpectator(lockedId)) {
+                if (locked != null && world.equals(locked.getWorld())
+                        && !isSpectator(instanceId, lockedId)) {
                     try {
                         if (member.getSpectatorTarget() != locked) {
                             member.setSpectatorTarget(locked);
@@ -563,20 +584,24 @@ public final class PlayerStateService {
     }
 
     public void removeInstance(String instanceId) {
-        states.remove(instanceId);
-        warnedMarks.remove(instanceId);
         if (instanceId == null) {
             return;
         }
-        World world = Bukkit.getWorld(instanceId);
-        if (world == null) {
-            return;
+        states.remove(instanceId);
+        warnedMarks.remove(instanceId);
+        List<UUID> cleared = new ArrayList<>();
+        for (Map.Entry<UUID, String> entry : spectators.entrySet()) {
+            if (instanceId.equals(entry.getValue())) {
+                cleared.add(entry.getKey());
+            }
         }
-        Collection<? extends Player> players = world.getPlayers();
-        for (Player player : players) {
-            spectators.remove(player.getUniqueId());
-            spectateTargets.remove(player.getUniqueId());
-            roaming.remove(player.getUniqueId());
+        for (Map.Entry<UUID, String> entry : roaming.entrySet()) {
+            if (instanceId.equals(entry.getValue())) {
+                cleared.add(entry.getKey());
+            }
+        }
+        for (UUID playerId : cleared) {
+            forgetPlayer(playerId);
         }
     }
 

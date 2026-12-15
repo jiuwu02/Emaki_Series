@@ -503,30 +503,43 @@ final class FlowRuntimeDelegate {
     }
 
     void onEntityDeath(IngressEvent event) {
-        String mobId = String.valueOf(event.payload().getOrDefault("mob", ""));
-        if (!mobId.isEmpty()) {
+        Map<String, Object> payload = event.payload();
+        String mobId = text(payload, EventIngressKeys.KEY_MOB_ID);
+        String mobType = text(payload, "mob");
+        if (!mobType.isEmpty()) {
+            String key = Facts.killCount(mobType);
+            ownerRef.setFact(key, factInt(key, 0) + 1);
+        }
+        if (!mobId.isEmpty() && !mobId.equalsIgnoreCase(mobType)) {
             String key = Facts.killCount(mobId);
             ownerRef.setFact(key, factInt(key, 0) + 1);
         }
         if (ownerRef.controllers != null) {
-            ownerRef.controllers.handleMobDeath(ownerRef, EventIngressKeys.entity(event.payload()));
+            ownerRef.controllers.handleMobDeath(ownerRef, EventIngressKeys.entity(payload));
         }
-        ownerRef.evaluateKillTargets(mobId, EventIngressKeys.player(event.payload()));
-        ownerRef.evaluateGates(EventIngressKeys.player(event.payload()));
+        ownerRef.evaluateKillTargets(mobId, mobType, EventIngressKeys.player(payload));
+        ownerRef.evaluateGates(EventIngressKeys.player(payload));
     }
 
-    void evaluateKillTargets(String mobId, UUID playerId) {
-        if (mobId.isEmpty()) {
+    void evaluateKillTargets(String mobId, String mobType, UUID playerId) {
+        if (mobId.isEmpty() && mobType.isEmpty()) {
             return;
         }
         EvalContext context = new EvalContext(playerId, ownerRef.facts);
         for (Map.Entry<String, FlowModules.KillTargetDef> entry : ownerRef.definition.killTargets().entrySet()) {
             FlowModules.KillTargetDef killTarget = entry.getValue();
-            if (!killTarget.head().enabled() || !mobId.equals(killTarget.target())) {
+            if (!killTarget.head().enabled()) {
                 continue;
             }
-            String countKey = Facts.killCount(killTarget.target());
-            if (ownerRef.factInt(countKey, 0) < killTarget.count()) {
+            String target = killTarget.target();
+            if (target == null || target.isBlank()) {
+                continue;
+            }
+            if (!FlowRuntime.matchesMob(target, mobId) && !FlowRuntime.matchesMob(target, mobType)) {
+                continue;
+            }
+            int count = Facts.killCount(ownerRef.facts, target);
+            if (count < killTarget.count()) {
                 continue;
             }
             if (!ownerRef.triggeredSpawns.add("kill_target:" + entry.getKey())) {
@@ -534,7 +547,7 @@ final class FlowRuntimeDelegate {
             }
             if (ownerRef.adjudicator.adjudicate(killTarget.head(), killTarget.conditions(), context, playerId).allowed()) {
                 ownerRef.fireTrigger(TriggerType.onKillCount, playerCtx(playerId, "count",
-                        String.valueOf(ownerRef.factInt(countKey, 0))));
+                        String.valueOf(count)));
                 ownerRef.executeActions(killTarget.actions(), context, playerId);
             }
         }

@@ -9,6 +9,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.cloudburstmc.math.vector.Vector3d;
 import org.cloudburstmc.math.vector.Vector3i;
 import org.geysermc.mcprotocollib.network.Session;
 import org.geysermc.mcprotocollib.network.event.session.DisconnectedEvent;
@@ -18,6 +19,7 @@ import org.geysermc.mcprotocollib.protocol.data.game.ClientCommand;
 import org.geysermc.mcprotocollib.protocol.data.game.ResourcePackStatus;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.object.Direction;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.player.Hand;
+import org.geysermc.mcprotocollib.protocol.data.game.entity.player.PlayerAction;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.player.PositionElement;
 import org.geysermc.mcprotocollib.protocol.data.game.inventory.ClickItemAction;
 import org.geysermc.mcprotocollib.protocol.data.game.inventory.ContainerActionType;
@@ -55,6 +57,7 @@ import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.Clie
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.ClientboundUpdateMobEffectPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.player.ClientboundPlayerPositionPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.player.ClientboundSetHealthPacket;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.player.ClientboundSetHeldSlotPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.inventory.ClientboundContainerClosePacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.inventory.ClientboundContainerSetContentPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.inventory.ClientboundOpenScreenPacket;
@@ -65,10 +68,17 @@ import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.level.Clien
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.ServerboundChatPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.ServerboundChatCommandPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.ServerboundClientCommandPacket;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.ServerboundPlayerLoadedPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.inventory.ServerboundContainerClickPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.level.ServerboundAcceptTeleportationPacket;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.level.ServerboundPlayerInputPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundAttackPacket;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundInteractPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundMovePlayerPosRotPacket;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundPlayerActionPacket;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundSetCarriedItemPacket;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundSwingPacket;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundUseItemPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundUseItemOnPacket;
 
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
@@ -97,6 +107,7 @@ final class McplLink extends SessionAdapter implements TransportLink {
     private volatile boolean playState;
     private volatile boolean hasPose;
     private volatile boolean onGround = true;
+    private volatile boolean sneaking;
     private volatile int currentWindowId;
     private volatile int windowStateId;
     private volatile double x;
@@ -128,6 +139,7 @@ final class McplLink extends SessionAdapter implements TransportLink {
         if (packet instanceof ClientboundLoginPacket loginPacket) {
             playState = true;
             callbacks.onJoined(loginPacket.getEntityId());
+            send(ServerboundPlayerLoadedPacket.INSTANCE);
         } else if (packet instanceof ClientboundCustomQueryPacket queryPacket) {
             callbacks.onProtocolPacket("query", queryPacket.getChannel().asString());
             send(new ServerboundCustomQueryAnswerPacket(queryPacket.getMessageId()));
@@ -145,6 +157,8 @@ final class McplLink extends SessionAdapter implements TransportLink {
         } else if (packet instanceof ClientboundRespawnPacket respawnPacket) {
             callbacks.onProtocolPacket("respawn", "accepted");
             entities.clear();
+            sneaking = false;
+            send(ServerboundPlayerLoadedPacket.INSTANCE);
         } else if (packet instanceof ClientboundPlayerPositionPacket positionPacket) {
             applyServerPosition(positionPacket);
             send(new ServerboundAcceptTeleportationPacket(positionPacket.getId()));
@@ -247,6 +261,8 @@ final class McplLink extends SessionAdapter implements TransportLink {
         } else if (packet instanceof ClientboundGameEventPacket gameEventPacket) {
             callbacks.onRecvEvent("gameevent", gameEventPacket.getNotification()
                     + "=" + gameEventPacket.getValue());
+        } else if (packet instanceof ClientboundSetHeldSlotPacket heldSlotPacket) {
+            callbacks.onRecvEvent("heldslot", "slot=" + heldSlotPacket.getSlot());
         } else if (packet instanceof ClientboundCooldownPacket cooldownPacket) {
             callbacks.onRecvEvent("cooldown", "group=" + cooldownPacket.getCooldownGroup()
                     + " ticks=" + cooldownPacket.getCooldownTicks());
@@ -366,6 +382,103 @@ final class McplLink extends SessionAdapter implements TransportLink {
         return 0;
     }
 
+    @Override
+    public boolean sendSwing(boolean offHand) {
+        if (!hasPose) {
+            return false;
+        }
+        send(new ServerboundSwingPacket(offHand ? Hand.OFF_HAND : Hand.MAIN_HAND));
+        return true;
+    }
+
+    @Override
+    public boolean sendSneak(boolean shift) {
+        if (!hasPose) {
+            return false;
+        }
+        sneaking = shift;
+        send(new ServerboundPlayerInputPacket(false, false, false, false, false, shift, false));
+        return true;
+    }
+
+    @Override
+    public boolean sendDrop(boolean wholeStack) {
+        if (!hasPose) {
+            return false;
+        }
+        int blockX = (int) Math.floor(x);
+        int blockY = (int) Math.floor(y);
+        int blockZ = (int) Math.floor(z);
+        PlayerAction action = wholeStack ? PlayerAction.DROP_ITEM_STACK : PlayerAction.DROP_ITEM;
+        send(new ServerboundPlayerActionPacket(action, Vector3i.from(blockX, blockY, blockZ),
+                Direction.UP, actionSequence.incrementAndGet()));
+        return true;
+    }
+
+    @Override
+    public boolean sendHeldSlot(int slot) {
+        if (slot < 0 || slot > 8) {
+            return false;
+        }
+        send(new ServerboundSetCarriedItemPacket(slot));
+        return true;
+    }
+
+    @Override
+    public int sendUseItem(boolean offHand) {
+        if (!hasPose) {
+            return -1;
+        }
+        send(new ServerboundUseItemPacket(offHand ? Hand.OFF_HAND : Hand.MAIN_HAND,
+                actionSequence.incrementAndGet(), (float) yaw, (float) pitch));
+        return 0;
+    }
+
+    @Override
+    public int sendInteractNearest(double maxDistance) {
+        if (!hasPose) {
+            return -1;
+        }
+        EntitySpot nearest = null;
+        int nearestId = -1;
+        double nearestDistance = maxDistance;
+        for (Map.Entry<Integer, EntitySpot> entry : entities.entrySet()) {
+            EntitySpot spot = entry.getValue();
+            double distance = Math.sqrt(Math.pow(spot.x() - x, 2)
+                    + Math.pow(spot.y() - y, 2)
+                    + Math.pow(spot.z() - z, 2));
+            if (distance <= nearestDistance) {
+                nearestDistance = distance;
+                nearestId = entry.getKey();
+                nearest = spot;
+            }
+        }
+        if (nearest == null) {
+            return -1;
+        }
+        send(new ServerboundInteractPacket(nearestId, Hand.MAIN_HAND,
+                Vector3d.from(nearest.x(), nearest.y() + 0.5D, nearest.z()), sneaking));
+        return nearestId;
+    }
+
+    @Override
+    public int sendDigBlock(int blockX, int blockY, int blockZ, int face) {
+        if (!hasPose) {
+            return -1;
+        }
+        Direction direction = toDirection(face);
+        Vector3i position = Vector3i.from(blockX, blockY, blockZ);
+        send(new ServerboundPlayerActionPacket(PlayerAction.START_DIGGING, position,
+                direction, actionSequence.incrementAndGet()));
+        send(new ServerboundPlayerActionPacket(PlayerAction.FINISH_DIGGING, position,
+                direction, actionSequence.incrementAndGet()));
+        return 0;
+    }
+
+    @Override
+    public boolean isSneaking() {
+        return sneaking;
+    }
     @Override
     public double[] pose() {
         return new double[] { x, y, z, yaw, pitch };

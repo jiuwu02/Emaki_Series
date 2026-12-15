@@ -721,7 +721,9 @@ public final class DungeonCommandRouter {
     }
 
     private void routeSpectate(Player player, String[] args) {
-        if (stateService == null || !stateService.isSpectator(player.getUniqueId())) {
+        String pointer = recovery.pointerOf(player.getUniqueId());
+        if (stateService == null || pointer == null
+                || !stateService.isSpectator(pointer, player.getUniqueId())) {
             messages.send(player, "command.spectate.not_spectator", Map.of());
             return;
         }
