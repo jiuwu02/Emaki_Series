@@ -1,6 +1,6 @@
 # EmakiTeam 中文语言文件
 # version 由 emaki_manager.py 的「同步 config/lang 资源版本号」统一写入, 请勿手工修改
-version: "1.0.12"
+version: "1.0.13"
 
 # 标签: 日志分类头
 tags:
@@ -184,6 +184,9 @@ console:
       directory_not_readable: "目录不可读"
   loader_config_load_error: "<red>config.yml 加载失败, 已使用默认配置"
   chat_plugin_fallback: "<yellow>聊天插件 %name% 未接入或未安装, 已回落内置队伍聊天</yellow>"
+  attribute_unavailable: "<gray>EmakiAttribute 未安装或不可用, 队伍属性加成已停用</gray>"
+  attribute_integration_invalid: "<yellow>EmakiAttribute 集成实现类型无效</yellow>"
+  attribute_integration_failed: "<yellow>EmakiAttribute 集成失败: %error%</yellow>"
 
 # DEBUG: 调试锚点输出, 仅在调试开关开启时打印; 格式为「动作 | 字段=值」
 debug:

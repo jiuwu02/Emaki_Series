@@ -1,6 +1,6 @@
 # EmakiTeam English language file
 # The version field is written by the emaki_manager.py resource version sync; do not edit by hand
-version: "1.0.12"
+version: "1.0.13"
 
 # Tags: log category heads
 tags:
@@ -184,6 +184,9 @@ console:
       directory_not_readable: "Directory is not readable"
   loader_config_load_error: "<red>Failed to load config.yml; using defaults"
   chat_plugin_fallback: "<yellow>Chat plugin %name% is not integrated or not installed; fell back to the built-in team chat</yellow>"
+  attribute_unavailable: "<gray>EmakiAttribute is not installed or unavailable; team attribute bonuses are disabled</gray>"
+  attribute_integration_invalid: "<yellow>The EmakiAttribute integration implementation has an invalid type</yellow>"
+  attribute_integration_failed: "<yellow>EmakiAttribute integration failed: %error%</yellow>"
 
 # DEBUG: debug anchor output, printed only when the debug switch is on; format is "action | field=value"
 debug:

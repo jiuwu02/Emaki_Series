@@ -27,8 +27,6 @@ import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.corelib.api.text.ConsoleOutputs;
 import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckLifecycleSupport;
 import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
-import emaki.jiuwu.craft.attribute.api.EmakiAttributeApi;
-import emaki.jiuwu.craft.attribute.api.extension.ContributionProviderRegistration;
 import emaki.jiuwu.craft.team.api.EmakiTeamApi;
 import emaki.jiuwu.craft.team.apiimpl.TeamApiBridge;
 import emaki.jiuwu.craft.team.config.TeamConfigPrecheckContributor;
@@ -38,13 +36,13 @@ import emaki.jiuwu.craft.team.audit.AuditStore;
 import emaki.jiuwu.craft.team.bonus.BonusService;
 import emaki.jiuwu.craft.team.bonus.CombatTracker;
 import emaki.jiuwu.craft.team.bonus.OneShotMarks;
-import emaki.jiuwu.craft.team.bonus.TeamAttributeProvider;
 import emaki.jiuwu.craft.team.bonus.TeamDropListener;
 import emaki.jiuwu.craft.team.bonus.TeamExpListener;
 import emaki.jiuwu.craft.team.bonus.TeamLevelExpListener;
 import emaki.jiuwu.craft.team.command.TeamCommandAdapter;
 import emaki.jiuwu.craft.team.command.TeamCommandRouter;
 import emaki.jiuwu.craft.team.config.AppConfig;
+import emaki.jiuwu.craft.team.integration.TeamAttributeRegistrar;
 import emaki.jiuwu.craft.team.listener.ConnectionListener;
 import emaki.jiuwu.craft.team.listener.TeamChatListener;
 import emaki.jiuwu.craft.team.listener.WarmupListener;
@@ -96,7 +94,7 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
     private TeamChatSessionSync chatSessionSync;
     private RenameInputService renameInputs;
     private BonusService bonusService;
-    private ContributionProviderRegistration attributeRegistration;
+    private TeamAttributeRegistrar attributeRegistrar;
     private emaki.jiuwu.craft.team.gui.TeamGuiService guiService;
     private emaki.jiuwu.craft.team.integration.TeamIntegrations integrations;
     private emaki.jiuwu.craft.team.integration.TeamPlaceholderExpansion placeholderExpansion;
@@ -181,8 +179,8 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         if (getServer().getPluginManager().isPluginEnabled("EmakiLevel")) {
             getServer().getPluginManager().registerEvents(new TeamLevelExpListener(bonusService, expMarks), this);
         }
-        attributeRegistration = EmakiAttributeApi.extensions()
-                .registerContributionProvider(this, new TeamAttributeProvider(bonusService));
+        attributeRegistrar = new TeamAttributeRegistrar(this, bonusService, messageService);
+        attributeRegistrar.register();
         integrations = new emaki.jiuwu.craft.team.integration.TeamIntegrations(this, messageService, bonusService);
         integrations.registerAll();
         if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
@@ -242,9 +240,9 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
             syncTimer.cancel();
             syncTimer = null;
         }
-        if (attributeRegistration != null) {
-            attributeRegistration.close();
-            attributeRegistration = null;
+        if (attributeRegistrar != null) {
+            attributeRegistrar.unregister();
+            attributeRegistrar = null;
         }
         if (bonusService != null) {
             bonusService.clearCache();
