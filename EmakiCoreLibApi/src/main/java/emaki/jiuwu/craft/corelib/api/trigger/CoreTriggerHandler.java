@@ -15,6 +15,9 @@ import org.jetbrains.annotations.Nullable;
  * variables. A pipeline may be compiled long before it runs, and a live entity held in a context key
  * cannot be collected</p>
  *
+ * <p>Built-in triggers fill the first four fields; an action trigger declared by a plugin may also
+ * supply an owner-defined {@code scope} so a subscriber can filter by the owning moment</p>
+ *
  * <h2>Cancellation</h2>
  * <p>When the subscription declared {@code cancelable} and the trigger is {@link
  * CoreTriggerCategory#ACTIVE}, EmakiCoreLib waits for the returned future within the same tick before
@@ -37,14 +40,17 @@ public interface CoreTriggerHandler {
     /**
      * What one trigger firing carries
      *
-     * @param triggerId bare trigger id
+     * @param triggerId bare built-in id, or the namespaced id of an action trigger
      * @param playerId acting player's unique id, or {@code null} for a server-side moment
+     * @param targetId target entity's unique id, or {@code null} when the moment has no entity target
      * @param variables values readable as {@code %var.name%}; keys are used verbatim
+     * @param scope owner-defined dispatch scope, empty when the trigger supplies none
      */
     record CoreTriggerContext(@NotNull String triggerId,
             @Nullable UUID playerId,
             @Nullable UUID targetId,
-            @NotNull Map<String, String> variables) {
+            @NotNull Map<String, String> variables,
+            @NotNull String scope) {
 
         /** Variable key carrying the aimed or hit entity's unique id */
         public static final String TARGET_UUID = "target_uuid";
@@ -55,6 +61,20 @@ public interface CoreTriggerHandler {
         public CoreTriggerContext {
             triggerId = triggerId == null ? "" : triggerId;
             variables = variables == null ? Map.of() : Map.copyOf(variables);
+            scope = scope == null ? "" : scope.trim();
+        }
+
+        /**
+         * Creates a context without an owner-defined scope
+         *
+         * @param triggerId bare built-in id, or the namespaced id of an action trigger
+         * @param playerId acting player's unique id, or {@code null}
+         * @param targetId target entity's unique id, or {@code null}
+         * @param variables values readable as {@code %var.name%}
+         */
+        public CoreTriggerContext(String triggerId, UUID playerId, UUID targetId,
+                Map<String, String> variables) {
+            this(triggerId, playerId, targetId, variables, "");
         }
 
         /** {@return one variable's value, or an empty string when absent} */
@@ -83,7 +103,7 @@ public interface CoreTriggerHandler {
             if (values != null) {
                 merged.putAll(values);
             }
-            return new CoreTriggerContext(triggerId, playerId, entityId, merged);
+            return new CoreTriggerContext(triggerId, playerId, entityId, merged, scope);
         }
     }
 }

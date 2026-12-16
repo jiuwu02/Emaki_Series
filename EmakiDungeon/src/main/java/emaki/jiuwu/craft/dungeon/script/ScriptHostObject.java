@@ -43,6 +43,11 @@ public final class ScriptHostObject {
     }
 
     @HostAccess.Export
+    public boolean __subscribe(String event) {
+        return session.subscribe(event);
+    }
+
+    @HostAccess.Export
     public void __reportError(String trigger, String detail) {
         session.onScriptError(trigger, detail);
     }

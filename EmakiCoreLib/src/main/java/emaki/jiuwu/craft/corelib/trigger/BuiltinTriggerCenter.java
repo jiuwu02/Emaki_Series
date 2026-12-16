@@ -3,6 +3,7 @@ package emaki.jiuwu.craft.corelib.trigger;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -173,6 +174,17 @@ public final class BuiltinTriggerCenter {
         return entries != null && !entries.isEmpty();
     }
 
+    public synchronized CoreTriggerSubscription subscribeAction(Plugin owner, String triggerId,
+            CoreTriggerHandler handler) {
+        if (triggerId == null || triggerId.isBlank() || handler == null) {
+            return CoreTriggerSubscription.unavailable("corelib.trigger.subscribe.unknown_trigger");
+        }
+        String key = triggerId.trim().toLowerCase(Locale.ROOT);
+        Entry entry = new Entry(owner, false, handler);
+        subscriptions.computeIfAbsent(key, ignored -> new ArrayList<>()).add(entry);
+        return new Handle(this, key, entry);
+    }
+
     public synchronized boolean anyCancelable(String triggerId) {
         List<Entry> entries = subscriptions.get(triggerId);
         if (entries == null) {
@@ -237,6 +249,33 @@ public final class BuiltinTriggerCenter {
                     Map.of("trigger", kind.id()), exception);
             return false;
         }
+    }
+
+    public boolean fireAction(String triggerId, CoreTriggerHandler.CoreTriggerContext context) {
+        if (triggerId == null || triggerId.isBlank() || context == null) {
+            return false;
+        }
+        String key = triggerId.trim().toLowerCase(Locale.ROOT);
+        List<Entry> entries;
+        synchronized (this) {
+            List<Entry> live = subscriptions.get(key);
+            entries = live == null ? List.of() : List.copyOf(live);
+        }
+        if (entries.isEmpty()) {
+            return false;
+        }
+        for (Entry entry : entries) {
+            if (entry.owner() != null && !entry.owner().isEnabled()) {
+                continue;
+            }
+            try {
+                entry.handler().handle(context);
+            } catch (RuntimeException exception) {
+                LogTags.send(plugin, LogTag.TRIGGER, Level.WARNING, "trigger.subscriber_failed",
+                        Map.of("trigger", key, "owner", entry.ownerName()), exception);
+            }
+        }
+        return true;
     }
 
     private synchronized void unsubscribe(String triggerId, Entry entry) {

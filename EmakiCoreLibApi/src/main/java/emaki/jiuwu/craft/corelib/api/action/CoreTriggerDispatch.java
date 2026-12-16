@@ -30,6 +30,7 @@ import org.jetbrains.annotations.Nullable;
  * @param silent whether player-facing feedback is suppressed
  * @param variables values readable as {@code %var.name%}; keys are used verbatim
  * @param lines the configured pipeline lines to run
+ * @param scope owner-defined dispatch scope passed through to trigger subscribers; empty when unused
  */
 @ApiStatus.Experimental
 public record CoreTriggerDispatch(@NotNull String phase,
@@ -37,13 +38,30 @@ public record CoreTriggerDispatch(@NotNull String phase,
         @NotNull String triggerName,
         boolean silent,
         @NotNull Map<String, String> variables,
-        @NotNull List<String> lines) {
+        @NotNull List<String> lines,
+        @NotNull String scope) {
 
     public CoreTriggerDispatch {
         phase = phase == null || phase.isBlank() ? "default" : phase.trim();
         triggerName = triggerName == null ? "" : triggerName.trim();
         variables = copyVariables(variables);
         lines = lines == null ? List.of() : List.copyOf(lines);
+        scope = scope == null ? "" : scope.trim();
+    }
+
+    /**
+     * Creates a dispatch without an owner-defined scope
+     *
+     * @param phase phase name within the trigger
+     * @param casterId acting player's UUID, or {@code null}
+     * @param triggerName name read by the trigger source segment
+     * @param silent whether player-facing feedback is suppressed
+     * @param variables values readable as {@code %var.name%}
+     * @param lines configured pipeline lines to run
+     */
+    public CoreTriggerDispatch(String phase, UUID casterId, String triggerName, boolean silent,
+            Map<String, String> variables, List<String> lines) {
+        this(phase, casterId, triggerName, silent, variables, lines, "");
     }
 
     /**
@@ -79,7 +97,7 @@ public record CoreTriggerDispatch(@NotNull String phase,
      * @return a new dispatch
      */
     public @NotNull CoreTriggerDispatch withVariables(@Nullable Map<String, String> values) {
-        return new CoreTriggerDispatch(phase, casterId, triggerName, silent, values, lines);
+        return new CoreTriggerDispatch(phase, casterId, triggerName, silent, values, lines, scope);
     }
 
     /**
@@ -89,7 +107,7 @@ public record CoreTriggerDispatch(@NotNull String phase,
      * @return a new dispatch
      */
     public @NotNull CoreTriggerDispatch withTriggerName(@Nullable String name) {
-        return new CoreTriggerDispatch(phase, casterId, name, silent, variables, lines);
+        return new CoreTriggerDispatch(phase, casterId, name, silent, variables, lines, scope);
     }
 
     /**
@@ -99,7 +117,17 @@ public record CoreTriggerDispatch(@NotNull String phase,
      * @return a new dispatch
      */
     public @NotNull CoreTriggerDispatch withSilent(boolean suppressed) {
-        return new CoreTriggerDispatch(phase, casterId, triggerName, suppressed, variables, lines);
+        return new CoreTriggerDispatch(phase, casterId, triggerName, suppressed, variables, lines, scope);
+    }
+
+    /**
+     * Returns a copy carrying the owner-defined dispatch scope
+     *
+     * @param value scope text passed through to subscribers, or {@code null} for empty
+     * @return a new dispatch
+     */
+    public @NotNull CoreTriggerDispatch withScope(@Nullable String value) {
+        return new CoreTriggerDispatch(phase, casterId, triggerName, silent, variables, lines, value);
     }
 
     /** {@return whether a {@code trigger} name was supplied} */

@@ -20,10 +20,9 @@ import emaki.jiuwu.craft.corelib.debug.DebugLogger;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.dungeon.config.AppConfig;
 import emaki.jiuwu.craft.dungeon.config.DungeonConfig;
-import emaki.jiuwu.craft.dungeon.flow.EventIngressKeys;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
-import emaki.jiuwu.craft.dungeon.instance.EventIngress.IngressEvent;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
+import emaki.jiuwu.craft.dungeon.script.ScriptRuntimeManager;
 import emaki.jiuwu.craft.dungeon.trigger.TriggerType;
 import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
 import emaki.jiuwu.craft.corelib.log.LogTag;
@@ -48,6 +47,11 @@ public final class CommandGuard implements Listener {
     private final Function<String, DungeonConfig> configOf;
 
     private CommandMapGuard.Handle guardHandle;
+    private volatile ScriptRuntimeManager scriptManager;
+
+    public void bindScriptManager(ScriptRuntimeManager scriptManager) {
+        this.scriptManager = scriptManager;
+    }
 
     public CommandGuard(Plugin plugin,
             MessageService messages,
@@ -173,9 +177,10 @@ public final class CommandGuard implements Listener {
         context.put("command", commandLine);
         context.put("verdict", verdict.name());
         context.put("source", source);
-        instance.ingress().post(new IngressEvent(EventIngressKeys.SCRIPT_TRIGGER,
-                TriggerType.onCommandDenied.name(),
-                Map.of("trigger", TriggerType.onCommandDenied.name(), "ctx", context)));
+        if (scriptManager != null) {
+            scriptManager.fireTrigger(TriggerType.onCommandDenied,
+                    instance.instanceId(), instance.dungeonId(), context);
+        }
     }
 
     private DungeonInstance instanceOf(Player player) {

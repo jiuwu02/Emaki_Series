@@ -759,6 +759,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
 
         commandGuard = new CommandGuard(this, messageService, debugLogger(), registry,
                 appConfigSupplier, configOf);
+        commandGuard.bindScriptManager(scriptManager);
         commandGuard.installCommandMap();
 
         boundaryGuard = new BoundaryGuard(this, dispatcher, registry, teleportGuard, messageService);

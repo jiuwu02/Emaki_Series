@@ -4,9 +4,13 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -23,7 +27,16 @@ import org.graalvm.polyglot.PolyglotException;
 import org.graalvm.polyglot.Source;
 import org.graalvm.polyglot.SourceSection;
 
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
+import emaki.jiuwu.craft.corelib.api.action.CoreActionTrigger;
+import emaki.jiuwu.craft.corelib.api.action.CoreStageRebuildRegistration;
+import emaki.jiuwu.craft.corelib.api.action.CoreTriggerDispatch;
+import emaki.jiuwu.craft.corelib.api.action.CoreTriggerRegistration;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.compile.PhaseContract;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.compile.TriggerContract;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerSubscription;
 import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
 import emaki.jiuwu.craft.corelib.script.host.ScriptHost;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.dungeon.api.ErrorCodes;
@@ -33,11 +46,9 @@ import emaki.jiuwu.craft.dungeon.api.ScriptTriggerHandler;
 import emaki.jiuwu.craft.dungeon.audit.AuditService;
 import emaki.jiuwu.craft.dungeon.config.AppConfig;
 import emaki.jiuwu.craft.dungeon.config.DungeonConfig;
-import emaki.jiuwu.craft.dungeon.flow.EventIngressKeys;
 import emaki.jiuwu.craft.dungeon.flow.FlowControllers;
 import emaki.jiuwu.craft.dungeon.flow.FlowRuntime;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
-import emaki.jiuwu.craft.dungeon.instance.EventIngress.IngressEvent;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
 import emaki.jiuwu.craft.dungeon.trigger.TriggerType;
 import emaki.jiuwu.craft.corelib.log.LogTag;
@@ -49,7 +60,8 @@ public final class ScriptRuntimeManager implements AutoCloseable {
     private static final String EXAMPLE_SCRIPT = "examples/example_flow.js";
     private static final String EXAMPLE_TARGET = "example_flow.js";
 
-    public record RegisteredTrigger(TriggerType type, String triggerId, ScriptTriggerHandler handler) {
+    public record RegisteredTrigger(TriggerType type, String triggerId, ScriptTriggerHandler handler,
+            CoreTriggerSubscription subscription) {
     }
 
     private final Plugin plugin;
@@ -64,7 +76,9 @@ public final class ScriptRuntimeManager implements AutoCloseable {
     private final Map<String, String> apiSources = new ConcurrentHashMap<>();
     private final Map<String, DungeonScriptSession> sessions = new ConcurrentHashMap<>();
     private final Map<String, RegisteredTrigger> apiTriggers = new ConcurrentHashMap<>();
+    private final List<CoreTriggerRegistration> triggerRegistrations = new ArrayList<>();
 
+    private volatile CoreStageRebuildRegistration rebuildRegistration;
     private volatile Engine engine;
     private volatile ScheduledExecutorService watchdog;
     private volatile boolean started;
@@ -106,7 +120,58 @@ public final class ScriptRuntimeManager implements AutoCloseable {
             engineAvailable = true;
         }
         started = true;
+        registerScriptTriggers();
+        installRebuildListener();
         releaseExampleScript();
+    }
+
+    private void installRebuildListener() {
+        if (rebuildRegistration != null && rebuildRegistration.active()) {
+            return;
+        }
+        rebuildRegistration = EmakiCoreLibApi.addStageRegistryRebuildListener(plugin,
+                this::registerScriptTriggers);
+    }
+
+    private void registerScriptTriggers() {
+        for (CoreTriggerRegistration registration : triggerRegistrations) {
+            try {
+                registration.close();
+            } catch (RuntimeException ignored) {
+                FailureRecorder.recordIgnoredFailure("EmakiDungeon", "ScriptRuntimeManager.java#1", ignored);
+            }
+        }
+        triggerRegistrations.clear();
+        if (!EmakiCoreLibApi.status().usable()) {
+            return;
+        }
+        for (TriggerType type : TriggerType.values()) {
+            CoreTriggerRegistration registration = EmakiCoreLibApi.registerActionTrigger(plugin,
+                    new CoreActionTrigger() {
+                        @Override
+                        public String id() {
+                            return type.coreId();
+                        }
+
+                        @Override
+                        public TriggerContract contract() {
+                            return TriggerContract.declared(type.coreId(), List.of(
+                                    PhaseContract.declared("default", Set.of(), type.contextKeys(), false)));
+                        }
+
+                        @Override
+                        public String description() {
+                            return "dungeon trigger " + type.name();
+                        }
+                    });
+            if (registration.successful()) {
+                triggerRegistrations.add(registration);
+            } else {
+                debug.logRaw("dungeon", (UUID) null,
+                        "script_trigger_register_failed | trigger=" + type.coreId()
+                                + " | reason=" + registration.reasonKey());
+            }
+        }
     }
 
     public File scriptDirectory() {
@@ -146,7 +211,7 @@ public final class ScriptRuntimeManager implements AutoCloseable {
         }
         DungeonScriptSession session = new DungeonScriptSession(instance, runtime, controllers,
                 engine, messages, debug, watchdog,
-                appConfig.scriptTimeoutMs(), appConfig.scriptFailOnError(), scriptName, audit);
+                appConfig.scriptTimeoutMs(), appConfig.scriptFailOnError(), scriptName, audit, plugin);
         if (!session.load(source)) {
             messages.warning(null, "console.script_load_failed", Map.of(
                     "instance", instance.instanceId(),
@@ -181,40 +246,55 @@ public final class ScriptRuntimeManager implements AutoCloseable {
 
     public void fireTrigger(TriggerType type, String instanceId, String dungeonId,
             Map<String, String> context) {
-        if (!started || type == null) {
-            return;
-        }
-        invokeApiHandlers(type, context);
-        if (instanceId != null) {
-            DungeonInstance instance = registry.get(instanceId);
-            if (instance != null && instance.scriptSession() != null) {
-                postTrigger(instance, type, context);
-            }
-            return;
-        }
-        if (dungeonId != null) {
-            for (DungeonInstance instance : registry.all()) {
-                if (dungeonId.equals(instance.dungeonId()) && instance.scriptSession() != null) {
-                    postTrigger(instance, type, context);
-                }
-            }
-        }
+        dispatch(type, instanceId, dungeonId, context, false);
     }
 
     public void fireTriggerNow(TriggerType type, String instanceId, String dungeonId,
             Map<String, String> context) {
+        dispatch(type, instanceId, dungeonId, context, true);
+    }
+
+    private void dispatch(TriggerType type, String instanceId, String dungeonId,
+            Map<String, String> context, boolean immediate) {
         if (!started || type == null) {
             return;
         }
-        invokeApiHandlers(type, context);
-        if (instanceId == null) {
-            return;
+        String scope;
+        if (immediate) {
+            scope = instanceId == null ? "" : "instance-now:" + instanceId;
+        } else if (instanceId != null) {
+            scope = "instance:" + instanceId;
+        } else if (dungeonId != null) {
+            scope = "dungeon:" + dungeonId;
+        } else {
+            scope = "";
         }
-        DungeonInstance instance = registry.get(instanceId);
-        if (instance == null || instance.scriptSession() == null) {
-            return;
+        Map<String, String> variables = context == null ? Map.of() : context;
+        CoreTriggerDispatch triggerDispatch = new CoreTriggerDispatch("default",
+                uuidOrNull(variables.get("player")), type.name(), false, variables, List.of(), scope);
+        EmakiCoreLibApi.dispatchTriggerAsync(plugin, type.coreId(), triggerDispatch)
+                .whenComplete((result, error) -> {
+                    if (error != null) {
+                        debug.logRaw("dungeon", (UUID) null,
+                                "script_trigger_dispatch_failed | trigger=" + type.coreId()
+                                        + " | error=" + error.getMessage());
+                    } else if (result != null && result.isFailure()) {
+                        debug.logRaw("dungeon", (UUID) null,
+                                "script_trigger_dispatch_failed | trigger=" + type.coreId()
+                                        + " | result=" + result);
+                    }
+                });
+    }
+
+    private static UUID uuidOrNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
         }
-        instance.scriptSession().dispatchTrigger(type.name(), context);
+        try {
+            return UUID.fromString(value.trim());
+        } catch (IllegalArgumentException exception) {
+            return null;
+        }
     }
 
     public void fireTriggerInInstanceWorld(TriggerType type, UUID playerId,
@@ -279,7 +359,23 @@ public final class ScriptRuntimeManager implements AutoCloseable {
             return Result.err(ErrorCodes.SCRIPT_NOT_LOADED, "api.script_not_loaded",
                     Map.of("trigger", triggerId));
         }
-        apiTriggers.put(triggerId, new RegisteredTrigger(type, triggerId, handler));
+        CoreTriggerSubscription subscription = EmakiCoreLibApi.subscribeTrigger(plugin, type.coreId(), false,
+                context -> {
+                    try {
+                        if (handler != null) {
+                            handler.handle(triggerId, new LinkedHashMap<>(context.variables()));
+                        }
+                    } catch (RuntimeException exception) {
+                        messages.warning(null, "console.script_api_failed", Map.of(
+                                "trigger", triggerId,
+                                "error", String.valueOf(exception.getMessage())));
+                    }
+                    return CompletableFuture.completedFuture(Boolean.FALSE);
+                });
+        if (!subscription.successful()) {
+            return Result.err(ErrorCodes.ENGINE_UNAVAILABLE, "api.engine_unavailable");
+        }
+        apiTriggers.put(triggerId, new RegisteredTrigger(type, triggerId, handler, subscription));
         return Result.ok(null);
     }
 
@@ -290,36 +386,6 @@ public final class ScriptRuntimeManager implements AutoCloseable {
         File[] files = scriptDirectory().listFiles(
                 candidate -> candidate.isFile() && candidate.getName().endsWith(".js"));
         return files != null && files.length > 0;
-    }
-
-    private void postTrigger(DungeonInstance instance, TriggerType type,
-            Map<String, String> context) {
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("trigger", type.name());
-        payload.put("ctx", context == null ? Map.of() : context);
-        instance.ingress().post(new IngressEvent(EventIngressKeys.SCRIPT_TRIGGER, type.name(), payload));
-    }
-
-    private void invokeApiHandlers(TriggerType type, Map<String, String> context) {
-        if (apiTriggers.isEmpty()) {
-            return;
-        }
-        for (RegisteredTrigger registered : apiTriggers.values()) {
-            if (registered.type() != type) {
-                continue;
-            }
-            Map<String, String> merged = new LinkedHashMap<>();
-            if (context != null) {
-                merged.putAll(context);
-            }
-            try {
-                registered.handler().handle(registered.triggerId(), merged);
-            } catch (RuntimeException exception) {
-                messages.warning(null, "console.script_api_failed", Map.of(
-                        "trigger", registered.triggerId(),
-                        "error", String.valueOf(exception.getMessage())));
-            }
-        }
     }
 
     private void releaseExampleScript() {
@@ -356,6 +422,30 @@ public final class ScriptRuntimeManager implements AutoCloseable {
     public void close() {
         for (DungeonInstance instance : registry.all()) {
             closeSession(instance);
+        }
+        for (RegisteredTrigger registered : apiTriggers.values()) {
+            try {
+                registered.subscription().close();
+            } catch (RuntimeException ignored) {
+                FailureRecorder.recordIgnoredFailure("EmakiDungeon", "ScriptRuntimeManager.java#2", ignored);
+            }
+        }
+        for (CoreTriggerRegistration registration : triggerRegistrations) {
+            try {
+                registration.close();
+            } catch (RuntimeException ignored) {
+                FailureRecorder.recordIgnoredFailure("EmakiDungeon", "ScriptRuntimeManager.java#3", ignored);
+            }
+        }
+        triggerRegistrations.clear();
+        CoreStageRebuildRegistration currentRebuild = rebuildRegistration;
+        rebuildRegistration = null;
+        if (currentRebuild != null) {
+            try {
+                currentRebuild.close();
+            } catch (RuntimeException ignored) {
+                FailureRecorder.recordIgnoredFailure("EmakiDungeon", "ScriptRuntimeManager.java#4", ignored);
+            }
         }
         sessions.clear();
         apiTriggers.clear();

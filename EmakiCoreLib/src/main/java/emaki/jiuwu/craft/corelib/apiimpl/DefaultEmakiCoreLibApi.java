@@ -263,9 +263,17 @@ public final class DefaultEmakiCoreLibApi implements EmakiCoreLibApi.Bridge {
     public CoreTriggerSubscription subscribeTrigger(Plugin owner, String triggerId,
             boolean cancelable, CoreTriggerHandler handler) {
         BuiltinTriggerCenter center = plugin.builtinTriggerCenter();
-        return center == null
-                ? CoreTriggerSubscription.unavailable("corelib_unavailable")
-                : center.subscribe(owner, triggerId, cancelable, handler);
+        if (center == null) {
+            return CoreTriggerSubscription.unavailable("corelib_unavailable");
+        }
+        if (CoreTriggerKind.byId(triggerId) != null) {
+            return center.subscribe(owner, triggerId, cancelable, handler);
+        }
+        if (triggerId != null && triggerId.indexOf(':') > 0
+                && plugin.triggerRegistry().lookup(triggerId) != null) {
+            return center.subscribeAction(owner, triggerId, handler);
+        }
+        return CoreTriggerSubscription.unavailable("corelib.trigger.subscribe.unknown_trigger");
     }
 
     @Override
@@ -337,6 +345,11 @@ public final class DefaultEmakiCoreLibApi implements EmakiCoreLibApi.Bridge {
         if (registered.owner() != owner) {
             return CompletableFuture.completedFuture(
                     EmakiResult.failure(FailureKind.REJECTED, "action.trigger.dispatch.owner_mismatch"));
+        }
+        BuiltinTriggerCenter center = plugin.builtinTriggerCenter();
+        if (center != null) {
+            center.fireAction(registered.id(), new CoreTriggerHandler.CoreTriggerContext(
+                    registered.id(), dispatch.casterId(), null, dispatch.variables(), dispatch.scope()));
         }
         if (dispatch.lines().isEmpty()) {
             return CompletableFuture.completedFuture(EmakiResult.ok());

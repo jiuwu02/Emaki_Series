@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.RejectedExecutionException;
@@ -20,6 +21,9 @@ import org.graalvm.polyglot.PolyglotException;
 import org.graalvm.polyglot.Source;
 import org.graalvm.polyglot.Value;
 
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerHandler;
+import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerSubscription;
 import emaki.jiuwu.craft.corelib.debug.DebugLogger;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.dungeon.audit.AuditService;
@@ -37,6 +41,7 @@ import java.util.LinkedHashMap;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
 import org.graalvm.polyglot.SourceSection;
 
 public final class DungeonScriptSession implements AutoCloseable {
@@ -67,6 +72,7 @@ public final class DungeonScriptSession implements AutoCloseable {
                 if (typeof event !== 'string') {
                   throw new Error('waitFor(event)');
                 }
+                dungeon.__subscribe(event);
                 const id = 'wait_' + (++seq);
                 if (!waiters.has(event)) {
                   waiters.set(event, []);
@@ -98,8 +104,10 @@ public final class DungeonScriptSession implements AutoCloseable {
     private final boolean failOnError;
     private final String scriptName;
     private final AuditService audit;
+    private final Plugin plugin;
     private final EntryRegistry entries = new EntryRegistry();
     private final Map<String, CopyOnWriteArrayList<Value>> handlers = new ConcurrentHashMap<>();
+    private final Map<String, CoreTriggerSubscription> subscriptions = new ConcurrentHashMap<>();
     private final Object contextLock = new Object();
 
     private volatile Context context;
@@ -117,7 +125,8 @@ public final class DungeonScriptSession implements AutoCloseable {
             long timeoutMs,
             boolean failOnError,
             String scriptName,
-            AuditService audit) {
+            AuditService audit,
+            Plugin plugin) {
         this.instance = instance;
         this.runtime = runtime;
         this.controllers = controllers;
@@ -129,6 +138,7 @@ public final class DungeonScriptSession implements AutoCloseable {
         this.failOnError = failOnError;
         this.scriptName = scriptName;
         this.audit = audit;
+        this.plugin = plugin;
     }
 
     boolean load(String source) {
@@ -182,8 +192,85 @@ public final class DungeonScriptSession implements AutoCloseable {
     }
 
     void registerHandler(String event, Value handler) {
-        TriggerType.valueOf(event);
+        TriggerType type = TriggerType.valueOf(event);
+        ensureSubscribed(type);
         handlers.computeIfAbsent(event, key -> new CopyOnWriteArrayList<>()).add(handler);
+    }
+
+    boolean subscribe(String event) {
+        if (event == null || event.isBlank()) {
+            return false;
+        }
+        TriggerType type;
+        try {
+            type = TriggerType.valueOf(event);
+        } catch (IllegalArgumentException exception) {
+            return false;
+        }
+        return ensureSubscribed(type);
+    }
+
+    private boolean ensureSubscribed(TriggerType type) {
+        if (closed || disabled) {
+            return false;
+        }
+        String key = type.name();
+        if (subscriptions.containsKey(key)) {
+            return true;
+        }
+        CoreTriggerSubscription handle = EmakiCoreLibApi.subscribeTrigger(plugin, type.coreId(), false,
+                context -> handleCoreTrigger(type, context));
+        if (!handle.successful()) {
+            debug.log("dungeon", (UUID) null, "script_trigger_subscribe_failed",
+                    Map.of("instance", instance.instanceId(), "trigger", type.coreId(),
+                            "reason", handle.reasonKey()));
+            return false;
+        }
+        CoreTriggerSubscription previous = subscriptions.putIfAbsent(key, handle);
+        if (previous != null) {
+            handle.close();
+            return true;
+        }
+        if (closed || disabled) {
+            subscriptions.remove(key, handle);
+            handle.close();
+            return false;
+        }
+        return true;
+    }
+
+    private CompletableFuture<Boolean> handleCoreTrigger(TriggerType type,
+            CoreTriggerHandler.CoreTriggerContext context) {
+        if (closed || disabled || context == null) {
+            return CompletableFuture.completedFuture(Boolean.FALSE);
+        }
+        String scope = context.scope();
+        boolean immediate = false;
+        boolean matches;
+        if (scope.startsWith("instance-now:")) {
+            immediate = true;
+            matches = instance.instanceId().equals(scope.substring(13));
+        } else if (scope.startsWith("instance:")) {
+            matches = instance.instanceId().equals(scope.substring(9));
+        } else if (scope.startsWith("dungeon:")) {
+            matches = instance.dungeonId().equals(scope.substring(8));
+        } else {
+            matches = false;
+        }
+        if (!matches) {
+            return CompletableFuture.completedFuture(Boolean.FALSE);
+        }
+        Map<String, String> values = new LinkedHashMap<>(context.variables());
+        if (immediate) {
+            dispatchTrigger(type.name(), values);
+        } else {
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("trigger", type.name());
+            payload.put("ctx", values);
+            instance.ingress().post(new IngressEvent(EventIngressKeys.SCRIPT_TRIGGER,
+                    type.name(), payload));
+        }
+        return CompletableFuture.completedFuture(Boolean.FALSE);
     }
 
     void onScriptError(String trigger, String detail) {
@@ -451,6 +538,14 @@ public final class DungeonScriptSession implements AutoCloseable {
             onEntriesCleared();
         }
         closed = true;
+        for (CoreTriggerSubscription subscription : subscriptions.values()) {
+            try {
+                subscription.close();
+            } catch (RuntimeException ignored) {
+                FailureRecorder.recordIgnoredFailure("EmakiDungeon", "DungeonScriptSession.java#4", ignored);
+            }
+        }
+        subscriptions.clear();
         entries.clear();
         handlers.clear();
         synchronized (contextLock) {

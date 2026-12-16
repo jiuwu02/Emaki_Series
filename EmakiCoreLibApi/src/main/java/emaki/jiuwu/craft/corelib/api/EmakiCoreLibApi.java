@@ -251,24 +251,30 @@ public final class EmakiCoreLibApi {
             @Nullable CoreActionTrigger trigger) { return EmakiCoreLibApiDelegate.registerActionTrigger(owner, trigger); }
 
     /** Dispatches a registered trigger after validating its declared phase contract. Unknown ids return
-     * {@code NOT_FOUND}. The future may complete on any stage's execution domain; schedule through
-     * {@link #scheduling()} before touching Bukkit state in continuations
+     * {@code NOT_FOUND}. Registered subscribers are notified synchronously with the dispatch variables
+     * and scope; the declared pipeline lines (if any) then run through the action engine. The future may
+     * complete on any stage's execution domain; schedule through {@link #scheduling()} before touching
+     * Bukkit state in continuations
      */
     public static @NotNull CompletableFuture<EmakiResult<Unit>> dispatchTriggerAsync(
             @Nullable Plugin owner,
             @Nullable String triggerId,
             @Nullable CoreTriggerDispatch dispatch) { return EmakiCoreLibApiDelegate.dispatchTriggerAsync(owner, triggerId, dispatch); }
 
-    /** Subscribes to one built-in trigger. The first live subscription mounts the trigger's Bukkit
-     * listener; the last one closing it unmounts the listener again.
+    /** Subscribes to one registered trigger. For a built-in trigger the first live subscription mounts
+     * the trigger's Bukkit listener and the last one closing it unmounts the listener again.
+     * <p>For a namespaced action trigger previously declared through
+     * {@link #registerActionTrigger(Plugin, CoreActionTrigger)}, the handler is invoked when its owner
+     * dispatches through {@link #dispatchTriggerAsync(Plugin, String, CoreTriggerDispatch)}; such triggers
+     * carry no Bukkit event to cancel, so {@code cancelable} is ignored.</p>
      * <p>Declare {@code cancelable} only for {@link CoreTriggerCategory#ACTIVE} triggers that should
      * be able to cancel their original event; a cancelable subscription makes EmakiCoreLib wait for
      * the handler's future within the same tick before deciding. Close the handle on disable.</p>
      * @param owner plugin that owns the subscription lifecycle
-     * @param triggerId bare built-in trigger id, matched case-insensitively
+     * @param triggerId bare built-in trigger id, or a namespaced action trigger id; matched case-insensitively
      * @param cancelable whether this subscriber may cancel the original event
      * @param handler callback invoked on each firing
-     * @return a revocable handle; an inactive handle when EmakiCoreLib is unavailable or the id is not built in
+     * @return a revocable handle; an inactive handle when EmakiCoreLib is unavailable or the id is not registered
      */
     public static @NotNull CoreTriggerSubscription subscribeTrigger(@Nullable Plugin owner,
             @Nullable String triggerId,
