@@ -2,7 +2,7 @@
 # Messages use MiniMessage; preserve placeholders documented beside message groups
 # version is maintained by resource synchronization when default keys are merged
 
-version: "5.0.32"
+version: "5.0.33"
 
 # tags: log/message category head texts; defined centrally by CoreLib, composed by the tagged send interface
 tags:
@@ -782,6 +782,7 @@ command:
   loop_player_cancelled: "<green>Cancelled <yellow>%count%</yellow> long-running task (s) for <aqua>%player%</aqua></green>"
   # Command: debug long-running task list entry; placeholders: %key%, %plugin%, %index%, %times%, %interval_ticks%, %player%
   loop_task_entry: "<gray>- key=<aqua>%key%</aqua> plugin=<yellow>%plugin%</yellow> index=<white>%index%/%times%</white> interval=<white>%interval_ticks%t</white> player=<gray>%player%</gray></gray>"
+  loop_timer_entry: "<gray>- key=<aqua>trigger:timer</aqua> plugin=<yellow>EmakiCoreLib</yellow> interval=<white>%interval_ticks%t</white> status=<green>running</green></gray>"
   action_unavailable: "<red>The action pipeline is not ready yet</red>"
   action_usage: "<yellow>Usage: /ecorelib action run <action line></yellow>"
   action_list_header: "<aqua>Currently registered stages: </aqua><yellow>%count%</yellow>"

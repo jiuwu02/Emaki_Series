@@ -2,7 +2,9 @@ package emaki.jiuwu.craft.dungeon.flow;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -132,10 +134,23 @@ public final class FlowLoader {
         parseMobCaps(root, definition);
         parseKillStreaks(root, definition);
         parseRooms(root, definition);
-        if (!definition.validate()) {
-            throw new IllegalArgumentException("duplicate module id in flow definition");
+        List<String> duplicateIds = duplicateModuleIds(definition.allModuleIds());
+        if (!duplicateIds.isEmpty()) {
+            throw new IllegalArgumentException("duplicate module id in flow definition: "
+                    + String.join(", ", duplicateIds));
         }
         return definition;
+    }
+
+    private static List<String> duplicateModuleIds(List<String> ids) {
+        Set<String> seen = new HashSet<>();
+        Set<String> duplicates = new LinkedHashSet<>();
+        for (String id : ids) {
+            if (id != null && !seen.add(id)) {
+                duplicates.add(id);
+            }
+        }
+        return List.copyOf(duplicates);
     }
 
     public List<String> warnings() {

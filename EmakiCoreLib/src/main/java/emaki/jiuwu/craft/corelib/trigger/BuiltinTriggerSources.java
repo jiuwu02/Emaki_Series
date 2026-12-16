@@ -117,6 +117,17 @@ public final class BuiltinTriggerSources {
         }
     }
 
+    public boolean isTimerRunning() {
+        return timerRunning;
+    }
+
+    public long effectiveTimerIntervalTicks() {
+        Long configured = timerIntervalTicks.get();
+        return configured == null || configured <= 0L
+                ? DEFAULT_TIMER_INTERVAL_TICKS
+                : configured;
+    }
+
     public void restartTimerIfRunning() {
         if (!timerRunning) {
             return;
@@ -583,10 +594,7 @@ public final class BuiltinTriggerSources {
         if (existing != null) {
             existing.cancel();
         }
-        Long configured = timerIntervalTicks.get();
-        long interval = configured == null || configured <= 0L
-                ? DEFAULT_TIMER_INTERVAL_TICKS
-                : configured;
+        long interval = effectiveTimerIntervalTicks();
         timerTask = scheduling.runGlobalTimer(plugin, () -> {
             if (!center.hasSubscribers(CoreTriggerKind.TIMER.id())) {
                 return;

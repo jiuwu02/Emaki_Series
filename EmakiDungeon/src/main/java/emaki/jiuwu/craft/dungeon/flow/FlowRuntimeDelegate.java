@@ -94,22 +94,25 @@ final class FlowRuntimeDelegate {
     }
 
     void shutdown() {
-        ownerRef.restoreWorldRules();
-        ownerRef.running = false;
-        ownerRef.generation.incrementAndGet();
-        for (TaskToken token : ownerRef.scheduledTasks) {
-            if (!token.cancelled()) {
-                token.cancel();
+        try {
+            ownerRef.restoreWorldRules();
+        } finally {
+            ownerRef.running = false;
+            ownerRef.generation.incrementAndGet();
+            for (TaskToken token : ownerRef.scheduledTasks) {
+                if (!token.cancelled()) {
+                    token.cancel();
+                }
             }
-        }
-        ownerRef.scheduledTasks.clear();
-        for (Map.Entry<UUID, BossBar> entry : ownerRef.hintBossBars.entrySet()) {
-            Player player = Bukkit.getPlayer(entry.getKey());
-            if (player != null) {
-                player.hideBossBar(entry.getValue());
+            ownerRef.scheduledTasks.clear();
+            for (Map.Entry<UUID, BossBar> entry : ownerRef.hintBossBars.entrySet()) {
+                Player player = Bukkit.getPlayer(entry.getKey());
+                if (player != null) {
+                    player.hideBossBar(entry.getValue());
+                }
             }
+            ownerRef.hintBossBars.clear();
         }
-        ownerRef.hintBossBars.clear();
     }
 
     void clearHint(UUID playerId) {

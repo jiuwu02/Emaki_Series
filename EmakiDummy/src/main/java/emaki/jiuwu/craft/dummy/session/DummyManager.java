@@ -2,6 +2,7 @@ package emaki.jiuwu.craft.dummy.session;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -224,6 +225,11 @@ public final class DummyManager {
     }
 
     public InteractOutcome interact(String name, Double targetX, Double targetY, Double targetZ) {
+        return interact(name, targetX, targetY, targetZ, false);
+    }
+
+    public InteractOutcome interact(String name, Double targetX, Double targetY, Double targetZ,
+            boolean sneak) {
         DummySession session = activeSession(name);
         if (session == null) {
             return new InteractOutcome(-1, "");
@@ -248,6 +254,9 @@ public final class DummyManager {
             blockZ = (int) Math.floor(pose[2] + forward[2] * 1.5D);
         }
         int face = dominantFace(pose, blockX, blockY, blockZ);
+        if (sneak) {
+            holdSneak(session, 2L);
+        }
         link.sendInteractBlock(blockX, blockY, blockZ, face);
         String block = formatBlock(blockX, blockY, blockZ);
         logger.log(LogLevel.ACTION, session.name(), "interact -> block="
@@ -329,6 +338,10 @@ public final class DummyManager {
     }
 
     public int drop(String name, boolean wholeStack) {
+        return drop(name, wholeStack, false);
+    }
+
+    public int drop(String name, boolean wholeStack, boolean sneak) {
         DummySession session = activeSession(name);
         if (session == null) {
             return -1;
@@ -337,10 +350,14 @@ public final class DummyManager {
         if (link == null || !link.hasPose()) {
             return -2;
         }
+        if (sneak) {
+            holdSneak(session, 2L);
+        }
         if (!link.sendDrop(wholeStack)) {
             return -2;
         }
-        logger.log(LogLevel.ACTION, session.name(), "drop -> " + (wholeStack ? "all" : "one"));
+        logger.log(LogLevel.ACTION, session.name(), "drop -> " + (wholeStack ? "all" : "one")
+                + (sneak ? " sneak=true" : ""));
         return 0;
     }
 
@@ -364,6 +381,10 @@ public final class DummyManager {
     }
 
     public int useItem(String name, boolean offHand) {
+        return useItem(name, offHand, 0);
+    }
+
+    public int useItem(String name, boolean offHand, int holdTicks) {
         DummySession session = activeSession(name);
         if (session == null) {
             return -1;
@@ -378,11 +399,26 @@ public final class DummyManager {
         if (link.sendUseItem(offHand) != 0) {
             return -2;
         }
-        logger.log(LogLevel.ACTION, session.name(), "use -> " + (offHand ? "off" : "main"));
+        int hold = Math.max(0, holdTicks);
+        logger.log(LogLevel.ACTION, session.name(), "use -> " + (offHand ? "off" : "main")
+                + " hold=" + hold);
+        if (hold > 0) {
+            schedule(() -> {
+                DummySession active = activeSession(name);
+                if (active == null) {
+                    return;
+                }
+                TransportLink current = active.link();
+                if (current != null && current.isActive()) {
+                    current.sendReleaseUse();
+                    logger.log(LogLevel.ACTION, active.name(), "release -> after " + hold + "t");
+                }
+            }, hold);
+        }
         return 0;
     }
 
-    public int interactEntity(String name) {
+    public int release(String name) {
         DummySession session = activeSession(name);
         if (session == null) {
             return -1;
@@ -391,27 +427,172 @@ public final class DummyManager {
         if (link == null || !link.hasPose()) {
             return -2;
         }
-        int entityId = link.sendInteractNearest(ATTACK_RANGE);
-        if (entityId < 0) {
-            return -1;
+        if (!link.sendReleaseUse()) {
+            return -2;
         }
-        logger.log(LogLevel.ACTION, session.name(), "interact-entity -> entity=" + entityId);
-        return entityId;
+        logger.log(LogLevel.ACTION, session.name(), "release -> main hand");
+        return 0;
     }
 
-    public int hit(String name) {
+    public int swap(String name) {
+        DummySession session = activeSession(name);
+        if (session == null) {
+            return -1;
+        }
+        TransportLink link = session.link();
+        if (link == null || !link.hasPose()) {
+            return -2;
+        }
+        if (!link.sendSwapHands()) {
+            return -2;
+        }
+        logger.log(LogLevel.ACTION, session.name(), "swap -> offhand");
+        return 0;
+    }
+
+    public int leftClickAir(String name) {
+        DummySession session = activeSession(name);
+        if (session == null) {
+            return -1;
+        }
+        TransportLink link = session.link();
+        if (link == null || !link.hasPose()) {
+            return -2;
+        }
+        double[] pose = link.pose();
+        float originalYaw = (float) pose[3];
+        float originalPitch = (float) pose[4];
+        link.sendLook(originalYaw, -90.0F);
+        schedule(() -> {
+            DummySession active = activeSession(name);
+            if (active == null) {
+                return;
+            }
+            TransportLink current = active.link();
+            if (current == null || !current.isActive()) {
+                return;
+            }
+            current.sendSwing(false);
+            logger.log(LogLevel.ACTION, active.name(), "left-click-air -> swing");
+            schedule(() -> {
+                DummySession restore = activeSession(name);
+                if (restore == null) {
+                    return;
+                }
+                TransportLink restoreLink = restore.link();
+                if (restoreLink != null && restoreLink.isActive()) {
+                    restoreLink.sendLook(originalYaw, originalPitch);
+                }
+            }, 2L);
+        }, 1L);
+        logger.log(LogLevel.ACTION, session.name(), "left-click-air -> queued");
+        return 0;
+    }
+
+    public int queueCommands(String name, int delayTicks, List<String> commands) {
+        DummySession session = activeSession(name);
+        if (session == null) {
+            return -1;
+        }
+        List<String> queued = new java.util.ArrayList<>();
+        if (commands != null) {
+            for (String command : commands) {
+                if (command != null && !command.isBlank()) {
+                    queued.add(command);
+                }
+            }
+        }
+        if (queued.isEmpty()) {
+            return -2;
+        }
+        long step = Math.max(1L, delayTicks);
+        for (int index = 0; index < queued.size(); index++) {
+            int position = index + 1;
+            String command = queued.get(index);
+            Runnable action = () -> {
+                DummySession active = activeSession(name);
+                if (active == null) {
+                    return;
+                }
+                TransportLink current = active.link();
+                if (current == null || !current.isActive()) {
+                    return;
+                }
+                current.sendCommand(command);
+                logger.log(LogLevel.ACTION, active.name(),
+                        "command[" + position + "/" + queued.size() + "] -> " + command);
+            };
+            if (index == 0) {
+                action.run();
+            } else {
+                schedule(action, step * index);
+            }
+        }
+        return queued.size();
+    }
+
+    public int interactEntity(String name) {
+        return interactEntity(name, 0, false);
+    }
+
+    public int interactEntity(String name, int waitTicks, boolean sneak) {
         DummySession session = activeSession(name);
         if (session == null) {
             return -2;
         }
-        int entityId = session.link().sendAttackNearest(ATTACK_RANGE);
+        TransportLink link = session.link();
+        if (link == null || !link.hasPose()) {
+            return -2;
+        }
+        if (sneak) {
+            holdSneak(session, Math.max(2L, waitTicks + 2L));
+        }
+        int entityId = link.sendInteractNearest(ATTACK_RANGE);
+        if (entityId >= 0) {
+            logger.log(LogLevel.ACTION, session.name(), "interact-entity -> entity=" + entityId);
+            return entityId;
+        }
+        if (waitTicks <= 0) {
+            return -1;
+        }
+        retryInteract(session.name(), waitTicks);
+        return -3;
+    }
+
+    public int hit(String name) {
+        return hit(name, 0, false);
+    }
+
+    public int hit(String name, int waitTicks, boolean sneak) {
+        DummySession session = activeSession(name);
+        if (session == null) {
+            return -2;
+        }
+        TransportLink link = session.link();
+        if (link == null || !link.hasPose()) {
+            return -2;
+        }
+        if (sneak) {
+            holdSneak(session, Math.max(2L, waitTicks + 2L));
+        }
+        int entityId = link.sendAttackNearest(ATTACK_RANGE);
         if (entityId >= 0) {
             logger.log(LogLevel.ACTION, session.name(), "hit -> entity=" + entityId);
+            return entityId;
         }
-        return entityId;
+        if (waitTicks <= 0) {
+            return -1;
+        }
+        retryHit(session.name(), waitTicks);
+        return -3;
     }
 
     public InteractOutcome dig(String name, Double targetX, Double targetY, Double targetZ) {
+        return dig(name, targetX, targetY, targetZ, false);
+    }
+
+    public InteractOutcome dig(String name, Double targetX, Double targetY, Double targetZ,
+            boolean sneak) {
         DummySession session = activeSession(name);
         if (session == null) {
             return new InteractOutcome(-1, "");
@@ -436,12 +617,92 @@ public final class DummyManager {
             blockZ = (int) Math.floor(pose[2] + forward[2] * 1.5D);
         }
         int face = dominantFace(pose, blockX, blockY, blockZ);
+        if (sneak) {
+            holdSneak(session, 2L);
+        }
         if (link.sendDigBlock(blockX, blockY, blockZ, face) != 0) {
             return new InteractOutcome(-2, "");
         }
         String block = formatBlock(blockX, blockY, blockZ);
-        logger.log(LogLevel.ACTION, session.name(), "dig -> block=" + block + " face=" + face);
+        logger.log(LogLevel.ACTION, session.name(), "dig -> block=" + block + " face=" + face
+                + (sneak ? " sneak=true" : ""));
         return new InteractOutcome(0, block);
+    }
+
+    private void retryHit(String name, int remaining) {
+        if (remaining <= 0) {
+            logger.log(LogLevel.ACTION, name, "hit -> timeout");
+            return;
+        }
+        schedule(() -> {
+            DummySession active = activeSession(name);
+            if (active == null) {
+                return;
+            }
+            TransportLink link = active.link();
+            if (link == null || !link.isActive()) {
+                return;
+            }
+            int entityId = link.sendAttackNearest(ATTACK_RANGE);
+            if (entityId >= 0) {
+                logger.log(LogLevel.ACTION, active.name(), "hit -> entity=" + entityId);
+                return;
+            }
+            retryHit(name, remaining - 1);
+        }, 1L);
+    }
+
+    private void retryInteract(String name, int remaining) {
+        if (remaining <= 0) {
+            logger.log(LogLevel.ACTION, name, "interact-entity -> timeout");
+            return;
+        }
+        schedule(() -> {
+            DummySession active = activeSession(name);
+            if (active == null) {
+                return;
+            }
+            TransportLink link = active.link();
+            if (link == null || !link.isActive()) {
+                return;
+            }
+            int entityId = link.sendInteractNearest(ATTACK_RANGE);
+            if (entityId >= 0) {
+                logger.log(LogLevel.ACTION, active.name(), "interact-entity -> entity=" + entityId);
+                return;
+            }
+            retryInteract(name, remaining - 1);
+        }, 1L);
+    }
+
+    private void holdSneak(DummySession session, long ticks) {
+        TransportLink link = session.link();
+        if (link == null || link.isSneaking() || !link.hasPose()) {
+            return;
+        }
+        if (!link.sendSneak(true)) {
+            return;
+        }
+        schedule(() -> {
+            DummySession active = activeSession(session.name());
+            if (active == null) {
+                return;
+            }
+            TransportLink current = active.link();
+            if (current != null && current.isActive() && current.isSneaking()) {
+                current.sendSneak(false);
+            }
+        }, Math.max(1L, ticks));
+    }
+
+    private void schedule(Runnable task, long delayTicks) {
+        try {
+            Bukkit.getGlobalRegionScheduler().runDelayed(plugin,
+                    ignored -> task.run(), Math.max(1L, delayTicks));
+        } catch (RuntimeException exception) {
+            logger.log(LogLevel.ERROR, "runtime",
+                    "schedule_failed reason=" + singleLine(AsyncFailures.describe(exception)));
+        }
     }
 
     private static boolean handEmpty(DummySession session, boolean offHand) {

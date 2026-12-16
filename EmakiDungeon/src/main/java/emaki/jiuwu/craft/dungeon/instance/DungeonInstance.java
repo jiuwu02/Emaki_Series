@@ -141,15 +141,21 @@ public final class DungeonInstance {
     public void closeLoop() {
         InstanceLoop current = loop;
         loop = null;
-        if (current != null) {
-            current.close();
+        try {
+            if (current != null) {
+                current.close();
+            }
+        } finally {
+            FlowRuntime runtime = flowRuntime;
+            flowRuntime = null;
+            try {
+                if (runtime != null) {
+                    runtime.shutdown();
+                }
+            } finally {
+                ingress.close();
+                commands.clear();
+            }
         }
-        FlowRuntime runtime = flowRuntime;
-        flowRuntime = null;
-        if (runtime != null) {
-            runtime.shutdown();
-        }
-        ingress.close();
-        commands.clear();
     }
 }

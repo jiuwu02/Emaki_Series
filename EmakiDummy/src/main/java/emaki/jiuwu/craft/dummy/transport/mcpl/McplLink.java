@@ -435,6 +435,30 @@ final class McplLink extends SessionAdapter implements TransportLink {
     }
 
     @Override
+    public boolean sendSwapHands() {
+        if (!hasPose) {
+            return false;
+        }
+        send(new ServerboundPlayerActionPacket(PlayerAction.SWAP_HANDS, blockPosition(),
+                Direction.DOWN, actionSequence.incrementAndGet()));
+        return true;
+    }
+
+    @Override
+    public boolean sendReleaseUse() {
+        if (!hasPose) {
+            return false;
+        }
+        send(new ServerboundPlayerActionPacket(PlayerAction.RELEASE_USE_ITEM, blockPosition(),
+                Direction.DOWN, actionSequence.incrementAndGet()));
+        return true;
+    }
+
+    private Vector3i blockPosition() {
+        return Vector3i.from((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
+    }
+
+    @Override
     public int sendInteractNearest(double maxDistance) {
         if (!hasPose) {
             return -1;

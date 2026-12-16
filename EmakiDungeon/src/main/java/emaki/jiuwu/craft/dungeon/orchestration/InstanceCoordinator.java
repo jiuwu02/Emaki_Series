@@ -250,20 +250,32 @@ public final class InstanceCoordinator {
             }
         }
         if (scriptManager != null) {
-            if ("admin".equals(trigger) || "api_force_stop".equals(trigger)) {
+            try {
+                if ("admin".equals(trigger) || "api_force_stop".equals(trigger)) {
+                    scriptManager.fireTriggerNow(
+                            TriggerType.onAdminForceStop,
+                            instanceId, instance.dungeonId(),
+                            Map.of("instanceId", instanceId, "trigger", trigger));
+                }
                 scriptManager.fireTriggerNow(
-                        TriggerType.onAdminForceStop,
+                        TriggerType.onDestroy,
                         instanceId, instance.dungeonId(),
-                        Map.of("instanceId", instanceId, "trigger", trigger));
+                        Map.of("instanceId", instanceId, "outcome", trigger));
+            } catch (RuntimeException exception) {
+                FailureRecorder.recordIgnoredFailure("EmakiDungeon", "InstanceCoordinator.java#5", exception);
             }
-            scriptManager.fireTriggerNow(
-                    TriggerType.onDestroy,
-                    instanceId, instance.dungeonId(),
-                    Map.of("instanceId", instanceId, "outcome", trigger));
         }
-        instance.closeLoop();
+        try {
+            instance.closeLoop();
+        } catch (RuntimeException exception) {
+            FailureRecorder.recordIgnoredFailure("EmakiDungeon", "InstanceCoordinator.java#7", exception);
+        }
         if (scriptManager != null) {
-            scriptManager.closeSession(instance);
+            try {
+                scriptManager.closeSession(instance);
+            } catch (RuntimeException exception) {
+                FailureRecorder.recordIgnoredFailure("EmakiDungeon", "InstanceCoordinator.java#8", exception);
+            }
         }
         String dungeonId = instance.dungeonId();
         disposer.dispose(instanceId).whenComplete((result, error) -> {

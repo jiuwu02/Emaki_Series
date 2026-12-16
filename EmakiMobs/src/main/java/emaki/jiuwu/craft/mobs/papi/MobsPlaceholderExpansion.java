@@ -129,7 +129,8 @@ public final class MobsPlaceholderExpansion extends AbstractEmakiPlaceholderExpa
 
     private TargetSnapshot captureTarget(Player player, long now) {
         Entity candidate = player.getTargetEntity(TARGET_DISTANCE);
-        if (!(candidate instanceof LivingEntity entity) || !entity.isValid()) {
+        if (!(candidate instanceof LivingEntity entity) || candidate instanceof Player
+                || !entity.isValid()) {
             return TargetSnapshot.absent(now, "");
         }
         Optional<String> identified = EmakiMobsApi.catalog().identify(entity);

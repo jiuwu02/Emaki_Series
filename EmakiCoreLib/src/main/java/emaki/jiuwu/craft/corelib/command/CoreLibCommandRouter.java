@@ -389,7 +389,7 @@ public final class CoreLibCommandRouter implements TabExecutor {
                     sendLang(sender, "command.loop_player_cancelled", Map.of("player", player.getName(), "count", String.valueOf(count)));
                 }
             }
-            default -> sendTaskSnapshots(sender, tasks.snapshots());
+            default -> sendTaskSnapshots(sender, tasks.snapshots(), true);
         }
         return true;
     }
@@ -480,12 +480,23 @@ public final class CoreLibCommandRouter implements TabExecutor {
     }
 
     private void sendTaskSnapshots(CommandSender sender, List<PipelineTaskService.TaskSnapshot> snapshots) {
-        if (snapshots == null || snapshots.isEmpty()) {
+        sendTaskSnapshots(sender, snapshots, false);
+    }
+
+    private void sendTaskSnapshots(CommandSender sender, List<PipelineTaskService.TaskSnapshot> snapshots,
+            boolean includeTimer) {
+        List<PipelineTaskService.TaskSnapshot> safe = snapshots == null ? List.of() : snapshots;
+        var triggerCenter = includeTimer ? plugin.builtinTriggerCenter() : null;
+        long timerInterval = triggerCenter != null && triggerCenter.timerRunning()
+                ? triggerCenter.timerIntervalTicks()
+                : 0L;
+        int count = safe.size() + (timerInterval > 0L ? 1 : 0);
+        if (count == 0) {
             sendLang(sender, "command.loop_empty");
             return;
         }
-        sendLang(sender, "command.loop_header", Map.of("count", String.valueOf(snapshots.size())));
-        for (PipelineTaskService.TaskSnapshot snapshot : snapshots) {
+        sendLang(sender, "command.loop_header", Map.of("count", String.valueOf(count)));
+        for (PipelineTaskService.TaskSnapshot snapshot : safe) {
             String player = snapshot.playerUuid() == null ? "-" : snapshot.playerUuid().toString();
             plugin.messageService().sendRaw(sender, plugin.messageService().message("command.loop_task_entry", Map.of(
                     "key", snapshot.key(),
@@ -494,6 +505,10 @@ public final class CoreLibCommandRouter implements TabExecutor {
                     "times", String.valueOf(snapshot.times()),
                     "interval_ticks", String.valueOf(snapshot.intervalTicks()),
                     "player", player)));
+        }
+        if (timerInterval > 0L) {
+            sendLang(sender, "command.loop_timer_entry",
+                    Map.of("interval_ticks", String.valueOf(timerInterval)));
         }
     }
 

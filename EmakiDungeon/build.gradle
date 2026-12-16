@@ -1,5 +1,5 @@
 // EmakiDungeon.
-version = '1.0.85'
+version = '1.0.86'
 
 dependencies {
     shadeBundle project(':EmakiDungeonApi')

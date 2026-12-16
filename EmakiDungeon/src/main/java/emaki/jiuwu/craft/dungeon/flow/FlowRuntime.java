@@ -14,6 +14,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import org.bukkit.Bukkit;
+import org.bukkit.GameRule;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
@@ -21,6 +22,7 @@ import org.bukkit.Registry;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
@@ -141,6 +143,11 @@ public final class FlowRuntime {
                 liveMobsAlive = mobsAlive;
             } catch (Throwable ignored) {
                 FailureRecorder.recordIgnoredFailure("EmakiDungeon", "FlowRuntime.java#3", ignored);
+            }
+        }
+        for (Map.Entry<String, Object> entry : factsView().entrySet()) {
+            if (entry.getKey() != null && entry.getValue() != null) {
+                variables.put(DungeonConditions.FACT_PREFIX + entry.getKey(), entry.getValue());
             }
         }
         variables.put(DungeonConditions.FACT_PREFIX + Facts.PARTY_SIZE, partySize);
@@ -1063,13 +1070,13 @@ public final class FlowRuntime {
         if (rate == 1.0D) {
             if (daylightOverridden) {
                 daylightOverridden = false;
-                submitWorldCommand("gamerule doDaylightCycle true");
+                submitGameRule(GameRule.DO_DAYLIGHT_CYCLE, true);
             }
             return;
         }
         if (!daylightOverridden) {
             daylightOverridden = true;
-            submitWorldCommand("gamerule doDaylightCycle false");
+            submitGameRule(GameRule.DO_DAYLIGHT_CYCLE, false);
         }
         long delta = Math.round(20.0D * rate);
         if (delta > 0L) {
@@ -1165,7 +1172,7 @@ public final class FlowRuntime {
                 if (!def.region().contains(location.getX(), location.getY(), location.getZ())) {
                     continue;
                 }
-                entity.setAbsorptionAmount(Math.max(entity.getAbsorptionAmount(), def.amount()));
+                grantAbsorption(entity, def.amount());
                 applied = true;
             }
             if (applied) {
@@ -1202,16 +1209,21 @@ public final class FlowRuntime {
             return;
         }
         daylightOverridden = false;
-        World world = Bukkit.getWorld(instance.instanceId());
-        if (world == null) {
-            return;
-        }
-        String command = "execute in " + world.getKey() + " run gamerule doDaylightCycle true";
+        Runnable restore = () -> {
+            try {
+                World target = Bukkit.getWorld(instance.instanceId());
+                if (target != null) {
+                    target.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, true);
+                }
+            } catch (RuntimeException exception) {
+                FailureRecorder.recordIgnoredFailure("EmakiDungeon", "FlowRuntime.java#restore", exception);
+            }
+        };
         if (Bukkit.isPrimaryThread()) {
-            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
-            return;
+            restore.run();
+        } else {
+            dispatcher.runGlobal(plugin, restore);
         }
-        dispatcher.runGlobal(plugin, () -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command));
     }
 
     static boolean matchesMob(String filter, String mobId) {
@@ -1334,6 +1346,52 @@ public final class FlowRuntime {
                 : "weather " + weather);
     }
 
+    private void grantAbsorption(LivingEntity entity, double amount) {
+        if (entity == null || amount <= 0.0D) {
+            return;
+        }
+        double target = Math.max(entity.getAbsorptionAmount(), amount);
+        AttributeInstance maxAbsorption = entity.getAttribute(Attribute.MAX_ABSORPTION);
+        if (maxAbsorption != null) {
+            NamespacedKey key = new NamespacedKey(plugin, "dungeon_shield_max");
+            AttributeModifier current = maxAbsorption.getModifier(key);
+            double currentBonus = current == null ? 0.0D : current.getAmount();
+            double needed = Math.max(0.0D, target - (maxAbsorption.getValue() - currentBonus));
+            if (current == null || current.getAmount() < needed) {
+                maxAbsorption.removeModifier(key);
+                maxAbsorption.addTransientModifier(new AttributeModifier(key, needed,
+                        AttributeModifier.Operation.ADD_NUMBER));
+            }
+        }
+        entity.setAbsorptionAmount(target);
+    }
+
+    private void submitGameRule(GameRule<Boolean> rule, boolean value) {
+        instance.commands().submit(new WorldCommand() {
+            @Override
+            public int blockCost() {
+                return 0;
+            }
+
+            @Override
+            public WorldCommandTarget target() {
+                return WorldCommandTarget.GLOBAL;
+            }
+
+            @Override
+            public void execute() {
+                try {
+                    World world = Bukkit.getWorld(instance.instanceId());
+                    if (world != null) {
+                        world.setGameRule(rule, value);
+                    }
+                } catch (RuntimeException exception) {
+                    FailureRecorder.recordIgnoredFailure("EmakiDungeon", "FlowRuntime.java#gamerule", exception);
+                }
+            }
+        });
+    }
+
     private void submitWorldCommand(String command) {
         if (command.isBlank()) {
             return;
@@ -1420,8 +1478,7 @@ public final class FlowRuntime {
         if (playerId == null || amount <= 0.0D) {
             return;
         }
-        instance.commands().submit(entityCommand(playerId,
-                player -> player.setAbsorptionAmount(Math.max(player.getAbsorptionAmount(), amount))));
+        instance.commands().submit(entityCommand(playerId, player -> grantAbsorption(player, amount)));
     }
 
     private void applyEffectSpecs(Player player, List<String> effects) { new FlowRuntimeDelegate(this).applyEffectSpecs(player, effects); }

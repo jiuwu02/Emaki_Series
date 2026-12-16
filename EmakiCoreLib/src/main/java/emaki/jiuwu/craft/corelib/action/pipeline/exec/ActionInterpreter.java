@@ -12,6 +12,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeoutException;
 
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -242,7 +243,9 @@ public final class ActionInterpreter {
             CoreActionSubject subject,
             StageDispatcher.DispatchTarget target) {
         return dispatcher.dispatch(run.owner(), target, 0L, "revalidate",
-                        CoreActionStage.DEFAULT_TIMEOUT_MILLIS, run.cancellation(), subject::valid)
+                        CoreActionStage.DEFAULT_TIMEOUT_MILLIS, run.cancellation(),
+                        () -> subject.valid()
+                                || (subject.entityOrNull() instanceof Player player && player.isOnline()))
                 .handle((valid, throwable) -> throwable == null && Boolean.TRUE.equals(valid));
     }
 
@@ -605,8 +608,9 @@ public final class ActionInterpreter {
                 run.cancellation(),
                 () -> {
                     if (target.domain() == ExecutionDomain.ENTITY
-                            && subject instanceof CoreActionSubject.OfEntity
-                            && !subject.valid()) {
+                            && subject instanceof CoreActionSubject.OfEntity of
+                            && !of.valid()
+                            && !(of.entity() instanceof Player player && player.isOnline())) {
                         return CoreActionOutcome.skipped("action.run.all_targets_invalid");
                     }
                     return invoker.invokeAction(handle, invocationContext,

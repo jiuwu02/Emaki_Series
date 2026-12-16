@@ -28,6 +28,10 @@ public interface TransportLink extends AutoCloseable {
 
     int sendUseItem(boolean offHand);
 
+    boolean sendSwapHands();
+
+    boolean sendReleaseUse();
+
     int sendInteractNearest(double maxDistance);
 
     int sendDigBlock(int x, int y, int z, int face);

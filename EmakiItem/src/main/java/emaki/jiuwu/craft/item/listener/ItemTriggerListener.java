@@ -257,12 +257,13 @@ public final class ItemTriggerListener implements Listener {
         return heldItem(killer);
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.LOWEST)
     public void onPlayerDeath(PlayerDeathEvent event) {
         Player player = event.getEntity();
-        EmakiItemDefinition definition = held(player);
-        if (definition != null && passes(player, definition, TriggerIds.DEATH)) {
-            run(player, definition, TriggerIds.DEATH, EMPTY_PLACEHOLDERS);
+        ItemStack item = heldItem(player);
+        EmakiItemDefinition definition = definition(item);
+        if (definition != null && passes(player, definition, TriggerIds.DEATH, item)) {
+            run(player, definition, TriggerIds.DEATH, EMPTY_PLACEHOLDERS, item);
         }
     }
 

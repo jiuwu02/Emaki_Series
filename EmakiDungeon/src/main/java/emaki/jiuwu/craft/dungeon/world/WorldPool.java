@@ -14,6 +14,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
 
+import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
 import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
 import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.log.LogTags;
@@ -281,6 +282,35 @@ public final class WorldPool {
         for (String worldName : reservesOf(dungeonId)) {
             invalidateReserve(dungeonId, worldName);
         }
+    }
+
+    public void resetReserves(String dungeonId) {
+        if (dungeonId == null || stopping) {
+            return;
+        }
+        PoolState state = pool(dungeonId);
+        List<String> worldNames;
+        synchronized (state) {
+            worldNames = new ArrayList<>(state.reserves);
+            state.reserves.clear();
+            for (String worldName : worldNames) {
+                DungeonInstance instance = registry.unregister(worldName);
+                if (instance != null) {
+                    try {
+                        instance.closeLoop();
+                    } catch (RuntimeException exception) {
+                        FailureRecorder.recordIgnoredFailure("EmakiDungeon", "WorldPool.java#reset", exception);
+                    }
+                }
+                store.remove(worldName);
+                allocator.releaseWorld(dungeonId);
+                dispatcher.runAsync(plugin, () -> disposer.deleteResidual(worldName));
+            }
+            if (!worldNames.isEmpty()) {
+                store.saveAsync();
+            }
+        }
+        dispatcher.runAsync(plugin, () -> ensureReserve(dungeonId));
     }
 
     public boolean inspectReserves() {

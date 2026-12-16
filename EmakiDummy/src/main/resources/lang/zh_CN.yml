@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 占位符语法为 %key%
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "1.0.11"
+version: "1.0.12"
 
 tags:
   action: "[ 动作 ]"
@@ -45,6 +45,11 @@ command:
   help_entry_interact_entity: "- <hover:show_text:'<gray>interact_entity</gray> <dark_gray>·</dark_gray> <gray>让假人右键最近实体</gray><newline><newline><dark_gray>▸</dark_gray> <gray>用法 </gray><white>%root% interact-entity [假人名]</white><newline><dark_gray>▸</dark_gray> <gray>触发 PlayerInteractAtEntityEvent</gray>'><gray>interact_entity</gray></hover> <click:run_command:'%root% help interact_entity name'><yellow>[ ✦ 查看可选值 ]</yellow></click>"
   help_entry_hit: "- <hover:show_text:'<gray>hit</gray> <dark_gray>·</dark_gray> <gray>让假人真实协议攻击最近实体</gray><newline><newline><dark_gray>▸</dark_gray> <gray>用法 </gray><white>%root% hit [假人名]</white><newline><dark_gray>▸</dark_gray> <gray>走协议攻击包, 产生真实伤害事件</gray>'><gray>hit</gray></hover> <click:run_command:'%root% help hit name'><yellow>[ ✦ 查看可选值 ]</yellow></click>"
   help_entry_dig: "- <hover:show_text:'<gray>dig</gray> <dark_gray>·</dark_gray> <gray>让假人挖掘方块</gray><newline><newline><dark_gray>▸</dark_gray> <gray>用法 </gray><white>%root% dig [假人名] [x] [y] [z]</white><newline><dark_gray>▸</dark_gray> <gray>省略坐标时挖眼前方块</gray>'><gray>dig</gray></hover> <click:run_command:'%root% help dig name'><yellow>[ ✦ 查看可选值 ]</yellow></click>"
+  help_entry_swap: "- <hover:show_text:'<gray>swap</gray> <dark_gray>·</dark_gray> <gray>交换主副手物品</gray><newline><newline><dark_gray>▸</dark_gray> <gray>用法 </gray><white>%root% swap [假人名]</white>'><gray>swap</gray></hover> <click:run_command:'%root% help swap name'><yellow>[ ✦ 查看可选值 ]</yellow></click>"
+  help_entry_release: "- <hover:show_text:'<gray>release</gray> <dark_gray>·</dark_gray> <gray>松开正在使用的物品</gray><newline><newline><dark_gray>▸</dark_gray> <gray>用法 </gray><white>%root% release [假人名]</white>'><gray>release</gray></hover> <click:run_command:'%root% help release name'><yellow>[ ✦ 查看可选值 ]</yellow></click>"
+  help_entry_left_click_air: "- <hover:show_text:'<gray>left-click-air</gray> <dark_gray>·</dark_gray> <gray>短暂抬头并发送左键空气包</gray><newline><newline><dark_gray>▸</dark_gray> <gray>用法 </gray><white>%root% left-click-air [假人名]</white>'><gray>left-click-air</gray></hover> <click:run_command:'%root% help left-click-air name'><yellow>[ ✦ 查看可选值 ]</yellow></click>"
+  help_entry_state: "- <hover:show_text:'<gray>state</gray> <dark_gray>·</dark_gray> <gray>查看假人完整状态</gray><newline><newline><dark_gray>▸</dark_gray> <gray>用法 </gray><white>%root% state [假人名]</white><newline><dark_gray>▸</dark_gray> <gray>含坐标, 模式, 吸收, 效果与属性</gray>'><gray>state</gray></hover> <click:run_command:'%root% help state name'><yellow>[ ✦ 查看可选值 ]</yellow></click>"
+  help_entry_block: "- <hover:show_text:'<gray>block</gray> <dark_gray>·</dark_gray> <gray>查询假人所在世界的方块</gray><newline><newline><dark_gray>▸</dark_gray> <gray>用法 </gray><white>%root% block [假人名] [x] [y] [z]</white>'><gray>block</gray></hover>"
   help_entry_scenario: "- <hover:show_text:'<gray>scenario</gray> <dark_gray>·</dark_gray> <gray>运行或停止测试场景</gray><newline><newline><dark_gray>▸</dark_gray> <gray>需要权限 </gray><white>emakidummy.admin</white><newline><dark_gray>▸</dark_gray> <gray>场景文件位于 </gray><white>plugins/EmakiDummy/scenarios/</white><newline><dark_gray>▸</dark_gray> <gray>同一时间只能运行一个场景</gray>'><gray>scenario</gray></hover> <click:run_command:'%root% help scenario'><hover:show_text:'<gray>可选参数</gray><newline><gray>run</gray> <dark_gray>·</dark_gray> <gray>运行指定场景</gray><newline><gray>stop</gray> <dark_gray>·</dark_gray> <gray>停止指定场景</gray>'><gray>[ ✦ 参数 ]</gray></click>"
   help_entry_stop_all: "- <hover:show_text:'<gray>stop-all</gray> <dark_gray>·</dark_gray> <gray>断开全部假人并停止正在执行的场景</gray><newline><newline><dark_gray>▸</dark_gray> <gray>需要权限 </gray><white>emakidummy.admin</white>'><gray>stop-all</gray></hover> <click:run_command:'%root% stop-all'><green>[ ✦ 点击执行 ]</green></click>"
   help_entry_help: "- <hover:show_text:'<gray>help</gray> <dark_gray>·</dark_gray> <gray>显示本帮助页</gray>'><gray>help</gray></hover> <click:run_command:'%root% help'><green>[ ✦ 点击执行 ]</green></click>"
@@ -71,6 +76,10 @@ command:
   help_interact_entity_name_header: "<gray><st>        </st></gray> <gradient:#22D3EE:#14B8A6>EmakiDummy interact_entity [假人名] 可选值</gradient> <gray><st>        </st></gray>"
   help_hit_name_header: "<gray><st>        </st></gray> <gradient:#22D3EE:#14B8A6>EmakiDummy hit [假人名] 可选值</gradient> <gray><st>        </st></gray>"
   help_dig_name_header: "<gray><st>        </st></gray> <gradient:#22D3EE:#14B8A6>EmakiDummy dig [假人名] 可选值</gradient> <gray><st>        </st></gray>"
+  help_swap_name_header: "<gray><st>        </st></gray> <gradient:#22D3EE:#14B8A6>EmakiDummy swap [假人名] 可选值</gradient> <gray><st>        </st></gray>"
+  help_release_name_header: "<gray><st>        </st></gray> <gradient:#22D3EE:#14B8A6>EmakiDummy release [假人名] 可选值</gradient> <gray><st>        </st></gray>"
+  help_left_click_air_name_header: "<gray><st>        </st></gray> <gradient:#22D3EE:#14B8A6>EmakiDummy left-click-air [假人名] 可选值</gradient> <gray><st>        </st></gray>"
+  help_state_name_header: "<gray><st>        </st></gray> <gradient:#22D3EE:#14B8A6>EmakiDummy state [假人名] 可选值</gradient> <gray><st>        </st></gray>"
   help_value_desc_swing_name: "让假人 %value% 挥手"
   help_value_desc_sneak_name: "切换假人 %value% 的潜行状态"
   help_value_desc_drop_name: "让假人 %value% 丢弃物品"
@@ -79,6 +88,10 @@ command:
   help_value_desc_interact_entity_name: "让假人 %value% 右键最近的实体"
   help_value_desc_hit_name: "让假人 %value% 协议攻击最近实体"
   help_value_desc_dig_name: "让假人 %value% 挖掘方块"
+  help_value_desc_swap_name: "让假人 %value% 交换主副手物品"
+  help_value_desc_release_name: "让假人 %value% 松开正在使用的物品"
+  help_value_desc_left_click_air_name: "让假人 %value% 发送左键空气包"
+  help_value_desc_state_name: "查看假人 %value% 的完整状态"
   help_footer: "<gray><st>                                        </st></gray>"
   join:
     duplicate: "<yellow>假人 %name% 已存在</yellow>"
@@ -94,9 +107,10 @@ command:
     not_found: "<yellow>假人 %name% 不存在或未进服</yellow>"
     sent: "<gray>假人 %name% 已发送聊天: %text%</gray>"
   cmd:
-    usage: "<red>用法: /edummy cmd <名字> <命令></red>"
+    usage: "<red>用法: /edummy cmd <名字> [--delay <tick>] <命令> (多条用 || 分隔)</red>"
     not_found: "<yellow>假人 %name% 不存在或未进服</yellow>"
-    sent: "<gray>假人 %name% 已执行: %command%</gray>"
+    sent: "<gray>假人 %name% 已发送命令: %command%</gray>"
+    queued: "<gray>假人 %name% 已加入 %count% 条命令队列, 间隔 %delay%t</gray>"
   walk:
     usage: "<red>用法: /edummy walk <名字> <x> <y> <z></red>"
     not_found: "<yellow>假人 %name% 不存在或未进服</yellow>"
@@ -106,7 +120,7 @@ command:
     not_found: "<yellow>假人 %name% 不存在或未进服</yellow>"
     done: "<gray>假人 %name% 视角已调整为 yaw=%yaw% pitch=%pitch%</gray>"
   interact:
-    usage: "<red>用法: /edummy interact <名字> [x] [y] [z]</red>"
+    usage: "<red>用法: /edummy interact <名字> [x y z] [--sneak]</red>"
     not_found: "<yellow>假人 %name% 不存在或未进服</yellow>"
     done: "<gray>假人 %name% 已对 %block% 发起右键交互</gray>"
   attack:
@@ -160,7 +174,7 @@ command:
     no_pose: "<yellow>假人 %name% 还没有位置信息, 无法切换潜行</yellow>"
     done: "<gray>假人 %name% 潜行状态已切到 %state%</gray>"
   drop:
-    usage: "<red>用法: /edummy drop <名字> [all]</red>"
+    usage: "<red>用法: /edummy drop <名字> [all] [--sneak]</red>"
     not_found: "<yellow>假人 %name% 不存在或未进服</yellow>"
     no_pose: "<yellow>假人 %name% 还没有位置信息, 无法丢弃物品</yellow>"
     done: "<gray>假人 %name% 已丢弃物品 (%mode%)</gray>"
@@ -171,27 +185,53 @@ command:
     out_of_range: "<red>槽位 %slot% 超出范围, 只能取 1 到 9</red>"
     done: "<gray>假人 %name% 已切换到快捷栏槽位 %slot%</gray>"
   use:
-    usage: "<red>用法: /edummy use <名字> [main|off]</red>"
+    usage: "<red>用法: /edummy use <名字> [main|off] [持续tick]</red>"
     not_found: "<yellow>假人 %name% 不存在或未进服</yellow>"
     no_pose: "<yellow>假人 %name% 还没有位置信息, 无法使用物品</yellow>"
     empty_hand: "<yellow>假人 %name% 该手为空, 未发包 (服务端对空手直接返回)</yellow>"
     done: "<gray>假人 %name% 已用 %hand% 手使用物品</gray>"
+    hold_done: "<gray>假人 %name% 已用 %hand% 手使用物品, 将在 %ticks%t 后松开</gray>"
   interact_entity:
-    usage: "<red>用法: /edummy interact-entity <名字></red>"
+    usage: "<red>用法: /edummy interact-entity <名字> [--wait <tick>] [--sneak]</red>"
     not_found: "<yellow>假人 %name% 不存在或未进服</yellow>"
     no_target: "<yellow>假人 %name% 附近没有可交互实体</yellow>"
     done: "<gray>假人 %name% 已右键实体 #%entity%</gray>"
+    queued: "<yellow>假人 %name% 暂未追踪到实体, 已排队等待至多 %ticks%t</yellow>"
   hit:
-    usage: "<red>用法: /edummy hit <名字></red>"
+    usage: "<red>用法: /edummy hit <名字> [--wait <tick>] [--sneak]</red>"
     not_found: "<yellow>假人 %name% 不存在或未进服</yellow>"
     no_target: "<yellow>假人 %name% 附近没有可攻击实体</yellow>"
     done: "<gray>假人 %name% 已协议攻击实体 #%entity%</gray>"
+    queued: "<yellow>假人 %name% 暂未追踪到实体, 已排队等待至多 %ticks%t</yellow>"
   dig:
-    usage: "<red>用法: /edummy dig <名字> [x] [y] [z]</red>"
+    usage: "<red>用法: /edummy dig <名字> [x y z] [--sneak]</red>"
     not_found: "<yellow>假人 %name% 不存在或未进服</yellow>"
     no_pose: "<yellow>假人 %name% 还没有位置信息, 无法挖掘</yellow>"
     done: "<gray>假人 %name% 已挖掘方块 %block%</gray>"
 
+  swap:
+    usage: "<red>用法: /edummy swap <名字></red>"
+    not_found: "<yellow>假人 %name% 不存在或未进服</yellow>"
+    no_pose: "<yellow>假人 %name% 还没有位置信息, 无法交换主副手</yellow>"
+    done: "<gray>假人 %name% 已交换主副手物品</gray>"
+  release:
+    usage: "<red>用法: /edummy release <名字></red>"
+    not_found: "<yellow>假人 %name% 不存在或未进服</yellow>"
+    no_pose: "<yellow>假人 %name% 还没有位置信息, 无法松开使用</yellow>"
+    done: "<gray>假人 %name% 已松开使用中的物品</gray>"
+  left_click_air:
+    usage: "<red>用法: /edummy left-click-air <名字></red>"
+    not_found: "<yellow>假人 %name% 不存在或未进服</yellow>"
+    no_pose: "<yellow>假人 %name% 还没有位置信息, 无法左键空气</yellow>"
+    done: "<gray>假人 %name% 已排队发送左键空气包</gray>"
+  state:
+    usage: "<red>用法: /edummy state <名字></red>"
+    not_found: "<yellow>假人 %name% 不存在或未进服</yellow>"
+    done: "<gray>假人 %name% @ %world% (%x%, %y%, %z%) 模式=%game_mode% 生命=%health%/%max_health% 吸收=%absorption%/%max_absorption% 效果=%effects% 属性=%attributes%</gray>"
+  block:
+    usage: "<red>用法: /edummy block <假人名|世界> <x> <y> <z></red>"
+    not_found: "<yellow>假人或世界 %name% 不存在</yellow>"
+    done: "<gray>方块 %world% (%x%, %y%, %z%) = %type% [%data%]</gray>"
 console:
   plugin_starting: "<gray>正在启动假人测试基建...</gray>"
   plugin_started: "<green>EmakiDummy 已启动, 连接模式 %mode% -> %host%:%port%</green>"

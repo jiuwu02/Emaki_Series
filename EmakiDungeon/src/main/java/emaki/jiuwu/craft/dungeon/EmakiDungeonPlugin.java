@@ -769,7 +769,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         router = new DungeonCommandRouter(this, messageService, challenge, recovery, snapshots,
                 chatInputService, templates, coordinator, registry, isolation);
         router.bindOperations(limitService, leaderboard, configOf);
-        router.bindAdmin(pool, allocator, () -> reloadTemplates(templates, configCache));
+        router.bindAdmin(pool, allocator, () -> reloadTemplates(templates, configCache, pool));
         router.bindAudit(auditService);
         router.bindRewardBox(rewardBoxGui);
         router.bindEditor(editorService);
@@ -884,7 +884,8 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
     }
 
     private void reloadTemplates(TemplateRepository templates,
-            Map<String, DungeonConfig> configCache) {
+            Map<String, DungeonConfig> configCache,
+            WorldPool pool) {
         languageLoader.load();
         appConfigLoader.load();
         emaki.jiuwu.craft.dungeon.editor.GuiResourceReleaser.release(this);
@@ -910,6 +911,11 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
             randomService.bindPreviewMaxCopies(appConfigLoader.current().buildPreviewMaxCopies());
             editorService.bindBackupKeep(appConfigLoader.current().editorBackupKeep());
             randomService.reloadConfig();
+        }
+        if (pool != null) {
+            for (String dungeonId : templates.discoverDungeons()) {
+                pool.resetReserves(dungeonId);
+            }
         }
     }
 

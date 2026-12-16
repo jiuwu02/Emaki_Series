@@ -56,6 +56,14 @@ public final class BuiltinTriggerCenter {
         this.triggersConfig = supplier == null ? CoreLibConfig.TriggersConfig::defaults : supplier;
     }
 
+    public boolean timerRunning() {
+        return sources.isTimerRunning();
+    }
+
+    public long timerIntervalTicks() {
+        return sources.effectiveTimerIntervalTicks();
+    }
+
     public boolean triggerEnabled(String triggerId) {
         CoreLibConfig.TriggersConfig config = triggersConfig.get();
         return config == null || config.enabled(triggerId);

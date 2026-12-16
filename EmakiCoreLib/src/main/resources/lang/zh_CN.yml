@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "5.0.32"
+version: "5.0.33"
 
 # tags: 日志/消息分类头文案; 由 CoreLib 统一定义, 各模块消息发送接口按枚举拼接
 tags:
@@ -729,6 +729,7 @@ command:
   loop_player_cancelled: "<green>已取消玩家 <aqua>%player%</aqua> 的 <yellow>%count%</yellow> 个长期任务</green>"
   # 命令: 调试长期任务列表条目; 占位符: %key%, %plugin%, %index%, %times%, %interval_ticks%, %player%
   loop_task_entry: "<gray>- key=<aqua>%key%</aqua> plugin=<yellow>%plugin%</yellow> index=<white>%index%/%times%</white> interval=<white>%interval_ticks%t</white> player=<gray>%player%</gray></gray>"
+  loop_timer_entry: "<gray>- key=<aqua>trigger:timer</aqua> plugin=<yellow>EmakiCoreLib</yellow> interval=<white>%interval_ticks%t</white> status=<green>运行中</green></gray>"
   action_unavailable: "<red>动作管道尚未就绪, 无法执行</red>"
   action_usage: "<yellow>用法: /ecorelib action run <动作行></yellow>"
   action_list_header: "<aqua>当前已注册段:</aqua><yellow>%count%</yellow>"

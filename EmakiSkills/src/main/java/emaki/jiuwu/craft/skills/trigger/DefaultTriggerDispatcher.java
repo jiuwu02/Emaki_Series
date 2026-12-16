@@ -68,11 +68,15 @@ public final class DefaultTriggerDispatcher {
         }
         String triggerId = context.triggerId();
         SkillTriggerContext invocation = SkillTriggerContext.of(context, player);
-        SkillSlotBinding binding = findBoundSlot(player, triggerId);
+        SkillSlotBinding foundBinding = findBoundSlot(player, triggerId);
+        final SkillSlotBinding binding = foundBinding != null && !foundBinding.isEmpty()
+                ? foundBinding
+                : null;
         List<BoundSkillTrigger> directBindings = equipmentCollector == null
                 ? List.of()
                 : equipmentCollector.collectBoundTriggers(player, triggerId);
-        if (binding == null && directBindings.isEmpty()) {
+        boolean hasDirectBinding = directBindings.stream().anyMatch(item -> item != null && item.valid());
+        if (binding == null && !hasDirectBinding) {
             return CompletableFuture.completedFuture(Boolean.FALSE);
         }
         CompletableFuture<Void> chain = CompletableFuture.completedFuture(null);
@@ -91,10 +95,15 @@ public final class DefaultTriggerDispatcher {
                             player, directBinding.triggerId(), definition, invocation))
                     .thenCompose(result -> reportFailureAsync(player, result));
         }
-        return chain.handle((ignored, throwable) -> Boolean.TRUE);
+        chain.handle((ignored, throwable) -> Boolean.TRUE);
+        return CompletableFuture.completedFuture(Boolean.TRUE);
     }
 
     private CompletableFuture<Void> reportFailureAsync(Player player, CastAttemptResult result) {
+        if (result == null || result.success()
+                || result.failureMessage() == null || result.failureMessage().isBlank()) {
+            return CompletableFuture.completedFuture(null);
+        }
         CompletableFuture<Void> future = new CompletableFuture<>();
         try {
             scheduling.runForEntity(plugin, player, () -> {
