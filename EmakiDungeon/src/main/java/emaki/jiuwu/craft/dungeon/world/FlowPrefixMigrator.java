@@ -13,7 +13,7 @@ import java.util.Set;
 
 public final class FlowPrefixMigrator {
 
-    public static final String BUNDLED_VERSION = "1.1.0";
+    public static final String BUNDLED_VERSION = "1.2.0";
 
     private static final String LEGACY_PREFIX = "mythic:";
     private static final String CURRENT_PREFIX = "mythicmobs:";
@@ -69,6 +69,9 @@ public final class FlowPrefixMigrator {
             changed |= !next.equals(line);
             rewritten.add(next);
         }
+        List<String> withSources = addMissingSources(lines, rewritten);
+        changed |= withSources.size() != rewritten.size();
+        rewritten = withSources;
         if (newVersion != null && !versionWritten) {
             rewritten.add(versionInsertIndex(rewritten), "version: \"" + newVersion + "\"");
             changed = true;
@@ -86,6 +89,104 @@ public final class FlowPrefixMigrator {
             throw exception;
         }
         return true;
+    }
+
+    private static List<String> addMissingSources(List<String> original, List<String> lines) {
+        List<String> result = new ArrayList<>(lines.size());
+        int index = 0;
+        while (index < lines.size()) {
+            String line = lines.get(index);
+            int itemIndent = listItemIndent(line);
+            if (itemIndent < 0 || !isMobsListParent(lines, index, itemIndent)) {
+                result.add(line);
+                index++;
+                continue;
+            }
+            int end = index + 1;
+            while (end < lines.size()) {
+                String candidate = lines.get(end);
+                if (!isBlankOrComment(candidate) && leadingSpaces(candidate) <= itemIndent) {
+                    break;
+                }
+                end++;
+            }
+            boolean hasSource = false;
+            boolean legacyMythic = false;
+            int idIndex = -1;
+            for (int cursor = index; cursor < end; cursor++) {
+                Pair pair = keyOf(lines.get(cursor));
+                if (pair == null) {
+                    continue;
+                }
+                if (SOURCE_KEY.equals(pair.key)) {
+                    hasSource = true;
+                } else if ("id".equals(pair.key)) {
+                    idIndex = cursor;
+                    Pair originalPair = keyOf(original.get(cursor));
+                    String originalValue = originalPair == null ? "" : valueText(original.get(cursor), originalPair);
+                    String normalizedValue = unquote(originalValue);
+                    legacyMythic = normalizedValue.startsWith(LEGACY_PREFIX)
+                            || normalizedValue.startsWith(CURRENT_PREFIX);
+                }
+            }
+            for (int cursor = index; cursor < end; cursor++) {
+                result.add(lines.get(cursor));
+                if (cursor == idIndex && legacyMythic && !hasSource) {
+                    int indent = keyIndent(lines.get(cursor));
+                    result.add(" ".repeat(indent) + "source: " + CURRENT_SOURCE);
+                }
+            }
+            index = end;
+        }
+        return result;
+    }
+
+    private static int listItemIndent(String line) {
+        String trimmed = line.trim();
+        if (!trimmed.startsWith("-") || trimmed.startsWith("---")) {
+            return -1;
+        }
+        if (trimmed.length() > 1 && !Character.isWhitespace(trimmed.charAt(1))) {
+            return -1;
+        }
+        return leadingSpaces(line);
+    }
+
+    private static boolean isMobsListParent(List<String> lines, int index, int itemIndent) {
+        for (int cursor = index - 1; cursor >= 0; cursor--) {
+            String candidate = lines.get(cursor);
+            if (isBlankOrComment(candidate) || leadingSpaces(candidate) >= itemIndent) {
+                continue;
+            }
+            Pair pair = keyOf(candidate);
+            return pair != null && "mobs".equals(pair.key);
+        }
+        return false;
+    }
+
+    private static boolean isBlankOrComment(String line) {
+        String trimmed = line.trim();
+        return trimmed.isEmpty() || trimmed.startsWith("#");
+    }
+
+    private static int keyIndent(String line) {
+        int indent = leadingSpaces(line);
+        int cursor = indent;
+        if (cursor < line.length() && line.charAt(cursor) == '-') {
+            cursor++;
+            while (cursor < line.length() && isSpace(line.charAt(cursor))) {
+                cursor++;
+            }
+        }
+        return cursor;
+    }
+
+    private static String valueText(String line, Pair pair) {
+        int codeEnd = codeEnd(line);
+        if (pair.valueStart >= codeEnd) {
+            return "";
+        }
+        return line.substring(pair.valueStart, codeEnd).trim();
     }
 
     private static List<String> splitLines(String text) {

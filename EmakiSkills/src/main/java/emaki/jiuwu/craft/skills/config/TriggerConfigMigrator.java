@@ -4,11 +4,9 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.logging.Level;
 import java.util.regex.Pattern;
 
 import org.bukkit.plugin.Plugin;
@@ -18,7 +16,7 @@ import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.log.PendingStartupLogs;
 
 public final class TriggerConfigMigrator {
 
@@ -62,11 +60,12 @@ public final class TriggerConfigMigrator {
             if (legacy) {
                 YamlFiles.save(source, runtime);
             }
-            LogTags.send(plugin, LogTag.CONFIG, Level.INFO, "config.trigger_migration_done",
-                    Map.of("entries", String.valueOf(moved + movedSettings)));
+            PendingStartupLogs.offer(plugin.getName(), LogTag.CONFIG,
+                    "config.trigger_migration_done", Map.of("entries", String.valueOf(moved + movedSettings)));
             return true;
         } catch (IOException exception) {
-            LogTags.send(plugin, LogTag.CONFIG, Level.WARNING, "config.trigger_migration_failed",
+            PendingStartupLogs.offerFailure(plugin.getName(), LogTag.CONFIG,
+                    "config.trigger_migration_failed",
                     Map.of("error", String.valueOf(exception.getMessage())), exception);
             return false;
         }
@@ -169,6 +168,11 @@ public final class TriggerConfigMigrator {
 
     private void backup(File source) throws IOException {
         Path backup = source.toPath().resolveSibling(source.getName() + BACKUP_SUFFIX);
-        Files.copy(source.toPath(), backup, StandardCopyOption.REPLACE_EXISTING);
+        int index = 1;
+        while (Files.exists(backup)) {
+            backup = source.toPath().resolveSibling(source.getName() + BACKUP_SUFFIX + "-" + index);
+            index++;
+        }
+        Files.copy(source.toPath(), backup);
     }
 }

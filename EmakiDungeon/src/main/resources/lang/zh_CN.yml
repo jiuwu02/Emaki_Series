@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "1.0.84"
+version: "1.0.85"
 
 tags:
   challenge: "[ 挑战 ]"
@@ -575,6 +575,9 @@ editor:
       timeout_seconds: "超时秒数"
       value: "变量值"
       weather: "天气"
+      block_data: "目标方块状态 (如 minecraft:air)"
+      mob_count: "生成数量"
+      mob_source: "怪物来源"
     need_confirm_on: "<green>离开确认: 开</green>"
     need_confirm_off: "<red>离开确认: 关</red>"
 

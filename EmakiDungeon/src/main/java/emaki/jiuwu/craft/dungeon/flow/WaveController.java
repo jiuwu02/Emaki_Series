@@ -143,6 +143,10 @@ public final class WaveController {
     private void scheduleSpawn(FlowRuntime runtime, String spawnId, int waveIndex, boolean dropLoot,
             FlowPoint point, FlowModules.MobSpawnRef ref, int delayTicks, WaveRuntime waveRuntime) {
         String mobId = resolveMobId(ref);
+        if (mobId == null) {
+            logSourceMismatch(ref);
+            return;
+        }
         boolean scheduled = runtime.scheduleGlobal(delayTicks, "波次生成 " + spawnId, () -> {
             if (instance.state() != InstanceState.RUNNING) {
                 return;
@@ -370,20 +374,43 @@ public final class WaveController {
     }
 
     static String resolveMobId(FlowModules.MobSpawnRef ref) {
+        if (ref == null || ref.mobId() == null || ref.mobId().isBlank()) {
+            return null;
+        }
         String source = ref.source() == null ? MobIdentity.SOURCE_VANILLA : ref.source();
-        String bare = bareMobId(ref.mobId());
-        return MobIdentity.SOURCE_VANILLA.equals(source) ? bare : MobIdentity.prefixed(source, bare);
+        String rawId = ref.mobId();
+        int separator = rawId.indexOf(':');
+        if (separator <= 0) {
+            return MobIdentity.SOURCE_VANILLA.equals(source)
+                    ? rawId
+                    : MobIdentity.prefixed(source, rawId);
+        }
+        String prefix = rawId.substring(0, separator);
+        if (!source.equals(prefix)) {
+            return null;
+        }
+        return MobIdentity.SOURCE_VANILLA.equals(source) ? rawId.substring(separator + 1) : rawId;
     }
 
-    private static String bareMobId(String id) {
-        int index = id.indexOf(':');
-        return index < 0 ? id : id.substring(index + 1);
+    private void logSourceMismatch(FlowModules.MobSpawnRef ref) {
+        String source = ref == null || ref.source() == null
+                ? MobIdentity.SOURCE_VANILLA
+                : ref.source();
+        String mobId = ref == null || ref.mobId() == null ? "" : ref.mobId();
+        debug.log("dungeon", (UUID) null, "mob_spawn_failed", Map.of(
+                "source", source,
+                "mobId", mobId,
+                "reason", "source_prefix_mismatch"));
     }
 
     private void spawnBoss(FlowRuntime runtime, FlowModules.SpawnPointModuleDef spawnPoint) {
         FlowModules.WaveDef wave = spawnPoint.waves().get(0);
         FlowModules.MobSpawnRef ref = wave.mobs().get(0);
         String mobId = resolveMobId(ref);
+        if (mobId == null) {
+            logSourceMismatch(ref);
+            return;
+        }
         FlowPoint point = spawnPoint.point();
         dispatcher.runGlobal(plugin, () -> submitBoss(runtime, spawnPoint, wave, ref, mobId, point));
     }

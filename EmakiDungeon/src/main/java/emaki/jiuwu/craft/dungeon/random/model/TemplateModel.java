@@ -187,7 +187,7 @@ public final class TemplateModel {
     }
 
     public static long packCell(int x, int y, int z) {
-        return ((long) (x & 0x3FFFFF) << 42) | ((long) (y & 0x1FFFFF) << 21) | (long) (z & 0x3FFFFF);
+        return ((long) (x & 0x3FFFFF) << 42) | ((long) (y & 0xFFFFF) << 22) | (long) (z & 0x3FFFFF);
     }
 
     public static int unpackX(long packed) {
@@ -196,8 +196,8 @@ public final class TemplateModel {
     }
 
     public static int unpackY(long packed) {
-        int value = (int) (packed >> 21) & 0x1FFFFF;
-        return value >= 0x100000 ? value - 0x200000 : value;
+        int value = (int) (packed >> 22) & 0xFFFFF;
+        return value >= 0x80000 ? value - 0x100000 : value;
     }
 
     public static int unpackZ(long packed) {

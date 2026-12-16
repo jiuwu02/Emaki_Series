@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -17,6 +18,10 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 
+import com.magmaguy.elitemobs.entitytracker.EntityTracker;
+
+import io.lumine.mythic.bukkit.MythicBukkit;
+import net.citizensnpcs.api.CitizensAPI;
 import net.kyori.adventure.text.Component;
 
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
@@ -35,6 +40,9 @@ public final class MobsPlaceholderExpansion extends AbstractEmakiPlaceholderExpa
     private static final String NEARBY_PREFIX = "nearby_";
     private static final String VANILLA_SOURCE = "vanilla";
     private static final String MANAGED_SOURCE = "emakimobs";
+    private static final String MYTHICMOBS_SOURCE = "mythicmobs";
+    private static final String ELITEMOBS_SOURCE = "elitemobs";
+    private static final String CITIZENS_SOURCE = "citizens";
     private static final Set<String> TARGET_KEYS = Set.of(
             "target_name",
             "target_id",
@@ -126,11 +134,24 @@ public final class MobsPlaceholderExpansion extends AbstractEmakiPlaceholderExpa
         }
         Optional<String> identified = EmakiMobsApi.catalog().identify(entity);
         if (identified.isEmpty()) {
-            return TargetSnapshot.absent(now, VANILLA_SOURCE);
+            return TargetSnapshot.absent(now, sourceOf(entity));
         }
         String mobId = identified.get();
         return new TargetSnapshot(now, true, mobId, resolveDisplayName(entity, mobId), MANAGED_SOURCE,
                 entity.getHealth(), maxHealthOf(entity));
+    }
+
+    private static String sourceOf(LivingEntity entity) {
+        if (Bukkit.getPluginManager().isPluginEnabled("MythicMobs") && MythicCalls.present(entity)) {
+            return MYTHICMOBS_SOURCE;
+        }
+        if (Bukkit.getPluginManager().isPluginEnabled("EliteMobs") && EliteMobsCalls.present(entity)) {
+            return ELITEMOBS_SOURCE;
+        }
+        if (Bukkit.getPluginManager().isPluginEnabled("Citizens") && CitizensCalls.present(entity)) {
+            return CITIZENS_SOURCE;
+        }
+        return VANILLA_SOURCE;
     }
 
     private static double maxHealthOf(LivingEntity entity) {
@@ -211,5 +232,39 @@ public final class MobsPlaceholderExpansion extends AbstractEmakiPlaceholderExpa
     }
 
     private record NearbySnapshot(long capturedAt, int radius, String count) {
+    }
+
+    private static final class MythicCalls {
+
+        private static boolean present(LivingEntity entity) {
+            try {
+                return MythicBukkit.inst().getMobManager().getActiveMob(entity.getUniqueId()).orElse(null) != null;
+            } catch (Throwable throwable) {
+                return false;
+            }
+        }
+    }
+
+    private static final class EliteMobsCalls {
+
+        private static boolean present(LivingEntity entity) {
+            try {
+                return EntityTracker.getEliteMobEntity(entity) != null;
+            } catch (Throwable throwable) {
+                return false;
+            }
+        }
+    }
+
+    private static final class CitizensCalls {
+
+        private static boolean present(LivingEntity entity) {
+            try {
+                var registry = CitizensAPI.getNPCRegistry();
+                return registry != null && registry.isNPC(entity);
+            } catch (Throwable throwable) {
+                return false;
+            }
+        }
     }
 }

@@ -42,6 +42,7 @@ import emaki.jiuwu.craft.corelib.action.pipeline.registry.StageRebuildListeners;
 import emaki.jiuwu.craft.corelib.action.pipeline.registry.StageRegistry;
 import emaki.jiuwu.craft.corelib.action.pipeline.registry.TriggerRegistry;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
+import emaki.jiuwu.craft.corelib.apiimpl.DefaultEmakiScheduling;
 import emaki.jiuwu.craft.corelib.trigger.BuiltinTriggerCenter;
 import emaki.jiuwu.craft.corelib.trigger.BuiltinTriggerDeclarations;
 import emaki.jiuwu.craft.corelib.trigger.BuiltinTriggerSources;
@@ -280,7 +281,9 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
         executionDispatcher = loadedExecution.dispatcher();
         threadOwnership = loadedExecution.ownership();
         builtinTriggerSources = new BuiltinTriggerSources(this, null,
-                EmakiCoreLibApi.scheduling(), () -> 60L, () -> 20L);
+                new DefaultEmakiScheduling(executionDispatcher, threadOwnership),
+                () -> configModel.triggersConfig().comboTimeoutTicks(),
+                () -> configModel.triggersConfig().timerIntervalTicks());
         builtinTriggerCenter = new BuiltinTriggerCenter(this, builtinTriggerSources);
         builtinTriggerSources.bindCenter(builtinTriggerCenter);
         builtinTriggerCenter.bindTriggersConfig(() -> configModel.triggersConfig());
@@ -495,6 +498,9 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
         contentReady = false;
         moduleReadinessRegistry.markLoading(getName(), this::logReadinessFailure);
         configModel = candidateConfig;
+        if (builtinTriggerSources != null) {
+            builtinTriggerSources.restartTimerIfRunning();
+        }
         DebugLogger.setGlobalAllEnabled(configModel.debugConfig().globalAll());
         MiniMessages.configureDefaultNoItalic(configModel.miniMessageConfig().defaultNoItalic());
         NameMatcherSupport.installTranslations(vanillaTranslationService);

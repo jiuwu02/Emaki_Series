@@ -94,6 +94,7 @@ public final class Bake {
                 if ("teleport_zones".equals(section)) {
                     body.putIfAbsent("target", pointMap(nodeX, nodeY, nodeZ, (int) node.yaw()));
                 }
+                completeModuleBody(section, body, nodeX, nodeY, nodeZ, (int) node.yaw());
                 Map<String, Object> sectionMap = sections.computeIfAbsent(section,
                         key -> new LinkedHashMap<>());
                 if (sectionMap.containsKey(id)) {
@@ -160,6 +161,7 @@ public final class Bake {
                     if ("teleport_zones".equals(section)) {
                         body.putIfAbsent("target", pointMap(worldX, worldY, worldZ, yaw));
                     }
+                    completeModuleBody(section, body, worldX, worldY, worldZ, yaw);
                     Map<String, Object> sectionMap = sections.computeIfAbsent(section,
                             key -> new LinkedHashMap<>());
                     if (sectionMap.containsKey(id)) {
@@ -171,6 +173,61 @@ public final class Bake {
                 }
             }
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void completeModuleBody(String section, Map<String, Object> body,
+            int x, int y, int z, int yaw) {
+        if ("mechanism_zones".equals(section)) {
+            Object blockData = body.remove("block_data");
+            Object existing = body.get("targets");
+            if (!(existing instanceof Map<?, ?> map) || map.isEmpty()) {
+                if (blockData instanceof String text && !text.isBlank()) {
+                    Map<String, Object> target = new LinkedHashMap<>();
+                    target.put("location", pointMap(x, y, z, yaw));
+                    target.put("block_data", text.trim());
+                    Map<String, Object> targets = new LinkedHashMap<>();
+                    targets.put("target_0", target);
+                    body.put("targets", targets);
+                }
+            }
+        }
+        if ("mob_spawn_points".equals(section)) {
+            Object mob = body.remove("mob");
+            Object count = body.remove("count");
+            Object interval = body.remove("interval");
+            Object source = body.remove("source");
+            Object existing = body.get("waves");
+            boolean emptyWaves = !(existing instanceof List<?> list) || list.isEmpty();
+            if (emptyWaves && mob instanceof String id && !id.isBlank()) {
+                Map<String, Object> mobEntry = new LinkedHashMap<>();
+                mobEntry.put("id", id.trim());
+                mobEntry.put("count", Math.max(1, intOf(count, 1)));
+                mobEntry.put("weight", 1);
+                mobEntry.put("source", source instanceof String token && !token.isBlank()
+                        ? token.trim()
+                        : "vanilla");
+                mobEntry.put("boss", false);
+                Map<String, Object> wave = new LinkedHashMap<>();
+                wave.put("interval", Math.max(1, intOf(interval, 40)));
+                wave.put("drop_loot", true);
+                wave.put("mobs", List.of(mobEntry));
+                body.put("waves", List.of(wave));
+            }
+        }
+    }
+
+    private static int intOf(Object value, int fallback) {
+        if (value instanceof Number number) {
+            return number.intValue();
+        }
+        if (value instanceof String text) {
+            try {
+                return Integer.parseInt(text.trim());
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return fallback;
     }
 
     private static Map<String, Object> findEntryNode(List<RoomPlacement> rooms) {

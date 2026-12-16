@@ -648,11 +648,7 @@ public final class CaptureService {
             }
             anchorPos = new int[] {anchor.x(), anchor.y(), anchor.z()};
         }
-        Map<String, Object> params = new LinkedHashMap<>();
-        if ("tip_points".equals(module)) {
-            params.put("type", "message");
-            params.put("text", "");
-        }
+        Map<String, Object> params = defaultParams(module);
         session.nodes.add(new ModuleNode(module, nodeId,
                 anchorId == null ? "" : anchorId,
                 block.getX() - anchorPos[0], block.getY() - anchorPos[1], block.getZ() - anchorPos[2],
@@ -698,11 +694,7 @@ public final class CaptureService {
         int anchorX = anchor == null ? 0 : anchor.x();
         int anchorY = anchor == null ? 0 : anchor.y();
         int anchorZ = anchor == null ? 0 : anchor.z();
-        Map<String, Object> params = new LinkedHashMap<>();
-        if ("tip_points".equals(module)) {
-            params.put("type", "message");
-            params.put("text", "");
-        }
+        Map<String, Object> params = defaultParams(module);
         List<ModuleNode> nodes = new ArrayList<>(meta.nodes());
         nodes.add(new ModuleNode(module, nodeId, anchor == null ? "" : anchor.id(),
                 block.getX() - selMin[0] - anchorX,
@@ -1250,6 +1242,22 @@ public final class CaptureService {
         } finally {
             fireRefresh(player.getUniqueId());
         }
+    }
+
+    private static Map<String, Object> defaultParams(String module) {
+        Map<String, Object> params = new LinkedHashMap<>();
+        if ("tip_points".equals(module)) {
+            params.put("type", "message");
+            params.put("text", "");
+        } else if ("mechanism_zones".equals(module)) {
+            params.put("block_data", "minecraft:air");
+        } else if ("mob_spawn_points".equals(module)) {
+            params.put("mob", "ZOMBIE");
+            params.put("count", 1);
+            params.put("interval", 40);
+            params.put("source", "vanilla");
+        }
+        return params;
     }
 
     @SuppressWarnings("unchecked")

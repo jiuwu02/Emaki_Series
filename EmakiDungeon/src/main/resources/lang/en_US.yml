@@ -2,7 +2,7 @@
 # Messages use MiniMessage; keep the placeholders noted next to each group
 # version is maintained by the resource sync flow for merging new default keys
 
-version: "1.0.84"
+version: "1.0.85"
 
 tags:
   challenge: "[ challenge ]"
@@ -575,6 +575,9 @@ editor:
       timeout_seconds: "Timeout (seconds)"
       value: "Variable value"
       weather: "Weather"
+      block_data: "Target block state (e.g. minecraft:air)"
+      mob_count: "Spawn count"
+      mob_source: "Mob source"
     need_confirm_on: "<green>Leave confirmation: ON</green>"
     need_confirm_off: "<red>Leave confirmation: OFF</red>"
 
