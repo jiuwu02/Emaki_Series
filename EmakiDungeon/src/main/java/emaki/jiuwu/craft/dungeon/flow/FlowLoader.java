@@ -1031,17 +1031,29 @@ public final class FlowLoader {
             return parsed;
         }
         for (Map<?, ?> map : raw) {
-            double minX = toDouble(map.get("min.x"), 0.0D);
-            double minY = toDouble(map.get("min.y"), -64.0D);
-            double minZ = toDouble(map.get("min.z"), 0.0D);
-            double maxX = toDouble(map.get("max.x"), 0.0D);
-            double maxY = toDouble(map.get("max.y"), 320.0D);
-            double maxZ = toDouble(map.get("max.z"), 0.0D);
+            double minX = regionValue(map, "min", "x", 0.0D);
+            double minY = regionValue(map, "min", "y", -64.0D);
+            double minZ = regionValue(map, "min", "z", 0.0D);
+            double maxX = regionValue(map, "max", "x", 0.0D);
+            double maxY = regionValue(map, "max", "y", 320.0D);
+            double maxZ = regionValue(map, "max", "z", 0.0D);
             checkBounds(minX, minY, minZ);
             checkBounds(maxX, maxY, maxZ);
             parsed.add(new FlowRegion(minX, minY, minZ, maxX, maxY, maxZ));
         }
         return parsed;
+    }
+
+    private static double regionValue(Map<?, ?> map, String corner, String axis, double fallback) {
+        Object flat = map.get(corner + "." + axis);
+        if (flat != null) {
+            return toDouble(flat, fallback);
+        }
+        Object cornerValue = map.get(corner);
+        if (cornerValue instanceof Map<?, ?> cornerMap) {
+            return toDouble(cornerMap.get(axis), fallback);
+        }
+        return fallback;
     }
 
     private static void checkBounds(double x, double y, double z) {

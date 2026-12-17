@@ -130,14 +130,18 @@ public final class ItemTriggerListener implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onSwap(PlayerSwapHandItemsEvent event) {
-        ItemStack mainHandItem = event.getMainHandItem();
-        EmakiItemDefinition definition = definition(mainHandItem);
-        if (definition == null || !passes(event.getPlayer(), definition, TriggerIds.SWAP_ITEMS, mainHandItem)) {
-            return;
+        ItemStack swapped = event.getMainHandItem();
+        EmakiItemDefinition definition = definition(swapped);
+        if (definition == null || !passes(event.getPlayer(), definition, TriggerIds.SWAP_ITEMS, swapped)) {
+            swapped = event.getOffHandItem();
+            definition = definition(swapped);
+            if (definition == null || !passes(event.getPlayer(), definition, TriggerIds.SWAP_ITEMS, swapped)) {
+                return;
+            }
         }
-        run(event.getPlayer(), definition, TriggerIds.SWAP_ITEMS, EMPTY_PLACEHOLDERS, mainHandItem);
+        run(event.getPlayer(), definition, TriggerIds.SWAP_ITEMS, EMPTY_PLACEHOLDERS, swapped);
         if (event.getPlayer().isSneaking()) {
-            run(event.getPlayer(), definition, TriggerIds.SHIFT_SWAP_ITEMS, EMPTY_PLACEHOLDERS, mainHandItem);
+            run(event.getPlayer(), definition, TriggerIds.SHIFT_SWAP_ITEMS, EMPTY_PLACEHOLDERS, swapped);
         }
     }
 

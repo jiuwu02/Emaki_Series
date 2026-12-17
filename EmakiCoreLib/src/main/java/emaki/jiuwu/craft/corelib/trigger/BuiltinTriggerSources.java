@@ -283,6 +283,16 @@ public final class BuiltinTriggerSources {
 
         @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
         public void onDamageByEntity(EntityDamageByEntityEvent event) {
+            if (kind == CoreTriggerKind.DAMAGED_BY_ENTITY) {
+                if (!(event.getEntity() instanceof Player damaged)) {
+                    return;
+                }
+                Map<String, String> values = variables();
+                values.put("damage", String.valueOf(event.getFinalDamage()));
+                values.put("cause", damageCause(event));
+                fire(kind, damaged, event, event.getDamager(), values);
+                return;
+            }
             Player attacker = playerFromDamager(event.getDamager());
             if (attacker == null) {
                 return;
@@ -292,16 +302,6 @@ public final class BuiltinTriggerSources {
                 values.put("damage", String.valueOf(event.getFinalDamage()));
                 values.put("cause", damageCause(event));
                 fire(kind, attacker, event, event.getEntity(), values);
-                return;
-            }
-            if (kind == CoreTriggerKind.DAMAGED_BY_ENTITY) {
-                if (!(event.getEntity() instanceof Player damaged)) {
-                    return;
-                }
-                Map<String, String> values = variables();
-                values.put("damage", String.valueOf(event.getFinalDamage()));
-                values.put("cause", damageCause(event));
-                fire(kind, damaged, event, event.getDamager(), values);
                 return;
             }
             if (kind == CoreTriggerKind.LEFT_CLICK_ENTITY) {
@@ -448,14 +448,19 @@ public final class BuiltinTriggerSources {
                 return;
             }
             boolean trident = projectile instanceof Trident;
-            boolean arrow = projectile instanceof AbstractArrow;
+            boolean arrow = projectile instanceof AbstractArrow && !trident;
             if (!trident && !arrow) {
                 return;
             }
             Entity hitEntity = event.getHitEntity();
             boolean landed = hitEntity == null;
-            boolean matches = (trident && (kind == CoreTriggerKind.TRIDENT_LAND ? landed : !landed))
-                    || (arrow && (kind == CoreTriggerKind.ARROW_LAND ? landed : !landed));
+            boolean matches = switch (kind) {
+                case TRIDENT_HIT -> trident && !landed;
+                case TRIDENT_LAND -> trident && landed;
+                case ARROW_HIT -> arrow && !landed;
+                case ARROW_LAND -> arrow && landed;
+                default -> false;
+            };
             if (!matches) {
                 return;
             }

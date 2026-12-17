@@ -67,6 +67,9 @@ public final class MobSource {
         }
         String prefix = mobId.substring(0, separator + 1);
         String sourceId = mobId.substring(separator + 1);
+        if (MobIdentity.PREFIX_VANILLA.equals(prefix)) {
+            return spawnVanilla(location, mobId, sourceId.toUpperCase(Locale.ROOT));
+        }
         MobBridge bridge = bridges.get(prefix);
         if (bridge == null) {
             logFailure(prefix, mobId, "unregistered_prefix");

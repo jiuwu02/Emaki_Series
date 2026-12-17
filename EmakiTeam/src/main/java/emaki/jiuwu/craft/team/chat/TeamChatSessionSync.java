@@ -2,6 +2,8 @@ package emaki.jiuwu.craft.team.chat;
 
 import java.util.UUID;
 
+import org.bukkit.Bukkit;
+
 import emaki.jiuwu.craft.chat.api.EmakiChatApi;
 
 public final class TeamChatSessionSync {
@@ -17,6 +19,6 @@ public final class TeamChatSessionSync {
     }
 
     public boolean available() {
-        return EmakiChatApi.available();
+        return Bukkit.getPluginManager().isPluginEnabled("EmakiChat") && EmakiChatApi.available();
     }
 }

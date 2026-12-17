@@ -33,6 +33,7 @@ import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.loot.LootTable;
+import org.bukkit.loot.LootContext;
 
 public final class GameplayControllers implements FlowControllers {
 
@@ -174,8 +175,13 @@ public final class GameplayControllers implements FlowControllers {
                     "loot table missing | reward=" + rewardId + " | table=" + lootTable);
             return;
         }
+        World world = Bukkit.getWorld(instance.instanceId());
+        if (world == null) {
+            return;
+        }
+        Location lootLocation = new Location(world, reward.point().x(), reward.point().y(), reward.point().z());
         Collection<ItemStack> generated =
-                table.populateLoot(new java.util.Random(), null);
+                table.populateLoot(new java.util.Random(), new LootContext.Builder(lootLocation).build());
         if (generated.isEmpty()) {
             return;
         }

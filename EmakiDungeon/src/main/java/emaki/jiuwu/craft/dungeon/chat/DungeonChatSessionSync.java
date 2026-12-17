@@ -5,6 +5,8 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 
+import org.bukkit.Bukkit;
+
 import emaki.jiuwu.craft.chat.api.EmakiChatApi;
 import emaki.jiuwu.craft.chat.api.result.Result;
 import emaki.jiuwu.craft.chat.api.session.ChatScope;
@@ -24,7 +26,7 @@ public final class DungeonChatSessionSync {
     }
 
     public boolean available() {
-        return EmakiChatApi.available();
+        return Bukkit.getPluginManager().isPluginEnabled("EmakiChat") && EmakiChatApi.available();
     }
 
     public void onPartyChanged(Party party) {

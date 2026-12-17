@@ -36,6 +36,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.loot.LootTable;
+import org.bukkit.loot.LootContext;
 import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
@@ -192,18 +193,18 @@ public final class FlowModuleListener implements Listener {
             if (!def.head().enabled() || !matchesPoint(def.point(), block)) {
                 continue;
             }
-            handleLootChest(event, player, instance, runtime, entry.getKey(), def);
+            handleLootChest(event, player, instance, runtime, entry.getKey(), def, block);
             return;
         }
     }
 
     private void handleLootChest(InventoryOpenEvent event, Player player, DungeonInstance instance,
-            FlowRuntime runtime, String moduleId, LootChestDef def) {
+            FlowRuntime runtime, String moduleId, LootChestDef def, Block block) {
         EvalContext context = new EvalContext(player.getUniqueId(), runtime.factsView());
         if (!runtime.adjudicator().evaluator().evaluateAll(def.conditions(), "AND", context)) {
             return;
         }
-        List<ItemStack> loot = generate(def.lootTable());
+        List<ItemStack> loot = generate(def.lootTable(), block.getLocation());
         if (loot.isEmpty()) {
             return;
         }
@@ -224,8 +225,11 @@ public final class FlowModuleListener implements Listener {
         messages.send(player, "flow.loot_chest.granted", Map.of("count", String.valueOf(loot.size())));
     }
 
-    private static List<ItemStack> generate(String lootTable) {
+    private static List<ItemStack> generate(String lootTable, Location location) {
         if (lootTable == null || lootTable.isBlank()) {
+            return List.of();
+        }
+        if (location == null || location.getWorld() == null) {
             return List.of();
         }
         NamespacedKey key = NamespacedKey.fromString(lootTable);
@@ -236,7 +240,8 @@ public final class FlowModuleListener implements Listener {
         if (table == null) {
             return List.of();
         }
-        return new ArrayList<>(table.populateLoot(new Random(), null));
+        LootContext context = new LootContext.Builder(location).build();
+        return new ArrayList<>(table.populateLoot(new Random(), context));
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
