@@ -156,6 +156,7 @@ public final class MobSource {
             String npcName = descriptor.substring(separator + 1);
             EntityType type = EntityType.valueOf(typeName);
             var npc = CitizensAPI.getNPCRegistry().createNPC(type, npcName);
+            npc.setProtected(false);
             if (!npc.spawn(location)) {
                 return null;
             }

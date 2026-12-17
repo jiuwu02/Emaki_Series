@@ -70,7 +70,7 @@ public final class ScriptHostObject {
 
     @HostAccess.Export
     public void hint(String text, String channel) {
-        runtime.scriptHint(text, channel);
+        session.hint(text, channel);
     }
 
     @HostAccess.Export

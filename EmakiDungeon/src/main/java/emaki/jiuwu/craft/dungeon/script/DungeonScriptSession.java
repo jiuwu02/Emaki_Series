@@ -109,6 +109,7 @@ public final class DungeonScriptSession implements AutoCloseable {
     private final Map<String, CopyOnWriteArrayList<Value>> handlers = new ConcurrentHashMap<>();
     private final Map<String, CoreTriggerSubscription> subscriptions = new ConcurrentHashMap<>();
     private final Object contextLock = new Object();
+    private final ThreadLocal<Boolean> immediateDispatch = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
     private volatile Context context;
     private volatile boolean disabled;
@@ -262,7 +263,12 @@ public final class DungeonScriptSession implements AutoCloseable {
         }
         Map<String, String> values = new LinkedHashMap<>(context.variables());
         if (immediate) {
-            dispatchTrigger(type.name(), values);
+            immediateDispatch.set(Boolean.TRUE);
+            try {
+                dispatchTrigger(type.name(), values);
+            } finally {
+                immediateDispatch.remove();
+            }
         } else {
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("trigger", type.name());
@@ -271,6 +277,14 @@ public final class DungeonScriptSession implements AutoCloseable {
                     type.name(), payload));
         }
         return CompletableFuture.completedFuture(Boolean.FALSE);
+    }
+
+    void hint(String text, String channel) {
+        if (Boolean.TRUE.equals(immediateDispatch.get())) {
+            runtime.scriptHintNow(text, channel);
+        } else {
+            runtime.scriptHint(text, channel);
+        }
     }
 
     void onScriptError(String trigger, String detail) {

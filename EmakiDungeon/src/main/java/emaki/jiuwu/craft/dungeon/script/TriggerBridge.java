@@ -33,6 +33,10 @@ public final class TriggerBridge implements Listener {
         scripts.fireTrigger(type, instanceId, dungeonId, context);
     }
 
+    private void fireNow(TriggerType type, String instanceId, String dungeonId, Map<String, String> context) {
+        scripts.fireTriggerNow(type, instanceId, dungeonId, context);
+    }
+
     private static Map<String, String> ctx(Object... pairs) {
         Map<String, String> context = new LinkedHashMap<>();
         for (int index = 0; index + 1 < pairs.length; index += 2) {
@@ -82,13 +86,13 @@ public final class TriggerBridge implements Listener {
 
     @EventHandler
     public void onComplete(DungeonCompleteEvent event) {
-        fire(TriggerType.onComplete, event.getInstanceId(), event.getDungeonId(),
+        fireNow(TriggerType.onComplete, event.getInstanceId(), event.getDungeonId(),
                 ctx("score", event.getScore(), "durationMs", event.getDurationMs()));
     }
 
     @EventHandler
     public void onFail(DungeonFailEvent event) {
-        fire(TriggerType.onFail, event.getInstanceId(), event.getDungeonId(),
+        fireNow(TriggerType.onFail, event.getInstanceId(), event.getDungeonId(),
                 ctx("reason", event.getReason() == null ? null : event.getReason().name(),
                         "detail", event.getDetail()));
     }

@@ -15,6 +15,7 @@ import java.util.function.Supplier;
 
 import org.bukkit.Bukkit;
 import org.bukkit.GameRule;
+import org.bukkit.GameRules;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
@@ -82,6 +83,7 @@ public final class FlowRuntime {
     final Map<String, Long> shieldMobAt = new ConcurrentHashMap<>();
     volatile boolean daylightOverridden;
     private volatile int livePartySize;
+    volatile List<UUID> liveAudience = List.of();
     private volatile int liveMobsAlive;
     private int moduleTicks;
     volatile int currentRoomOrder = Integer.MIN_VALUE;
@@ -498,6 +500,8 @@ public final class FlowRuntime {
     public void scriptEnterRoom(String roomId) { new FlowRuntimeDelegate(this).scriptEnterRoom(roomId); }
 
     public void scriptHint(String text, String channel) { new FlowRuntimeDelegate(this).scriptHint(text, channel); }
+
+    public void scriptHintNow(String text, String channel) { new FlowRuntimeDelegate(this).scriptHintNow(text, channel); }
 
     void syncStragglers(String previousRoomId, UUID arrivingPlayer) {
         if (previousRoomId.isEmpty() || arrivingPlayer == null) {
@@ -1028,6 +1032,11 @@ public final class FlowRuntime {
     private void captureLive(World current) {
         try {
             livePartySize = current.getPlayers().size();
+            List<UUID> audience = new ArrayList<>();
+            for (Player player : current.getPlayers()) {
+                audience.add(player.getUniqueId());
+            }
+            liveAudience = List.copyOf(audience);
             liveMobsAlive = aliveMobs(current);
         } catch (Throwable ignored) {
             FailureRecorder.recordIgnoredFailure("EmakiDungeon", "FlowRuntime.java#4", ignored);
@@ -1070,13 +1079,13 @@ public final class FlowRuntime {
         if (rate == 1.0D) {
             if (daylightOverridden) {
                 daylightOverridden = false;
-                submitGameRule(GameRule.DO_DAYLIGHT_CYCLE, true);
+                submitGameRule(GameRules.ADVANCE_TIME, true);
             }
             return;
         }
         if (!daylightOverridden) {
             daylightOverridden = true;
-            submitGameRule(GameRule.DO_DAYLIGHT_CYCLE, false);
+            submitGameRule(GameRules.ADVANCE_TIME, false);
         }
         long delta = Math.round(20.0D * rate);
         if (delta > 0L) {
@@ -1213,7 +1222,7 @@ public final class FlowRuntime {
             try {
                 World target = Bukkit.getWorld(instance.instanceId());
                 if (target != null) {
-                    target.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, true);
+                    target.setGameRule(GameRules.ADVANCE_TIME, true);
                 }
             } catch (RuntimeException exception) {
                 FailureRecorder.recordIgnoredFailure("EmakiDungeon", "FlowRuntime.java#restore", exception);

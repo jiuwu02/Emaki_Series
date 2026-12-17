@@ -363,6 +363,24 @@ final class FlowRuntimeDelegate {
         ownerRef.submitHint(null, text, channel == null || channel.isBlank() ? "message" : channel);
     }
 
+    void scriptHintNow(String text, String channel) {
+        String normalized = channel == null || channel.isBlank()
+                ? "message" : channel.trim().toLowerCase(Locale.ROOT);
+        Component component = MiniMessages.parse(text);
+        List<UUID> audience = audienceOf(null);
+        if (audience.isEmpty()) {
+            audience = ownerRef.liveAudience;
+        }
+        for (UUID memberId : audience) {
+            Player player = Bukkit.getPlayer(memberId);
+            if (player == null) {
+                continue;
+            }
+            ownerRef.dispatcher.runEntity(ownerRef.plugin, player,
+                    () -> showHint(player, component, normalized), null);
+        }
+    }
+
     void onRange(IngressEvent event) {
         String spawnId = event.sourceId();
         FlowModules.SpawnPointModuleDef spawnPoint = ownerRef.definition.spawnPoints().get(spawnId);
@@ -712,6 +730,9 @@ final class FlowRuntimeDelegate {
         List<UUID> audience = new ArrayList<>();
         for (Player player : world.getPlayers()) {
             audience.add(player.getUniqueId());
+        }
+        if (!audience.isEmpty()) {
+            ownerRef.liveAudience = List.copyOf(audience);
         }
         return audience;
     }

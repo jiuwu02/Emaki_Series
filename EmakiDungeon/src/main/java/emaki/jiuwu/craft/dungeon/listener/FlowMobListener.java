@@ -21,6 +21,7 @@ import org.bukkit.event.world.EntitiesUnloadEvent;
 import com.magmaguy.elitemobs.api.EliteMobRemoveEvent;
 
 import emaki.jiuwu.craft.dungeon.flow.EventIngressKeys;
+import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.dungeon.flow.MobDeathDeduplicator;
 import emaki.jiuwu.craft.dungeon.flow.MobIdentity;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
@@ -143,7 +144,10 @@ public final class FlowMobListener implements Listener {
                 return;
             }
             var elite = event.getEliteMobEntity();
-            String name = elite == null || elite.getName() == null ? "" : elite.getName();
+            String name = MobIdentity.eliteMobsName(entity);
+            if (name == null) {
+                name = elite == null || elite.getName() == null ? "" : MiniMessages.plainText(elite.getName());
+            }
             owner.post(instance, entity,
                     MobIdentity.prefixed(MobIdentity.SOURCE_ELITEMOBS, name),
                     MobIdentity.SOURCE_ELITEMOBS, "plugin");

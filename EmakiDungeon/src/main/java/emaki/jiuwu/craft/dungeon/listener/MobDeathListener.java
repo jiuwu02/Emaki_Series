@@ -21,6 +21,7 @@ import org.bukkit.inventory.ItemStack;
 import com.magmaguy.elitemobs.api.EliteMobDeathEvent;
 
 import emaki.jiuwu.craft.dungeon.flow.EventIngressKeys;
+import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.dungeon.flow.MobDeathDeduplicator;
 import emaki.jiuwu.craft.dungeon.flow.MobDeathReport;
 import emaki.jiuwu.craft.dungeon.flow.MobIdentity;
@@ -165,7 +166,10 @@ public final class MobDeathListener implements Listener {
                 return;
             }
             var elite = event.getEliteEntity();
-            String name = elite == null || elite.getName() == null ? "" : elite.getName();
+            String name = MobIdentity.eliteMobsName(entity);
+            if (name == null) {
+                name = elite == null || elite.getName() == null ? "" : MiniMessages.plainText(elite.getName());
+            }
             var deathEvent = event.getEntityDeathEvent();
             owner.post(instance, owner.report(instance, entity, MobIdentity.SOURCE_ELITEMOBS,
                     MobIdentity.prefixed(MobIdentity.SOURCE_ELITEMOBS, name),

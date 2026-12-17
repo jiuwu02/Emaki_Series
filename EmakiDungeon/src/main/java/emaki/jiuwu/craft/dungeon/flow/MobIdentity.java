@@ -10,6 +10,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 
 import com.magmaguy.elitemobs.entitytracker.EntityTracker;
+import com.magmaguy.elitemobs.mobconstructor.custombosses.CustomBossEntity;
 
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.item.api.EmakiItemApi;
@@ -220,8 +221,20 @@ public final class MobIdentity {
                 if (elite == null) {
                     return null;
                 }
-                String name = elite.getName();
-                return name == null || name.isEmpty() ? null : name;
+                if (elite instanceof CustomBossEntity boss) {
+                    try {
+                        Object fields = boss.getClass().getMethod("getCustomBossesConfigFields").invoke(boss);
+                        if (fields != null) {
+                            Object filename = fields.getClass().getMethod("getFilename").invoke(fields);
+                            if (filename instanceof String value && !value.isEmpty()) {
+                                return value;
+                            }
+                        }
+                    } catch (ReflectiveOperationException | RuntimeException ignored) {
+                    }
+                }
+                String name = MiniMessages.plainText(elite.getName());
+                return name.isEmpty() ? null : name;
             } catch (Throwable throwable) {
                 return null;
             }
