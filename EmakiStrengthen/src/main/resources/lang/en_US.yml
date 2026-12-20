@@ -37,7 +37,7 @@ general:
 
 command:
   branch:
-    options: "<gold>This item reached a fork. Choose a strengthen route:</gold>"
+    options: "<gold>This item reached a fork. Choose an enhancement route:</gold>"
     invalid: "<red>No such branch. Available routes:</red>"
     option: "<yellow>%id%</yellow> <gray>- %name%</gray>"
     success: "<green>Selected the <yellow>%name%</yellow> route  (path <gray>%path%</gray>)</green>"
@@ -59,10 +59,10 @@ command:
     not_found: "<red>No operation id <yellow>%operation_id%</yellow>; it may already be settled and pruned</red>"
     unavailable: "<red>The enhancement runtime is unavailable, operation ids cannot be queried</red>"
   inspect:
-    header: "<gold>========== %player% Strengthen State ==========</gold>"
+    header: "<gold>========== %player% Enhancement State ==========</gold>"
     line: "<yellow>%key%</yellow> <gray>- %value%</gray>"
   refresh:
-    success: "<green>Refreshed strengthen layers for <aqua>%player%</aqua></green>"
+    success: "<green>Refreshed enhancement layers for <aqua>%player%</aqua></green>"
   affix:
     no_recipe: "<red>No enhancement recipe with mode: affix is loaded</red>"
     recipe_not_found: "<red>Affix enhancement recipe <yellow>%recipe%</yellow> was not found</red>"
@@ -71,45 +71,45 @@ command:
     success: "<green>Main-hand item set to <gold>+%star%</gold></green>"
   clearstate:
     success: "<green>Strengthen layer removed from main-hand item</green>"
-    no_layer: "<yellow>Main-hand item has no removable strengthen layer</yellow>"
+    no_layer: "<yellow>Main-hand item has no removable enhancement layer</yellow>"
   clearcrack:
     success: "<green>Main-hand item temper cleared</green>"
   givecatalyst:
     success: "<green>Gave <gold>%amount%</gold> %material% to
       <aqua>%player%</aqua>.</green>"
   catalyst_not_found: "<red>Strengthen material ID not found</red>"
-  catalyst_create_failed: "<red>Failed to create strengthen material item</red>"
-  admin_state_failed: "<red>Failed to write strengthen state back to main-hand item</red>"
+  catalyst_create_failed: "<red>Failed to create enhancement material item</red>"
+  admin_state_failed: "<red>Failed to write enhancement state back to main-hand item</red>"
   help_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiStrengthen Command Help</gradient> <gray><st>        </st></gray>"
   help_entry_help: "- <hover:show_text:'<gray>help</gray> <dark_gray>·</dark_gray> <gray>Show this help page</gray>'><gray>help</gray></hover> <click:run_command:'%root% help'><green>[ ✦ Run ]</green></click>"
-  help_entry_open: "- <hover:show_text:'<gray>open</gray> <dark_gray>·</dark_gray> <gray>Open the strengthen window</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.use</white><newline><dark_gray>▸</dark_gray> <gray>Admin permission also works</gray><newline><dark_gray>▸</dark_gray> <gray>Player only</gray>'><gray>open</gray></hover> <click:run_command:'%root% open'><green>[ ✦ Run ]</green></click>"
-  help_entry_affix: "- <hover:show_text:'<gray>affix</gray> <dark_gray>·</dark_gray> <gray>Open the affix enhancement window</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.use</white><newline><dark_gray>▸</dark_gray> <gray>Admin permission also works</gray><newline><dark_gray>▸</dark_gray> <gray>Argument [recipe ID] optional, opens the picker when omitted, Tab completion suggests values</gray><newline><dark_gray>▸</dark_gray> <gray>Player only</gray>'><gray>affix</gray></hover> <click:run_command:'%root% affix'><green>[ ✦ Run ]</green></click>"
-  help_entry_edit: "- <hover:show_text:'<gray>edit</gray> <dark_gray>·</dark_gray> <gray>Open the in-game editor for a definition</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.edit</white><newline><dark_gray>▸</dark_gray> <gray>Argument [ID] optional, opens the browser when omitted, Tab completion suggests values</gray><newline><dark_gray>▸</dark_gray> <gray>Player only</gray>'><gray>edit</gray></hover> <click:run_command:'%root% edit'><green>[ ✦ Run ]</green></click>"
-  help_entry_reload: "- <hover:show_text:'<gray>reload</gray> <dark_gray>·</dark_gray> <gray>Reload strengthen config and GUI</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.reload</white><newline><dark_gray>▸</dark_gray> <gray>Admin permission also works</gray>'><gray>reload</gray></hover> <click:run_command:'%root% reload'><green>[ ✦ Run ]</green></click>"
-  help_entry_inspect: "- <hover:show_text:'<gray>inspect</gray> <dark_gray>·</dark_gray> <gray>Inspect the strengthen state of the held item</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.use</white><newline><dark_gray>▸</dark_gray> <gray>Admin permission also works</gray><newline><dark_gray>▸</dark_gray> <gray>Argument [player] optional, inspects yourself when omitted, Tab completion suggests online players</gray>'><gray>inspect</gray></hover> <click:run_command:'%root% inspect'><green>[ ✦ Run ]</green></click>"
-  help_entry_refresh: "- <hover:show_text:'<gray>refresh</gray> <dark_gray>·</dark_gray> <gray>Refresh strengthen layers in the inventory of a player</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.admin</white><newline><dark_gray>▸</dark_gray> <gray>Argument [player] optional, refreshes yourself when omitted, Tab completion suggests online players</gray>'><gray>refresh</gray></hover> <click:run_command:'%root% refresh'><green>[ ✦ Run ]</green></click>"
-  help_entry_setstar: "- <hover:show_text:'<gray>setstar</gray> <dark_gray>·</dark_gray> <gray>Set the star level of the held item</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.admin</white><newline><dark_gray>▸</dark_gray> <gray>Argument [star] required, click to see available values</gray><newline><dark_gray>▸</dark_gray> <gray>Argument [recipe ID] optional, keeps the current recipe when omitted, Tab completion suggests values</gray><newline><dark_gray>▸</dark_gray> <gray>Player only</gray>'><gray>setstar</gray></hover> <click:run_command:'%root% help setstar'><yellow>[ ✦ Show values ]</yellow></click>"
-  help_entry_branch: "- <hover:show_text:'<gray>branch</gray> <dark_gray>·</dark_gray> <gray>View or choose the strengthen branch of the held item</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.use</white><newline><dark_gray>▸</dark_gray> <gray>Admin permission also works</gray><newline><dark_gray>▸</dark_gray> <gray>Argument [branch ID] optional, lists the options when omitted</gray><newline><dark_gray>▸</dark_gray> <gray>Options depend on the held item, Tab completion suggests values</gray><newline><dark_gray>▸</dark_gray> <gray>Player only</gray>'><gray>branch</gray></hover> <click:run_command:'%root% branch'><green>[ ✦ Run ]</green></click>"
-  help_entry_clearstate: "- <hover:show_text:'<gray>clearstate</gray> <dark_gray>·</dark_gray> <gray>Remove the strengthen layer from the held item</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.admin</white><newline><dark_gray>▸</dark_gray> <gray>Player only</gray>'><gray>clearstate</gray></hover> <click:run_command:'%root% clearstate'><green>[ ✦ Run ]</green></click>"
-  help_entry_clearcrack: "- <hover:show_text:'<gray>clearcrack</gray> <dark_gray>·</dark_gray> <gray>Clear the temper of the held item</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.admin</white><newline><dark_gray>▸</dark_gray> <gray>Player only</gray>'><gray>clearcrack</gray></hover> <click:run_command:'%root% clearcrack'><green>[ ✦ Run ]</green></click>"
-  help_entry_givecatalyst: "- <hover:show_text:'<gray>givecatalyst</gray> <dark_gray>·</dark_gray> <gray>Give strengthen materials</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.admin</white><newline><dark_gray>▸</dark_gray> <gray>Argument [material ID] required, click to see available values</gray><newline><dark_gray>▸</dark_gray> <gray>Argument [amount] optional, defaults to 1</gray><newline><dark_gray>▸</dark_gray> <gray>Argument [player] optional, gives to yourself when omitted, Tab completion suggests online players</gray>'><gray>givecatalyst</gray></hover> <click:run_command:'%root% help givecatalyst'><yellow>[ ✦ Show values ]</yellow></click>"
+  help_entry_open: "- <hover:show_text:'<gray>open</gray> <dark_gray>·</dark_gray> <gray>Open the enhancement window</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.use</white><newline><dark_gray>▸</dark_gray> <gray>Admin permission also works</gray><newline><dark_gray>▸</dark_gray> <gray>Can only be run by players</gray>'><gray>open</gray></hover> <click:run_command:'%root% open'><green>[ ✦ Run ]</green></click>"
+  help_entry_affix: "- <hover:show_text:'<gray>affix</gray> <dark_gray>·</dark_gray> <gray>Open the affix enhancement window</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.use</white><newline><dark_gray>▸</dark_gray> <gray>Admin permission also works</gray><newline><dark_gray>▸</dark_gray> <gray>Argument [recipe ID] optional, opens the picker when omitted, Tab completion suggests values</gray><newline><dark_gray>▸</dark_gray> <gray>Can only be run by players</gray>'><gray>affix</gray></hover> <click:run_command:'%root% affix'><green>[ ✦ Run ]</green></click>"
+  help_entry_edit: "- <hover:show_text:'<gray>edit</gray> <dark_gray>·</dark_gray> <gray>Open the in-game editor for a definition</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.edit</white><newline><dark_gray>▸</dark_gray> <gray>Argument [ID] optional, opens the browser when omitted, Tab completion suggests values</gray><newline><dark_gray>▸</dark_gray> <gray>Can only be run by players</gray>'><gray>edit</gray></hover> <click:run_command:'%root% edit'><green>[ ✦ Run ]</green></click>"
+  help_entry_reload: "- <hover:show_text:'<gray>reload</gray> <dark_gray>·</dark_gray> <gray>Reload enhancement config and GUI</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.reload</white><newline><dark_gray>▸</dark_gray> <gray>Admin permission also works</gray>'><gray>reload</gray></hover> <click:run_command:'%root% reload'><green>[ ✦ Run ]</green></click>"
+  help_entry_inspect: "- <hover:show_text:'<gray>inspect</gray> <dark_gray>·</dark_gray> <gray>Inspect the enhancement state of the held item</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.use</white><newline><dark_gray>▸</dark_gray> <gray>Admin permission also works</gray><newline><dark_gray>▸</dark_gray> <gray>Argument [player] optional, inspects yourself when omitted, Tab completion suggests online players</gray>'><gray>inspect</gray></hover> <click:run_command:'%root% inspect'><green>[ ✦ Run ]</green></click>"
+  help_entry_refresh: "- <hover:show_text:'<gray>refresh</gray> <dark_gray>·</dark_gray> <gray>Refresh enhancement layers in the inventory of a player</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.admin</white><newline><dark_gray>▸</dark_gray> <gray>Argument [player] optional, refreshes yourself when omitted, Tab completion suggests online players</gray>'><gray>refresh</gray></hover> <click:run_command:'%root% refresh'><green>[ ✦ Run ]</green></click>"
+  help_entry_setstar: "- <hover:show_text:'<gray>setstar</gray> <dark_gray>·</dark_gray> <gray>Set the star level of the held item</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.admin</white><newline><dark_gray>▸</dark_gray> <gray>Argument [star] required, click to see available values</gray><newline><dark_gray>▸</dark_gray> <gray>Argument [recipe ID] optional, keeps the current recipe when omitted, Tab completion suggests values</gray><newline><dark_gray>▸</dark_gray> <gray>Can only be run by players</gray>'><gray>setstar</gray></hover> <click:run_command:'%root% help setstar'><yellow>[ ✦ Show values ]</yellow></click>"
+  help_entry_branch: "- <hover:show_text:'<gray>branch</gray> <dark_gray>·</dark_gray> <gray>View or choose the enhancement branch of the held item</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.use</white><newline><dark_gray>▸</dark_gray> <gray>Admin permission also works</gray><newline><dark_gray>▸</dark_gray> <gray>Argument [branch ID] optional, lists the options when omitted</gray><newline><dark_gray>▸</dark_gray> <gray>Options depend on the held item, Tab completion suggests values</gray><newline><dark_gray>▸</dark_gray> <gray>Can only be run by players</gray>'><gray>branch</gray></hover> <click:run_command:'%root% branch'><green>[ ✦ Run ]</green></click>"
+  help_entry_clearstate: "- <hover:show_text:'<gray>clearstate</gray> <dark_gray>·</dark_gray> <gray>Remove the enhancement layer from the held item</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.admin</white><newline><dark_gray>▸</dark_gray> <gray>Can only be run by players</gray>'><gray>clearstate</gray></hover> <click:run_command:'%root% clearstate'><green>[ ✦ Run ]</green></click>"
+  help_entry_clearcrack: "- <hover:show_text:'<gray>clearcrack</gray> <dark_gray>·</dark_gray> <gray>Clear the temper of the held item</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.admin</white><newline><dark_gray>▸</dark_gray> <gray>Can only be run by players</gray>'><gray>clearcrack</gray></hover> <click:run_command:'%root% clearcrack'><green>[ ✦ Run ]</green></click>"
+  help_entry_givecatalyst: "- <hover:show_text:'<gray>givecatalyst</gray> <dark_gray>·</dark_gray> <gray>Give enhancement materials</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.admin</white><newline><dark_gray>▸</dark_gray> <gray>Argument [material ID] required, click to see available values</gray><newline><dark_gray>▸</dark_gray> <gray>Argument [amount] optional, defaults to 1</gray><newline><dark_gray>▸</dark_gray> <gray>Argument [player] optional, gives to yourself when omitted, Tab completion suggests online players</gray>'><gray>givecatalyst</gray></hover> <click:run_command:'%root% help givecatalyst'><yellow>[ ✦ Show values ]</yellow></click>"
   help_entry_operation: "- <hover:show_text:'<gray>operation</gray> <dark_gray>·</dark_gray> <gray>Query enhancement operation ids and compensation state</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.admin</white><newline><dark_gray>▸</dark_gray> <gray>Argument [operation id] optional, list is shown when omitted, Tab completion suggests values</gray>'><gray>operation</gray></hover> <click:run_command:'%root% operation'><green>[ ✦ Run ]</green></click>"
   help_entry_pity: "- <hover:show_text:'<gray>pity</gray> <dark_gray>·</dark_gray> <gray>Pity counters: query, set, clear and diagnose</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.admin</white><newline><dark_gray>▸</dark_gray> <gray>Lists all pity counters without arguments</gray>'><gray>pity</gray></hover> <click:run_command:'%root% help pity'><hover:show_text:'<gray>Optional arguments</gray><newline><gray>list</gray> <dark_gray>·</dark_gray> <gray>query pity counters</gray><newline><gray>set</gray> <dark_gray>·</dark_gray> <gray>overwrite one pity counter</gray><newline><gray>clear</gray> <dark_gray>·</dark_gray> <gray>clear every record of one pity group</gray><newline><gray>diagnose</gray> <dark_gray>·</dark_gray> <gray>diagnose the pity store</gray>'><gray>[ ✦ Args ]</gray></hover></click>"
   help_entry_debug: "- <hover:show_text:'<gray>debug</gray> <dark_gray>·</dark_gray> <gray>Debug tools: toggle debug output, player tracking, module toggles, action pipeline debugging</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakistrengthen.debug</white><newline><dark_gray>▸</dark_gray> <gray>Admin permission also works</gray><newline><dark_gray>▸</dark_gray> <gray>Shows the debug status without arguments</gray>'><gray>debug</gray></hover> <click:run_command:'%root% help debug'><hover:show_text:'<gray>Optional arguments</gray><newline><gray>status</gray> <dark_gray>·</dark_gray> <gray>show the debug switch and tracking status</gray><newline><gray>on</gray> <dark_gray>·</dark_gray> <gray>turn on all debug output</gray><newline><gray>off</gray> <dark_gray>·</dark_gray> <gray>turn off all debug output</gray><newline><gray>player</gray> <dark_gray>·</dark_gray> <gray>toggle player debug tracking</gray><newline><gray>module</gray> <dark_gray>·</dark_gray> <gray>toggle one debug module</gray><newline><gray>action</gray> <dark_gray>·</dark_gray> <gray>action pipeline debugging</gray>'><gray>[ ✦ Args ]</gray></hover></click>"
   help_setstar_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiStrengthen setstar [star] values</gradient> <gray><st>        </st></gray>"
   help_value_desc_setstar: "Set the star level of the held item to %value%"
   help_givecatalyst_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiStrengthen givecatalyst [material ID] values</gradient> <gray><st>        </st></gray>"
-  help_value_desc_givecatalyst: "Give the %value% strengthen material"
+  help_value_desc_givecatalyst: "Give the %value% enhancement material"
   help_pity_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiStrengthen pity Command Help</gradient> <gray><st>        </st></gray>"
   help_pity_entry_list: "- <hover:show_text:'<gray>list</gray> <dark_gray>·</dark_gray> <gray>Query pity counters</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Argument [group] optional, queries all when omitted, Tab completion suggests values</gray>'><gray>list</gray></hover> <click:run_command:'%root% pity list'><green>[ ✦ Run ]</green></click>"
   help_pity_entry_set: "- <hover:show_text:'<gray>set</gray> <dark_gray>·</dark_gray> <gray>Overwrite one pity counter</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Arguments [scope] [group] [key] [counter] all required</gray>'><gray>set</gray></hover> <click:run_command:'%root% help pity set'><hover:show_text:'<gray>Optional arguments</gray><newline><gray>[scope]</gray> <dark_gray>·</dark_gray> <gray>player or item</gray><newline><gray>[group]</gray> <dark_gray>·</dark_gray> <gray>the pity group id</gray><newline><gray>[key]</gray> <dark_gray>·</dark_gray> <gray>the owner key</gray><newline><gray>[counter]</gray> <dark_gray>·</dark_gray> <gray>the new pity counter</gray>'><gray>[ ✦ Args ]</gray></hover></click>"
   help_pity_entry_clear: "- <hover:show_text:'<gray>clear</gray> <dark_gray>·</dark_gray> <gray>Clear every record of one pity group</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Argument [group] required, click to see available values</gray>'><gray>clear</gray></hover> <click:run_command:'%root% help pity clear'><yellow>[ ✦ Show values ]</yellow></click>"
   help_pity_entry_diagnose: "- <hover:show_text:'<gray>diagnose</gray> <dark_gray>·</dark_gray> <gray>Print a diagnosis of the pity store</gray>'><gray>diagnose</gray></hover> <click:run_command:'%root% pity diagnose'><green>[ ✦ Run ]</green></click>"
   help_pity_set_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiStrengthen pity set Command Help</gradient> <gray><st>        </st></gray>"
-  help_pity_set_entry_scope: "- <hover:show_text:'<gray>Argument: scope</gray><newline><gray>the pity scope, required</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Allowed values </gray><white>player</white> <gray>/</gray> <white>item</white><newline><dark_gray>▸</dark_gray> <gray>No click-to-run button</gray>'><gray>[ scope ]</gray></hover>"
-  help_pity_set_entry_group: "- <hover:show_text:'<gray>Argument: group</gray><newline><gray>the pity group id, keep an isolation suffix as stored, required</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests values</gray><newline><dark_gray>▸</dark_gray> <gray>No click-to-run button</gray>'><gray>[ group ]</gray></hover>"
-  help_pity_set_entry_key: "- <hover:show_text:'<gray>Argument: key</gray><newline><gray>the owner key within the scope, such as a player or an item, required</gray><newline><newline><dark_gray>▸</dark_gray> <gray>No click-to-run button</gray>'><gray>[ key ]</gray></hover>"
-  help_pity_set_entry_counter: "- <hover:show_text:'<gray>Argument: counter</gray><newline><gray>the new pity counter value, at least 0, required</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests values</gray><newline><dark_gray>▸</dark_gray> <gray>No click-to-run button</gray>'><gray>[ counter ]</gray></hover>"
+  help_pity_set_entry_scope: "- <hover:show_text:'<gray>Argument: scope</gray><newline><gray>the pity scope, required</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Allowed values </gray><white>player</white> <gray>/</gray> <white>item</white><newline><dark_gray>▸</dark_gray> <gray>No button is available for this argument</gray>'><gray>[ scope ]</gray></hover>"
+  help_pity_set_entry_group: "- <hover:show_text:'<gray>Argument: group</gray><newline><gray>the pity group id, keep an isolation suffix as stored, required</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests values</gray><newline><dark_gray>▸</dark_gray> <gray>No button is available for this argument</gray>'><gray>[ group ]</gray></hover>"
+  help_pity_set_entry_key: "- <hover:show_text:'<gray>Argument: key</gray><newline><gray>the owner key within the scope, such as a player or an item, required</gray><newline><newline><dark_gray>▸</dark_gray> <gray>No button is available for this argument</gray>'><gray>[ key ]</gray></hover>"
+  help_pity_set_entry_counter: "- <hover:show_text:'<gray>Argument: counter</gray><newline><gray>the new pity counter value, at least 0, required</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests values</gray><newline><dark_gray>▸</dark_gray> <gray>No button is available for this argument</gray>'><gray>[ counter ]</gray></hover>"
   help_pity_clear_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiStrengthen pity clear [group] values</gradient> <gray><st>        </st></gray>"
   help_value_desc_pity_clear: "Clear every pity record of the %value% group"
   help_debug_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiStrengthen debug Command Help</gradient> <gray><st>        </st></gray>"
@@ -124,12 +124,12 @@ command:
   help_debug_module_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiStrengthen debug module [module] values</gradient> <gray><st>        </st></gray>"
   help_value_desc_debug_module: "Toggle debug output of the %value% module"
   help_debug_action_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiStrengthen debug action Command Help</gradient> <gray><st>        </st></gray>"
-  help_debug_action_entry_run: "- <hover:show_text:'<gray>run</gray> <dark_gray>·</dark_gray> <gray>Dry-run preview or real execution of one action pipeline</gray>'><gray>run</gray></hover> <click:run_command:'%root% help debug action run'><hover:show_text:'<gray>Optional arguments</gray><newline><gray>shadow</gray> <dark_gray>·</dark_gray> <gray>dry-run preview, no real effects</gray><newline><gray>execute</gray> <dark_gray>·</dark_gray> <gray>really run the action pipeline</gray>'><gray>[ ✦ Args ]</gray></hover></click>"
-  help_debug_action_entry_check: "- <hover:show_text:'<gray>check</gray> <dark_gray>·</dark_gray> <gray>Statically check one action pipeline: compile and print diagnostics only</gray>'><gray>check</gray></hover> <hover:show_text:'<gray>Argument: pipeline line</gray><newline><gray>one action pipeline text, must be typed by you</gray><newline><newline><dark_gray>▸</dark_gray> <gray>No click-to-run button</gray>'><gray>[ pipeline line ]</gray></hover>"
+  help_debug_action_entry_run: "- <hover:show_text:'<gray>run</gray> <dark_gray>·</dark_gray> <gray>Dry-run preview or real execution of one action pipeline</gray>'><gray>run</gray></hover> <click:run_command:'%root% help debug action run'><hover:show_text:'<gray>Optional arguments</gray><newline><gray>shadow</gray> <dark_gray>·</dark_gray> <gray>dry-run preview, no real effects</gray><newline><gray>execute</gray> <dark_gray>·</dark_gray> <gray>execute the action pipeline</gray>'><gray>[ ✦ Args ]</gray></hover></click>"
+  help_debug_action_entry_check: "- <hover:show_text:'<gray>check</gray> <dark_gray>·</dark_gray> <gray>Statically check one action pipeline: compile and print diagnostics only</gray>'><gray>check</gray></hover> <hover:show_text:'<gray>Argument: pipeline line</gray><newline><gray>one action pipeline text, enter this argument manually</gray><newline><newline><dark_gray>▸</dark_gray> <gray>No button is available for this argument</gray>'><gray>[ pipeline line ]</gray></hover>"
   help_debug_action_entry_registry: "- <hover:show_text:'<gray>registry</gray> <dark_gray>·</dark_gray> <gray>Check the action stage registry and print diagnostics</gray>'><gray>registry</gray></hover> <click:run_command:'%root% debug action registry'><green>[ ✦ Run ]</green></click>"
   help_debug_action_run_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiStrengthen debug action run Command Help</gradient> <gray><st>        </st></gray>"
-  help_debug_action_run_entry_shadow: "- <hover:show_text:'<gray>shadow</gray> <dark_gray>·</dark_gray> <gray>Dry-run in shadow mode: prints stage traces, no real effects</gray>'><gray>shadow</gray></hover> <hover:show_text:'<gray>Argument: pipeline line</gray><newline><gray>one action pipeline text, must be typed by you</gray><newline><newline><dark_gray>▸</dark_gray> <gray>No click-to-run button</gray>'><gray>[ pipeline line ]</gray></hover>"
-  help_debug_action_run_entry_execute: "- <hover:show_text:'<gray>execute</gray> <dark_gray>·</dark_gray> <gray>Really run the action pipeline and print stage traces and the summary</gray>'><gray>execute</gray></hover> <hover:show_text:'<gray>Argument: pipeline line</gray><newline><gray>one action pipeline text, must be typed by you</gray><newline><newline><dark_gray>▸</dark_gray> <gray>No click-to-run button</gray>'><gray>[ pipeline line ]</gray></hover>"
+  help_debug_action_run_entry_shadow: "- <hover:show_text:'<gray>shadow</gray> <dark_gray>·</dark_gray> <gray>Dry-run in shadow mode: prints stage traces, no real effects</gray>'><gray>shadow</gray></hover> <hover:show_text:'<gray>Argument: pipeline line</gray><newline><gray>one action pipeline text, enter this argument manually</gray><newline><newline><dark_gray>▸</dark_gray> <gray>No button is available for this argument</gray>'><gray>[ pipeline line ]</gray></hover>"
+  help_debug_action_run_entry_execute: "- <hover:show_text:'<gray>execute</gray> <dark_gray>·</dark_gray> <gray>Execute the action pipeline and print stage traces and a summary</gray>'><gray>execute</gray></hover> <hover:show_text:'<gray>Argument: pipeline line</gray><newline><gray>one action pipeline text, enter this argument manually</gray><newline><newline><dark_gray>▸</dark_gray> <gray>No button is available for this argument</gray>'><gray>[ pipeline line ]</gray></hover>"
   help_value_entry: "- <hover:show_text:'<gray>%value%</gray> <dark_gray>·</dark_gray> <gray>%desc%</gray>'><gray>%value%</gray></hover> <click:run_command:'%run%'><green>[ ✦ Run ]</green></click>"
   help_value_empty: "<dark_gray>( no values available )</dark_gray>"
   help_footer: "<gray><st>                                        </st></gray>"
@@ -138,8 +138,8 @@ console:
   plugin_starting: "<gray>Starting...</gray>"
   plugin_started: "<green>Started</green>"
   plugin_stopped: "<yellow>Stopped</yellow>"
-  config_precheck_passed: "<gray>Config precheck passed: <yellow>%issues%</yellow> issue (s)</gray>"
-  config_precheck_failed: "<red>Config precheck failed: <yellow>%issues%</yellow> issue (s)</red>"
+  config_precheck_passed: "<gray>Config precheck passed: <yellow>%issues%</yellow> issues</gray>"
+  config_precheck_failed: "<red>Config precheck failed: <yellow>%issues%</yellow> issues</red>"
   config_precheck_issue: "<gray>[<aqua>%severity%</aqua>] <yellow>%module%</yellow>:<white>%path%</white> -> %message%%hint%</gray>"
   config_precheck_issue_warn: "<yellow>[%severity%] %module%:%path% -> %message%%hint%</yellow>"
   config_precheck_issue_error: "<red>[%severity%] %module%:%path% -> %message%%hint%</red>"
@@ -184,13 +184,13 @@ console:
     <red>%path%</red> <gray> (%error%)</gray></yellow>"
   default_file_missing: "<yellow>Missing bundled default resource: <red>%path%</red></yellow>"
   directory_create_failed: "<yellow>Failed to create directory: <red>%path%</red></yellow>"
-  loader_config_load_error: "<yellow>Failed to load strengthen config:
+  loader_config_load_error: "<yellow>Failed to load enhancement config:
     <red>%path%</red> <gray> (%error%)</gray></yellow>"
   recipe_action_failed: "<yellow>Strengthen action chain failed:
     <red>%recipe%</red> <gray>phase %phase% star %star%
     (%error%)</gray></yellow>"
   pdc_source_registered: "<gray>PDC attribute source registered: <aqua>%source%</aqua></gray>"
-  recipes_loaded: "<gray>Loaded <yellow>%count%</yellow> strengthen recipe (s)</gray>"
+  recipes_loaded: "<gray>Loaded <yellow>%count%</yellow> enhancement recipes</gray>"
   papi_registered: "<gray>PlaceholderAPI expansion registered</gray>"
   editor_open_failed: "<red>Could not open EmakiStrengthen editor for %item%  (%error%)</red>"
   editor_template_missing: "<red>Missing EmakiStrengthen editor template: %template%</red>"
@@ -204,12 +204,12 @@ console:
   reload_complete: "<green>Reload complete</green>"
   # Console: reload stage failed; placeholders: %stage%, %error%
   reload_stage_failed: "<yellow>Stage %stage% failed: %error%</yellow>"
-  # Console: strengthen attempt failed closed; placeholders: %operation_id%, %error%
-  strengthen_attempt_failed_closed: "<red>Strengthen attempt failed closed | operationId=%operation_id% | error=%error%</red>"
+  # Console: enhancement attempt failed closed; placeholders: %operation_id%, %error%
+  strengthen_attempt_failed_closed: "<red>Enhancement attempt failed closed | operationId=%operation_id% | error=%error%</red>"
   # Console: strengthen result event dispatch failed; placeholders: %operation_id%, %error%
-  strengthen_result_dispatch_failed: "<yellow>Strengthen result event dispatch failed | operationId=%operation_id% | error=%error%</yellow>"
+  strengthen_result_dispatch_failed: "<yellow>Enhancement result event dispatch failed | operationId=%operation_id% | error=%error%</yellow>"
   # Console: GUI result action dispatch failed; placeholders: %operation_id%, %error%
-  gui_result_action_dispatch_failed: "<yellow>Strengthen result action dispatch failed | operationId=%operation_id% | error=%error%</yellow>"
+  gui_result_action_dispatch_failed: "<yellow>Enhancement result action dispatch failed | operationId=%operation_id% | error=%error%</yellow>"
   # Console: committed result owner retired; placeholders: %operation_id%
   gui_owner_retired: "<yellow>Strengthen committed result owner retired; settlement remains pending | operationId=%operation_id%</yellow>"
   # Console: committed result scheduling rejected; placeholders: %operation_id%
@@ -224,13 +224,13 @@ console:
   gui_inventory_full_notify_failed: "<yellow>Strengthen inventory-full notification failed | error=%error%</yellow>"
   target_provider_pre_writeback_failed: "Target provider pre-write-back failed"
   refresh_changed_target_level_commit_rejected: "The refresh stage changed the target level, commit rejected"
-  strengthen_progression_resolve_failed: "Failed to resolve strengthen progression"
-  strengthen_pity_writeback_failed: "Failed to write back strengthen framework pity state"
-  strengthen_material_target_commit_failed: "Strengthen framework material/target commit failed"
-  strengthen_framework_execution_failed: "Strengthen framework execution failed"
+  strengthen_progression_resolve_failed: "Failed to resolve enhancement progression"
+  strengthen_pity_writeback_failed: "Failed to write back enhancement framework pity state"
+  strengthen_material_target_commit_failed: "Enhancement framework material/target commit failed"
+  strengthen_framework_execution_failed: "Enhancement framework execution failed"
   target_rollback_after_readback_failed: "Target rollback after read-back failure failed"
   target_provider_post_commit_readback_failed: "Target provider read-back after commit failed"
-  strengthen_charge_failed: "Strengthen framework charge failed"
+  strengthen_charge_failed: "Enhancement framework charge failed"
   material_in_external_container_rejected: "Strengthen material is in an external container, execution rejected"
   identify_material_item_source_failed: "Failed to identify material item source"
   target_matcher_check_threw_treated_as_mismatch: "Target matcher check threw, treated as a mismatch"
@@ -245,8 +245,8 @@ console:
   mastery_clear_failed: "Mastery clear failed"
   mastery_overwrite_failed: "Mastery overwrite failed"
   mastery_read_failed: "Mastery read failed"
-  mastery_write_failed: "Mastery write failed, this strengthen result is unaffected"
-  pity_flush_consecutive_failures: "Pity state flush failed %count% times in a row, retries stopped, waiting for the next lifecycle flush"
+  mastery_write_failed: "Mastery write failed, this enhancement result is unaffected"
+  pity_flush_consecutive_failures: "Pity state flush failed %count% times in a row. Retries stopped; it will be retried on the next lifecycle flush"
 
 loader:
   lang_directory_create_failed: "<yellow>Failed to create language directory: <red>%path%</red></yellow>"
@@ -258,7 +258,7 @@ loader:
   load_failed: "<yellow>Failed to load %type% file: <red>%file%</red>
     <gray> (%error%)</gray></yellow>"
   type:
-    recipe: "strengthen recipe"
+    recipe: "enhancement recipe"
 
 strengthen:
   misc:
@@ -267,26 +267,26 @@ strengthen:
     unknown_material: "Unknown Material"
   error:
     no_target: "<red>Please place an item to strengthen first</red>"
-    state_read_failed: "<red>Failed to read this item's strengthen state</red>"
-    state_write_failed: "<red>Failed to write this item's strengthen state</red>"
-    no_source: "<red>This item cannot be identified as an Emaki item source</red>"
-    no_recipe: "<red>No matching strengthen recipe for this item</red>"
+    state_read_failed: "<red>Failed to read this item's enhancement state</red>"
+    state_write_failed: "<red>Failed to write this item's enhancement state</red>"
+    no_source: "<red>This item does not have a recognized Emaki item source</red>"
+    no_recipe: "<red>No matching enhancement recipe for this item</red>"
     already_max: "<red>This item has already reached the maximum star level</red>"
-    material_missing: "<red>Insufficient strengthen materials in GUI</red>"
+    material_missing: "<red>Insufficient enhancement materials in GUI</red>"
     invalid_optional_material: "<red>Materials in GUI do not match the current star recipe</red>"
-    insufficient_funds: "<red>Insufficient funds for this strengthen: %costs%</red>"
+    insufficient_funds: "<red>Insufficient funds for this enhancement: %costs%</red>"
     economy_provider_unavailable: "<red>Economy provider is currently unavailable</red>"
-    rebuild_failed: "<red>Failed to write strengthen result, operation aborted</red>"
-    compensation_pending: "<red>This attempt was rolled back but the refund is still pending, contact an admin with operation id %operation_id%</red>"
+    rebuild_failed: "<red>Could not save the enhancement result; the attempt was aborted</red>"
+    compensation_pending: "<red>This attempt was rolled back but the refund is still pending, contact an administrator and provide operation ID %operation_id%</red>"
     not_accepting: "<red>The plugin is reloading or shutting down; strengthening is temporarily unavailable</red>"
-    operation_in_progress: "<yellow>The previous strengthen attempt is still being processed, please wait</yellow>"
+    operation_in_progress: "<yellow>The previous enhancement attempt is still being processed. Please wait</yellow>"
     operation_conflict: "<red>The item or materials differ from the original operation; the attempt was rejected</red>"
     condition_not_met: "<red>The conditions of this recipe are not currently met</red>"
-    internal: "<red>An internal error occurred; the strengthen attempt was not completed</red>"
+    internal: "<red>An internal error occurred; the enhancement attempt was not completed</red>"
   branch:
     selection_required: "<yellow>This item reached a fork. Run <white>/estrengthen branch</white> to choose a route first</yellow>"
     not_branching: "<red>This recipe has no branch routes</red>"
-    not_pending: "<red>No branch choice is needed at the current star</red>"
+    not_pending: "<red>This star level does not require a branch choice</red>"
     apply_failed: "<red>Failed to write the branch selection; the item was not modified</red>"
   enhancement:
     no_player: "<red>An online player is required to run an enhancement</red>"
@@ -316,7 +316,7 @@ strengthen:
       %show_item% to <gold>+%star%</gold>.</yellow>"
 
 gui:
-  open_failed: "<red>Failed to open strengthen GUI, check if GUI template loaded</red>"
+  open_failed: "<red>Failed to open enhancement GUI, check if GUI template loaded</red>"
   attempt_success: "<green>Strengthen success, star level raised to
     <gold>+%star%</gold>.</green>"
   attempt_failed: "<yellow>Strengthen failed, still at <gold>+%star%</gold></yellow>"
@@ -346,7 +346,7 @@ gui:
   confirm:
     title: "<green>Confirm Strengthen</green>"
     ineligible_title: "<red>Cannot Strengthen</red>"
-    ineligible_hint: "<gray>Please meet all strengthen conditions first</gray>"
+    ineligible_hint: "<gray>Please meet all enhancement conditions first</gray>"
   affix:
     select:
       title: "<gold>Select Affix</gold>"
@@ -363,7 +363,7 @@ gui:
       level: "<gray>Level: <gold>%previous%</gold> <dark_gray>-></dark_gray> <yellow>%resulting%</yellow></gray>"
       capacity: "<gray>Capacity: <gold>%used%/%max%</gold> <dark_gray> (%remaining% left)</dark_gray></gray>"
       chance: "<gray>Success rate: <green>%effective%%</green> <dark_gray> (base %base%%)</dark_gray></gray>"
-      pity_triggered: "<gold>Pity triggered, this attempt is forced to succeed <dark_gray> (counter %counter%)</dark_gray></gold>"
+      pity_triggered: "<gold>Pity triggered; this attempt is guaranteed to succeed <dark_gray> (counter %counter%)</dark_gray></gold>"
       cost_free: "<gray>Cost: <green>Free</green></gray>"
       cost_header: "<gray>Cost:</gray>"
       cost_line: "<gold> - %amount% %name%</gold>"
@@ -374,7 +374,7 @@ gui:
       hint: "<gray>Click to run this affix enhancement</gray>"
       ineligible_title: "<red>Cannot enhance this affix</red>"
       ineligible_hint: "<gray>Check affix selection, capacity, materials and cost</gray>"
-  close_all_strengthen_gui_sessions_failed: "Failed to close all strengthen GUI sessions: %error%"
+  close_all_strengthen_gui_sessions_failed: "Failed to close all enhancement GUI sessions: %error%"
   close_all_affix_gui_sessions_failed: "Failed to close all affix GUI sessions: %error%"
 
 debug:
@@ -399,8 +399,8 @@ debug:
   pity:
     retry_flush: "Pity flush retry | attempt=%attempt% | records=%records% | outcome=%outcome%"
   state:
-    read: "Read strengthen state | item=%item% | star=%star% | temper=%crack% | recipe=%recipe%"
-    write: "Write strengthen state | item=%item% | change=%change%"
+    read: "Read enhancement state | item=%item% | star=%star% | temper=%crack% | recipe=%recipe%"
+    write: "Write enhancement state | item=%item% | change=%change%"
   gui:
     open: "Open GUI | player=%player%"
     click: "Strengthen GUI click | slot=%slot% | click=%click% | action=%action%"
@@ -451,13 +451,13 @@ editor:
     display_name: "Display Name"
     display_name_desc: "<dark_gray>Name shown for this recipe</dark_gray>"
     gui_template: "GUI Template"
-    gui_template_desc: "<dark_gray>GUI template referenced by the strengthen screen, without .yml</dark_gray>"
+    gui_template_desc: "<dark_gray>GUI template referenced by the enhancement screen, without .yml</dark_gray>"
     economy: "Economy Cost"
     economy_desc: "<dark_gray>Open the per-attempt cost submenu</dark_gray>"
     enabled: "Cost Enabled"
-    enabled_desc: "<dark_gray>Whether currency is charged on strengthen</dark_gray>"
+    enabled_desc: "<dark_gray>Whether currency is charged during enhancement</dark_gray>"
     currencies: "Currencies"
-    currencies_desc: "<dark_gray>Currencies and prices used by strengthen costs</dark_gray>"
+    currencies_desc: "<dark_gray>Currencies and prices used by enhancement costs</dark_gray>"
     limits: "Strengthen Limits"
     limits_desc: "<dark_gray>Open the star and temper limits submenu</dark_gray>"
     max_star: "Max Star"
@@ -484,9 +484,9 @@ editor:
     source_patterns: "Source Patterns"
     source_patterns_desc: "<dark_gray>Regex list over item source shorthands, partial match counts</dark_gray>"
     name_actions: "Name Actions"
-    name_actions_desc: "<dark_gray>Actions applied to the item name after a successful strengthen</dark_gray>"
+    name_actions_desc: "<dark_gray>Actions applied to the item name after a successful enhancement</dark_gray>"
     lore_actions: "Lore Actions"
-    lore_actions_desc: "<dark_gray>Actions applied to the item lore after a successful strengthen</dark_gray>"
+    lore_actions_desc: "<dark_gray>Actions applied to the item lore after a successful enhancement</dark_gray>"
     stars: "Star Stages"
     stars_desc: "<dark_gray>Open the per-star stage configuration</dark_gray>"
     star_entry: "Star Stage"
@@ -498,7 +498,7 @@ editor:
     effects: "Effects"
     effects_desc: "<dark_gray>Effect entries active at this star</dark_gray>"
     materials: "Materials"
-    materials_desc: "<dark_gray>Materials required for this strengthen</dark_gray>"
+    materials_desc: "<dark_gray>Materials required for this enhancement</dark_gray>"
     item_sources: "Item Sources"
     item_sources_desc: "<dark_gray>Allowed item source shorthands</dark_gray>"
     amount: "Amount"
@@ -643,9 +643,9 @@ scheduler:
   schedule_player_refresh_failed: "Failed to schedule player refresh: %player%: %error%"
   player_refresh_schedule_rejected: "Player refresh scheduling was rejected: %player%"
 event:
-  transfer_result_dispatch_failed: "Failed to dispatch strengthen transfer result event: %error%"
+  transfer_result_dispatch_failed: "Failed to dispatch enhancement transfer result event: %error%"
 lifecycle:
-  strengthen_drain_incomplete: "Strengthen drain incomplete | phase=%phase% | attempts=%attempts% | enhancements=%enhancements%"
+  strengthen_drain_incomplete: "Enhancement drain incomplete | phase=%phase% | attempts=%attempts% | enhancements=%enhancements%"
 action:
   stage:
     strengthen:

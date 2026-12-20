@@ -155,7 +155,7 @@ console:
   loader_config_load_error:
     "<yellow>读取 EmakiCooking 配置失败: <red>%path%</red>
     <gray> (%error%)</gray></yellow>"
-  station_recipes_loaded: "<gray>已加载%station% <yellow>%count%</yellow> 个配方</gray>"
+  station_recipes_loaded: "<gray>已加载 %station% 的 <yellow>%count%</yellow> 个配方</gray>"
   block_source_bridge_ready: "<gray>已接入方块源: <aqua>%provider%</aqua></gray>"
   block_source_bridge_unavailable: "<yellow>方块源不可用: %provider%  (%error%)</yellow>"
   nutrition_bridge_ready: "<gray>已接入营养食用源: <aqua>%provider%</aqua></gray>"
@@ -211,7 +211,7 @@ console:
   editor_template_missing: "<red>缺少 EmakiCooking 编辑界面模板: %template%</red>"
   editor_browser_create_failed: "<red>无法创建定义: %path%  (%error%)</red>"
   editor_browser_delete_failed: "<red>无法删除定义: %path%  (%error%)</red>"
-  editor_browser_list_failed: "<red>无法列举定义目录: %path%  (%error%)</red>"
+  editor_browser_list_failed: "<red>无法列出定义目录: %path%  (%error%)</red>"
 
 loader:
   type:

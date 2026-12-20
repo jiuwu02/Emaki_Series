@@ -85,8 +85,8 @@ console:
   editor_browser_create_failed: "<red>无法创建定义: %path%  (%error%)</red>"
   # 控制台: 无法删除定义文件; 占位符: %path%, %error%
   editor_browser_delete_failed: "<red>无法删除定义: %path%  (%error%)</red>"
-  # 控制台: 无法列举定义目录; 占位符: %path%, %error%
-  editor_browser_list_failed: "<red>无法列举定义目录: %path%  (%error%)</red>"
+  # 控制台: 无法列出定义目录; 占位符: %path%, %error%
+  editor_browser_list_failed: "<red>无法列出定义目录: %path%  (%error%)</red>"
 
 loader:
   lang_directory_create_failed: "无法创建语言目录: %path%"
@@ -137,7 +137,7 @@ command:
   value_yes: "是"
   value_no: "否"
   count_success: "<green>受管生物 <white>%mob_id%</white> 当前数量:<white>%count%</white></green>"
-  kill_usage: "<gray>用法: /emobs kill <mob_id|all> [半径]  -- all 清理全部受管生物</gray>"
+  kill_usage: "<gray>用法: /emobs kill <mob_id|all> [半径]  -- all 清除所有受 EmakiMobs 管理的生物</gray>"
   kill_success: "<green>已移除 <white>%count%</white> 个 <white>%mob_id%</white> 受管生物</green>"
   kill_all_success: "<green>已移除全部受管生物, 共 <white>%count%</white> 只</green>"
   find_usage: "<gray>用法: /emobs find <mob_id> [半径]  -- 查找范围内指定受管生物并列出 (点击条目可传送)</gray>"

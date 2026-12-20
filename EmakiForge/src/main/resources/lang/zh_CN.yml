@@ -204,7 +204,7 @@ console:
   editor_template_missing: "<red>缺少 EmakiForge 编辑界面模板: %template%</red>"
   editor_browser_create_failed: "<red>无法创建定义: %path%  (%error%)</red>"
   editor_browser_delete_failed: "<red>无法删除定义: %path%  (%error%)</red>"
-  editor_browser_list_failed: "<red>无法列举定义目录: %path%  (%error%)</red>"
+  editor_browser_list_failed: "<red>无法列出定义目录: %path%  (%error%)</red>"
 
 debug:
   recipe:

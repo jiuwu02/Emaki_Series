@@ -87,7 +87,7 @@ cdk:
 
 top:
   title: "<gradient:#EA580C:#FED7AA>邀请排行榜</gradient>"
-  open_failed: "<red>邀请排行榜打开失败.</red>"
+  open_failed: "<red>无法打开邀请排行榜</red>"
   entry_name: "<gold>#%rank%</gold> <white>%player%</white>"
   entry_lore: "<gray>已邀请玩家: <aqua>%count%</aqua></gray>"
   page_info_name: "<aqua>第 %current_page%/%total_pages% 页</aqua>"
@@ -143,7 +143,7 @@ editor:
     join_every: 每次入服发放
     join_require_code: 需要邀请码
     join_code_type: 邀请码形态
-    join_window: 邀请码窗口(秒)
+    join_window: 邀请码窗口（秒）
     worlds: 限定世界
     invite_target: 奖励对象
     invite_require_new: 被邀请人须为新玩家
@@ -177,7 +177,7 @@ editor:
     limit_start: 开始时间
     limit_end: 结束时间
     limit_cron: cron 表达式
-    limit_duration: 开窗时长(秒)
+    limit_duration: 窗口时长（秒）
     limit_tz: 限时时区
     rewards_weighted: 加权随机
     rewards_fixed: 固定奖励
@@ -289,7 +289,7 @@ join:
   missed_window: "<red>已超过 %seconds% 秒窗口, 邀请码已失效, 无法再绑定</red>"
   invalid_invite_code: "<red>邀请码 %code% 无效</red>"
   invite_self: "<red>不能填写自己的邀请码</red>"
-  already_bound: "<red>该新玩家已被绑定</red>"
+  already_bound: "<red>该玩家已经绑定过邀请关系</red>"
   invite_accepted: "<green>邀请码已确认, 邀请关系绑定成功</green>"
 
 console:
@@ -356,12 +356,12 @@ error:
     disabled: "<red>邀新功能已关闭</red>"
     self: "<red>不能邀请自己</red>"
     not_new: "<red>被邀请人不是新玩家</red>"
-    mutual: "<red>互邀链被禁止</red>"
+    mutual: "<red>不能形成互相邀请关系</red>"
     already_bound: "<red>被邀请人已被绑定</red>"
     bind_limit: "<red>被邀请人绑定次数已达上限</red>"
     offline: "<red>被邀请人 %player% 不在线</red>"
   economy:
-    unavailable: "<red>经济桥不可用, 无法扣款</red>"
+    unavailable: "<red>经济服务暂不可用, 无法扣款</red>"
     insufficient: "<red>余额不足</red>"
     debit_failed: "<red>扣款失败, 购买次数未增加</red>"
   purchase:
@@ -391,7 +391,7 @@ error:
     pity_guaranteed_missing: "rewards.pity.guaranteed 缺失"
     pity_guaranteed_unknown: "rewards.pity.guaranteed 未匹配任何随机奖励条目 id"
     pity_count_invalid: "rewards.pity.count 必须 ≥ 1"
-    number_invalid: "数字字段取值必须是数字"
+    number_invalid: "数字字段必须填写数字"
     nested_kit_missing: "嵌套礼包缺少 kit_id"
     nested_missing: "嵌套礼包引用不存在"
     nested_self: "嵌套礼包自引用"

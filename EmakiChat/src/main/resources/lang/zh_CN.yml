@@ -20,7 +20,7 @@ general:
 
 # 控制台: 启动、关闭、依赖守卫与配置校验
 console:
-  plugin_starting: "<gray>EmakiChat 聊天治理模块启动中...</gray>"
+  plugin_starting: "<gray>EmakiChat 聊天管理模块启动中...</gray>"
   plugin_started: "<green>EmakiChat 启动完成, 已就绪</green>"
   plugin_stopping: "<gray>EmakiChat 停止中...</gray>"
   plugin_stopped: "<gray>EmakiChat 已停止</gray>"
@@ -35,15 +35,15 @@ console:
   loader_config_load_error: "<red>配置 %path% 加载失败: %error%</red>"
   mute_store_ready: "<gray>禁言存储已就绪 (数据库持久化)</gray>"
   mute_store_degraded: "<yellow>数据库不可用, 禁言记录降级为本地文件持久化</yellow>"
-  wordlist_released: "<gray>词表文件不存在, 已释放默认词表: %path%</gray>"
+  wordlist_released: "<gray>词表文件不存在, 已生成默认词表: %path%</gray>"
   wordlist_loaded: "<gray>词表加载完成, 共 <white>%count%</white> 条词条 (白名单 %whitelist% 条)</gray>"
   wordlist_issues_header: "<yellow>词表校验发现 <white>%count%</white> 处问题, 非法词条已跳过:</yellow>"
-  audit_ready: "<gray>审计写入已启动 (缓冲 %capacity%, 刷盘 %flush%ms)</gray>"
+  audit_ready: "<gray>审计记录写入已启动 (缓冲 %capacity%, 每 %flush%ms 刷盘)</gray>"
   audit_flush_error: "<yellow>审计写盘失败, 已缓冲 <white>%pending%</white> 条待重试: %error%</yellow>"
-  audit_overflow: "<red>审计断盘缓冲已满, 本次丢弃 <white>%dropped%</white> 条记录</red>"
+  audit_overflow: "<red>审计写入缓冲已满, 本次丢弃 <white>%dropped%</white> 条记录</red>"
   audit_db_ready: "<gray>审计写入已接入数据库 (<white>%tables%</white> 张表)</gray>"
   audit_file_fallback: "<yellow>数据库不可用, 审计写入降级为本地文件缓冲</yellow>"
-  cleaners_started: "<gray>四层留存清理任务已启动 (独立时钟, 每小时一轮)</gray>"
+  cleaners_started: "<gray>四类留存清理任务已启动 (各自计时, 每小时执行一轮)</gray>"
   retention_reject: "<red>审计留存配置越界, EmakiChat 拒绝启用 (请按提示修正层名对应配置)</red>"
   command_conflict: "<yellow>命令 <white>%command%</white> 注册前已被 <white>%owner%</white> 占用, 本插件将覆盖该命令</yellow>"
   commands_registered: "<gray>私聊命令已接管: msg / tell / w / r</gray>"
@@ -60,8 +60,8 @@ chat:
   switched: "<green>已切换到频道 <white>%channel%</white></green>"
   receive_on: "<green>已开启频道 <white>%channel%</white> 的接收</green>"
   receive_off: "<gray>已关闭频道 <white>%channel%</white> 的接收</gray>"
-  api_listener_failed: "会话 %chat% 的事件监听器异常"
-  api_task_failed: "会话 %chat% 的回调任务异常"
+  api_listener_failed: "会话 %chat% 的事件监听器抛出异常"
+  api_task_failed: "会话 %chat% 的回调任务抛出异常"
 
 # 命令: 用法、帮助与结果
 command:
@@ -134,5 +134,5 @@ msg:
   ignore_removed: "<green>已取消忽略 <white>%target%</white></green>"
   toggle_on: "<green>已开启私聊接收</green>"
   toggle_off: "<gray>已关闭私聊接收 (拥有 emakichat.msg.bypass 权限者仍可发送)</gray>"
-  spy_on: "<green>已开启社会窥视</green>"
-  spy_off: "<gray>已关闭社会窥视</gray>"
+  spy_on: "<green>已开启社交监控</green>"
+  spy_off: "<gray>已关闭社交监控</gray>"

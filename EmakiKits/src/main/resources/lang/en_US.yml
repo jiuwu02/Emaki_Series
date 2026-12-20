@@ -27,18 +27,18 @@ general:
   usage_grant: "<yellow>Usage: /ekits grant <player> <kit></yellow>"
   usage_cdk: "<yellow>Usage: /ekits cdk list|disable <code></yellow>"
   unknown_command: "<red>Unknown command, use /ekits help</red>"
-  player_only: "<red>This command is player-only</red>"
+  player_only: "<red>This command can only be run by a player</red>"
   help_header: "<gray><st>        </st></gray> <gradient:#EA580C:#FED7AA>EmakiKits Command Help</gradient> <gray><st>        </st></gray>"
   help_entry_list: "- <hover:show_text:'<gray>list</gray> <dark_gray>·</dark_gray> <gray>List all loaded kits</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.use</white>'><gray>list</gray></hover> <click:run_command:'%root% list'><green>[ ✦ Run ]</green></click>"
   help_entry_claim: "- <hover:show_text:'<gray>claim</gray> <dark_gray>·</dark_gray> <gray>Argument: kit ID - claim that kit</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Optional argument </gray><white>[makeup]</white><gray> claims the previous period, needs makeup enabled on the kit</gray><newline><dark_gray>▸</dark_gray> <gray>Only usable by players</gray><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.claim</white><newline><dark_gray>▸</dark_gray> <gray>Click to see the currently available kit IDs</gray>'><gray>claim</gray></hover> <click:run_command:'%root% help claim'><yellow>[ ✦ Show values ]</yellow></click>"
   help_entry_choose: "- <hover:show_text:'<gray>choose</gray> <dark_gray>·</dark_gray> <gray>Argument: kit ID - open the choice GUI of that kit</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Optional arguments </gray><white>[option...]</white><gray> claim with option IDs directly</gray><newline><dark_gray>▸</dark_gray> <gray>Only usable by players</gray><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.open</white><newline><dark_gray>▸</dark_gray> <gray>Click to see the currently available kit IDs</gray>'><gray>choose</gray></hover> <click:run_command:'%root% help choose'><yellow>[ ✦ Show values ]</yellow></click>"
   help_entry_buy: "- <hover:show_text:'<gray>buy</gray> <dark_gray>·</dark_gray> <gray>Argument: kit ID - buy that kit and get one claim count</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Charges the configured price, limited by max purchases</gray><newline><dark_gray>▸</dark_gray> <gray>Only usable by players</gray><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.buy</white><newline><dark_gray>▸</dark_gray> <gray>Click to see the currently available kit IDs</gray>'><gray>buy</gray></hover> <click:run_command:'%root% help buy'><yellow>[ ✦ Show values ]</yellow></click>"
-  help_entry_redeem: "- <hover:show_text:'<gray>redeem</gray> <dark_gray>·</dark_gray> <gray>Claim a CDK kit with a redeem code</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Only usable by players</gray><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.redeem</white>'><gray>redeem</gray></hover> <hover:show_text:'<gray>Arguments</gray><newline><gray>kit id</gray> <dark_gray>·</dark_gray> <gray>the kit that owns the code</gray><newline><gray>code</gray> <dark_gray>·</dark_gray> <gray>the redeem code to use</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests kit IDs</gray><newline><dark_gray>▸</dark_gray> <gray>No click-to-run button</gray>'><gray>[ kit id ] [ code ]</gray></hover>"
+  help_entry_redeem: "- <hover:show_text:'<gray>redeem</gray> <dark_gray>·</dark_gray> <gray>Claim a CDK kit with a redeem code</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Only usable by players</gray><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.redeem</white>'><gray>redeem</gray></hover> <hover:show_text:'<gray>Arguments</gray><newline><gray>kit id</gray> <dark_gray>·</dark_gray> <gray>the kit that owns the code</gray><newline><gray>code</gray> <dark_gray>·</dark_gray> <gray>the redeem code to use</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests kit IDs</gray><newline><dark_gray>▸</dark_gray> <gray>No button is available for this argument</gray>'><gray>[ kit id ] [ code ]</gray></hover>"
   help_entry_code: "- <hover:show_text:'<gray>code</gray> <dark_gray>·</dark_gray> <gray>New player enters an invite code to bind the invite</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Valid within the invite window, </gray><white>cancel</white><gray> gives it up</gray><newline><dark_gray>▸</dark_gray> <gray>Player-only</gray><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.use</white>'><gray>code</gray></hover> <hover:show_text:'<gray>Arguments</gray><newline><gray>Invite code</gray> <dark_gray>·</dark_gray> <gray>The inviter's name or UUID</gray><newline><gray>cancel</gray> <dark_gray>·</dark_gray> <gray>Give up entering an invite code</gray>'><gray>[ Invite code ]</gray></hover>"
-  help_entry_invite: "- <hover:show_text:'<gray>invite</gray> <dark_gray>·</dark_gray> <gray>Invite a player and bind the invite relation</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Different bind rules apply for first-join players</gray><newline><dark_gray>▸</dark_gray> <gray>Only usable by players</gray><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.invite</white>'><gray>invite</gray></hover> <click:run_command:'%root% help invite'><hover:show_text:'<gray>Argument: player</gray><newline><gray>an online player name; click to see available players</gray>'><gray>[ ✦ Player ]</gray></hover></click>"
+  help_entry_invite: "- <hover:show_text:'<gray>invite</gray> <dark_gray>·</dark_gray> <gray>Invite a player and bind the invite relation</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Different binding rules apply to players joining for the first time</gray><newline><dark_gray>▸</dark_gray> <gray>Only usable by players</gray><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.invite</white>'><gray>invite</gray></hover> <click:run_command:'%root% help invite'><hover:show_text:'<gray>Argument: player</gray><newline><gray>an online player name; click to see available players</gray>'><gray>[ ✦ Player ]</gray></hover></click>"
   help_entry_open: "- <hover:show_text:'<gray>open</gray> <dark_gray>·</dark_gray> <gray>Argument: kit ID - open that kit and claim its rewards</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Same claim flow as claim, without makeup</gray><newline><dark_gray>▸</dark_gray> <gray>Only usable by players</gray><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.open</white><newline><dark_gray>▸</dark_gray> <gray>Click to see the currently available kit IDs</gray>'><gray>open</gray></hover> <click:run_command:'%root% help open'><yellow>[ ✦ Show values ]</yellow></click>"
   help_entry_inspect: "- <hover:show_text:'<gray>inspect</gray> <dark_gray>·</dark_gray> <gray>Show claim audit records of a player</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Accepts a player name, a UUID or an offline name</gray><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.inspect</white>'><gray>inspect</gray></hover> <click:run_command:'%root% help inspect'><hover:show_text:'<gray>Argument: player</gray><newline><gray>an online player name; click to see available players</gray>'><gray>[ ✦ Player ]</gray></hover></click>"
-  help_entry_grant: "- <hover:show_text:'<gray>grant</gray> <dark_gray>·</dark_gray> <gray>Give one extra claim count of a kit to a player</gray><newline><newline><dark_gray>▸</dark_gray> <gray>No cost, counted directly</gray><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.grant</white>'><gray>grant</gray></hover> <hover:show_text:'<gray>Arguments</gray><newline><gray>player</gray> <dark_gray>·</dark_gray> <gray>target player name</gray><newline><gray>kit id</gray> <dark_gray>·</dark_gray> <gray>the kit to grant</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests player names and kit IDs</gray><newline><dark_gray>▸</dark_gray> <gray>No click-to-run button</gray>'><gray>[ player ] [ kit id ]</gray></hover>"
+  help_entry_grant: "- <hover:show_text:'<gray>grant</gray> <dark_gray>·</dark_gray> <gray>Give a player one additional claim for a kit</gray><newline><newline><dark_gray>▸</dark_gray> <gray>No cost, counted directly</gray><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.grant</white>'><gray>grant</gray></hover> <hover:show_text:'<gray>Arguments</gray><newline><gray>player</gray> <dark_gray>·</dark_gray> <gray>target player name</gray><newline><gray>kit id</gray> <dark_gray>·</dark_gray> <gray>the kit to grant</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests player names and kit IDs</gray><newline><dark_gray>▸</dark_gray> <gray>No button is available for this argument</gray>'><gray>[ player ] [ kit id ]</gray></hover>"
   help_entry_cdk: "- <hover:show_text:'<gray>cdk</gray> <dark_gray>·</dark_gray> <gray>CDK redeem code management</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.cdk</white>'><gray>cdk</gray></hover> <click:run_command:'%root% help cdk'><hover:show_text:'<gray>Optional arguments</gray><newline><gray>list</gray> <dark_gray>·</dark_gray> <gray>list CDK kits and code counts</gray><newline><gray>disable</gray> <dark_gray>·</dark_gray> <gray>disable one code</gray>'><gray>[ ✦ Args ]</gray></hover></click>"
   help_entry_reload: "- <hover:show_text:'<gray>reload</gray> <dark_gray>·</dark_gray> <gray>Reload kit config and content</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.reload</white>'><gray>reload</gray></hover> <click:run_command:'%root% reload'><green>[ ✦ Run ]</green></click>"
   help_entry_check: "- <hover:show_text:'<gray>check</gray> <dark_gray>·</dark_gray> <gray>Print kit config and store health report</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.check</white>'><gray>check</gray></hover> <click:run_command:'%root% check'><green>[ ✦ Run ]</green></click>"
@@ -48,7 +48,7 @@ general:
   help_entry_help: "- <hover:show_text:'<gray>help</gray> <dark_gray>·</dark_gray> <gray>Show this help page</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Requires permission </gray><white>emakikits.use</white>'><gray>help</gray></hover> <click:run_command:'%root% help'><green>[ ✦ Run ]</green></click>"
   help_cdk_header: "<gray><st>        </st></gray> <gradient:#EA580C:#FED7AA>EmakiKits cdk Command Help</gradient> <gray><st>        </st></gray>"
   help_cdk_entry_list: "- <hover:show_text:'<gray>list</gray> <dark_gray>·</dark_gray> <gray>List CDK kits, modes and code counts</gray>'><gray>list</gray></hover> <click:run_command:'%root% cdk list'><green>[ ✦ Run ]</green></click>"
-  help_cdk_entry_disable: "- <hover:show_text:'<gray>disable</gray> <dark_gray>·</dark_gray> <gray>Disable one redeem code so it cannot be used again</gray>'><gray>disable</gray></hover> <hover:show_text:'<gray>Argument: code</gray><newline><gray>the code to disable, must be typed by you</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Code case handling follows the config</gray><newline><dark_gray>▸</dark_gray> <gray>No click-to-run button</gray>'><gray>[ code ]</gray></hover>"
+  help_cdk_entry_disable: "- <hover:show_text:'<gray>disable</gray> <dark_gray>·</dark_gray> <gray>Disable one redeem code so it cannot be used again</gray>'><gray>disable</gray></hover> <hover:show_text:'<gray>Argument: code</gray><newline><gray>the code to disable, enter this argument manually</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Code case handling follows the config</gray><newline><dark_gray>▸</dark_gray> <gray>No button is available for this argument</gray>'><gray>[ code ]</gray></hover>"
   help_claim_kit_header: "<gray><st>        </st></gray> <gradient:#EA580C:#FED7AA>EmakiKits claim [kit ID] values</gradient> <gray><st>        </st></gray>"
   help_choose_kit_header: "<gray><st>        </st></gray> <gradient:#EA580C:#FED7AA>EmakiKits choose [kit ID] values</gradient> <gray><st>        </st></gray>"
   help_buy_kit_header: "<gray><st>        </st></gray> <gradient:#EA580C:#FED7AA>EmakiKits buy [kit ID] values</gradient> <gray><st>        </st></gray>"
@@ -87,7 +87,7 @@ cdk:
 
 top:
   title: "<gradient:#EA580C:#FED7AA>Invite Leaderboard</gradient>"
-  open_failed: "<red>Failed to open the invite leaderboard.</red>"
+  open_failed: "<red>Could not open the invite leaderboard</red>"
   entry_name: "<gold>#%rank%</gold> <white>%player%</white>"
   entry_lore: "<gray>Invited players: <aqua>%count%</aqua></gray>"
   page_info_name: "<aqua>Page %current_page%/%total_pages%</aqua>"
@@ -147,7 +147,7 @@ editor:
     join_every: Grant On Every Join
     join_require_code: Require Invite Code
     join_code_type: Invite Code Type
-    join_window: Invite Code Window (s)
+    join_window: Invite Code Window (seconds)
     worlds: World Whitelist
     invite_target: Reward Target
     invite_require_new: Invitee Must Be New
@@ -181,7 +181,7 @@ editor:
     limit_start: Start
     limit_end: End
     limit_cron: Cron Expression
-    limit_duration: Window Duration (s)
+    limit_duration: Window Duration (seconds)
     limit_tz: Limit Timezone
     rewards_weighted: Weighted Random
     rewards_fixed: Fixed Rewards
@@ -298,14 +298,14 @@ choice:
 
 join:
   invite_prompt: "<gold>Join kit %kit% has been granted. If you have an invite code from an existing player, run <white>/ekits code <code></white> to bind the invite and claim the invite reward within %seconds% seconds; run <white>/ekits code cancel</white> to give up</gold>"
-  invite_cancelled: "<gray>Invite code entry given up, no further input accepted</gray>"
+  invite_cancelled: "<gray>Invite code entry cancelled; no further input will be accepted</gray>"
   invite_forgone: "<red>You already gave up entering an invite code, the invite can no longer be bound</red>"
   code_unavailable: "<red>Invite code entry is not enabled</red>"
   missed_window: "<red>Missed the %seconds% second window, the invite code has expired</red>"
   invalid_invite_code: "<red>Invalid invite code %code%</red>"
   invite_self: "<red>Cannot use your own invite code</red>"
-  already_bound: "<red>This newcomer is already bound</red>"
-  invite_accepted: "<green>Invite code confirmed, invite bound successfully</green>"
+  already_bound: "<red>This player is already linked to an inviter</red>"
+  invite_accepted: "<green>Invite code accepted; invitation linked successfully</green>"
 
 console:
   plugin_started: "<green>Enabled, loaded <white>%count%</white> kits</green>"
@@ -348,12 +348,12 @@ error:
     unknown: "<red>Kit %kit% is unknown or disabled</red>"
     already_claimed: "<red>Kit %kit% already claimed in period %period%</red>"
     total_limit: "<red>Kit %kit% reached its total claim limit</red>"
-    not_purchased: "<red>Kit %kit% is not purchased or has no available claims</red>"
-    purchase_disabled: "<red>Kit %kit% has purchase disabled</red>"
+    not_purchased: "<red>Kit %kit% has not been purchased or has no claims available</red>"
+    purchase_disabled: "<red>Purchases are disabled for kit %kit%</red>"
     purchase_limit: "<red>Kit %kit% reached its purchase limit</red>"
     cdk_use_redeem: "<red>Use /ekits redeem for CDK kits</red>"
     invite_use_bind: "<red>Use the join invite-code flow for invite kits</red>"
-    makeup_disabled: "<red>Kit %kit% does not allow make-up claims or is not a cycle kit</red>"
+    makeup_disabled: "<red>Kit %kit% does not allow make-up claims, or it is not a cycle kit</red>"
     outside_time_window: "<red>Kit %kit% is outside its time window</red>"
   cdk:
     invalid: "<red>Invalid CDK code</red>"
@@ -365,20 +365,20 @@ error:
     unknown: "<red>Unknown selection option</red>"
     duplicate: "<red>Duplicate selection option</red>"
     permission: "<red>No permission for that option</red>"
-    config: "<red>Choice kit config invalid</red>"
-    gui_missing: "<red>Choice GUI template %template% not loaded</red>"
+    config: "<red>The choice kit configuration is invalid</red>"
+    gui_missing: "<red>The choice GUI template %template% is not loaded</red>"
   invite:
     disabled: "<red>Invite feature disabled</red>"
     self: "<red>Cannot invite yourself</red>"
-    not_new: "<red>Invitee is not a new player</red>"
-    mutual: "<red>Mutual invite chain forbidden</red>"
-    already_bound: "<red>Invitee already bound</red>"
+    not_new: "<red>The invited player is not new</red>"
+    mutual: "<red>Mutual invite chains are not allowed</red>"
+    already_bound: "<red>The invitee is already linked to an inviter</red>"
     bind_limit: "<red>The invitee reached the invite binding limit</red>"
     offline: "<red>Invitee %player% is offline</red>"
   economy:
-    unavailable: "<red>Economy bridge unavailable, cannot debit</red>"
+    unavailable: "<red>The economy bridge is unavailable; payment cannot be processed</red>"
     insufficient: "<red>Insufficient balance</red>"
-    debit_failed: "<red>Debit failed, purchase count not increased</red>"
+    debit_failed: "<red>Payment failed; the purchase count was not increased</red>"
   purchase:
     duplicate: "<red>Duplicate purchase request</red>"
   reward:
@@ -395,7 +395,7 @@ error:
     cdk_codes_overflow: "CDK code count overflow"
     choice_invalid: "choice count or options invalid"
     choice_gui_missing: "choice kit needs inline choice.gui or external gui_template"
-    choice_gui_invalid: "inline choice GUI cannot be parsed"
+    choice_gui_invalid: "The inline choice GUI could not be parsed"
     purchase_limit_missing: "paid kit missing purchase limit"
     milestone_invalid: "open milestone invalid"
     reward_type: "unknown reward type, use item/money/nested_kit/action"
@@ -413,7 +413,7 @@ error:
     nested_cycle: "nested kit cycle"
     rewards_empty: "kit has no rewards"
     limit_mode: "limit mode must be always/range/cron"
-    limit_range: "range start/end must be valid ordered ISO-8601 timestamps"
+    limit_range: "Range start and end must be valid ISO-8601 timestamps, with start before end"
     limit_cron: "invalid cron expression, CoreLib 6-field format required"
     limit_duration: "cron mode requires duration_seconds > 0"
 kits:

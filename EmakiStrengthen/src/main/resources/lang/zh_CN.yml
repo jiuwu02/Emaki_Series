@@ -35,7 +35,7 @@ general:
 
 command:
   branch:
-    options: "<gold>该物品已到达分叉点, 请选择一条强化路线:</gold>"
+    options: "<gold>该物品已进入分支选择点, 请选择一条强化路线:</gold>"
     invalid: "<red>没有这条分支. 可选路线如下:</red>"
     option: "<yellow>%id%</yellow> <gray>- %name%</gray>"
     success: "<green>已选择 <yellow>%name%</yellow> 路线 (路径 <gray>%path%</gray>)</green>"
@@ -191,7 +191,7 @@ console:
   editor_template_missing: "<red>缺少 EmakiStrengthen 编辑界面模板: %template%</red>"
   editor_browser_create_failed: "<red>无法创建定义: %path%  (%error%)</red>"
   editor_browser_delete_failed: "<red>无法删除定义: %path%  (%error%)</red>"
-  editor_browser_list_failed: "<red>无法列举定义目录: %path%  (%error%)</red>"
+  editor_browser_list_failed: "<red>无法列出定义目录: %path%  (%error%)</red>"
   # 控制台: 重载进度提示
   reload_loading_files: "<gray>正在加载配置文件...</gray>"
   reload_loading_configs: "<gray>正在读取配置...</gray>"
@@ -277,7 +277,7 @@ strengthen:
     condition_not_met: "<red>当前不满足该配方的强化条件</red>"
     internal: "<red>强化过程中发生内部错误, 未完成本次强化</red>"
   branch:
-    selection_required: "<yellow>该物品已到达分叉点, 请先用 <white>/estrengthen branch</white> 选择一条强化路线</yellow>"
+    selection_required: "<yellow>该物品已进入分支选择点, 请先用 <white>/estrengthen branch</white> 选择一条强化路线</yellow>"
     not_branching: "<red>当前配方没有分支路线</red>"
     not_pending: "<red>当前星级不需要选择分支</red>"
     apply_failed: "<red>写入分支选择失败, 未改动该物品</red>"
@@ -574,8 +574,8 @@ editor:
     on_fail: "不满足时动作"
     min_target_star: "最低目标星级"
     max_target_star: "最高目标星级"
-  modified: "<green>成功修改了 %item%</green>"
-  reset_ok: "<green>成功重置了 %item%</green>"
+  modified: "<green>已修改 %item%</green>"
+  reset_ok: "<green>已重置 %item%</green>"
   modify_failed: "<red>%item% 修改未成功 (%reason%)</red>"
   modify_failed_parse: "<red>%item% 修改未成功: definition_parse_failed, 请前往控制台查看详细错误原因</red>"
   open_failed: "<red>无法打开 %id% 的编辑界面</red>"

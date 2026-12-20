@@ -40,7 +40,7 @@ gui:
     amount_with_limit: "<gray>数量: <white>%amount%</white> / <white>%limit%</white> <dark_gray> (%percent%%)</dark_gray></gray>"
     amount_unlimited: "<gray>数量: <white>%amount%</white> <dark_gray> (无上限)</dark_gray></gray>"
     exact: "<dark_gray>精确: %exact%</dark_gray>"
-    span_total: "<aqua>跨 %slots% 格存储 (第 %slot% 格)| 总计 <white>%total%</white></aqua>"
+    span_total: "<aqua>占用 %slots% 格 (第 %slot% 格)| 总计 <white>%total%</white></aqua>"
     withdraw_hint: "<yellow>左键取 %left% | 右键 %right% | Shift+左键 %shift_left% | Shift+右键 %shift_right%</yellow>"
     custom_hint: "<yellow>中键指定自定义数量</yellow>"
     overflow_locked: "<red>超出当前容量: 只可取出, 不可存入</red>"
@@ -57,11 +57,11 @@ gui:
     changed: "<green>排序已切换为 %mode%</green>"
     disabled: "<red>服务器未开放玩家自定义排序</red>"
     modes:
-      material_asc: "材质 升序"
+      material_asc: "按材质升序"
       material_desc: "材质 降序"
-      name_asc: "名称 升序"
+      name_asc: "按名称升序"
       name_desc: "名称 降序"
-      amount_asc: "数量 升序"
+      amount_asc: "按数量升序"
       amount_desc: "数量 降序"
   search:
     name: "<aqua>搜索</aqua>"
@@ -83,17 +83,17 @@ gui:
     bulk_empty: "<yellow>背包中没有可存入的物品</yellow>"
     cancelled: "<red>存入被其他插件取消</red>"
     failed: "<red>存入失败</red>"
-    filtered: "<red>该物品被存入过滤规则拒绝</red>"
+    filtered: "<red>存入过滤规则拒绝了该物品</red>"
     unique_rejected: "<red>服务器不允许存入带唯一标记的物品</red>"
     no_free_slot: "<red>没有空闲槽位可容纳新的物品种类</red>"
-    overflow_locked: "<red>该物品因槽位超限已被锁定为只读, 需扩容后才能继续存入</red>"
+    overflow_locked: "<red>该物品因仓库容量已满而只能取出, 扩容后才能继续存入</red>"
     slot_full: "<red>该槽位已达单槽上限</red>"
     inventory_conflict: "<red>背包内容发生变化, 本次存入已取消</red>"
     search_blocked: "<red>搜索状态下展示区禁止存入, 请使用投入口</red>"
     port_empty: "<yellow>请先把物品拿到光标上, 再点击投入口</yellow>"
-    cursor_guard: "<yellow>已开启光标保护: 光标有物品时展示区不接受存入, 请使用投入口</yellow>"
+    cursor_guard: "<yellow>已开启光标保护: 光标持有物品时, 展示区不接受存入; 请使用投入口</yellow>"
   withdraw:
-    partial: "<gold>已取出 %amount% 个, %remaining% 个因背包空间不足未取出</gold>"
+    partial: "<gold>已取出 %amount% 个; 还有 %remaining% 个因背包空间不足未能取出</gold>"
     cancelled: "<red>取出被其他插件取消</red>"
     failed: "<red>取出失败</red>"
   click:
@@ -260,7 +260,7 @@ console:
   # 控制台: 删除定义失败; 占位符: %path%, %error%
   editor_browser_delete_failed: "<red>无法删除定义: %path%  (%error%)</red>"
   # 控制台: 列举定义目录失败; 占位符: %path%, %error%
-  editor_browser_list_failed: "<red>无法列举定义目录: %path%  (%error%)</red>"
+  editor_browser_list_failed: "<red>无法列出定义目录: %path%  (%error%)</red>"
   # 控制台: 为玩家加载仓库失败; 占位符: %player%, %reason%
   storage_load_failed: "为玩家 %player% 加载仓库失败: %reason%"
   # 控制台: 注册流水线阶段失败; 占位符: %stage%, %reason%

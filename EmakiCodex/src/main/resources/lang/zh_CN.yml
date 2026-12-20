@@ -157,7 +157,7 @@ console:
   editor_template_missing: "<red>缺少 EmakiCodex 编辑界面模板: %template%</red>"
   editor_browser_create_failed: "<red>无法创建定义: %path%  (%error%)</red>"
   editor_browser_delete_failed: "<red>无法删除定义: %path%  (%error%)</red>"
-  editor_browser_list_failed: "<red>无法列举定义目录: %path%  (%error%)</red>"
+  editor_browser_list_failed: "<red>无法列出定义目录: %path%  (%error%)</red>"
   advancements_registered: "已注册成就 %count% 个"
   codex_categories_loaded: "已加载图鉴分类 %count% 个"
   # 控制台: GUI 模板未加载; 占位符: %template%

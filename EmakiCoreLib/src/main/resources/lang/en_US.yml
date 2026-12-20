@@ -70,8 +70,8 @@ console:
   gui_backend_shutdown_failed: "<yellow>Menu backend <aqua>%backend%</aqua> failed to shut down: <red>%error%</red></yellow>"
   gui_backend_shutdown_deferred: "<yellow>Menu backend <aqua>%backend%</aqua> could not be shut down on its owner thread and was skipped: <red>%reason%</red></yellow>"
   item_source_bridge_close_failed: "<yellow>Failed to close an item source registration; skipping it: <white>%detail%</white></yellow>"
-  config_precheck_passed: "<gray>Config precheck passed: <yellow>%issues%</yellow> issue (s)</gray>"
-  config_precheck_failed: "<red>Config precheck failed: <yellow>%issues%</yellow> issue (s)</red>"
+  config_precheck_passed: "<gray>Config precheck passed with <yellow>%issues%</yellow> issues</gray>"
+  config_precheck_failed: "<red>Config precheck failed with <yellow>%issues%</yellow> issues</red>"
   config_precheck_issue: "<gray>[<aqua>%severity%</aqua>] <yellow>%module%</yellow>:<white>%path%</white> -> %message%%hint%</gray>"
   config_precheck_issue_warn: "<yellow>[%severity%] %module%:%path% -> %message%%hint%</yellow>"
   config_precheck_issue_error: "<red>[%severity%] %module%:%path% -> %message%%hint%</red>"
@@ -152,7 +152,7 @@ console:
   scripts:
     engine_unavailable: "<red>Script extensions are unavailable; script loading was skipped: %reason%</red>"
     disabled: "<gray>Script extensions are disabled in the config; no scripts were loaded</gray>"
-    loaded: "<gray>Script loading finished: <green>%loaded%</green> file (s) loaded, <yellow>%skipped%</yellow> skipped</gray>"
+    loaded: "<gray>Script loading finished: <green>%loaded%</green> files loaded, <yellow>%skipped%</yellow> skipped</gray>"
     file_error: "<red>Script file failed to load: <yellow>%file%</yellow> -> %error%</red>"
     register_error: "<red>Script registration was rejected: %error%</red>"
   tag_register_conflict: "<yellow>Tag %key% is already registered by %owner%; duplicate registration from %plugin% was ignored</yellow>"
@@ -167,7 +167,7 @@ loader:
   duplicate_id: "<red>Skipped duplicate %type% ID %id%: %file%</red>"
   load_failed: "<red>Failed to load %type% file %file%: %error%</red>"
   critical_resource_missing_or_write_failed: "Critical default resources are missing or failed to write: %failures%"
-  release_example_dialog_failed: "Failed to release example dialog dialogs/%file%: %error%"
+  release_example_dialog_failed: "Failed to release the example file dialogs/%file%: %error%"
   bundled_resource_release_write_failed: "Failed to write bundled resource %resource%: %error%"
   bundled_resource_release_missing: "Bundled resource missing: %resource%"
   library_prepare_start: "Preparing CoreLib runtime libraries (%count%)..."
@@ -216,7 +216,7 @@ action:
     at_column: "<gray> (column %column%)</gray>"
     at_file: "<gray> (%file% at %key_path%, line %line% column %column%)</gray>"
     candidates: "<gray> Valid values: <white>%candidates%</white></gray>"
-    more_problems: "<gray> This line has <yellow>%count%</yellow> more problem (s); they will be reported once this one is fixed</gray>"
+    more_problems: "<gray> This line has <yellow>%count%</yellow> more problems; they will be reported once this one is fixed</gray>"
     unknown_reason: "<red>Validation failed  (diagnostic key %reason% has no message yet; please report this key)</red>"
   lex:
     unclosed_quote: "<red>Unclosed quote; the quote opened at column %column% has no closing quote</red>"
@@ -240,7 +240,7 @@ action:
     run_missing_sequence: "<red>run has no sequence name; write it as run <sequence> name=value</red>"
     run_positional_parameter: "<red>run parameters must be written as name=value; got the bare argument %token%</red>"
     duplicate_argument: "<red>Argument %argument% appears twice; each argument may only be given once per stage</red>"
-    stage_name_is_argument: "<red>The stage name position holds a name=value form  (%token%); a stage name cannot contain =</red>"
+    stage_name_is_argument: "<red>The stage name position contains a name=value form (%token%); a stage name cannot contain =</red>"
     on_error_without_body: '<red>on_error cannot stand alone as a stage; it must follow a stage and wrap its handler in [ ], for example damage amount=3 on_error [ send_message "failed" ]</red>'
     union_empty: "<red>union must wrap at least one source stage</red>"
     union_only_sources: "<red>Only source stages may appear inside union [ ]</red>"
@@ -370,7 +370,7 @@ action:
     offset:
       no_origin: "<gray>The offset source has no usable origin</gray>"
     at:
-      world_required: "<red>The at source requires world when there is no origin</red>"
+      world_required: "<red>The at source requires a world when no origin is available</red>"
       world_not_found: "<red>World %world% for the at source does not exist</red>"
       relative_without_origin:
         "<red>The at source cannot use ~ coordinates without an
@@ -529,7 +529,7 @@ action:
       invalid_item_source: "<red>Item source %item_source% is invalid: item sources always use dash separators (e.g. minecraft-stone, emakiitem-example_item); colon syntax is not supported</red>"
       service_unavailable: "<red>The item source service is currently unavailable</red>"
       create_failed: "<red>Unable to create an item from source %item_source%</red>"
-      created_air: "<gray>The item created from that source was air</gray>"
+      created_air: "<gray>That source created an air item</gray>"
       no_pipeline_item: "<gray>The pipeline holds no item; use create_item first</gray>"
       unknown_slot: "<red>Unsupported slot %slot%</red>"
       slot_empty: "<gray>That slot holds no item</gray>"
@@ -600,9 +600,9 @@ capability:
 # Material allocation shortage; wording is combined, not single-slot attribution
 allocation:
   shortage:
-    combined: "<red>This material set cannot be satisfied: <yellow>%slots%</yellow> slot (s) are short <yellow>%missing%</yellow> matching item (s) in total</red>"
+    combined: "<red>This material set cannot be satisfied: <yellow>%slots%</yellow> slots are short by <yellow>%missing%</yellow> matching items in total</red>"
     slot_detail: "<gray>- Slot <aqua>%slot%</aqua> needs <yellow>%required%</yellow>, currently allocatable <yellow>%allocated%</yellow></gray>"
-    hint: "<gray>Note: several slots may compete for the same items, so topping up one slot may not clear the shortage. Prepare the combined amount above</gray>"
+    hint: "<gray>Note: several slots may compete for the same items, so Filling one slot may not resolve the shortage. Prepare the combined amount shown above.</gray>"
 
 debug:
   common:
@@ -635,15 +635,15 @@ debug:
       sync_open_failed: "Synchronous GUI open failed | session=%session_id% | owner=%session_owner% | backend=%session_backend% | title=%session_title% | error_type=%error_type% | error=%error_message%"
       async_open_rejected_invalid_request: "Asynchronous GUI open rejected: request, viewer, or template is invalid"
       async_open_requested: "Asynchronous GUI open requested | owner=%owner% | backend=%backend%"
-      async_open_retired_initial_dispatch: "Asynchronous GUI initial dispatch retired with the viewer owner"
-      async_open_retired_apply_render: "Asynchronous GUI render application retired with the viewer owner | session=%session_id% | owner=%session_owner% | backend=%session_backend% | title=%session_title%"
+      async_open_retired_initial_dispatch: "Asynchronous GUI initial dispatch was cancelled because the viewer became invalid"
+      async_open_retired_apply_render: "Asynchronous GUI render application was cancelled because the viewer became invalid | session=%session_id% | owner=%session_owner% | backend=%session_backend% | title=%session_title%"
       async_open_render_failed: "Asynchronous GUI rendering failed | session=%session_id% | owner=%session_owner% | backend=%session_backend% | title=%session_title% | error_type=%error_type% | error=%error_message%"
       async_open_dropped_session_replaced: "Dropped asynchronous GUI open result because the session was replaced | session=%session_id% | owner=%session_owner% | backend=%session_backend% | title=%session_title%"
       async_open_complete: "Asynchronous GUI open complete | session=%session_id% | owner=%session_owner% | backend=%session_backend% | title=%session_title%"
       async_open_dispatch_failed_apply_render: "Asynchronous GUI render application dispatch failed | session=%session_id% | owner=%session_owner% | backend=%session_backend% | title=%session_title% | error_type=%error_type% | error=%error_message%"
       async_open_rejected_initial_dispatch: "Asynchronous GUI initial dispatch was rejected"
       async_open_dispatch_failed_initial_dispatch: "Asynchronous GUI initial dispatch failed | error_type=%error_type% | error=%error_message%"
-      async_close_retired: "Asynchronous GUI close retired with the viewer owner | session=%session_id% | owner=%session_owner% | backend=%session_backend% | title=%session_title%"
+      async_close_retired: "Asynchronous GUI close was cancelled because the viewer became invalid | session=%session_id% | owner=%session_owner% | backend=%session_backend% | title=%session_title%"
       async_close_rejected: "Asynchronous GUI close dispatch was rejected | session=%session_id% | owner=%session_owner% | backend=%session_backend% | title=%session_title%"
       async_close_dispatch_failed: "Asynchronous GUI close dispatch failed | session=%session_id% | owner=%session_owner% | backend=%session_backend% | title=%session_title% | error_type=%error_type% | error=%error_message%"
       close_requested: "GUI close requested | session=%session_id% | owner=%session_owner% | backend=%session_backend% | title=%session_title%"
@@ -767,7 +767,7 @@ command:
   reload_failed_precheck: "<red>EmakiCoreLib precheck failed. Reload was cancelled and the previous config is still active</red>"
   check_no_report: "<yellow>No precheck report is available. Run /ecorelib check first</yellow>"
   check_fix_none: "<gray>No automatically fixable issues were found</gray>"
-  check_fix_summary: "<green>Fixed <yellow>%fixed%</yellow> issue (s), <yellow>%failed%</yellow> failed; re-check results:</green>"
+  check_fix_summary: "<green>Fixed <yellow>%fixed%</yellow> issues, <yellow>%failed%</yellow> failed; re-check results:</green>"
   check_fix_reload_hint: "<gray>Hint: run <white>%commands%</white> or restart the server for fixed files to take effect</gray>"
   check_fix_item: "<gray>- <yellow>%module%</yellow>:<white>%path%</white> -> <green>%action%</green></gray>"
   check_fix_item_failed: "<gray>- <yellow>%module%</yellow>:<white>%path%</white> -> <red>auto-fix failed, check this file manually</red></gray>"
@@ -797,7 +797,7 @@ command:
   # Command: debug action check passed; placeholders: %line%
   action_debug_check_ok: "<green>Check passed: %line%</green>"
   # Command: debug action check failed header; placeholders: %line%, %count%
-  action_debug_check_failed_header: "<red>Check failed  (%count% problem (s)): %line%</red>"
+  action_debug_check_failed_header: "<red>Check failed (%count% problems): %line%</red>"
   # Command: debug action check failed item
   action_debug_check_item: "<gray>- %reason%</gray>"
   # Command: debug action run dry-run header; placeholder: %line%
@@ -831,8 +831,8 @@ command:
   help_check_module_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiCoreLib check [module ID] values</gradient> <gray><st>        </st></gray>"
   help_action_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiCoreLib action Command Help</gradient> <gray><st>        </st></gray>"
   help_action_entry_list: "- <hover:show_text:'<gray>list</gray> <dark_gray>·</dark_gray> <gray>List every registered stage ID and owner, grouped by source/gate/action</gray>'><gray>list</gray></hover> <click:run_command:'%root% action list'><green>[ ✦ Run ]</green></click>"
-  help_action_entry_run: "- <hover:show_text:'<gray>run</gray> <dark_gray>·</dark_gray> <gray>Run one action line</gray>'><gray>run</gray></hover> <hover:show_text:'<gray>Argument: action line</gray><newline><gray>one action pipeline text, must be typed by you</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests stage IDs</gray><newline><dark_gray>▸</dark_gray> <gray>No click-to-run button</gray>'><gray>[ action line ]</gray></hover>"
-  help_action_entry_line: "- <hover:show_text:'<gray>Argument: action line</gray><newline><gray>without run, all arguments are taken as one action line and run directly</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Must be typed by you</gray><newline><dark_gray>▸</dark_gray> <gray>No click-to-run button</gray>'><gray>[ action line ]</gray></hover>"
+  help_action_entry_run: "- <hover:show_text:'<gray>run</gray> <dark_gray>·</dark_gray> <gray>Run one action line</gray>'><gray>run</gray></hover> <hover:show_text:'<gray>Argument: action line</gray><newline><gray>one action pipeline text, enter this argument manually</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests stage IDs</gray><newline><dark_gray>▸</dark_gray> <gray>No button is available for this argument</gray>'><gray>[ action line ]</gray></hover>"
+  help_action_entry_line: "- <hover:show_text:'<gray>Argument: action line</gray><newline><gray>without run, all arguments are taken as one action line and run directly</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Enter this argument manually</gray><newline><dark_gray>▸</dark_gray> <gray>No button is available for this argument</gray>'><gray>[ action line ]</gray></hover>"
   help_debug_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiCoreLib debug Command Help</gradient> <gray><st>        </st></gray>"
   help_debug_entry_all: "- <hover:show_text:'<gray>all</gray> <dark_gray>·</dark_gray> <gray>Toggle global Debug for every Emaki module (config takes over after reload)</gray>'><gray>all</gray></hover> <click:run_command:'%root% help debug all'><hover:show_text:'<gray>Optional arguments</gray><newline><gray>on</gray> <dark_gray>·</dark_gray> <gray>turn global Debug on</gray><newline><gray>off</gray> <dark_gray>·</dark_gray> <gray>turn global Debug off</gray><newline><gray>status</gray> <dark_gray>·</dark_gray> <gray>show the current state</gray>'><gray>[ ✦ Args ]</gray></click>"
   help_debug_entry_loops: "- <hover:show_text:'<gray>loops</gray> <dark_gray>·</dark_gray> <gray>View or cancel long-running pipeline tasks (loop/delayed tasks)</gray>'><gray>loops</gray></hover> <click:run_command:'%root% help debug loops'><hover:show_text:'<gray>Optional arguments</gray><newline><gray>list</gray> <dark_gray>·</dark_gray> <gray>list all long-running tasks</gray><newline><gray>player</gray> <dark_gray>·</dark_gray> <gray>view tasks of one player</gray><newline><gray>key</gray> <dark_gray>·</dark_gray> <gray>view tasks matching one task key</gray><newline><gray>cancel</gray> <dark_gray>·</dark_gray> <gray>cancel tasks matching one task key</gray><newline><gray>cancel-player</gray> <dark_gray>·</dark_gray> <gray>cancel all tasks of one player</gray>'><gray>[ ✦ Args ]</gray></click>"
@@ -844,18 +844,18 @@ command:
   help_debug_loops_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiCoreLib debug loops Command Help</gradient> <gray><st>        </st></gray>"
   help_debug_loops_entry_list: "- <hover:show_text:'<gray>list</gray> <dark_gray>·</dark_gray> <gray>List all long-running pipeline tasks (key/plugin/times/interval/player)</gray>'><gray>list</gray></hover> <click:run_command:'%root% debug loops list'><green>[ ✦ Run ]</green></click>"
   help_debug_loops_entry_player: "- <hover:show_text:'<gray>player</gray> <dark_gray>·</dark_gray> <gray>View long-running tasks of one player</gray>'><gray>player</gray></hover> <click:run_command:'%root% help debug loops player'><hover:show_text:'<gray>Argument: player</gray><newline><gray>an online player name; click to see available players</gray>'><gray>[ ✦ Player ]</gray></click>"
-  help_debug_loops_entry_key: "- <hover:show_text:'<gray>key</gray> <dark_gray>·</dark_gray> <gray>View tasks matching one task key</gray>'><gray>key</gray></hover> <hover:show_text:'<gray>Argument: task key</gray><newline><gray>must be typed by you</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests values</gray><newline><dark_gray>▸</dark_gray> <gray>No click-to-run button</gray>'><gray>[ task key ]</gray></hover>"
-  help_debug_loops_entry_cancel: "- <hover:show_text:'<gray>cancel</gray> <dark_gray>·</dark_gray> <gray>Cancel tasks matching one task key</gray>'><gray>cancel</gray></hover> <hover:show_text:'<gray>Argument: task key</gray><newline><gray>must be typed by you</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests values</gray><newline><dark_gray>▸</dark_gray> <gray>No click-to-run button</gray>'><gray>[ task key ]</gray></hover>"
+  help_debug_loops_entry_key: "- <hover:show_text:'<gray>key</gray> <dark_gray>·</dark_gray> <gray>View tasks matching one task key</gray>'><gray>key</gray></hover> <hover:show_text:'<gray>Argument: task key</gray><newline><gray>enter this argument manually</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests values</gray><newline><dark_gray>▸</dark_gray> <gray>No button is available for this argument</gray>'><gray>[ task key ]</gray></hover>"
+  help_debug_loops_entry_cancel: "- <hover:show_text:'<gray>cancel</gray> <dark_gray>·</dark_gray> <gray>Cancel tasks matching one task key</gray>'><gray>cancel</gray></hover> <hover:show_text:'<gray>Argument: task key</gray><newline><gray>enter this argument manually</gray><newline><newline><dark_gray>▸</dark_gray> <gray>Tab completion suggests values</gray><newline><dark_gray>▸</dark_gray> <gray>No button is available for this argument</gray>'><gray>[ task key ]</gray></hover>"
   help_debug_loops_entry_cancel_player: "- <hover:show_text:'<gray>cancel-player</gray> <dark_gray>·</dark_gray> <gray>Cancel all long-running tasks of one player</gray>'><gray>cancel-player</gray></hover> <click:run_command:'%root% help debug loops cancel-player'><hover:show_text:'<gray>Argument: player</gray><newline><gray>an online player name; click to see available players</gray>'><gray>[ ✦ Player ]</gray></click>"
   help_loops_player_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiCoreLib debug loops player [player] values</gradient> <gray><st>        </st></gray>"
   help_loops_cancel_player_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiCoreLib debug loops cancel-player [player] values</gradient> <gray><st>        </st></gray>"
   help_debug_action_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiCoreLib debug action Command Help</gradient> <gray><st>        </st></gray>"
-  help_debug_action_entry_run: "- <hover:show_text:'<gray>run</gray> <dark_gray>·</dark_gray> <gray>Dry-run preview or real execution of one action pipeline</gray>'><gray>run</gray></hover> <click:run_command:'%root% help debug action run'><hover:show_text:'<gray>Optional arguments</gray><newline><gray>shadow</gray> <dark_gray>·</dark_gray> <gray>dry-run preview, no real effects</gray><newline><gray>execute</gray> <dark_gray>·</dark_gray> <gray>really run the action pipeline</gray>'><gray>[ ✦ Args ]</gray></click>"
-  help_debug_action_entry_check: "- <hover:show_text:'<gray>check</gray> <dark_gray>·</dark_gray> <gray>Statically check one action pipeline: compile and print diagnostics only</gray>'><gray>check</gray></hover> <hover:show_text:'<gray>Argument: pipeline line</gray><newline><gray>one action pipeline text, must be typed by you</gray><newline><newline><dark_gray>▸</dark_gray> <gray>No click-to-run button</gray>'><gray>[ pipeline line ]</gray></hover>"
+  help_debug_action_entry_run: "- <hover:show_text:'<gray>run</gray> <dark_gray>·</dark_gray> <gray>Dry-run preview or real execution of one action pipeline</gray>'><gray>run</gray></hover> <click:run_command:'%root% help debug action run'><hover:show_text:'<gray>Optional arguments</gray><newline><gray>shadow</gray> <dark_gray>·</dark_gray> <gray>dry-run preview, no real effects</gray><newline><gray>execute</gray> <dark_gray>·</dark_gray> <gray>execute the action pipeline</gray>'><gray>[ ✦ Args ]</gray></click>"
+  help_debug_action_entry_check: "- <hover:show_text:'<gray>check</gray> <dark_gray>·</dark_gray> <gray>Statically check one action pipeline: compile and print diagnostics only</gray>'><gray>check</gray></hover> <hover:show_text:'<gray>Argument: pipeline line</gray><newline><gray>one action pipeline text, enter this argument manually</gray><newline><newline><dark_gray>▸</dark_gray> <gray>No button is available for this argument</gray>'><gray>[ pipeline line ]</gray></hover>"
   help_debug_action_entry_registry: "- <hover:show_text:'<gray>registry</gray> <dark_gray>·</dark_gray> <gray>Check the action stage registry and print diagnostics</gray>'><gray>registry</gray></hover> <click:run_command:'%root% debug action registry'><green>[ ✦ Run ]</green></click>"
   help_debug_action_run_header: "<gray><st>        </st></gray> <gradient:#FF80FF:#00FFFF>EmakiCoreLib debug action run Command Help</gradient> <gray><st>        </st></gray>"
-  help_debug_action_run_entry_shadow: "- <hover:show_text:'<gray>shadow</gray> <dark_gray>·</dark_gray> <gray>Dry-run in shadow mode: prints stage traces, no real effects</gray>'><gray>shadow</gray></hover> <hover:show_text:'<gray>Argument: pipeline line</gray><newline><gray>one action pipeline text, must be typed by you</gray><newline><newline><dark_gray>▸</dark_gray> <gray>No click-to-run button</gray>'><gray>[ pipeline line ]</gray></hover>"
-  help_debug_action_run_entry_execute: "- <hover:show_text:'<gray>execute</gray> <dark_gray>·</dark_gray> <gray>Really run the action pipeline and print stage traces and the summary</gray>'><gray>execute</gray></hover> <hover:show_text:'<gray>Argument: pipeline line</gray><newline><gray>one action pipeline text, must be typed by you</gray><newline><newline><dark_gray>▸</dark_gray> <gray>No click-to-run button</gray>'><gray>[ pipeline line ]</gray></hover>"
+  help_debug_action_run_entry_shadow: "- <hover:show_text:'<gray>shadow</gray> <dark_gray>·</dark_gray> <gray>Dry-run in shadow mode: prints stage traces, no real effects</gray>'><gray>shadow</gray></hover> <hover:show_text:'<gray>Argument: pipeline line</gray><newline><gray>one action pipeline text, enter this argument manually</gray><newline><newline><dark_gray>▸</dark_gray> <gray>No button is available for this argument</gray>'><gray>[ pipeline line ]</gray></hover>"
+  help_debug_action_run_entry_execute: "- <hover:show_text:'<gray>execute</gray> <dark_gray>·</dark_gray> <gray>Execute the action pipeline and print stage traces and a summary</gray>'><gray>execute</gray></hover> <hover:show_text:'<gray>Argument: pipeline line</gray><newline><gray>one action pipeline text, enter this argument manually</gray><newline><newline><dark_gray>▸</dark_gray> <gray>No button is available for this argument</gray>'><gray>[ pipeline line ]</gray></hover>"
   help_value_entry: "- <hover:show_text:'<gray>%value%</gray> <dark_gray>·</dark_gray> <gray>%desc%</gray>'><gray>%value%</gray></hover> <click:run_command:'%run%'><green>[ ✦ Run ]</green></click>"
   help_value_empty: "<dark_gray>( no values available )</dark_gray>"
   help_value_desc_check_module: "Run config prechecks for the %value% module and print the report"
