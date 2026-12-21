@@ -13,6 +13,7 @@ import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
 import emaki.jiuwu.craft.corelib.metrics.BStatsRegistration;
 import emaki.jiuwu.craft.corelib.plugin.AbstractConfigurableEmakiPlugin;
 import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.text.LogMessagesProvider;
 import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.corelib.chat.ChatInputService;
 import emaki.jiuwu.craft.mobs.api.EmakiMobsApi;
@@ -44,7 +45,7 @@ import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.log.LogTags;
 import emaki.jiuwu.craft.mobs.log.MobsLogTag;
 
-public class EmakiMobsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> {
+public class EmakiMobsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements LogMessagesProvider {
 
     private static final String MODULE = "mobs";
     private static final String ROOT_COMMAND = "emobs";

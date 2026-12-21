@@ -19,6 +19,15 @@ permissions:
   emakichat.use:
     description: Allows using the EmakiChat root command
     default: true
+  emakichat.admin:
+    description: Allows EmakiChat administrative and DEBUG commands
+    default: op
+    children:
+      emakichat.admin.channel: true
+      emakichat.admin.filter: true
+      emakichat.admin.audit: true
+      emakichat.admin.reload: true
+      emakichat.debug: true
   emakichat.chat.list:
     description: Allows listing visible channels
     default: true
@@ -36,6 +45,9 @@ permissions:
     default: op
   emakichat.admin.reload:
     description: Allows reloading EmakiChat configuration
+    default: op
+  emakichat.debug:
+    description: Allows toggling and inspecting EmakiChat DEBUG output
     default: op
   emakichat.mod.mute:
     description: Allows muting and unmuting players

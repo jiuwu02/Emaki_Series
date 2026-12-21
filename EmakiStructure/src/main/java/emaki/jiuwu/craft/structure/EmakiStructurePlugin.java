@@ -10,6 +10,7 @@ import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
 import emaki.jiuwu.craft.corelib.metrics.BStatsRegistration;
 import emaki.jiuwu.craft.corelib.plugin.AbstractConfigurableEmakiPlugin;
 import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.text.LogMessagesProvider;
 import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.structure.api.EmakiStructureApi;
 import emaki.jiuwu.craft.structure.command.StructureCommandAdapter;
@@ -38,7 +39,7 @@ import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.log.LogTags;
 import emaki.jiuwu.craft.structure.log.StructureLogTag;
 
-public class EmakiStructurePlugin extends AbstractConfigurableEmakiPlugin<AppConfig> {
+public class EmakiStructurePlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements LogMessagesProvider {
 
     private static final String MODULE = "structure";
     private static final String ROOT_COMMAND = "estructure";

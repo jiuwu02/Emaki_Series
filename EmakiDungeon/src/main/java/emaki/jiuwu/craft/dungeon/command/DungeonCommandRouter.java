@@ -151,7 +151,7 @@ public final class DungeonCommandRouter {
     }
 
     private void routeDebug(CommandSender sender, String[] args) {
-        if (!sender.hasPermission("emakidungeon.admin")) {
+        if (!sender.hasPermission("emakidungeon.debug") && !sender.hasPermission("emakidungeon.admin")) {
             messages.send(sender, CommandKeys.NO_PERMISSION, Map.of());
             return;
         }
@@ -751,7 +751,8 @@ public final class DungeonCommandRouter {
                 if ("admin".equals(sub) && !sender.hasPermission("emakidungeon.admin")) {
                     continue;
                 }
-                if ("debug".equals(sub) && !sender.hasPermission("emakidungeon.admin")) {
+                if ("debug".equals(sub) && !sender.hasPermission("emakidungeon.debug")
+                        && !sender.hasPermission("emakidungeon.admin")) {
                     continue;
                 }
                 if (("party".equals(sub) || "recruit".equals(sub))
@@ -838,7 +839,8 @@ public final class DungeonCommandRouter {
                 return SPECTATE_SUBS;
             }
         }
-        if ("debug".equals(root) && sender.hasPermission("emakidungeon.admin")) {
+        if ("debug".equals(root) && (sender.hasPermission("emakidungeon.debug")
+                || sender.hasPermission("emakidungeon.admin"))) {
             emaki.jiuwu.craft.corelib.debug.DebugCommand command = debugCommand;
             return command == null ? List.of()
                     : command.tabComplete(Arrays.copyOfRange(args, 1, args.length));

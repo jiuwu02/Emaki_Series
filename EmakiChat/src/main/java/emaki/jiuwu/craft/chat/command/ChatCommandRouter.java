@@ -1,8 +1,10 @@
 package emaki.jiuwu.craft.chat.command;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.bukkit.Bukkit;
@@ -22,6 +24,7 @@ import emaki.jiuwu.craft.chat.msg.MsgService;
 import emaki.jiuwu.craft.chat.mute.MuteRecord;
 import emaki.jiuwu.craft.chat.mute.MuteService;
 import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.debug.DebugCommand;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 
 public final class ChatCommandRouter {
@@ -40,12 +43,14 @@ public final class ChatCommandRouter {
     private final Runnable reload;
     private final String version;
     private final org.bukkit.plugin.Plugin owner;
+    private final DebugCommand debugCommand;
     private emaki.jiuwu.craft.chat.apiimpl.ChatApiService apiService;
 
     public ChatCommandRouter(ChatService chatService, ChannelRegistry registry,
             MuteService muteService, FilterService filterService, MsgService msgService,
             AuditService audit, AuditQueryService auditQueryService,
-            MessageService messages, Runnable reload, String version, org.bukkit.plugin.Plugin owner) {
+            MessageService messages, Runnable reload, String version, org.bukkit.plugin.Plugin owner,
+            DebugCommand debugCommand) {
         this.chatService = chatService;
         this.registry = registry;
         this.muteService = muteService;
@@ -57,6 +62,7 @@ public final class ChatCommandRouter {
         this.reload = reload;
         this.version = version;
         this.owner = owner;
+        this.debugCommand = debugCommand;
     }
 
     public void attachApiService(emaki.jiuwu.craft.chat.apiimpl.ChatApiService apiService) {
@@ -520,8 +526,11 @@ public final class ChatCommandRouter {
 
     public List<String> suggest(CommandSender sender, String[] args) {
         if (args.length <= 1) {
-            return filter(List.of("channel", "mute", "unmute", "filter", "msg", "audit", "socialspy", "reload"),
+            return filter(List.of("channel", "mute", "unmute", "filter", "msg", "audit", "socialspy", "reload", "debug"),
                     args.length == 0 ? "" : args[0]);
+        }
+        if (args[0].equalsIgnoreCase("debug") && debugCommand != null) {
+            return debugCommand.tabComplete(Arrays.copyOfRange(args, 1, args.length));
         }
         if (args[0].equalsIgnoreCase("audit") && args.length == 2) {
             return filter(List.of("query"), args[1]);
@@ -579,8 +588,13 @@ public final class ChatCommandRouter {
 
 
     private void routeDebug(CommandSender sender, String[] args) {
-        if (!sender.hasPermission("emakichat.admin.debug")) {
+        if (!sender.hasPermission("emakichat.debug") && !sender.hasPermission("emakichat.admin")) {
             deny(sender);
+            return;
+        }
+        if (debugCommand != null && (args.length < 2
+                || !Set.of("audit", "filter", "channel").contains(args[1].toLowerCase()))) {
+            debugCommand.handle(sender, Arrays.copyOfRange(args, 1, args.length), messages);
             return;
         }
         if (args.length < 2) {

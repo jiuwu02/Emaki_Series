@@ -33,6 +33,7 @@ import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckReport;
 import emaki.jiuwu.craft.corelib.db.DatabaseMaintenance;
 import emaki.jiuwu.craft.corelib.db.DatabaseService;
 import emaki.jiuwu.craft.corelib.debug.ActionDebugRunner;
+import emaki.jiuwu.craft.corelib.debug.DebugCommand;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.command.CommandTabHelper;
@@ -42,10 +43,11 @@ public final class CoreLibCommandRouter implements TabExecutor {
 
     private static final String PERMISSION_RELOAD = "emakicorelib.reload";
     private static final String PERMISSION_ADMIN = "emakicorelib.admin";
+    private static final String PERMISSION_DEBUG = "emakicorelib.debug";
     private static final List<String> SUB_COMMANDS = List.of("help", "reload", "check", "debug", "action", "db");
     private static final List<String> ACTION_MODES = List.of("list", "run");
     private static final List<String> CHECK_MODES = List.of("report", "--fix");
-    private static final List<String> DEBUG_MODES = List.of("loops", "all", "action");
+    private static final List<String> DEBUG_MODES = List.of("loops", "all", "action", "status", "on", "off", "player", "module");
     private static final List<String> DEBUG_ACTION_MODES = List.of("run", "check", "registry");
     private static final List<String> DEBUG_ACTION_RUN_MODES = List.of("shadow", "execute");
     private static final List<String> DEBUG_ALL_MODES = List.of("on", "off", "status");
@@ -340,7 +342,7 @@ public final class CoreLibCommandRouter implements TabExecutor {
     }
 
     private boolean handleDebug(CommandSender sender, String label, String[] args) {
-        if (!sender.hasPermission(PERMISSION_ADMIN)) {
+        if (!sender.hasPermission(PERMISSION_DEBUG) && !sender.hasPermission(PERMISSION_ADMIN)) {
             sendLang(sender, "command.no_permission_admin");
             return true;
         }
@@ -349,6 +351,12 @@ public final class CoreLibCommandRouter implements TabExecutor {
         }
         if (args.length >= 2 && "action".equalsIgnoreCase(args[1])) {
             return handleDebugAction(sender, args);
+        }
+        if (args.length >= 2 && Set.of("status", "on", "off", "player", "module")
+                .contains(args[1].toLowerCase(Locale.ROOT))) {
+            DebugCommand command = new DebugCommand(plugin.debugLogger(), Set.of("corelib"), plugin.getName());
+            command.handle(sender, Arrays.copyOfRange(args, 1, args.length), plugin.messageService());
+            return true;
         }
         if (args.length < 2 || !"loops".equalsIgnoreCase(args[1])) {
             sendHelpPage(sender, helpRoot(label), List.of("debug"));
@@ -810,7 +818,8 @@ public final class CoreLibCommandRouter implements TabExecutor {
         return switch (subcommand) {
             case "help" -> true;
             case "reload" -> sender.hasPermission(PERMISSION_RELOAD);
-            case "check", "debug", "action", "db" -> sender.hasPermission(PERMISSION_ADMIN);
+            case "check", "action", "db" -> sender.hasPermission(PERMISSION_ADMIN);
+            case "debug" -> sender.hasPermission(PERMISSION_DEBUG) || sender.hasPermission(PERMISSION_ADMIN);
             default -> true;
         };
     }

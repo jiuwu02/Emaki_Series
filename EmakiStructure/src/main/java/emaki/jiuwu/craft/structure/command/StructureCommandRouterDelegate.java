@@ -611,7 +611,8 @@ final class StructureCommandRouterDelegate {
     }
 
     void handleDebug(CommandSender sender, String[] args) {
-        if (!sender.hasPermission(StructureCommandRouter.PERMISSION_ADMIN)) {
+        if (!sender.hasPermission(StructureCommandRouter.PERMISSION_DEBUG)
+                && !sender.hasPermission(StructureCommandRouter.PERMISSION_ADMIN)) {
             ownerRef.plugin.messageService().send(sender, CommandKeys.NO_PERMISSION);
             return;
         }

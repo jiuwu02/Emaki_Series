@@ -60,3 +60,7 @@ permissions:
       emakistructure.use: true
       emakistructure.edit: true
       emakistructure.reload: true
+      emakistructure.debug: true
+  emakistructure.debug:
+    description: Allows toggling and inspecting EmakiStructure DEBUG output
+    default: op

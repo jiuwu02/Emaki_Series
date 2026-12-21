@@ -1,6 +1,7 @@
 package emaki.jiuwu.craft.team.command;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -13,6 +14,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.debug.DebugCommand;
 import emaki.jiuwu.craft.team.api.Result;
 import emaki.jiuwu.craft.team.api.TeamJoinMode;
 import emaki.jiuwu.craft.team.api.TeamSnapshot;
@@ -28,7 +30,7 @@ public final class TeamCommandRouter {
     private static final List<String> ROOT_SUBCOMMANDS = List.of(
             "help", "create", "invite", "invite-permission", "accept", "deny", "join", "apply",
             "leave", "kick", "transfer", "disband", "chat", "info", "settings", "role", "tp", "tphere",
-            "tp-permission", "tpaccept", "tpdeny", "reload", "admin");
+            "tp-permission", "tpaccept", "tpdeny", "reload", "admin", "debug");
 
     private static final int AUDIT_PAGE_SIZE = 8;
     private static final java.time.format.DateTimeFormatter AUDIT_TIME_FORMAT =
@@ -43,12 +45,13 @@ public final class TeamCommandRouter {
     private final Runnable reloadAction;
     private final BiFunction<String, String, StoreConverter.Report> convertAction;
     private final RenameInputService renameInputs;
+    private final DebugCommand debugCommand;
     private emaki.jiuwu.craft.team.gui.TeamGuiService gui;
 
     public TeamCommandRouter(TeamService teams, TeleportService teleports, TeamChatService chat,
             MessageService messages, Supplier<AppConfig> config, Runnable reloadAction,
             BiFunction<String, String, StoreConverter.Report> convertAction,
-            RenameInputService renameInputs) {
+            RenameInputService renameInputs, DebugCommand debugCommand) {
         this.teams = teams;
         this.teleports = teleports;
         this.chat = chat;
@@ -57,6 +60,7 @@ public final class TeamCommandRouter {
         this.reloadAction = reloadAction;
         this.convertAction = convertAction;
         this.renameInputs = renameInputs;
+        this.debugCommand = debugCommand;
     }
 
     public void attachGui(emaki.jiuwu.craft.team.gui.TeamGuiService gui) {
@@ -96,6 +100,7 @@ public final class TeamCommandRouter {
             case "tpdeny" -> tpdeny(sender, args);
             case "reload" -> reload(sender);
             case "admin" -> admin(sender, args);
+            case "debug" -> debug(sender, args);
             default -> messages.send(sender, "command.unknown", Map.of("command", sub));
         }
     }
@@ -578,6 +583,7 @@ public final class TeamCommandRouter {
             case "tpdeny" -> "emakiteam.tp.deny";
             case "reload" -> "emakiteam.reload";
             case "admin" -> "emakiteam.admin.disband";
+            case "debug" -> "emakiteam.debug";
             default -> null;
         };
     }
@@ -634,6 +640,9 @@ public final class TeamCommandRouter {
             return candidates;
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
+        if ("debug".equals(sub) && debugCommand != null) {
+            return debugCommand.tabComplete(Arrays.copyOfRange(args, 1, args.length));
+        }
         if (args.length == 2) {
             return switch (sub) {
                 case "invite", "accept", "deny", "kick", "transfer", "tp", "tpaccept", "tpdeny" -> onlineNames(args[1]);
@@ -680,6 +689,18 @@ public final class TeamCommandRouter {
             };
         }
         return List.of();
+    }
+
+    private void debug(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("emakiteam.debug") && !sender.hasPermission("emakiteam.admin")) {
+            messages.send(sender, "command.no_permission", Map.of());
+            return;
+        }
+        if (debugCommand == null) {
+            messages.send(sender, "command.unknown", Map.of("command", "debug"));
+            return;
+        }
+        debugCommand.handle(sender, Arrays.copyOfRange(args, 1, args.length), messages);
     }
 
     private List<String> onlineNames(String prefix) {

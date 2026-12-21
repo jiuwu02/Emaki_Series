@@ -26,9 +26,13 @@ permissions:
   emakidummy.admin:
     description: 场景执行与批量停机
     default: op
+  emakidummy.debug:
+    description: Allows toggling and inspecting EmakiDummy DEBUG output
+    default: op
   emakidummy.*:
     description: EmakiDummy 全部权限通配
     default: op
     children:
       emakidummy.use: true
       emakidummy.admin: true
+      emakidummy.debug: true

@@ -41,6 +41,7 @@ import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
 import emaki.jiuwu.craft.corelib.metrics.BStatsRegistration;
 import emaki.jiuwu.craft.corelib.plugin.AbstractConfigurableEmakiPlugin;
 import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.text.LogMessagesProvider;
 import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.dungeon.action.ActionBridge;
 import emaki.jiuwu.craft.dungeon.api.EmakiDungeonApi;
@@ -134,7 +135,7 @@ import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.log.LogTags;
 import emaki.jiuwu.craft.dungeon.log.DungeonLogTag;
 
-public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> {
+public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements LogMessagesProvider {
 
     private static final String MODULE = "dungeon";
     private static final String ROOT_COMMAND = "edungeon";

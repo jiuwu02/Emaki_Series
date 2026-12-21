@@ -50,6 +50,7 @@ permissions:
       emakikits.cdk: true
       emakikits.check: true
       emakikits.edit: true
+      emakikits.debug: true
   emakikits.reload:
     description: Allows reloading EmakiKits configuration
     default: op
@@ -74,3 +75,6 @@ permissions:
   emakikits.top:
     description: Allows opening the invite leaderboard GUI
     default: true
+  emakikits.debug:
+    description: Allows toggling and inspecting EmakiKits DEBUG output
+    default: op

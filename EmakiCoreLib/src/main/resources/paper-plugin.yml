@@ -12,6 +12,10 @@ permissions:
     default: op
     children:
       emakicorelib.reload: true
+      emakicorelib.debug: true
+  emakicorelib.debug:
+    description: Allows toggling and inspecting EmakiCoreLib DEBUG output
+    default: op
   emakicorelib.reload:
     description: Allows reloading EmakiCoreLib configuration
     default: op

@@ -103,9 +103,13 @@ public final class DebugLogger {
         if (!shouldLog(module, player)) {
             return;
         }
+        String template = resolveTemplate("debug.dynamic");
+        String rendered = "debug.dynamic".equals(template)
+                ? Texts.toStringSafe(message)
+                : Texts.formatTemplate(template, Map.of("message", Texts.toStringSafe(message)));
         logConsole("debug.console.line", Map.of(
                 "module", Texts.lower(module),
-                "message", Texts.toStringSafe(message)
+                "message", rendered
         ));
     }
 

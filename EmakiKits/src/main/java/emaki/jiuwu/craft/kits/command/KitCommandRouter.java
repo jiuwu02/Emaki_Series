@@ -4,6 +4,7 @@ import emaki.jiuwu.craft.kits.EmakiKitsPlugin;
 import emaki.jiuwu.craft.kits.config.AppConfig;
 import emaki.jiuwu.craft.kits.config.KitIds;
 import emaki.jiuwu.craft.corelib.api.command.CommandTabHelper;
+import emaki.jiuwu.craft.corelib.debug.DebugCommand;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.kits.limit.TimeWindow;
 import emaki.jiuwu.craft.kits.model.ChoiceOption;
@@ -40,7 +41,7 @@ public final class KitCommandRouter {
 
     private static final List<String> TOP = List.of("help", "list", "claim", "choose", "buy",
             "redeem", "code", "invite", "open", "inspect", "grant", "cdk", "reload",
-            "check", "preview", "edit", "top");
+            "check", "preview", "edit", "top", "debug");
     private static final List<String> KIT_ARG_SUBS = List.of(
             "claim", "choose", "buy", "redeem", "open", "preview", "edit");
     private static final String HELP_ROOT = "/ekits";
@@ -227,6 +228,7 @@ public final class KitCommandRouter {
                 }
                 plugin.topService().open(player, page);
             }
+            case "debug" -> debug(sender, args);
             default -> messages.send(sender, "general.unknown_command");
         }
     }
@@ -244,6 +246,9 @@ public final class KitCommandRouter {
         }
         if (!hasSubcommandPermission(sender, args[0].toLowerCase(Locale.ROOT))) {
             return List.of();
+        }
+        if ("debug".equalsIgnoreCase(args[0]) && plugin.debugCommand() != null) {
+            return plugin.debugCommand().tabComplete(Arrays.copyOfRange(args, 1, args.length));
         }
         if (args.length == 2) {
             String sub = args[0].toLowerCase(Locale.ROOT);
@@ -330,6 +335,8 @@ public final class KitCommandRouter {
             case "preview" -> sender.hasPermission("emakikits.preview");
             case "edit" -> sender.hasPermission("emakikits.edit");
             case "top" -> sender.hasPermission("emakikits.top");
+            case "debug" -> sender.hasPermission("emakikits.debug")
+                    || sender.hasPermission("emakikits.admin");
             default -> true;
         };
     }
@@ -708,6 +715,19 @@ public final class KitCommandRouter {
             return true;
         }
         return false;
+    }
+
+    private void debug(CommandSender sender, String[] args) {
+        if (!hasSubcommandPermission(sender, "debug")) {
+            messages.send(sender, "error.permission.denied", Map.of("sub", "debug"));
+            return;
+        }
+        DebugCommand command = plugin.debugCommand();
+        if (command == null) {
+            messages.send(sender, "general.unknown_command");
+            return;
+        }
+        command.handle(sender, Arrays.copyOfRange(args, 1, args.length), messages);
     }
 
     private Player requirePlayer(CommandSender sender) {

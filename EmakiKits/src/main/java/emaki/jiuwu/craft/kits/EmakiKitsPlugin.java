@@ -37,15 +37,21 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Logger;
 import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.log.LogTags;
 import emaki.jiuwu.craft.kits.log.KitsLogTag;
+import emaki.jiuwu.craft.corelib.debug.DebugCommand;
+import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.debug.DebugLoggerProvider;
+import emaki.jiuwu.craft.corelib.text.LogMessagesProvider;
 
-public final class EmakiKitsPlugin extends JavaPlugin {
+public final class EmakiKitsPlugin extends JavaPlugin implements DebugLoggerProvider, LogMessagesProvider {
 
     private static final String ROOT_COMMAND = "ekits";
+    private static final Set<String> DEBUG_MODULES = Set.of("kits");
     private static final String DEFAULT_PREFIX =
             "<gray>[ <gradient:#EA580C:#FED7AA>EmakiKits</gradient> ]</gray> ";
     private static final int STARTUP_ASCII_START_COLOR = 0xEA580C;
@@ -75,6 +81,8 @@ public final class EmakiKitsPlugin extends JavaPlugin {
     private volatile AppConfig config = AppConfig.defaults();
     private KitStore store;
     private MessageService messages;
+    private DebugLogger debugLogger;
+    private DebugCommand debugCommand;
     private LanguageLoader languageLoader;
     private BootstrapService bootstrapService;
     private EconomyPort economy;
@@ -113,6 +121,9 @@ public final class EmakiKitsPlugin extends JavaPlugin {
         languageLoader = new LanguageLoader(this, "lang", "lang", "zh_CN", "zh_CN");
         messages = new MessageService(this, languageLoader, DEFAULT_PREFIX, true);
         languageLoader.load();
+        debugLogger = new DebugLogger(this, languageLoader);
+        debugLogger.setFallbackLoader(coreLib.languageLoader());
+        debugCommand = new DebugCommand(debugLogger, DEBUG_MODULES, getName());
         bootstrapService = new BootstrapService(this, messages, VERSIONED_FILES,
                 STATIC_FILES, DEFAULT_DATA_FILES, EXTRA_DIRECTORIES,
                 BootstrapAssemblies.hooks(this::releaseDefaultData, null, null));
@@ -202,6 +213,8 @@ public final class EmakiKitsPlugin extends JavaPlugin {
             store.seal();
         }
         messages.info(LogTag.SHUTDOWN, "console.plugin_stopped");
+        debugCommand = null;
+        debugLogger = null;
     }
 
     public int reloadContent() {
@@ -262,8 +275,18 @@ public final class EmakiKitsPlugin extends JavaPlugin {
         return !(raw instanceof Boolean booleanValue) || booleanValue;
     }
 
+    @Override
     public MessageService messageService() {
         return messages;
+    }
+
+    @Override
+    public DebugLogger debugLogger() {
+        return debugLogger;
+    }
+
+    public DebugCommand debugCommand() {
+        return debugCommand;
     }
 
     public KitService kitService() {

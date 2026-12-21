@@ -30,25 +30,30 @@ import emaki.jiuwu.craft.dummy.session.DummySession;
 import emaki.jiuwu.craft.dummy.transport.TransportEndpoint;
 import emaki.jiuwu.craft.corelib.api.command.CommandKeys;
 import emaki.jiuwu.craft.corelib.api.command.CommandTabHelper;
+import emaki.jiuwu.craft.corelib.debug.DebugCommand;
 
 public final class DummyCommandRouter {
 
     private static final List<String> SUB_COMMANDS = List.of(
             "help", "join", "leave", "say", "cmd", "walk", "look", "interact", "attack",
             "click", "teleport", "exp", "inv", "list", "scenario", "stop-all",
-            "swing", "sneak", "drop", "hotbar", "use", "interact-entity", "hit", "dig",
-            "swap", "release", "left-click-air", "state", "block");
+                "swing", "sneak", "drop", "hotbar", "use", "interact-entity", "hit", "dig",
+            "swap", "release", "left-click-air", "state", "block", "debug");
     private static final List<String> SCENARIO_ACTIONS = List.of("run", "stop");
     private static final String PERMISSION_ADMIN = "emakidummy.admin";
+    private static final String PERMISSION_DEBUG = "emakidummy.debug";
 
     private final MessageService messages;
     private final DummyManager manager;
     private final ScenarioEngine engine;
+    private final DebugCommand debugCommand;
 
-    public DummyCommandRouter(MessageService messages, DummyManager manager, ScenarioEngine engine) {
+    public DummyCommandRouter(MessageService messages, DummyManager manager, ScenarioEngine engine,
+            DebugCommand debugCommand) {
         this.messages = messages;
         this.manager = manager;
         this.engine = engine;
+        this.debugCommand = debugCommand;
     }
 
     public void route(CommandSender sender, String[] args) {
@@ -86,6 +91,7 @@ public final class DummyCommandRouter {
             case "left-click-air" -> routeLeftClickAir(sender, args);
             case "state" -> routeState(sender, args);
             case "block" -> routeBlock(sender, args);
+            case "debug" -> routeDebug(sender, args);
             default -> messages.send(sender, "general.unknown_command", Map.of("sub", args[0]));
         }
     }
@@ -97,9 +103,15 @@ public final class DummyCommandRouter {
                 subcommands.remove("scenario");
                 subcommands.remove("stop-all");
             }
+            if (!sender.hasPermission(PERMISSION_DEBUG) && !sender.hasPermission(PERMISSION_ADMIN)) {
+                subcommands.remove("debug");
+            }
             return prefixFilter(subcommands, args.length == 0 ? "" : args[0]);
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
+        if ("debug".equals(sub) && args.length > 1 && debugCommand != null) {
+            return debugCommand.tabComplete(Arrays.copyOfRange(args, 1, args.length));
+        }
         if ("click".equals(sub) && args.length == 3) {
             return CommandTabHelper.completeIntRange(args[2], 0, 53);
         }
@@ -139,6 +151,18 @@ public final class DummyCommandRouter {
             }
         }
         return List.of();
+    }
+
+    private void routeDebug(CommandSender sender, String[] args) {
+        if (!sender.hasPermission(PERMISSION_DEBUG) && !sender.hasPermission(PERMISSION_ADMIN)) {
+            messages.send(sender, CommandKeys.NO_PERMISSION);
+            return;
+        }
+        if (debugCommand == null) {
+            messages.send(sender, "general.unknown_command");
+            return;
+        }
+        debugCommand.handle(sender, Arrays.copyOfRange(args, 1, args.length), messages);
     }
 
     private void routeJoin(CommandSender sender, String[] args) {

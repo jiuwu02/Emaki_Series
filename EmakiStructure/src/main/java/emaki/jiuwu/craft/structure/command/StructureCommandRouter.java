@@ -56,6 +56,7 @@ public final class StructureCommandRouter {
     public static final String PERMISSION_EDIT = "emakistructure.edit";
     public static final String PERMISSION_RELOAD = "emakistructure.reload";
     public static final String PERMISSION_ADMIN = "emakistructure.admin";
+    public static final String PERMISSION_DEBUG = "emakistructure.debug";
 
     private static final List<String> TOP_LEVEL =
             List.of("help", "get", "select", "structure", "reload", "multiblock", "debug");
@@ -780,7 +781,8 @@ public final class StructureCommandRouter {
     boolean hasPermission(CommandSender sender, String subcommand) {
         return switch (subcommand) {
             case "help" -> true;
-            case "debug" -> sender.hasPermission(PERMISSION_ADMIN);
+            case "debug" -> sender.hasPermission(PERMISSION_DEBUG)
+                    || sender.hasPermission(PERMISSION_ADMIN);
             case "get" -> sender.hasPermission(PERMISSION_USE);
             case "reload" -> sender.hasPermission(PERMISSION_RELOAD);
             case "structure" -> sender.hasPermission(PERMISSION_EDIT);

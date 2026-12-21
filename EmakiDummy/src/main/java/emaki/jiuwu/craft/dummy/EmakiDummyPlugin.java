@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -17,10 +18,13 @@ import org.bukkit.plugin.java.JavaPlugin;
 import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.async.AsyncFileService;
+import emaki.jiuwu.craft.corelib.debug.DebugCommand;
+import emaki.jiuwu.craft.corelib.debug.DebugLogger;
 import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
 import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
 import emaki.jiuwu.craft.corelib.plugin.AbstractConfigurableEmakiPlugin;
 import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.text.LogMessagesProvider;
 import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.dummy.command.DummyCommandAdapter;
 import emaki.jiuwu.craft.dummy.command.DummyCommandRouter;
@@ -38,9 +42,10 @@ import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.log.LogTags;
 
-public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> {
+public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements LogMessagesProvider {
 
     private static final String ROOT_COMMAND = "edummy";
+    private static final Set<String> DEBUG_MODULES = Set.of("dummy");
     private static final int RECONCILE_PERIOD_TICKS = 100;
     private static final int PICKUP_PERIOD_TICKS = 10;
 
@@ -49,6 +54,7 @@ public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
     private YamlConfigLoader<AppConfig> appConfigLoader;
     private LanguageLoader languageLoader;
     private MessageService messageService;
+    private DebugCommand debugCommand;
     private DummyLogger dummyLogger;
     private DummyManager manager;
     private ScenarioEngine engine;
@@ -71,6 +77,8 @@ public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         languageLoader = new LanguageLoader(this);
         languageLoader.load();
         messageService = new MessageService(this, languageLoader, "EmakiDummy");
+        setDebugLogger(new DebugLogger(this, languageLoader));
+        debugCommand = new DebugCommand(debugLogger(), DEBUG_MODULES, getName());
         appConfigLoader = new YamlConfigLoader<>(this, "config.yml", "config.yml", AppConfig::defaults,
                 AppConfig::parse, "console.loader_config_load_error", "version");
         appConfigLoader.load();
@@ -92,6 +100,7 @@ public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         try {
             EmakiCoreLibPlugin coreLib = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
             dispatcher = coreLib.executionDispatcher();
+            debugLogger().setFallbackLoader(coreLib.languageLoader());
             scope = coreLib.asyncFileScope(this);
         } catch (RuntimeException failure) {
             dummyLogger.log(LogLevel.ERROR, "runtime",
@@ -115,7 +124,7 @@ public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
             messageService.warning(null, "console.scenario_load_failed",
                     Map.of("file", file, "reason", reason));
         }
-        router = new DummyCommandRouter(messageService, manager, engine);
+        router = new DummyCommandRouter(messageService, manager, engine, debugCommand);
         registerCommandHandler();
         startTimers(appConfig);
         runtimeInitialized = true;
@@ -171,6 +180,8 @@ public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         if (messageService != null) {
             messageService.info(LogTag.SHUTDOWN, "console.plugin_stopped");
         }
+        debugCommand = null;
+        setDebugLogger(null);
     }
 
     @Override
@@ -180,6 +191,10 @@ public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
 
     public MessageService messageService() {
         return messageService;
+    }
+
+    public DebugCommand debugCommand() {
+        return debugCommand;
     }
 
     public LanguageLoader languageLoader() {

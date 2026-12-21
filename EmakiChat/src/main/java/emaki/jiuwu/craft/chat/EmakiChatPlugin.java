@@ -2,6 +2,7 @@ package emaki.jiuwu.craft.chat;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.bukkit.plugin.Plugin;
 
@@ -44,6 +45,7 @@ import emaki.jiuwu.craft.corelib.api.data.SchemaMigrations;
 import emaki.jiuwu.craft.corelib.api.data.TableWriter;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
+import emaki.jiuwu.craft.corelib.debug.DebugCommand;
 import emaki.jiuwu.craft.corelib.api.text.ConsoleOutputs;
 import emaki.jiuwu.craft.corelib.debug.DebugLogger;
 import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
@@ -74,6 +76,7 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
 
     private LanguageLoader languageLoader;
     private MessageService messageService;
+    private DebugCommand debugCommand;
     private YamlConfigLoader<AppConfig> appConfigLoader;
     private EmakiScheduling scheduling;
     private PlayerChannelStateStore stateStore;
@@ -120,6 +123,8 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
+        debugLogger().setFallbackLoader(EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).languageLoader());
+        debugCommand = new DebugCommand(debugLogger(), Set.of("chat"), getName());
         messageService.info(LogTag.STARTUP, "console.plugin_starting", Map.of());
         appConfigLoader = new YamlConfigLoader<>(this, "config.yml", "config.yml",
                 AppConfig::defaults, AppConfig::parse, "console.loader_config_load_error", "version");
@@ -238,7 +243,7 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         getServer().getPluginManager().registerEvents(new ChatListener(chatService, stateStore, msgService, msgStore), this);
         ChatCommandRouter router = new ChatCommandRouter(chatService, registry, muteService, filterService,
                 msgService, auditService, auditQueryService, messageService, this::reload,
-                getPluginMeta().getVersion(), this);
+                getPluginMeta().getVersion(), this, debugCommand);
         router.attachApiService(chatApiService);
         registerCommand(ROOT_COMMAND, "EmakiChat 命令", ROOT_ALIASES,
                 new ChatCommandAdapter(router, "emakichat.use"));
@@ -386,6 +391,10 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         return muteService;
     }
 
+    public DebugCommand debugCommand() {
+        return debugCommand;
+    }
+
     private void reload() {
         appConfigLoader.load();
         languageLoader.load();
@@ -400,6 +409,7 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
     @Override
     public void onDisable() {
         EmakiChatApi.install(null);
+        debugCommand = null;
         unregisterPlaceholderExpansion();
         chatService = null;
         if (queuePumpTask != null) {

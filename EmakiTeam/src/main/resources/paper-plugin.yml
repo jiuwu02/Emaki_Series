@@ -135,8 +135,12 @@ permissions:
       emakiteam.admin.disband: true
       emakiteam.admin.convert: true
       emakiteam.audit: true
+      emakiteam.debug: true
   emakiteam.audit:
     description: Allows querying team audit records
+    default: op
+  emakiteam.debug:
+    description: Allows toggling and inspecting EmakiTeam DEBUG output
     default: op
   emakiteam.admin.disband:
     description: Allows force-disbanding teams

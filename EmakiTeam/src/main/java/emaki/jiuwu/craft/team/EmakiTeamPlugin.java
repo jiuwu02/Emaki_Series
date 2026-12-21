@@ -16,6 +16,7 @@ import emaki.jiuwu.craft.corelib.api.data.SharedStateRepository;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.debug.DebugCommand;
 import emaki.jiuwu.craft.corelib.log.LogTag;
 import emaki.jiuwu.craft.corelib.log.LogTags;
 import emaki.jiuwu.craft.corelib.text.LogMessages;
@@ -66,6 +67,7 @@ import emaki.jiuwu.craft.team.storage.YamlTeamStore;
 public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements LogMessagesProvider {
 
     private static final String ROOT_COMMAND = "eteam";
+    private static final Set<String> DEBUG_MODULES = Set.of("team");
     private static final List<String> ROOT_ALIASES = List.of("et");
     private static final String DEFAULT_PREFIX =
             "<gray>[ <gradient:#64748B:#E2E8F0>EmakiTeam</gradient> ]</gray>";
@@ -81,6 +83,7 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
 
     private LanguageLoader languageLoader;
     private MessageService messageService;
+    private DebugCommand debugCommand;
     private YamlConfigLoader<AppConfig> appConfigLoader;
     private TeamRegistry registry;
     private volatile TeamStore store;
@@ -127,6 +130,8 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         languageLoader.load();
         messageService = new MessageService(this, languageLoader, DEFAULT_PREFIX, true);
         setDebugLogger(new DebugLogger(this, languageLoader));
+        debugLogger().setFallbackLoader(EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).languageLoader());
+        debugCommand = new DebugCommand(debugLogger(), DEBUG_MODULES, getName());
         messageService.info(LogTag.STARTUP, "console.plugin_starting");
         registerConfigPrecheckContributor();
         appConfigLoader = new YamlConfigLoader<>(this, "config.yml", "config.yml",
@@ -161,7 +166,7 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         getServer().getPluginManager().registerEvents(combatTracker, this);
         OneShotMarks expMarks = new OneShotMarks();
         TeamCommandRouter router = new TeamCommandRouter(teamService, teleportService, chatService,
-                messageService, this::appConfig, this::reload, this::convertStores, renameInputs);
+                messageService, this::appConfig, this::reload, this::convertStores, renameInputs, debugCommand);
         guiService = new emaki.jiuwu.craft.team.gui.TeamGuiService(this, teamService, teleportService,
                 chatService, messageService, this::appConfig, renameInputs);
         router.attachGui(guiService);
@@ -275,6 +280,8 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         if (messageService != null) {
             messageService.info(LogTag.SHUTDOWN, "console.plugin_stopped");
         }
+        debugCommand = null;
+        setDebugLogger(null);
     }
 
     private TeamStore createStore() {
