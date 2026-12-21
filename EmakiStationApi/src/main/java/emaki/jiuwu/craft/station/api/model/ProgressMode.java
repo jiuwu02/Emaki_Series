@@ -38,15 +38,6 @@ public enum ProgressMode {
      * @return the parsed mode, or {@code fallback}
      */
     public static @NotNull ProgressMode parse(@Nullable String raw, @NotNull ProgressMode fallback) {
-        if (raw == null || raw.isBlank()) {
-            return fallback;
-        }
-        String normalized = raw.trim().toLowerCase(Locale.ROOT);
-        for (ProgressMode mode : values()) {
-            if (mode.token().equals(normalized)) {
-                return mode;
-            }
-        }
-        return fallback;
+        return EnumTokenParser.parse(raw, fallback, values(), ProgressMode::token);
     }
 }

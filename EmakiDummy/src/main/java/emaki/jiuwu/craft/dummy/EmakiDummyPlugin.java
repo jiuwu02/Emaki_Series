@@ -86,7 +86,9 @@ public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         messageService.info(LogTag.STARTUP, "console.plugin_starting");
         try {
             Files.createDirectories(dataPath("logs", "dummy"));
-        } catch (java.io.IOException ignored) {
+        } catch (java.io.IOException failure) {
+            messageService.warning(LogTag.STARTUP, "console.config_issue", Map.of(
+                    "detail", "无法创建 Dummy 日志目录: " + String.valueOf(failure.getMessage())));
         }
         dummyLogger = new DummyLogger(dataPath("logs", "dummy"), appConfig.logRetentionDays(),
                 appConfig.perDummyLogFiles(), key -> LogTags.head(this, key));

@@ -82,6 +82,8 @@ public final class EnhancementAttemptService {
     final CraftOperationJournal<JournalEntry> operationJournal =
             CraftOperationJournal.ofMemory(MAX_JOURNAL_ENTRIES);
     final AtomicBoolean accepting = new AtomicBoolean(true);
+    private final EnhancementAttemptServiceDelegate delegate;
+    private final EnhancementAttemptServiceDelegate2 pityDelegate;
 
     public EnhancementAttemptService(EmakiStrengthenPlugin plugin,
             EnhancementTargetRegistry targetRegistry,
@@ -110,52 +112,54 @@ public final class EnhancementAttemptService {
         this.progressionResolver = Objects.requireNonNull(progressionResolver, "progressionResolver");
         this.affixLayerCodec = affixLayerCodec;
         this.masteryProgressService = masteryProgressService;
+        this.delegate = new EnhancementAttemptServiceDelegate(this);
+        this.pityDelegate = new EnhancementAttemptServiceDelegate2(this);
     }
 
-    public boolean accepting() { return new EnhancementAttemptServiceDelegate(this).accepting(); }
+    public boolean accepting() { return delegate.accepting(); }
 
-    public void freezeAccepting() { new EnhancementAttemptServiceDelegate(this).freezeAccepting(); }
+    public void freezeAccepting() { delegate.freezeAccepting(); }
 
-    public void resumeAccepting() { new EnhancementAttemptServiceDelegate(this).resumeAccepting(); }
+    public void resumeAccepting() { delegate.resumeAccepting(); }
 
-    public boolean drain(long timeout, TimeUnit unit) { return new EnhancementAttemptServiceDelegate(this).drain(timeout, unit); }
+    public boolean drain(long timeout, TimeUnit unit) { return delegate.drain(timeout, unit); }
 
-    public @NotNull Map<String, String> journalSnapshot() { return new EnhancementAttemptServiceDelegate(this).journalSnapshot(); }
+    public @NotNull Map<String, String> journalSnapshot() { return delegate.journalSnapshot(); }
 
-    public @NotNull Map<String, String> journalPhases() { return new EnhancementAttemptServiceDelegate(this).journalPhases(); }
+    public @NotNull Map<String, String> journalPhases() { return delegate.journalPhases(); }
 
-    public @Nullable EnhancementOperationView operationView(@Nullable String operationId) { return new EnhancementAttemptServiceDelegate(this).operationView(operationId); }
+    public @Nullable EnhancementOperationView operationView(@Nullable String operationId) { return delegate.operationView(operationId); }
 
-    public @NotNull List<EnhancementOperationView> operationViews() { return new EnhancementAttemptServiceDelegate(this).operationViews(); }
+    public @NotNull List<EnhancementOperationView> operationViews() { return delegate.operationViews(); }
 
     @Nullable EnhancementOperationView toOperationView(String journalKey,
-            CraftOperationJournal.Entry<JournalEntry> entry) { return new EnhancementAttemptServiceDelegate(this).toOperationView(journalKey, entry); }
+            CraftOperationJournal.Entry<JournalEntry> entry) { return delegate.toOperationView(journalKey, entry); }
 
 
     public @NotNull EnhancementAttemptResult attempt(@Nullable Player player,
             @Nullable EnhancementRecipe recipe,
             @Nullable ItemStack target,
-            @Nullable List<ItemStack> supplied) { return new EnhancementAttemptServiceDelegate(this).attempt(player, recipe, target, supplied); }
+            @Nullable List<ItemStack> supplied) { return delegate.attempt(player, recipe, target, supplied); }
 
     public @NotNull EnhancementAttemptResult attempt(@Nullable Player player,
             @Nullable EnhancementRecipe recipe,
             @Nullable ItemStack target,
             @Nullable List<ItemStack> supplied,
-            @Nullable String operationId) { return new EnhancementAttemptServiceDelegate(this).attempt(player, recipe, target, supplied, operationId); }
+            @Nullable String operationId) { return delegate.attempt(player, recipe, target, supplied, operationId); }
 
     public @NotNull EnhancementAttemptResult attempt(@Nullable Player player,
             @Nullable EnhancementRecipe recipe,
             @Nullable ItemStack target,
             @Nullable List<ItemStack> supplied,
             @Nullable String operationId,
-            @Nullable EnhancementTargetVariables.Snapshot expectedSnapshot) { return new EnhancementAttemptServiceDelegate(this).attempt(player, recipe, target, supplied, operationId, expectedSnapshot); }
+            @Nullable EnhancementTargetVariables.Snapshot expectedSnapshot) { return delegate.attempt(player, recipe, target, supplied, operationId, expectedSnapshot); }
 
     public @NotNull EnhancementAttemptResult attemptWithPreview(@Nullable Player player,
             @Nullable EnhancementRecipe recipe,
             @Nullable ItemStack target,
             @Nullable List<ItemStack> supplied,
             @Nullable String operationId,
-            @Nullable EnhancementPreviewSession previewSession) { return new EnhancementAttemptServiceDelegate(this).attemptWithPreview(player, recipe, target, supplied, operationId, previewSession); }
+            @Nullable EnhancementPreviewSession previewSession) { return delegate.attemptWithPreview(player, recipe, target, supplied, operationId, previewSession); }
 
     @NotNull EnhancementAttemptResult attempt(@Nullable Player player,
             @Nullable EnhancementRecipe recipe,
@@ -291,21 +295,21 @@ public final class EnhancementAttemptService {
     public @NotNull EnhancementAttemptPreview preview(@Nullable Player player,
             @Nullable EnhancementRecipe recipe,
             @Nullable ItemStack target,
-            @Nullable List<ItemStack> supplied) { return new EnhancementAttemptServiceDelegate(this).preview(player, recipe, target, supplied); }
+            @Nullable List<ItemStack> supplied) { return delegate.preview(player, recipe, target, supplied); }
 
     public @NotNull EnhancementPreviewSession previewSession(@Nullable Player player,
             @Nullable EnhancementRecipe recipe,
             @Nullable ItemStack target,
-            @Nullable List<ItemStack> supplied) { return new EnhancementAttemptServiceDelegate(this).previewSession(player, recipe, target, supplied); }
+            @Nullable List<ItemStack> supplied) { return delegate.previewSession(player, recipe, target, supplied); }
 
     @Nullable ExecutionPlan reusablePlan(Player player,
             ItemStack target,
             EnhancementTargetProvider provider,
-            @Nullable ExecutionPlan candidate) { return new EnhancementAttemptServiceDelegate(this).reusablePlan(player, target, provider, candidate); }
+            @Nullable ExecutionPlan candidate) { return delegate.reusablePlan(player, target, provider, candidate); }
 
     @Nullable EnhancementTargetProvider resolveProvider(@Nullable Player player,
             EnhancementRecipe recipe,
-            ItemStack target) { return new EnhancementAttemptServiceDelegate(this).resolveProvider(player, recipe, target); }
+            ItemStack target) { return delegate.resolveProvider(player, recipe, target); }
 
     ExecutionPlan prepare(Player player,
             EnhancementRecipe recipe,
@@ -447,11 +451,11 @@ public final class EnhancementAttemptService {
         }
     }
 
-    private String journalKey(@Nullable Player player, String operationId) { return new EnhancementAttemptServiceDelegate(this).journalKey(player, operationId); }
+    private String journalKey(@Nullable Player player, String operationId) { return delegate.journalKey(player, operationId); }
 
     private int attemptFingerprint(@Nullable EnhancementRecipe recipe,
             @Nullable ItemStack target,
-            @Nullable List<ItemStack> supplied) { return new EnhancementAttemptServiceDelegate(this).attemptFingerprint(recipe, target, supplied); }
+            @Nullable List<ItemStack> supplied) { return delegate.attemptFingerprint(recipe, target, supplied); }
 
     AttemptStart beginOperation(String journalKey, @Nullable UUID playerId, int fingerprint) {
         CraftOperationJournal.Entry<JournalEntry> existing = operationJournal.beginIfAbsent(
@@ -473,23 +477,23 @@ public final class EnhancementAttemptService {
         return new AttemptStart(true, null, "");
     }
 
-    private void completeOperation(String journalKey, int fingerprint, EnhancementAttemptResult result) { new EnhancementAttemptServiceDelegate(this).completeOperation(journalKey, fingerprint, result); }
+    private void completeOperation(String journalKey, int fingerprint, EnhancementAttemptResult result) { delegate.completeOperation(journalKey, fingerprint, result); }
 
-    private void finishInFlight(String journalKey) { new EnhancementAttemptServiceDelegate(this).finishInFlight(journalKey); }
+    private void finishInFlight(String journalKey) { delegate.finishInFlight(journalKey); }
 
-    void pruneJournal() { new EnhancementAttemptServiceDelegate(this).pruneJournal(); }
+    void pruneJournal() { delegate.pruneJournal(); }
 
-    EnhancementAttemptResult rejectedPlan(ExecutionPlan plan, String operation) { return new EnhancementAttemptServiceDelegate(this).rejectedPlan(plan, operation); }
+    EnhancementAttemptResult rejectedPlan(ExecutionPlan plan, String operation) { return delegate.rejectedPlan(plan, operation); }
 
-    EnhancementAttemptResult rejectedWithOperation(String errorKey, String operation) { return new EnhancementAttemptServiceDelegate(this).rejectedWithOperation(errorKey, operation); }
+    EnhancementAttemptResult rejectedWithOperation(String errorKey, String operation) { return delegate.rejectedWithOperation(errorKey, operation); }
 
     private EnhancementAttemptResult compensateAfterCommitFailure(Player player,
             StrengthenEconomyService economy,
             List<AttemptCost> appliedCosts,
             String operation,
-            String fallbackError) { return new EnhancementAttemptServiceDelegate(this).compensateAfterCommitFailure(player, economy, appliedCosts, operation, fallbackError); }
+            String fallbackError) { return delegate.compensateAfterCommitFailure(player, economy, appliedCosts, operation, fallbackError); }
 
-    void warn(String message, Throwable throwable) { new EnhancementAttemptServiceDelegate(this).warn(message, throwable); }
+    void warn(String message, Throwable throwable) { delegate.warn(message, throwable); }
 
     void debug(@Nullable Player player, String langKey, Map<String, ?> replacements) {
         if (plugin == null || plugin.debugLogger() == null) {
@@ -500,28 +504,28 @@ public final class EnhancementAttemptService {
 
     private @NotNull String refreshPreparedPresentation(Player player,
             ItemStack preparedTarget,
-            EnhancementTargetProvider provider) { return new EnhancementAttemptServiceDelegate(this).refreshPreparedPresentation(player, preparedTarget, provider); }
+            EnhancementTargetProvider provider) { return delegate.refreshPreparedPresentation(player, preparedTarget, provider); }
 
     private boolean satisfiesRecipeConditions(EnhancementRecipe recipe,
             Player player,
             ItemStack target,
-            VariableContext variables) { return new EnhancementAttemptServiceDelegate(this).satisfiesRecipeConditions(recipe, player, target, variables); }
+            VariableContext variables) { return delegate.satisfiesRecipeConditions(recipe, player, target, variables); }
 
     private boolean sameFrozenTarget(@Nullable EnhancementTargetVariables.Snapshot expected,
             @Nullable EnhancementTargetVariables.Snapshot actual,
             Player player,
-            String operation) { return new EnhancementAttemptServiceDelegate(this).sameFrozenTarget(expected, actual, player, operation); }
+            String operation) { return delegate.sameFrozenTarget(expected, actual, player, operation); }
 
-    private boolean containerBackedTarget(Player player, ItemStack target) { return new EnhancementAttemptServiceDelegate(this).containerBackedTarget(player, target); }
+    private boolean containerBackedTarget(Player player, ItemStack target) { return delegate.containerBackedTarget(player, target); }
 
-    private void logContainerRejection(Player player, ItemStack target) { new EnhancementAttemptServiceDelegate(this).logContainerRejection(player, target); }
+    private void logContainerRejection(Player player, ItemStack target) { delegate.logContainerRejection(player, target); }
 
-    private void reportUnreadablePdc(Player player, EnhancementTargetVariables.Snapshot snapshot) { new EnhancementAttemptServiceDelegate(this).reportUnreadablePdc(player, snapshot); }
+    private void reportUnreadablePdc(Player player, EnhancementTargetVariables.Snapshot snapshot) { delegate.reportUnreadablePdc(player, snapshot); }
 
 
     private VariableContext buildVariablesFromSnapshot(Player player,
             EnhancementTargetVariables.Snapshot snapshot,
-            int evaluationLevel) { return new EnhancementAttemptServiceDelegate(this).buildVariablesFromSnapshot(player, snapshot, evaluationLevel); }
+            int evaluationLevel) { return delegate.buildVariablesFromSnapshot(player, snapshot, evaluationLevel); }
 
     @Nullable List<MaterialMatch> matchMaterials(EnhancementRecipe recipe,
             Player player,
@@ -580,24 +584,24 @@ public final class EnhancementAttemptService {
             VariableContext variables,
             int targetLevel,
             EnhancementTargetProvider provider,
-            Map<ItemStack, VariableContext> comparisonVariables) { return new EnhancementAttemptServiceDelegate(this).testMatcher(slot, candidate, target, targetSource, player, variables, targetLevel, provider, comparisonVariables); }
+            Map<ItemStack, VariableContext> comparisonVariables) { return delegate.testMatcher(slot, candidate, target, targetSource, player, variables, targetLevel, provider, comparisonVariables); }
 
 
     private boolean matchesTargetFilter(EnhancementRecipe recipe,
             @Nullable Player player,
             ItemStack target,
-            VariableContext variables) { return new EnhancementAttemptServiceDelegate(this).matchesTargetFilter(recipe, player, target, variables); }
+            VariableContext variables) { return delegate.matchesTargetFilter(recipe, player, target, variables); }
 
     boolean testTargetFilterMatcher(Matcher filterMatcher,
             @Nullable Player player,
             ItemStack target,
-            VariableContext variables) { return new EnhancementAttemptServiceDelegate(this).testTargetFilterMatcher(filterMatcher, player, target, variables); }
+            VariableContext variables) { return delegate.testTargetFilterMatcher(filterMatcher, player, target, variables); }
 
 
-    private boolean ensurePityOwner(ItemStack target) { return new EnhancementAttemptServiceDelegate(this).ensurePityOwner(target); }
+    private boolean ensurePityOwner(ItemStack target) { return delegate.ensurePityOwner(target); }
 
 
-    @Nullable ItemSourceRef identifySource(@Nullable ItemStack itemStack) { return new EnhancementAttemptServiceDelegate(this).identifySource(itemStack); }
+    @Nullable ItemSourceRef identifySource(@Nullable ItemStack itemStack) { return delegate.identifySource(itemStack); }
 
     private List<EnhancementAttemptPreview.MaterialRequirement> materialRequirements(
             EnhancementRecipe recipe,
@@ -607,30 +611,30 @@ public final class EnhancementAttemptService {
             VariableContext variables,
             List<Integer> requiredAmounts,
             int targetLevel,
-            EnhancementTargetProvider provider) { return new EnhancementAttemptServiceDelegate(this).materialRequirements(recipe, player, target, supplied, variables, requiredAmounts, targetLevel, provider); }
+            EnhancementTargetProvider provider) { return delegate.materialRequirements(recipe, player, target, supplied, variables, requiredAmounts, targetLevel, provider); }
 
-    private boolean containerBackedMaterials(Player player, List<ItemStack> supplied) { return new EnhancementAttemptServiceDelegate(this).containerBackedMaterials(player, supplied); }
+    private boolean containerBackedMaterials(Player player, List<ItemStack> supplied) { return delegate.containerBackedMaterials(player, supplied); }
 
-    private void logContainerMaterialRejection(Player player, int suppliedCount) { new EnhancementAttemptServiceDelegate(this).logContainerMaterialRejection(player, suppliedCount); }
+    private void logContainerMaterialRejection(Player player, int suppliedCount) { delegate.logContainerMaterialRejection(player, suppliedCount); }
 
-    private List<AttemptCost> applyCostGrowth(List<AttemptCost> costs, int currentLevel) { return new EnhancementAttemptServiceDelegate(this).applyCostGrowth(costs, currentLevel); }
+    private List<AttemptCost> applyCostGrowth(List<AttemptCost> costs, int currentLevel) { return delegate.applyCostGrowth(costs, currentLevel); }
 
-    private double applyDiminishingReturns(double baseRate, int currentLevel) { return new EnhancementAttemptServiceDelegate(this).applyDiminishingReturns(baseRate, currentLevel); }
+    private double applyDiminishingReturns(double baseRate, int currentLevel) { return delegate.applyDiminishingReturns(baseRate, currentLevel); }
 
-    private double applyMinimumSuccessRate(double rate) { return new EnhancementAttemptServiceDelegate(this).applyMinimumSuccessRate(rate); }
+    private double applyMinimumSuccessRate(double rate) { return delegate.applyMinimumSuccessRate(rate); }
 
-    private int resolveFailureLevel(int currentLevel) { return new EnhancementAttemptServiceDelegate(this).resolveFailureLevel(currentLevel); }
+    private int resolveFailureLevel(int currentLevel) { return delegate.resolveFailureLevel(currentLevel); }
 
     private StrengthenEconomyService.ChargeResult chargeCurrencies(Player player,
             List<AttemptCost> costs,
             StrengthenEconomyService economy,
-            String operation) { return new EnhancementAttemptServiceDelegate(this).chargeCurrencies(player, costs, economy, operation); }
+            String operation) { return delegate.chargeCurrencies(player, costs, economy, operation); }
 
-    Map<ItemStack, Integer> snapshotAmounts(List<MaterialMatch> matches) { return new EnhancementAttemptServiceDelegate(this).snapshotAmounts(matches); }
+    Map<ItemStack, Integer> snapshotAmounts(List<MaterialMatch> matches) { return delegate.snapshotAmounts(matches); }
 
-    private void restoreAmounts(Map<ItemStack, Integer> snapshot) { new EnhancementAttemptServiceDelegate(this).restoreAmounts(snapshot); }
+    private void restoreAmounts(Map<ItemStack, Integer> snapshot) { delegate.restoreAmounts(snapshot); }
 
-    void consumeMaterials(List<MaterialMatch> matches, boolean success) { new EnhancementAttemptServiceDelegate(this).consumeMaterials(matches, success); }
+    void consumeMaterials(List<MaterialMatch> matches, boolean success) { delegate.consumeMaterials(matches, success); }
 
 
     private boolean commitPreparedTarget(Player player,
@@ -638,13 +642,13 @@ public final class EnhancementAttemptService {
             ItemStack preparedTarget,
             ItemStack originalTarget,
             EnhancementTargetProvider provider,
-            int expectedLevel) { return new EnhancementAttemptServiceDelegate(this).commitPreparedTarget(player, target, preparedTarget, originalTarget, provider, expectedLevel); }
+            int expectedLevel) { return delegate.commitPreparedTarget(player, target, preparedTarget, originalTarget, provider, expectedLevel); }
 
     List<PityView> loadPityTracks(EnhancementRecipe recipe,
             Player player,
             ItemStack target,
             EnhancementTargetProvider provider,
-            VariableContext variables) { return new EnhancementAttemptServiceDelegate2(this).loadPityTracks(recipe, player, target, provider, variables); }
+            VariableContext variables) { return pityDelegate.loadPityTracks(recipe, player, target, provider, variables); }
 
     PityView loadPityTrack(EnhancementRecipe.PityConfig pity,
             EnhancementRecipe recipe,
@@ -674,30 +678,30 @@ public final class EnhancementAttemptService {
             EnhancementRecipe recipe,
             Player player,
             ItemStack target,
-            EnhancementTargetProvider provider) { return new EnhancementAttemptServiceDelegate2(this).isolatedGroup(pity, recipe, player, target, provider); }
+            EnhancementTargetProvider provider) { return pityDelegate.isolatedGroup(pity, recipe, player, target, provider); }
 
     String isolationValue(PityIsolationEnum dimension,
             EnhancementRecipe recipe,
             Player player,
             ItemStack target,
-            EnhancementTargetProvider provider) { return new EnhancementAttemptServiceDelegate2(this).isolationValue(dimension, recipe, player, target, provider); }
+            EnhancementTargetProvider provider) { return pityDelegate.isolationValue(dimension, recipe, player, target, provider); }
 
-    String selectedAffixKey(Player player) { return new EnhancementAttemptServiceDelegate2(this).selectedAffixKey(player); }
+    String selectedAffixKey(Player player) { return pityDelegate.selectedAffixKey(player); }
 
-    int safeReadLevel(EnhancementTargetProvider provider, Player player, ItemStack target) { return new EnhancementAttemptServiceDelegate2(this).safeReadLevel(provider, player, target); }
+    int safeReadLevel(EnhancementTargetProvider provider, Player player, ItemStack target) { return pityDelegate.safeReadLevel(provider, player, target); }
 
-    List<PityView> updatePityTracks(List<PityView> tracks, boolean success) { return new EnhancementAttemptServiceDelegate2(this).updatePityTracks(tracks, success); }
+    List<PityView> updatePityTracks(List<PityView> tracks, boolean success) { return pityDelegate.updatePityTracks(tracks, success); }
 
-    PityView updatePity(PityView pity, boolean success) { return new EnhancementAttemptServiceDelegate2(this).updatePity(pity, success); }
+    PityView updatePity(PityView pity, boolean success) { return pityDelegate.updatePity(pity, success); }
 
-    EnhancementPityResult toPityResult(@Nullable List<PityView> tracks) { return new EnhancementAttemptServiceDelegate2(this).toPityResult(tracks); }
+    EnhancementPityResult toPityResult(@Nullable List<PityView> tracks) { return pityDelegate.toPityResult(tracks); }
 
-    private boolean requiresItemPityOwner(EnhancementRecipe recipe) { return new EnhancementAttemptServiceDelegate2(this).requiresItemPityOwner(recipe); }
+    private boolean requiresItemPityOwner(EnhancementRecipe recipe) { return pityDelegate.requiresItemPityOwner(recipe); }
 
     private String pityKey(PityScopeEnum scope,
             Player player,
             ItemStack target,
-            EnhancementTargetProvider provider) { return new EnhancementAttemptServiceDelegate2(this).pityKey(scope, player, target, provider); }
+            EnhancementTargetProvider provider) { return pityDelegate.pityKey(scope, player, target, provider); }
 
 
     record MaterialMatch(ItemStack stack,

@@ -5,23 +5,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.bukkit.entity.Player;
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.math.Randoms;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import net.objecthunter.exp4j.Expression;
-import net.objecthunter.exp4j.ExpressionBuilder;
 import net.objecthunter.exp4j.function.Function;
 
 final class ExpressionEngineDelegate {
-
-    private final ExpressionEngine ownerRef;
-
-    ExpressionEngineDelegate(ExpressionEngine ownerRef) {
-        this.ownerRef = ownerRef;
-    }
 
     static boolean isBuiltinFunctionName(String name) {
         if (Texts.isBlank(name)) {

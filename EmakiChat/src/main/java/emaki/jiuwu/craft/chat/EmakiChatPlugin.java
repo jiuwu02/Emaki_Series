@@ -87,7 +87,9 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
     private FilterService filterService;
     private MsgService msgService;
     private MsgDispatchGuard msgDispatchGuard;
+    private ChatApiService chatApiService;
     private ChatService chatService;
+    private boolean coreLibServiceWarningShown;
     private ChatPlaceholderExpansion placeholderExpansion;
     private AlertService alertService;
     private RetentionCleaner retentionCleaner;
@@ -233,7 +235,7 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         msgService = new MsgService(msgStore, filterService, auditService, messageService, this::appConfig);
 
         RoutingEngine routing = new RoutingEngine(stateStore, messageService);
-        ChatApiService chatApiService = new ChatApiService(registry, stateStore, scheduling, this);
+        chatApiService = new ChatApiService(registry, stateStore, scheduling, this);
         routing.attachApiService(chatApiService);
         EmakiChatApi.install(chatApiService);
         queuePumpTask = scheduling.runGlobalTimer(this, () -> chatApiService.pumpQueues(routing), 20L, 20L);
@@ -306,7 +308,12 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
     private <T> T coreLibService(Class<T> type) {
         try {
             return EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).getService(type);
-        } catch (Throwable ignored) {
+        } catch (IllegalStateException exception) {
+            if (!coreLibServiceWarningShown && messageService != null) {
+                coreLibServiceWarningShown = true;
+                messageService.warning(LogTag.CONFIG, "console.config_issue", Map.of(
+                        "detail", "核心服务不可用: " + type.getSimpleName()));
+            }
             return null;
         }
     }
@@ -408,7 +415,8 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
 
     @Override
     public void onDisable() {
-        EmakiChatApi.install(null);
+        EmakiChatApi.uninstall(chatApiService);
+        chatApiService = null;
         debugCommand = null;
         unregisterPlaceholderExpansion();
         chatService = null;

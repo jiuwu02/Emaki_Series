@@ -244,12 +244,7 @@ public final class EditorService implements Listener {
     private void failOpen(EditorSession session, String reason, Throwable cause) {
         sessions.remove(session.playerId());
         states.release(session.dungeonId());
-        dispatcher.runAsync(plugin, () -> {
-            for (Path candidate : WorldFolders
-                    .allDirs(worldContainer, session.editWorldName())) {
-                WorldCloner.deleteTree(candidate);
-            }
-        });
+        deleteEditWorldAsync(session);
         Player player = Bukkit.getPlayer(session.playerId());
         String detail = reason;
         if (cause != null) {
@@ -263,14 +258,17 @@ public final class EditorService implements Listener {
         }
     }
 
+    private void deleteEditWorldAsync(EditorSession session) {
+        dispatcher.runAsync(plugin, () -> {
+            for (Path candidate : WorldFolders.allDirs(worldContainer, session.editWorldName())) {
+                WorldCloner.deleteTree(candidate);
+            }
+        });
+    }
+
     private void mount(EditorSession session) {
         if (sessions.get(session.playerId()) != session) {
-            dispatcher.runAsync(plugin, () -> {
-                for (Path candidate : WorldFolders
-                        .allDirs(worldContainer, session.editWorldName())) {
-                    WorldCloner.deleteTree(candidate);
-                }
-            });
+            deleteEditWorldAsync(session);
             states.release(session.dungeonId());
             return;
         }

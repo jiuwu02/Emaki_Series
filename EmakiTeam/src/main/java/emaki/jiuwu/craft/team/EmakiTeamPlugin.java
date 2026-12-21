@@ -218,10 +218,22 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
             return;
         }
         for (var team : registry.teams()) {
-            EmakiChatApi.sessions().register(chatSessionSync.chatIdOf(team.id()), team.name(),
+            String chatId = chatSessionSync.chatIdOf(team.id());
+            EmakiChatApi.sessions().register(chatId, team.name(),
                     ChatScope.members());
-            EmakiChatApi.sessions().setMembers(chatSessionSync.chatIdOf(team.id()), memberIdsOf(team));
+            EmakiChatApi.sessions().setMembers(chatId, memberIdsOf(team));
+            chatSessionSync.rememberRegistered(chatId);
         }
+    }
+
+    private void unregisterTeamSessions() {
+        if (chatSessionSync == null || !chatSessionSync.available()) {
+            return;
+        }
+        for (String chatId : chatSessionSync.registeredChatIds()) {
+            EmakiChatApi.sessions().unregister(chatId);
+        }
+        chatSessionSync.clearRegistered();
     }
 
     private static Set<UUID> memberIdsOf(TeamRecord team) {
@@ -244,6 +256,11 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         if (syncTimer != null) {
             syncTimer.cancel();
             syncTimer = null;
+        }
+        unregisterTeamSessions();
+        if (chatBackend != null) {
+            chatBackend.close();
+            chatBackend = null;
         }
         if (attributeRegistrar != null) {
             attributeRegistrar.unregister();

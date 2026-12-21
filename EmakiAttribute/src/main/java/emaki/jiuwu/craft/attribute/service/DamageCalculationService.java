@@ -59,6 +59,8 @@ final class DamageCalculationService {
     final DamageRecoveryCalculator recoveryCalculator;
     final DamageMessageDispatcher messageDispatcher;
     final SyntheticDamageDispatcher syntheticDamageDispatcher;
+    private final DamageCalculationServiceDelegate delegate;
+    private final DamageCalculationServiceDelegate2 debugDelegate;
 
     volatile String cachedDefaultDamageTypeId;
     volatile String cachedDefaultProjectileDamageTypeId;
@@ -68,33 +70,35 @@ final class DamageCalculationService {
         this.recoveryCalculator = new DamageRecoveryCalculator(service);
         this.messageDispatcher = new DamageMessageDispatcher(service);
         this.syntheticDamageDispatcher = new SyntheticDamageDispatcher(service);
+        this.delegate = new DamageCalculationServiceDelegate(this);
+        this.debugDelegate = new DamageCalculationServiceDelegate2(this);
     }
 
-    void refreshCaches() { new DamageCalculationServiceDelegate(this).refreshCaches(); }
+    void refreshCaches() { delegate.refreshCaches(); }
 
-    public String defaultDamageTypeId() { return new DamageCalculationServiceDelegate(this).defaultDamageTypeId(); }
+    public String defaultDamageTypeId() { return delegate.defaultDamageTypeId(); }
 
-    public String defaultProjectileDamageTypeId() { return new DamageCalculationServiceDelegate(this).defaultProjectileDamageTypeId(); }
+    public String defaultProjectileDamageTypeId() { return delegate.defaultProjectileDamageTypeId(); }
 
-    String computeDefaultDamageTypeId() { return new DamageCalculationServiceDelegate(this).computeDefaultDamageTypeId(); }
+    String computeDefaultDamageTypeId() { return delegate.computeDefaultDamageTypeId(); }
 
-    String computeDefaultProjectileDamageTypeId() { return new DamageCalculationServiceDelegate(this).computeDefaultProjectileDamageTypeId(); }
+    String computeDefaultProjectileDamageTypeId() { return delegate.computeDefaultProjectileDamageTypeId(); }
 
-    public DamageTypeDefinition resolveDamageType(String damageTypeId) { return new DamageCalculationServiceDelegate(this).resolveDamageType(damageTypeId); }
+    public DamageTypeDefinition resolveDamageType(String damageTypeId) { return delegate.resolveDamageType(damageTypeId); }
 
-    public void setDamageTypeOverride(LivingEntity entity, String damageTypeId) { new DamageCalculationServiceDelegate(this).setDamageTypeOverride(entity, damageTypeId); }
+    public void setDamageTypeOverride(LivingEntity entity, String damageTypeId) { delegate.setDamageTypeOverride(entity, damageTypeId); }
 
-    public String peekDamageTypeOverride(LivingEntity entity) { return new DamageCalculationServiceDelegate(this).peekDamageTypeOverride(entity); }
+    public String peekDamageTypeOverride(LivingEntity entity) { return delegate.peekDamageTypeOverride(entity); }
 
-    public String consumeDamageTypeOverride(LivingEntity entity) { return new DamageCalculationServiceDelegate(this).consumeDamageTypeOverride(entity); }
+    public String consumeDamageTypeOverride(LivingEntity entity) { return delegate.consumeDamageTypeOverride(entity); }
 
-    public void markSyntheticDamage(LivingEntity entity, boolean value) { new DamageCalculationServiceDelegate(this).markSyntheticDamage(entity, value); }
+    public void markSyntheticDamage(LivingEntity entity, boolean value) { delegate.markSyntheticDamage(entity, value); }
 
-    public boolean isSyntheticDamage(LivingEntity entity) { return new DamageCalculationServiceDelegate(this).isSyntheticDamage(entity); }
+    public boolean isSyntheticDamage(LivingEntity entity) { return delegate.isSyntheticDamage(entity); }
 
-    public ProjectileDamageSnapshot snapshotProjectile(Projectile projectile, LivingEntity shooter) { return new DamageCalculationServiceDelegate(this).snapshotProjectile(projectile, shooter); }
+    public ProjectileDamageSnapshot snapshotProjectile(Projectile projectile, LivingEntity shooter) { return delegate.snapshotProjectile(projectile, shooter); }
 
-    public ProjectileDamageSnapshot readProjectileSnapshot(Projectile projectile) { return new DamageCalculationServiceDelegate(this).readProjectileSnapshot(projectile); }
+    public ProjectileDamageSnapshot readProjectileSnapshot(Projectile projectile) { return delegate.readProjectileSnapshot(projectile); }
 
     public DamageContext createDamageContext(LivingEntity attacker,
             LivingEntity target,
@@ -105,23 +109,23 @@ final class DamageCalculationService {
             double baseDamage,
             AttributeSnapshot attackerSnapshot,
             AttributeSnapshot targetSnapshot,
-            DamageContextVariables context) { return new DamageCalculationServiceDelegate(this).createDamageContext(attacker, target, projectile, cause, damageTypeId, sourceDamage, baseDamage, attackerSnapshot, targetSnapshot, context); }
+            DamageContextVariables context) { return delegate.createDamageContext(attacker, target, projectile, cause, damageTypeId, sourceDamage, baseDamage, attackerSnapshot, targetSnapshot, context); }
 
-    public DamageResult calculateDamage(DamageContext damageContext) { return new DamageCalculationServiceDelegate(this).calculateDamage(damageContext); }
-
-    public DamageResult calculateDamage(LivingEntity attacker,
-            LivingEntity target,
-            String damageTypeId,
-            double baseDamage,
-            DamageContextVariables context) { return new DamageCalculationServiceDelegate(this).calculateDamage(attacker, target, damageTypeId, baseDamage, context); }
+    public DamageResult calculateDamage(DamageContext damageContext) { return delegate.calculateDamage(damageContext); }
 
     public DamageResult calculateDamage(LivingEntity attacker,
             LivingEntity target,
             String damageTypeId,
             double baseDamage,
-            Map<String, ?> context) { return new DamageCalculationServiceDelegate(this).calculateDamage(attacker, target, damageTypeId, baseDamage, context); }
+            DamageContextVariables context) { return delegate.calculateDamage(attacker, target, damageTypeId, baseDamage, context); }
 
-    public boolean applyDamage(DamageContext damageContext) { return new DamageCalculationServiceDelegate(this).applyDamage(damageContext); }
+    public DamageResult calculateDamage(LivingEntity attacker,
+            LivingEntity target,
+            String damageTypeId,
+            double baseDamage,
+            Map<String, ?> context) { return delegate.calculateDamage(attacker, target, damageTypeId, baseDamage, context); }
+
+    public boolean applyDamage(DamageContext damageContext) { return delegate.applyDamage(damageContext); }
 
     public CompletableFuture<Boolean> applyDamageAsync(DamageContext damageContext) {
         if (!isResolvableDamageContext(damageContext)) {
@@ -138,13 +142,13 @@ final class DamageCalculationService {
             LivingEntity target,
             String damageTypeId,
             double baseDamage,
-            DamageContextVariables context) { return new DamageCalculationServiceDelegate(this).applyDamage(attacker, target, damageTypeId, baseDamage, context); }
+            DamageContextVariables context) { return delegate.applyDamage(attacker, target, damageTypeId, baseDamage, context); }
 
     public boolean applyDamage(LivingEntity attacker,
             LivingEntity target,
             String damageTypeId,
             double baseDamage,
-            Map<String, ?> context) { return new DamageCalculationServiceDelegate(this).applyDamage(attacker, target, damageTypeId, baseDamage, context); }
+            Map<String, ?> context) { return delegate.applyDamage(attacker, target, damageTypeId, baseDamage, context); }
 
     public boolean applyProjectileDamage(DamageContext damageContext) {
         if (damageContext == null || damageContext.projectile() == null || damageContext.target() == null) {
@@ -200,7 +204,7 @@ final class DamageCalculationService {
         return applyProjectileDamage(projectile, target, baseDamage, DamageContextVariables.from(context));
     }
 
-    public void clearPlayerDamageTypeOverride(Player player) { new DamageCalculationServiceDelegate(this).clearPlayerDamageTypeOverride(player); }
+    public void clearPlayerDamageTypeOverride(Player player) { delegate.clearPlayerDamageTypeOverride(player); }
 
     public ResolvedDamage resolveDamageApplication(DamageContext damageContext) {
         if (!isResolvableDamageContext(damageContext)) {
@@ -246,11 +250,11 @@ final class DamageCalculationService {
                 ));
     }
 
-    DamageResult resolveCalculation(DamageCalculationPlan plan) { return new DamageCalculationServiceDelegate(this).resolveCalculation(plan); }
+    DamageResult resolveCalculation(DamageCalculationPlan plan) { return delegate.resolveCalculation(plan); }
 
-    CompletableFuture<DamageResult> resolveCalculationAsync(DamageCalculationPlan plan) { return new DamageCalculationServiceDelegate(this).resolveCalculationAsync(plan); }
+    CompletableFuture<DamageResult> resolveCalculationAsync(DamageCalculationPlan plan) { return delegate.resolveCalculationAsync(plan); }
 
-    private DamageContext detachForWorker(DamageContext context) { return new DamageCalculationServiceDelegate(this).detachForWorker(context); }
+    private DamageContext detachForWorker(DamageContext context) { return delegate.detachForWorker(context); }
 
     public boolean applyResolvedDamage(ResolvedDamage resolvedDamage, Entity visualSource, double alreadyAppliedDamage) {
         if (resolvedDamage == null || resolvedDamage.damageContext() == null) {
@@ -309,7 +313,7 @@ final class DamageCalculationService {
     }
 
     public CompletableFuture<Boolean> applyResolvedDamageAsync(ResolvedDamage resolvedDamage,
-            double alreadyAppliedDamage) { return new DamageCalculationServiceDelegate(this).applyResolvedDamageAsync(resolvedDamage, alreadyAppliedDamage); }
+            double alreadyAppliedDamage) { return delegate.applyResolvedDamageAsync(resolvedDamage, alreadyAppliedDamage); }
 
     public CompletableFuture<Boolean> applyResolvedDamageAsync(ResolvedDamage resolvedDamage,
             Entity visualSource,
@@ -419,13 +423,13 @@ final class DamageCalculationService {
         return new TargetApplicationResult(applied, cooldownTicks, attackerIntent);
     }
 
-    CompletableFuture<Boolean> applyAttackerSideEffects(TargetApplicationResult targetResult) { return new DamageCalculationServiceDelegate(this).applyAttackerSideEffects(targetResult); }
+    CompletableFuture<Boolean> applyAttackerSideEffects(TargetApplicationResult targetResult) { return delegate.applyAttackerSideEffects(targetResult); }
 
-    void runPostDamageEffect(String phase, Runnable operation) { new DamageCalculationServiceDelegate(this).runPostDamageEffect(phase, operation); }
+    void runPostDamageEffect(String phase, Runnable operation) { delegate.runPostDamageEffect(phase, operation); }
 
-    <T> T completePostDamageEffect(String phase, Supplier<T> operation, T fallback) { return new DamageCalculationServiceDelegate(this).completePostDamageEffect(phase, operation, fallback); }
+    <T> T completePostDamageEffect(String phase, Supplier<T> operation, T fallback) { return delegate.completePostDamageEffect(phase, operation, fallback); }
 
-    public void applyDamageSideEffects(ResolvedDamage resolvedDamage, Entity visualSource) { new DamageCalculationServiceDelegate(this).applyDamageSideEffects(resolvedDamage, visualSource); }
+    public void applyDamageSideEffects(ResolvedDamage resolvedDamage, Entity visualSource) { delegate.applyDamageSideEffects(resolvedDamage, visualSource); }
 
     boolean itemCooldownEnabled(DamageContext damageContext) {
         return damageContext == null
@@ -464,16 +468,16 @@ final class DamageCalculationService {
         ));
     }
 
-    private String aggroSkipReason(LivingEntity target, LivingEntity attacker) { return new DamageCalculationServiceDelegate(this).aggroSkipReason(target, attacker); }
+    private String aggroSkipReason(LivingEntity target, LivingEntity attacker) { return delegate.aggroSkipReason(target, attacker); }
 
-    private void applyDirectDamage(LivingEntity target, double damage, Entity visualSource, DamageContext damageContext) { new DamageCalculationServiceDelegate(this).applyDirectDamage(target, damage, visualSource, damageContext); }
+    private void applyDirectDamage(LivingEntity target, double damage, Entity visualSource, DamageContext damageContext) { delegate.applyDirectDamage(target, damage, visualSource, damageContext); }
 
     String resolveRequestedDamageTypeId(LivingEntity attacker,
             Projectile projectile,
             EntityDamageEvent.DamageCause cause,
-            String damageTypeId) { return new DamageCalculationServiceDelegate(this).resolveRequestedDamageTypeId(attacker, projectile, cause, damageTypeId); }
+            String damageTypeId) { return delegate.resolveRequestedDamageTypeId(attacker, projectile, cause, damageTypeId); }
 
-    private boolean isResolvableDamageContext(DamageContext damageContext) { return new DamageCalculationServiceDelegate(this).isResolvableDamageContext(damageContext); }
+    private boolean isResolvableDamageContext(DamageContext damageContext) { return delegate.isResolvableDamageContext(damageContext); }
 
     DamageCalculationPlan prepareDamageCalculation(DamageContext damageContext) {
         if (damageContext == null) {
@@ -589,33 +593,33 @@ final class DamageCalculationService {
         return new ResolvedDamage(resultContext, effectiveResult, damageType, event.getFinalDamage());
     }
 
-    private DamageTypeDefinition filterDamageType(DamageTypeDefinition damageType, boolean allowCritical, boolean calculateTargetDefense) { return new DamageCalculationServiceDelegate(this).filterDamageType(damageType, allowCritical, calculateTargetDefense); }
+    private DamageTypeDefinition filterDamageType(DamageTypeDefinition damageType, boolean allowCritical, boolean calculateTargetDefense) { return delegate.filterDamageType(damageType, allowCritical, calculateTargetDefense); }
 
-    private DamageTypeDefinition emptyDamageType(DamageTypeDefinition damageType) { return new DamageCalculationServiceDelegate(this).emptyDamageType(damageType); }
+    private DamageTypeDefinition emptyDamageType(DamageTypeDefinition damageType) { return delegate.emptyDamageType(damageType); }
 
-    double readSnapshotAttribute(AttributeSnapshot snapshot, String attributeId) { return new DamageCalculationServiceDelegate(this).readSnapshotAttribute(snapshot, attributeId); }
+    double readSnapshotAttribute(AttributeSnapshot snapshot, String attributeId) { return delegate.readSnapshotAttribute(snapshot, attributeId); }
 
     void applyRecovery(DamageContext damageContext,
             DamageTypeDefinition damageType,
             DamageResult result,
-            double finalDamage) { new DamageCalculationServiceDelegate(this).applyRecovery(damageContext, damageType, result, finalDamage); }
+            double finalDamage) { delegate.applyRecovery(damageContext, damageType, result, finalDamage); }
 
     void notifyDamageMessages(DamageContext damageContext,
             DamageTypeDefinition damageType,
             DamageResult result,
-            double finalDamage) { new DamageCalculationServiceDelegate(this).notifyDamageMessages(damageContext, damageType, result, finalDamage); }
+            double finalDamage) { delegate.notifyDamageMessages(damageContext, damageType, result, finalDamage); }
 
-    <T> CompletableFuture<T> callEntityOwner(UUID entityId, Function<LivingEntity, T> operation) { return new DamageCalculationServiceDelegate(this).callEntityOwner(entityId, operation); }
+    <T> CompletableFuture<T> callEntityOwner(UUID entityId, Function<LivingEntity, T> operation) { return delegate.callEntityOwner(entityId, operation); }
 
     <T> CompletableFuture<T> callEntityOwnerOrElse(UUID entityId,
             Function<LivingEntity, T> operation,
-            T unavailable) { return new DamageCalculationServiceDelegate(this).callEntityOwnerOrElse(entityId, operation, unavailable); }
+            T unavailable) { return delegate.callEntityOwnerOrElse(entityId, operation, unavailable); }
 
-    EmakiScheduling scheduling() { return new DamageCalculationServiceDelegate(this).scheduling(); }
+    EmakiScheduling scheduling() { return delegate.scheduling(); }
 
-    private UUID parseUuid(String value) { return new DamageCalculationServiceDelegate(this).parseUuid(value); }
+    private UUID parseUuid(String value) { return delegate.parseUuid(value); }
 
-    private String firstNonBlank(String left, String right) { return new DamageCalculationServiceDelegate(this).firstNonBlank(left, right); }
+    private String firstNonBlank(String left, String right) { return delegate.firstNonBlank(left, right); }
 
     record TargetApplicationResult(boolean applied,
             int cooldownTicks,
@@ -641,13 +645,13 @@ final class DamageCalculationService {
 
     }
 
-    private double resolveRecoveryAmount(DamageContext damageContext, RecoveryDefinition recovery, double finalDamage) { return new DamageCalculationServiceDelegate(this).resolveRecoveryAmount(damageContext, recovery, finalDamage); }
+    private double resolveRecoveryAmount(DamageContext damageContext, RecoveryDefinition recovery, double finalDamage) { return delegate.resolveRecoveryAmount(damageContext, recovery, finalDamage); }
 
-    AttributeSnapshot snapshotForRecovery(DamageContext damageContext, DamageStageSource source) { return new DamageCalculationServiceDelegate(this).snapshotForRecovery(damageContext, source); }
+    AttributeSnapshot snapshotForRecovery(DamageContext damageContext, DamageStageSource source) { return delegate.snapshotForRecovery(damageContext, source); }
 
-    double sumAttributes(AttributeSnapshot snapshot, Map<String, ?> context, List<String> ids) { return new DamageCalculationServiceDelegate(this).sumAttributes(snapshot, context, ids); }
+    double sumAttributes(AttributeSnapshot snapshot, Map<String, ?> context, List<String> ids) { return delegate.sumAttributes(snapshot, context, ids); }
 
-    void debugDamagePlan(DamageCalculationPlan plan) { new DamageCalculationServiceDelegate(this).debugDamagePlan(plan); }
+    void debugDamagePlan(DamageCalculationPlan plan) { delegate.debugDamagePlan(plan); }
 
     void emitDamagePlanAnchors(DamageCalculationPlan plan, DamageContext context) {
         DamageTypeDefinition damageType = plan.damageType();
@@ -690,7 +694,7 @@ final class DamageCalculationService {
         }
     }
 
-    private String debugStageLangKey(DamageStageDefinition stage) { return new DamageCalculationServiceDelegate(this).debugStageLangKey(stage); }
+    private String debugStageLangKey(DamageStageDefinition stage) { return delegate.debugStageLangKey(stage); }
 
     private Map<String, ?> debugStageFields(DamageContext context,
             DamageCalculationPlan plan,
@@ -730,28 +734,28 @@ final class DamageCalculationService {
         );
     }
 
-    private String debugStageChain(DamageTypeDefinition damageType) { return new DamageCalculationServiceDelegate2(this).debugStageChain(damageType); }
+    private String debugStageChain(DamageTypeDefinition damageType) { return debugDelegate.debugStageChain(damageType); }
 
-    private String debugClamps(DamageStageDefinition stage) { return new DamageCalculationServiceDelegate2(this).debugClamps(stage); }
+    private String debugClamps(DamageStageDefinition stage) { return debugDelegate.debugClamps(stage); }
 
-    String debugBound(Double value) { return new DamageCalculationServiceDelegate2(this).debugBound(value); }
+    String debugBound(Double value) { return debugDelegate.debugBound(value); }
 
     private String debugContributions(AttributeSnapshot snapshot,
             DamageContextVariables variables,
             Map<String, List<AttributeContributionTrace>> traces,
-            List<String> attributeIds) { return new DamageCalculationServiceDelegate2(this).debugContributions(snapshot, variables, traces, attributeIds); }
+            List<String> attributeIds) { return debugDelegate.debugContributions(snapshot, variables, traces, attributeIds); }
 
-    String debugAttributeSources(Map<String, List<AttributeContributionTrace>> traces, String attributeId) { return new DamageCalculationServiceDelegate2(this).debugAttributeSources(traces, attributeId); }
+    String debugAttributeSources(Map<String, List<AttributeContributionTrace>> traces, String attributeId) { return debugDelegate.debugAttributeSources(traces, attributeId); }
 
-    private Map<String, List<AttributeContributionTrace>> debugContributionIndex(LivingEntity entity) { return new DamageCalculationServiceDelegate2(this).debugContributionIndex(entity); }
+    private Map<String, List<AttributeContributionTrace>> debugContributionIndex(LivingEntity entity) { return debugDelegate.debugContributionIndex(entity); }
 
-    private String debugEntityLabel(Entity entity) { return new DamageCalculationServiceDelegate2(this).debugEntityLabel(entity); }
+    private String debugEntityLabel(Entity entity) { return debugDelegate.debugEntityLabel(entity); }
 
-    private String debugSignature(AttributeSnapshot snapshot) { return new DamageCalculationServiceDelegate2(this).debugSignature(snapshot); }
+    private String debugSignature(AttributeSnapshot snapshot) { return debugDelegate.debugSignature(snapshot); }
 
-    String debugField(String value) { return new DamageCalculationServiceDelegate2(this).debugField(value); }
+    String debugField(String value) { return debugDelegate.debugField(value); }
 
-    String debugNumber(double value) { return new DamageCalculationServiceDelegate2(this).debugNumber(value); }
+    String debugNumber(double value) { return debugDelegate.debugNumber(value); }
 
     private void debugDamageFinal(DamageContext context,
             DamageResult engineResult,
@@ -782,24 +786,24 @@ final class DamageCalculationService {
         }
     }
 
-    private String debugStageOutputs(DamageResult result) { return new DamageCalculationServiceDelegate2(this).debugStageOutputs(result); }
+    private String debugStageOutputs(DamageResult result) { return debugDelegate.debugStageOutputs(result); }
 
-    boolean shouldDebugDamage(DamageContext damageContext) { return new DamageCalculationServiceDelegate2(this).shouldDebugDamage(damageContext); }
+    boolean shouldDebugDamage(DamageContext damageContext) { return debugDelegate.shouldDebugDamage(damageContext); }
 
-    Player debugDamageSubject(DamageContext damageContext) { return new DamageCalculationServiceDelegate2(this).debugDamageSubject(damageContext); }
+    Player debugDamageSubject(DamageContext damageContext) { return debugDelegate.debugDamageSubject(damageContext); }
 
-    private void debugDamage(DamageContext damageContext, String langKey, Map<String, ?> replacements) { new DamageCalculationServiceDelegate2(this).debugDamage(damageContext, langKey, replacements); }
+    private void debugDamage(DamageContext damageContext, String langKey, Map<String, ?> replacements) { debugDelegate.debugDamage(damageContext, langKey, replacements); }
 
-    boolean shouldDebugCombat(DamageContext damageContext) { return new DamageCalculationServiceDelegate2(this).shouldDebugCombat(damageContext); }
+    boolean shouldDebugCombat(DamageContext damageContext) { return debugDelegate.shouldDebugCombat(damageContext); }
 
-    boolean shouldDebugCombat(LivingEntity attacker, LivingEntity target, Projectile projectile) { return new DamageCalculationServiceDelegate2(this).shouldDebugCombat(attacker, target, projectile); }
+    boolean shouldDebugCombat(LivingEntity attacker, LivingEntity target, Projectile projectile) { return debugDelegate.shouldDebugCombat(attacker, target, projectile); }
 
-    void debugCombat(DamageContext damageContext, String phase, String messageKey) { new DamageCalculationServiceDelegate2(this).debugCombat(damageContext, phase, messageKey); }
+    void debugCombat(DamageContext damageContext, String phase, String messageKey) { debugDelegate.debugCombat(damageContext, phase, messageKey); }
 
-    void debugCombat(DamageContext damageContext, String phase, String messageKey, Map<String, ?> replacements) { new DamageCalculationServiceDelegate2(this).debugCombat(damageContext, phase, messageKey, replacements); }
+    void debugCombat(DamageContext damageContext, String phase, String messageKey, Map<String, ?> replacements) { debugDelegate.debugCombat(damageContext, phase, messageKey, replacements); }
 
-    void debugCombat(LivingEntity attacker, LivingEntity target, Projectile projectile, String phase, String messageKey) { new DamageCalculationServiceDelegate2(this).debugCombat(attacker, target, projectile, phase, messageKey); }
+    void debugCombat(LivingEntity attacker, LivingEntity target, Projectile projectile, String phase, String messageKey) { debugDelegate.debugCombat(attacker, target, projectile, phase, messageKey); }
 
-    void debugCombat(LivingEntity attacker, LivingEntity target, Projectile projectile, String phase, String messageKey, Map<String, ?> replacements) { new DamageCalculationServiceDelegate2(this).debugCombat(attacker, target, projectile, phase, messageKey, replacements); }
+    void debugCombat(LivingEntity attacker, LivingEntity target, Projectile projectile, String phase, String messageKey, Map<String, ?> replacements) { debugDelegate.debugCombat(attacker, target, projectile, phase, messageKey, replacements); }
 
 }

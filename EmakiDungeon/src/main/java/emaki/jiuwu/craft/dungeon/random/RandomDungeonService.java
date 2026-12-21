@@ -945,8 +945,6 @@ public final class RandomDungeonService {
                 && found.dungeonInstance().flowRuntime() != null) {
             found.dungeonInstance().flowRuntime().clearHintBossBar(player.getUniqueId());
         }
-        Location back = player.getLocation();
-        var snapshot = player.getWorld().getEnvironment();
         player.teleport(Bukkit.getWorlds().get(0).getSpawnLocation());
         mapService.explore(instanceId, -1);
         return Result.ok("random.left", Map.of("instance", instanceId));

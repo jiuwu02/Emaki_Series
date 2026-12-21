@@ -35,15 +35,6 @@ public enum MaterialChannel {
      * @return the parsed channel, or {@code fallback}
      */
     public static @NotNull MaterialChannel parse(@Nullable String raw, @NotNull MaterialChannel fallback) {
-        if (raw == null || raw.isBlank()) {
-            return fallback;
-        }
-        String normalized = raw.trim().toLowerCase(Locale.ROOT);
-        for (MaterialChannel channel : values()) {
-            if (channel.token().equals(normalized)) {
-                return channel;
-            }
-        }
-        return fallback;
+        return EnumTokenParser.parse(raw, fallback, values(), MaterialChannel::token);
     }
 }

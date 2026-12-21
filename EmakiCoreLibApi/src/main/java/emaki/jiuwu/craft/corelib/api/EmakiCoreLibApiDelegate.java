@@ -60,12 +60,6 @@ import emaki.jiuwu.craft.corelib.api.world.WorldMountSupport;
 
 final class EmakiCoreLibApiDelegate {
 
-    private final EmakiCoreLibApi ownerRef;
-
-    EmakiCoreLibApiDelegate(EmakiCoreLibApi ownerRef) {
-        this.ownerRef = ownerRef;
-    }
-
     static void install(@NotNull EmakiCoreLibApi.Bridge bridge) {
         EmakiCoreLibApi.bridge.activate(bridge);
     }

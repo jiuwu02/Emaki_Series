@@ -126,14 +126,7 @@ public final class InstanceCoordinator {
         worlds.addAll(scanInstanceWorlds());
         int cleaned = 0;
         for (String worldName : worlds) {
-            World world = Bukkit.getWorld(worldName);
-            if (world != null) {
-                try {
-                    WorldMounts.unload(world, false);
-                } catch (Throwable ignored) {
-                    FailureRecorder.recordIgnoredFailure("EmakiDungeon", "InstanceCoordinator.java#1", ignored);
-                }
-            }
+            tryUnload(worldName, "InstanceCoordinator.java#1");
             if (disposer.deleteResidual(worldName)) {
                 cleaned++;
             } else {
@@ -162,6 +155,18 @@ public final class InstanceCoordinator {
             }
         }
         return found;
+    }
+
+    private void tryUnload(String worldName, String failureTag) {
+        World world = Bukkit.getWorld(worldName);
+        if (world == null) {
+            return;
+        }
+        try {
+            WorldMounts.unload(world, false);
+        } catch (Throwable ignored) {
+            FailureRecorder.recordIgnoredFailure("EmakiDungeon", failureTag, ignored);
+        }
     }
 
     public void warmupAll(List<String> dungeonIds) {
@@ -349,25 +354,11 @@ public final class InstanceCoordinator {
         inspectionTask.cancel();
         for (DungeonInstance instance : registry.all()) {
             instance.closeLoop();
-            World world = Bukkit.getWorld(instance.instanceId());
-            if (world != null) {
-                try {
-                    WorldMounts.unload(world, false);
-                } catch (Throwable ignored) {
-                    FailureRecorder.recordIgnoredFailure("EmakiDungeon", "InstanceCoordinator.java#4", ignored);
-                }
-            }
+            tryUnload(instance.instanceId(), "InstanceCoordinator.java#4");
         }
         int removed = 0;
         for (String worldName : scanInstanceWorlds()) {
-            World world = Bukkit.getWorld(worldName);
-            if (world != null) {
-                try {
-                    WorldMounts.unload(world, false);
-                } catch (Throwable ignored) {
-                    FailureRecorder.recordIgnoredFailure("EmakiDungeon", "InstanceCoordinator.java#5", ignored);
-                }
-            }
+            tryUnload(worldName, "InstanceCoordinator.java#5");
             if (disposer.deleteResidual(worldName)) {
                 removed++;
             }

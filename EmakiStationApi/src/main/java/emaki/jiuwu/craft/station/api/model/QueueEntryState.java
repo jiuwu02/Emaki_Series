@@ -42,15 +42,6 @@ public enum QueueEntryState {
      * @return the parsed state, or {@code fallback}
      */
     public static @NotNull QueueEntryState parse(@Nullable String raw, @NotNull QueueEntryState fallback) {
-        if (raw == null || raw.isBlank()) {
-            return fallback;
-        }
-        String normalized = raw.trim().toLowerCase(Locale.ROOT);
-        for (QueueEntryState state : values()) {
-            if (state.token().equals(normalized)) {
-                return state;
-            }
-        }
-        return fallback;
+        return EnumTokenParser.parse(raw, fallback, values(), QueueEntryState::token);
     }
 }

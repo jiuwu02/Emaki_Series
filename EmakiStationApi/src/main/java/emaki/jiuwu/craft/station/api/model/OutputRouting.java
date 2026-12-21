@@ -54,15 +54,6 @@ public enum OutputRouting {
      * @return the parsed routing, or {@code fallback}
      */
     public static @NotNull OutputRouting parse(@Nullable String raw, @NotNull OutputRouting fallback) {
-        if (raw == null || raw.isBlank()) {
-            return fallback;
-        }
-        String normalized = raw.trim().toLowerCase(Locale.ROOT);
-        for (OutputRouting routing : values()) {
-            if (routing.token().equals(normalized)) {
-                return routing;
-            }
-        }
-        return fallback;
+        return EnumTokenParser.parse(raw, fallback, values(), OutputRouting::token);
     }
 }

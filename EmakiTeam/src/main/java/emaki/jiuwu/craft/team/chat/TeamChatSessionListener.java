@@ -31,7 +31,9 @@ public final class TeamChatSessionListener implements Listener {
         if (sessions == null || !sessions.available() || event.teamId() == null) {
             return;
         }
-        EmakiChatApi.sessions().register(sessions.chatIdOf(event.teamId()), "", ChatScope.members());
+        String chatId = sessions.chatIdOf(event.teamId());
+        EmakiChatApi.sessions().register(chatId, "", ChatScope.members());
+        sessions.rememberRegistered(chatId);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -47,6 +49,7 @@ public final class TeamChatSessionListener implements Listener {
         Result<ChatSessionView> view = EmakiChatApi.sessions().session(chatId);
         if (view == null || !view.success()) {
             EmakiChatApi.sessions().register(chatId, snapshot.name(), ChatScope.members());
+            sessions.rememberRegistered(chatId);
         }
         EmakiChatApi.sessions().setMembers(chatId, memberIds(snapshot));
     }
@@ -56,7 +59,9 @@ public final class TeamChatSessionListener implements Listener {
         if (sessions == null || !sessions.available()) {
             return;
         }
-        EmakiChatApi.sessions().unregister(sessions.chatIdOf(event.teamId()));
+        String chatId = sessions.chatIdOf(event.teamId());
+        EmakiChatApi.sessions().unregister(chatId);
+        sessions.forgetRegistered(chatId);
     }
 
     private static Set<UUID> memberIds(TeamSnapshot snapshot) {

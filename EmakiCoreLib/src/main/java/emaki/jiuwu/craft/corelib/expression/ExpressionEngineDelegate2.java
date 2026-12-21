@@ -4,23 +4,12 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.math.Randoms;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import net.objecthunter.exp4j.Expression;
-import net.objecthunter.exp4j.ExpressionBuilder;
-import net.objecthunter.exp4j.function.Function;
 
 final class ExpressionEngineDelegate2 {
-
-    private final ExpressionEngine ownerRef;
-
-    ExpressionEngineDelegate2(ExpressionEngine ownerRef) {
-        this.ownerRef = ownerRef;
-    }
 
     static List<ExpressionEngine.WeightedChar> weightedCharCandidates(Object config, List<String> candidates, ExpressionEngine.TextEvaluationScope scope, int depth, List<String> issues) {
         Object rawWeights = ConfigNodes.get(config, "weights");

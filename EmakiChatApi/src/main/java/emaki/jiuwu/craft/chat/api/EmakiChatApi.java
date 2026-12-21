@@ -36,6 +36,17 @@ public final class EmakiChatApi {
         bridge = newBridge;
     }
 
+    /**
+     * 卸载当前运行时服务桥, 仅当它仍是调用方持有的实例时生效
+     *
+     * @param expectedBridge 期望卸载的服务桥
+     */
+    public static void uninstall(EmakiChatApiBridge expectedBridge) {
+        if (expectedBridge != null && bridge == expectedBridge) {
+            bridge = null;
+        }
+    }
+
     /** {@return EmakiChat 运行时是否已就绪} */
     public static boolean available() {
         return bridge != null;
