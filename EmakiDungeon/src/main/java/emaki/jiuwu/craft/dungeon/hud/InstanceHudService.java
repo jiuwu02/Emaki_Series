@@ -2,6 +2,7 @@ package emaki.jiuwu.craft.dungeon.hud;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -20,6 +21,8 @@ import org.bukkit.scoreboard.Criteria;
 import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
+
+import net.kyori.adventure.text.Component;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
@@ -44,6 +47,7 @@ public final class InstanceHudService {
     private final LanguageLoader lang;
     private final Map<String, BossBar> bars = new ConcurrentHashMap<>();
     private final Map<UUID, Scoreboard> boards = new ConcurrentHashMap<>();
+    private final Map<UUID, ScoreboardSnapshot> scoreboardSnapshots = new ConcurrentHashMap<>();
     private TaskToken tickTask = TaskToken.UNAVAILABLE;
 
     public InstanceHudService(Plugin plugin, ExecutionDispatcher dispatcher,
@@ -71,6 +75,7 @@ public final class InstanceHudService {
             restoreScoreboard(playerId);
         }
         boards.clear();
+        scoreboardSnapshots.clear();
     }
 
     private void tick() {
@@ -115,6 +120,7 @@ public final class InstanceHudService {
             if (!activeBoards.contains(playerId)) {
                 restoreScoreboard(playerId);
                 boards.remove(playerId);
+                scoreboardSnapshots.remove(playerId);
             }
         }
     }
@@ -127,7 +133,10 @@ public final class InstanceHudService {
             bar.setProgress(1.0D);
             bars.put(instance.instanceId(), bar);
         } else {
-            bar.setTitle(MiniMessages.plainText(title));
+            String plainTitle = MiniMessages.plainText(title);
+            if (!plainTitle.equals(bar.getTitle())) {
+                bar.setTitle(plainTitle);
+            }
         }
         List<Player> attached = List.copyOf(bar.getPlayers());
         for (Player player : attached) {
@@ -157,23 +166,66 @@ public final class InstanceHudService {
             player.setScoreboard(created);
             boards.put(player.getUniqueId(), created);
             board = created;
-        } else {
-            Objective objective = board.getObjective(OBJECTIVE_NAME);
-            if (objective != null) {
-                objective.displayName(MiniMessages.parse(title));
-            }
+        } else if (player.getScoreboard() != board) {
+            player.setScoreboard(board);
         }
         Objective objective = board.getObjective(OBJECTIVE_NAME);
         if (objective == null) {
             return;
         }
+        ScoreboardSnapshot previous = scoreboardSnapshots.get(player.getUniqueId());
+        if (previous != null && previous.board() == board
+                && previous.title().equals(title)
+                && previous.lines().equals(lines)
+                && objective.displayName().equals(previous.titleComponent())
+                && scoreboardMatches(objective, board, previous.expectedScores())) {
+            return;
+        }
+        Component titleComponent = previous != null && previous.board() == board
+                && previous.title().equals(title)
+                ? previous.titleComponent()
+                : MiniMessages.parse(title);
+        if (!objective.displayName().equals(titleComponent)) {
+            objective.displayName(titleComponent);
+        }
+        Map<String, Integer> expectedScores = expectedScores(lines);
+        applyScoreboardLines(objective, board, expectedScores);
+        scoreboardSnapshots.put(player.getUniqueId(), new ScoreboardSnapshot(
+                board, title, List.copyOf(lines), titleComponent, Map.copyOf(expectedScores)));
+    }
+
+    private void applyScoreboardLines(Objective objective, Scoreboard board, Map<String, Integer> expectedScores) {
         for (String entry : new ArrayList<>(board.getEntries())) {
             board.resetScores(entry);
         }
+        for (Map.Entry<String, Integer> entry : expectedScores.entrySet()) {
+            objective.getScore(entry.getKey()).setScore(entry.getValue());
+        }
+    }
+
+    private Map<String, Integer> expectedScores(List<String> lines) {
+        Map<String, Integer> expected = new LinkedHashMap<>();
         int score = lines.size();
         for (String line : lines) {
-            objective.getScore(MiniMessages.plainText(line)).setScore(score--);
+            expected.put(MiniMessages.plainText(line), score--);
         }
+        return expected;
+    }
+
+    private boolean scoreboardMatches(Objective objective, Scoreboard board, Map<String, Integer> expectedScores) {
+        if (!board.getEntries().equals(expectedScores.keySet())) {
+            return false;
+        }
+        for (Map.Entry<String, Integer> entry : expectedScores.entrySet()) {
+            if (objective.getScore(entry.getKey()).getScore() != entry.getValue()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private record ScoreboardSnapshot(Scoreboard board, String title, List<String> lines,
+            Component titleComponent, Map<String, Integer> expectedScores) {
     }
 
     private String render(DungeonInstance instance, Player viewer, String template) {

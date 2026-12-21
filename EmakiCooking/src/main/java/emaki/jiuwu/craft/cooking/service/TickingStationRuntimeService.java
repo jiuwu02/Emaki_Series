@@ -204,6 +204,7 @@ abstract class TickingStationRuntimeService<S> {
         if (coordinates == null) {
             return;
         }
+        activeStations.remove(coordinates);
         S state = runtimeStates.get(coordinates);
         if (state != null && !stateCompletelyEmpty(state)) {
             stateStore.save(coordinates, serializeState(coordinates, state));
@@ -341,8 +342,12 @@ abstract class TickingStationRuntimeService<S> {
     }
 
     private void processStation(StationCoordinates coordinates, long now) {
+        S state = runtimeStates.get(coordinates);
+        if (state == null) {
+            activeStations.remove(coordinates);
+            return;
+        }
         Block block = coordinates == null ? null : coordinates.block();
-        S state = loadStateOrEmpty(coordinates);
         ItemSourceRef stationSource = stateStore.rememberedStationSource(coordinates);
         if (block == null || !blockMatcher.matches(block, stationType(), stationSource)) {
             closeOpenInventories(coordinates, true);

@@ -53,7 +53,9 @@ public final class FilterService {
         List<RegexEntry> regexEntries = new ArrayList<>();
         for (FilterEntry entry : entries) {
             if (entry.regex()) {
-                regexEntries.add(new RegexEntry(entry, Pattern.compile(entry.term())));
+                Pattern pattern = Pattern.compile(entry.term());
+                regexEntries.add(new RegexEntry(entry, pattern,
+                        isLiteralRegex(entry.term()) ? entry.term() : null));
             } else {
                 exactTerms.add(normalizer.normalize(entry.term()));
                 exactEntries.add(entry);
@@ -103,7 +105,7 @@ public final class FilterService {
             hits.add(current.exactEntries().get(index));
         }
         for (RegexEntry regex : current.regexEntries()) {
-            if (regex.pattern().matcher(message).find()) {
+            if (regex.matches(message)) {
                 hits.add(regex.entry());
             }
         }
@@ -201,6 +203,17 @@ public final class FilterService {
         }
     }
 
+    private static boolean isLiteralRegex(String term) {
+        for (int offset = 0; offset < term.length();) {
+            int codePoint = term.codePointAt(offset);
+            if (!Character.isLetterOrDigit(codePoint) && !Character.isWhitespace(codePoint)) {
+                return false;
+            }
+            offset += Character.charCount(codePoint);
+        }
+        return true;
+    }
+
     private record Snapshot(AhoCorasick automaton, List<FilterEntry> exactEntries,
             List<RegexEntry> regexEntries, Set<String> whitelist) {
 
@@ -209,7 +222,11 @@ public final class FilterService {
         }
     }
 
-    private record RegexEntry(FilterEntry entry, Pattern pattern) {
+    private record RegexEntry(FilterEntry entry, Pattern pattern, String literal) {
+
+        boolean matches(String message) {
+            return literal != null ? message.indexOf(literal) >= 0 : pattern.matcher(message).find();
+        }
     }
 
     public record Outcome(List<FilterEntry> hits, String action, String severity) {

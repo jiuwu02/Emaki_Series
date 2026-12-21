@@ -192,11 +192,15 @@ public final class BossBarManager implements Listener {
         MobSpec spec = registry.get().get(mobId);
         if (spec == null || spec.bossBarConfig() == null) return;
         double range = spec.bossBarConfig().range();
+        double rangeSquared = range * range;
+        var entityLocation = entity.getLocation();
         Bukkit.getOnlinePlayers().forEach(player -> {
-            if (!player.getWorld().equals(entity.getWorld())) {
+            if (!player.getWorld().equals(entityLocation.getWorld())) {
                 bar.removeViewer(player); return;
             }
-            if (player.getLocation().distance(entity.getLocation()) <= range) {
+            boolean inRange = range >= 0
+                    && player.getLocation().distanceSquared(entityLocation) <= rangeSquared;
+            if (inRange) {
                 bar.addViewer(player);
             } else {
                 bar.removeViewer(player);

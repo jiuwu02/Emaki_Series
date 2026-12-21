@@ -52,12 +52,20 @@ final class AttributeSnapshotCollector {
 
     private AttributeSnapshot collectItemSnapshot(ItemStack itemStack,
             PdcAttributeService.PdcAttributeCollection rawPdcContribution) {
+        LoreParser.ParsedLore parsedLore = service.config().readLoreAttributes()
+                ? parseLore(itemStack)
+                : AttributeSnapshotCollectorSupport.emptyParsedLore();
+        return collectItemSnapshot(itemStack, rawPdcContribution, parsedLore);
+    }
+
+    private AttributeSnapshot collectItemSnapshot(ItemStack itemStack,
+            PdcAttributeService.PdcAttributeCollection rawPdcContribution,
+            LoreParser.ParsedLore parsedLore) {
         if (itemStack == null || itemStack.getType().isAir()) {
             return AttributeSnapshot.empty("");
         }
         boolean readLoreAttributes = service.config().readLoreAttributes();
         boolean readPdcAttributes = service.config().readPdcAttributes();
-        LoreParser.ParsedLore parsedLore = readLoreAttributes ? parseLore(itemStack) : AttributeSnapshotCollectorSupport.emptyParsedLore();
         PdcAttributeService.PdcAttributeCollection resolvedRawContribution = readPdcAttributes && rawPdcContribution != null
                 ? rawPdcContribution
                 : AttributeSnapshotCollectorSupport.emptyPdcContribution();
@@ -129,10 +137,11 @@ final class AttributeSnapshotCollector {
             Map<String, ItemStack> slotItems,
             Player playerOrNull) {
         List<String> signatureParts = new ArrayList<>();
+        Map<String, EquipmentSnapshotRead> equipmentReads = new LinkedHashMap<>();
         signatureParts.add("defaults:" + service.registryService().defaultProfilesSignature());
         signatureParts.add("attributes:" + service.registryService().attributeDefinitionsSignature());
         if (slotItems != null && !slotItems.isEmpty()) {
-            collectEquipmentSignatures(slotItems, playerOrNull, signatureParts);
+            collectEquipmentSignatures(slotItems, playerOrNull, signatureParts, equipmentReads);
         }
         collectContributionProviderSignatures(entity, signatureParts);
         TemporaryAttributeCapture temporaryCapture = service.temporaryAttributeService().capture(entity);
@@ -158,7 +167,7 @@ final class AttributeSnapshotCollector {
         Map<String, Double> values = new LinkedHashMap<>();
         mergeValues(values, service.defaultAttributeValues());
         if (slotItems != null && !slotItems.isEmpty()) {
-            collectEquipmentSnapshots(slotItems, playerOrNull, values);
+            collectEquipmentSnapshots(slotItems, playerOrNull, values, equipmentReads);
         }
         if (playerOrNull != null && service.parentAttributeService() != null) {
             mergeValues(values, service.parentAttributeService().contributionValues(playerOrNull));
@@ -182,26 +191,22 @@ final class AttributeSnapshotCollector {
     private void collectEquipmentSnapshots(Map<String, ItemStack> slotItems,
             Player player,
             Map<String, Double> values,
-            List<String> signatureParts) {
-        collectEquipment(slotItems, player, values, signatureParts);
+            Map<String, EquipmentSnapshotRead> equipmentReads) {
+        collectEquipment(slotItems, player, values, null, equipmentReads);
     }
 
     private void collectEquipmentSignatures(Map<String, ItemStack> slotItems,
             Player playerOrNull,
-            List<String> signatureParts) {
-        collectEquipment(slotItems, playerOrNull, null, signatureParts);
-    }
-
-    private void collectEquipmentSnapshots(Map<String, ItemStack> slotItems,
-            Player playerOrNull,
-            Map<String, Double> values) {
-        collectEquipment(slotItems, playerOrNull, values, null);
+            List<String> signatureParts,
+            Map<String, EquipmentSnapshotRead> equipmentReads) {
+        collectEquipment(slotItems, playerOrNull, null, signatureParts, equipmentReads);
     }
 
     private void collectEquipment(Map<String, ItemStack> slotItems,
             Player playerOrNull,
             Map<String, Double> values,
-            List<String> signatureParts) {
+            List<String> signatureParts,
+            Map<String, EquipmentSnapshotRead> equipmentReads) {
         if (slotItems == null || slotItems.isEmpty()) {
             return;
         }
@@ -213,12 +218,28 @@ final class AttributeSnapshotCollector {
         for (Map.Entry<String, ItemStack> slotEntry : slotItems.entrySet()) {
             String slotName = slotEntry.getKey();
             ItemStack itemStack = slotEntry.getValue();
-            PdcAttributeService.PdcAttributeViews views = !service.config().readPdcAttributes()
-                    ? null
-                    : service.pdcAttributeService().collectContributionViews(playerOrNull, itemStack, slotName);
-            AttributeSnapshot itemSnapshot = views == null
-                    ? collectItemSnapshot(itemStack)
-                    : collectItemSnapshot(itemStack, views.raw());
+            EquipmentSnapshotRead cachedRead = equipmentReads == null ? null : equipmentReads.get(slotName);
+            PdcAttributeService.PdcAttributeViews views;
+            LoreParser.ParsedLore parsedLore;
+            AttributeSnapshot itemSnapshot;
+            if (cachedRead == null) {
+                views = !service.config().readPdcAttributes()
+                        ? null
+                        : service.pdcAttributeService().collectContributionViews(playerOrNull, itemStack, slotName);
+                parsedLore = service.config().readLoreAttributes()
+                        ? parseLore(itemStack)
+                        : AttributeSnapshotCollectorSupport.emptyParsedLore();
+                itemSnapshot = views == null
+                        ? collectItemSnapshot(itemStack, null, parsedLore)
+                        : collectItemSnapshot(itemStack, views.raw(), parsedLore);
+                if (equipmentReads != null) {
+                    equipmentReads.put(slotName, new EquipmentSnapshotRead(views, parsedLore, itemSnapshot));
+                }
+            } else {
+                views = cachedRead.views();
+                parsedLore = cachedRead.parsedLore();
+                itemSnapshot = cachedRead.itemSnapshot();
+            }
             if (itemSnapshot == null) {
                 continue;
             }
@@ -264,9 +285,6 @@ final class AttributeSnapshotCollector {
                             false
                     );
                 } else if (!views.raw().values().equals(views.filtered().values())) {
-                    LoreParser.ParsedLore parsedLore = service.config().readLoreAttributes()
-                            ? parseLore(itemStack)
-                            : AttributeSnapshotCollectorSupport.emptyParsedLore();
                     effectiveValues = resolveEquipmentItemValues(
                             parsedLore.snapshot().values(),
                             views.filtered().values(),
@@ -413,6 +431,11 @@ final class AttributeSnapshotCollector {
 
     private static boolean sameValue(double left, double right) {
         return Math.abs(left - right) <= ZERO_EPSILON;
+    }
+
+    private record EquipmentSnapshotRead(PdcAttributeService.PdcAttributeViews views,
+            LoreParser.ParsedLore parsedLore,
+            AttributeSnapshot itemSnapshot) {
     }
 
     private void mergeValues(Map<String, Double> target, Map<String, Double> source) {

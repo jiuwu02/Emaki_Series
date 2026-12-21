@@ -54,7 +54,10 @@ public final class StorageAutoPickupService {
     }
 
     public boolean isActiveFor(Player player) {
-        AutoPickupConfig config = config();
+        return isActiveFor(player, config());
+    }
+
+    private boolean isActiveFor(Player player, AutoPickupConfig config) {
         if (!config.enabled() || player == null || !player.hasPermission(PERMISSION)) {
             return false;
         }
@@ -102,7 +105,7 @@ public final class StorageAutoPickupService {
         }
         double radius = config.radius();
         for (Player player : plugin.getServer().getOnlinePlayers()) {
-            if (isActiveFor(player)) {
+            if (isActiveFor(player, config)) {
                 collectNearby(player, radius);
             }
         }

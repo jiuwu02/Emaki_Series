@@ -313,15 +313,29 @@ public final class MobModelManager implements Listener {
     }
 
     private void applyMovement(LivingEntity entity, String mobId, ModelSettings settings) {
-        double horizontal = Math.sqrt(entity.getVelocity().getX() * entity.getVelocity().getX()
-                + entity.getVelocity().getZ() * entity.getVelocity().getZ());
+        var velocity = entity.getVelocity();
+        double horizontalSquared = velocity.getX() * velocity.getX()
+                + velocity.getZ() * velocity.getZ();
+        double runThreshold = settings.runSpeedThreshold();
+        double walkThreshold = settings.walkSpeedThreshold();
         StandardAnimation movement;
-        if (horizontal >= settings.runSpeedThreshold()) {
-            movement = StandardAnimation.RUN;
-        } else if (horizontal >= settings.walkSpeedThreshold()) {
-            movement = StandardAnimation.WALK;
+        if (runThreshold >= 0 && walkThreshold >= 0) {
+            if (horizontalSquared >= runThreshold * runThreshold) {
+                movement = StandardAnimation.RUN;
+            } else if (horizontalSquared >= walkThreshold * walkThreshold) {
+                movement = StandardAnimation.WALK;
+            } else {
+                movement = StandardAnimation.IDLE;
+            }
         } else {
-            movement = StandardAnimation.IDLE;
+            double horizontal = Math.sqrt(horizontalSquared);
+            if (horizontal >= runThreshold) {
+                movement = StandardAnimation.RUN;
+            } else if (horizontal >= walkThreshold) {
+                movement = StandardAnimation.WALK;
+            } else {
+                movement = StandardAnimation.IDLE;
+            }
         }
         String key = movement.configKey();
         if (!key.equals(currentMovement.get(entity.getUniqueId()))) {

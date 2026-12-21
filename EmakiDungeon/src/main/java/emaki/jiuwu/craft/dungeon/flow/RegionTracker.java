@@ -2,6 +2,7 @@ package emaki.jiuwu.craft.dungeon.flow;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -70,10 +71,11 @@ public final class RegionTracker {
             }
             FlowRuntime runtime = instance.flowRuntime();
             activeInstances.add(instance.instanceId());
-            for (Player player : world.getPlayers()) {
-                trackPlayer(runtime, world, player, activeBases);
+            List<Player> players = world.getPlayers();
+            for (Player player : players) {
+                trackPlayer(runtime, players, player, activeBases);
             }
-            trackSpawnTeams(runtime, world);
+            trackSpawnTeams(runtime, players);
         }
         presence.keySet().removeIf(key -> !activeBases.contains(baseOf(key)));
         lastRange.keySet().removeIf(key -> !activeBases.contains(baseOf(key)));
@@ -86,7 +88,7 @@ public final class RegionTracker {
         return index < 0 ? key : key.substring(0, index);
     }
 
-    private void trackPlayer(FlowRuntime runtime, World world, Player player, Set<String> activeBases) {
+    private void trackPlayer(FlowRuntime runtime, List<Player> players, Player player, Set<String> activeBases) {
         Location location = player.getLocation();
         double x = location.getX();
         double y = location.getY();
@@ -172,7 +174,7 @@ public final class RegionTracker {
             int count = 0;
             double rangeSquared = (double) spawnPoint.trigger().range() * spawnPoint.trigger().range();
             FlowPoint center = spawnPoint.point();
-            for (Player member : world.getPlayers()) {
+            for (Player member : players) {
                 Location memberLocation = member.getLocation();
                 double dx = memberLocation.getX() - center.x();
                 double dy = memberLocation.getY() - center.y();
@@ -200,7 +202,7 @@ public final class RegionTracker {
         }
     }
 
-    private void trackSpawnTeams(FlowRuntime runtime, World world) {
+    private void trackSpawnTeams(FlowRuntime runtime, List<Player> players) {
         String instanceId = runtime.instance().instanceId();
         for (Map.Entry<String, FlowModules.SpawnPointModuleDef> entry
                 : runtime.definition().spawnPoints().entrySet()) {
@@ -212,7 +214,7 @@ public final class RegionTracker {
             FlowPoint center = spawnPoint.point();
             Map<String, Integer> counts = new HashMap<>();
             Map<String, UUID> anchors = new HashMap<>();
-            for (Player member : world.getPlayers()) {
+            for (Player member : players) {
                 Location location = member.getLocation();
                 double dx = location.getX() - center.x();
                 double dy = location.getY() - center.y();

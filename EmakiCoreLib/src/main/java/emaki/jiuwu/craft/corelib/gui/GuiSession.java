@@ -154,9 +154,23 @@ public final class GuiSession implements InventoryHolder {
         if (renderedSlots == null) {
             return;
         }
-        inventory.clear();
-        for (Map.Entry<Integer, ItemStack> entry : renderedSlots.entrySet()) {
-            inventory.setItem(entry.getKey(), entry.getValue());
+        int size = inventory.getSize();
+        for (Integer slot : renderedSlots.keySet()) {
+            if (slot == null || slot < 0 || slot >= size) {
+                inventory.clear();
+                for (Map.Entry<Integer, ItemStack> entry : renderedSlots.entrySet()) {
+                    inventory.setItem(entry.getKey(), entry.getValue());
+                }
+                return;
+            }
+        }
+        for (int slot = 0; slot < size; slot++) {
+            ItemStack desired = renderedSlots.get(slot);
+            ItemStack current = inventory.getItem(slot);
+            if (java.util.Objects.equals(current, desired)) {
+                continue;
+            }
+            inventory.setItem(slot, desired);
         }
     }
 

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -45,9 +46,16 @@ public final class CommandGuard implements Listener {
     private final InstanceRegistry registry;
     private final Supplier<AppConfig> appConfig;
     private final Function<String, DungeonConfig> configOf;
+    private volatile AppConfig parsedAppConfig;
+    private volatile List<CommandRules.Pattern> parsedEscapePatterns = List.of();
+    private volatile List<CommandRules.Pattern> parsedCommandPatterns = List.of();
+    private final Map<String, DungeonRules> parsedDungeonRules = new ConcurrentHashMap<>();
 
     private CommandMapGuard.Handle guardHandle;
     private volatile ScriptRuntimeManager scriptManager;
+
+    private record DungeonRules(DungeonConfig config, List<CommandRules.Pattern> allowPatterns) {
+    }
 
     public void bindScriptManager(ScriptRuntimeManager scriptManager) {
         this.scriptManager = scriptManager;
@@ -142,17 +150,17 @@ public final class CommandGuard implements Listener {
         String[] args = new String[tokens.length - 1];
         System.arraycopy(tokens, 1, args, 0, args.length);
         AppConfig config = appConfig.get();
-        List<CommandRules.Pattern> escape = CommandRules.parse(config.escapeBlacklist());
+        List<CommandRules.Pattern> escape = parsedAppRules(config, true);
         if (CommandRules.matchesAny(escape, root, args)) {
             return Verdict.DENY_ESCAPE;
         }
         DungeonConfig dungeonConfig = configOf.apply(instance.dungeonId());
         if (dungeonConfig != null) {
-            List<CommandRules.Pattern> allow = CommandRules.parse(dungeonConfig.commandsAllow());
+            List<CommandRules.Pattern> allow = parsedDungeonAllowRules(instance.dungeonId(), dungeonConfig);
             if (CommandRules.matchesAny(allow, root, args)) {
                 return Verdict.ALLOW;
             }
-            List<CommandRules.Pattern> rules = CommandRules.parse(config.commandsRules());
+            List<CommandRules.Pattern> rules = parsedAppRules(config, false);
             boolean hit = CommandRules.matchesAny(rules, root, args);
             if ("whitelist".equals(config.commandsMode())) {
                 return hit ? Verdict.ALLOW : Verdict.DENY_MODE;
@@ -162,6 +170,33 @@ public final class CommandGuard implements Listener {
             }
         }
         return Verdict.ALLOW;
+    }
+
+    private List<CommandRules.Pattern> parsedAppRules(AppConfig config, boolean escape) {
+        AppConfig cached = parsedAppConfig;
+        if (cached != config) {
+            synchronized (this) {
+                if (parsedAppConfig != config) {
+                    parsedEscapePatterns = List.copyOf(CommandRules.parse(config.escapeBlacklist()));
+                    parsedCommandPatterns = List.copyOf(CommandRules.parse(config.commandsRules()));
+                    parsedAppConfig = config;
+                }
+            }
+        }
+        return escape ? parsedEscapePatterns : parsedCommandPatterns;
+    }
+
+    private List<CommandRules.Pattern> parsedDungeonAllowRules(String dungeonId, DungeonConfig config) {
+        if (dungeonId == null) {
+            return CommandRules.parse(config.commandsAllow());
+        }
+        DungeonRules cached = parsedDungeonRules.compute(dungeonId, (key, current) -> {
+            if (current != null && current.config() == config) {
+                return current;
+            }
+            return new DungeonRules(config, List.copyOf(CommandRules.parse(config.commandsAllow())));
+        });
+        return cached.allowPatterns();
     }
 
     private void deny(Player player, DungeonInstance instance, String commandLine, Verdict verdict, String source) {
