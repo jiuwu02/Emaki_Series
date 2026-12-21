@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -48,7 +49,8 @@ public final class PdcAttributeService implements PdcAttributeAccess {
     private static final Pattern SOURCE_ATTRIBUTE_PATTERN = Pattern.compile("%source_(?:attr|attribute)_([a-zA-Z0-9_\\-.]+)%");
     private static final ThreadLocal<DecimalFormat> DECIMAL_FORMAT = ThreadLocal.withInitial(() -> new DecimalFormat("0.######"));
     private static final int PATTERN_CACHE_LIMIT = 512;
-    private static final ConcurrentHashMap<String, Pattern> COMPILED_PATTERN_CACHE = new ConcurrentHashMap<>();
+    private static final AtomicReference<ConcurrentHashMap<String, Pattern>> COMPILED_PATTERN_CACHE =
+            new AtomicReference<>(new ConcurrentHashMap<>());
     private static final SnapshotCodec<PdcAttributePayload> PAYLOAD_CODEC = SnapshotCodec.versionedYaml(
             PdcAttributePayload.CURRENT_SCHEMA_VERSION,
             PdcAttributePayload::toMap,
@@ -553,16 +555,28 @@ public final class PdcAttributeService implements PdcAttributeAccess {
         if (Texts.isBlank(pattern)) {
             return null;
         }
-        if (COMPILED_PATTERN_CACHE.size() >= PATTERN_CACHE_LIMIT) {
-            COMPILED_PATTERN_CACHE.clear();
-        }
-        return COMPILED_PATTERN_CACHE.computeIfAbsent(pattern, key -> {
+        while (true) {
+            ConcurrentHashMap<String, Pattern> cache = COMPILED_PATTERN_CACHE.get();
+            Pattern cached = cache.get(pattern);
+            if (cached != null) {
+                return cached;
+            }
+            if (cache.size() >= PATTERN_CACHE_LIMIT) {
+                ConcurrentHashMap<String, Pattern> replacement = new ConcurrentHashMap<>();
+                if (!COMPILED_PATTERN_CACHE.compareAndSet(cache, replacement)) {
+                    continue;
+                }
+                cache = replacement;
+            }
+            Pattern compiled;
             try {
-                return Pattern.compile(key, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+                compiled = Pattern.compile(pattern, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
             } catch (Exception _) {
                 return null;
             }
-        });
+            Pattern raced = cache.putIfAbsent(pattern, compiled);
+            return raced == null ? compiled : raced;
+        }
     }
 
     private boolean combineResults(List<Boolean> results, String conditionType, Integer requiredCount) { return new PdcAttributeServiceDelegate(this).combineResults(results, conditionType, requiredCount); }

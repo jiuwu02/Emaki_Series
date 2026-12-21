@@ -70,13 +70,14 @@ public final class PlaceholderRenderer {
             return text;
         }
         Map<String, Object> values = normalizeVariables(variables);
+        boolean debugEnabled = debugLogger != null && debugLogger.shouldLog(DEBUG_PLACEHOLDER, player);
         if (values.isEmpty()) {
-            if (debugLogger != null) {
+            if (debugEnabled) {
                 debugMissingPlaceholders(text, debugLogger, player, source, List.of(), placeholdersIn(text));
             }
             return text;
         }
-        if (debugLogger == null) {
+        if (!debugEnabled) {
             return replacePlaceholders(text, values);
         }
         Matcher matcher = PERCENT_PLACEHOLDER.matcher(text);

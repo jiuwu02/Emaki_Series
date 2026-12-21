@@ -1,6 +1,7 @@
 package emaki.jiuwu.craft.corelib.display.packet;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -294,7 +295,7 @@ public final class PacketItemDisplayService implements ItemDisplayService, Liste
         if (snapshot.isEmpty()) {
             return;
         }
-        Set<UUID> onlinePlayers = ConcurrentHashMap.newKeySet();
+        Set<UUID> onlinePlayers = new HashSet<>();
         for (Player player : Bukkit.getOnlinePlayers()) {
             onlinePlayers.add(player.getUniqueId());
             executionDispatcher.runEntity(plugin, player, () -> {
@@ -316,7 +317,7 @@ public final class PacketItemDisplayService implements ItemDisplayService, Liste
         if (display == null || display.spec == null) {
             return;
         }
-        Set<UUID> onlinePlayers = ConcurrentHashMap.newKeySet();
+        Set<UUID> onlinePlayers = new HashSet<>();
         for (Player player : Bukkit.getOnlinePlayers()) {
             onlinePlayers.add(player.getUniqueId());
             executionDispatcher.runEntity(plugin, player, () -> refreshVisibilityForPlayer(display, player), () ->

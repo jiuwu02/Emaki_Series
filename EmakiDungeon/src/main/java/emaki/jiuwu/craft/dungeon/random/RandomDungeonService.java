@@ -105,11 +105,18 @@ public final class RandomDungeonService {
     private final Map<String, Map<String, StructureNbt.StructureData>> templatesByDungeon = new ConcurrentHashMap<>();
 
     private final Map<String, RandomConfig> configs = new ConcurrentHashMap<>();
+    private final Map<String, CachedRoomBounds> roomBoundsByInstance = new ConcurrentHashMap<>();
     private volatile List<String> configErrors = List.of();
     private volatile Function<String, emaki.jiuwu.craft.dungeon.config.DungeonConfig> configOf;
     private volatile RandomConfig.Limits globalLimits = RandomConfig.Limits.defaults();
     private volatile int previewMaxCopies = 9;
     private TaskToken sweepTask = TaskToken.UNAVAILABLE;
+
+    private record RoomBounds(int nodeId, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+    }
+
+    private record CachedRoomBounds(Layout layout, List<RoomBounds> rooms) {
+    }
 
     public void bindConfigOf(Function<String, emaki.jiuwu.craft.dungeon.config.DungeonConfig> configOf) {
         this.configOf = configOf;
@@ -172,6 +179,7 @@ public final class RandomDungeonService {
         for (String instanceId : List.copyOf(instances.keySet())) {
             stop(instanceId);
         }
+        roomBoundsByInstance.clear();
     }
 
     public void reloadConfig() {
@@ -963,6 +971,7 @@ public final class RandomDungeonService {
             registry.unregister(instanceId);
         }
         mapService.remove(instanceId);
+        roomBoundsByInstance.remove(instanceId);
         instance.forceState(RandomInstanceState.DESTROYED);
         instance.record("destroyed");
         instanceStore.save(instance);
@@ -1012,24 +1021,46 @@ public final class RandomDungeonService {
             if (instance.state() != RandomInstanceState.RUNNING || instance.layout() == null) {
                 continue;
             }
+            Layout layout = instance.layout();
+            List<RoomBounds> rooms = roomBoundsFor(instance, layout);
             World world = Bukkit.getWorld(instance.instanceId());
             if (world == null) {
                 continue;
             }
             for (Player player : world.getPlayers()) {
                 Location location = player.getLocation();
-                for (RoomPlacement room : instance.layout().rooms()) {
-                    if (location.getX() < room.originX() || location.getY() < room.originY()
-                            || location.getZ() < room.originZ()
-                            || location.getX() > room.originX() + Transforms
-                                    .footprintX(room.meta(), room.variant())
-                            || location.getY() > room.originY() + room.meta().sizeY()
-                            || location.getZ() > room.originZ() + Transforms.footprintZ(room.meta(), room.variant())) {
+                double x = location.getX();
+                double y = location.getY();
+                double z = location.getZ();
+                for (RoomBounds room : rooms) {
+                    if (x < room.minX() || y < room.minY() || z < room.minZ()
+                            || x > room.maxX() || y > room.maxY() || z > room.maxZ()) {
                         continue;
                     }
                     mapService.explore(instance.instanceId(), room.nodeId());
                 }
             }
         }
+    }
+
+    private List<RoomBounds> roomBoundsFor(RandomInstance instance, Layout layout) {
+        CachedRoomBounds cached = roomBoundsByInstance.get(instance.instanceId());
+        if (cached != null && cached.layout() == layout) {
+            return cached.rooms();
+        }
+        List<RoomBounds> computed = new ArrayList<>(layout.rooms().size());
+        for (RoomPlacement room : layout.rooms()) {
+            computed.add(new RoomBounds(
+                    room.nodeId(),
+                    room.originX(),
+                    room.originY(),
+                    room.originZ(),
+                    room.originX() + Transforms.footprintX(room.meta(), room.variant()),
+                    room.originY() + room.meta().sizeY(),
+                    room.originZ() + Transforms.footprintZ(room.meta(), room.variant())));
+        }
+        List<RoomBounds> immutable = List.copyOf(computed);
+        roomBoundsByInstance.put(instance.instanceId(), new CachedRoomBounds(layout, immutable));
+        return immutable;
     }
 }

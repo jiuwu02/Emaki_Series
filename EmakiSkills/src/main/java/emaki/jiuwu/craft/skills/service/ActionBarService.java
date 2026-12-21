@@ -2,12 +2,16 @@ package emaki.jiuwu.craft.skills.service;
 
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+
+import net.kyori.adventure.text.Component;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
@@ -33,6 +37,7 @@ public final class ActionBarService {
     private final MessageService messageService;
     private final EmakiScheduling scheduling;
     private final AtomicLong refreshGeneration = new AtomicLong();
+    private final Map<UUID, CachedActionBar> parsedActionBars = new ConcurrentHashMap<>();
     private TaskToken refreshTask;
 
     public ActionBarService(JavaPlugin plugin,
@@ -83,7 +88,24 @@ public final class ActionBarService {
         if (text == null || text.isBlank()) {
             return;
         }
-        player.sendActionBar(MiniMessages.parse(text));
+        boolean defaultNoItalic = MiniMessages.defaultNoItalic();
+        UUID playerId = player.getUniqueId();
+        CachedActionBar cached = parsedActionBars.get(playerId);
+        Component component;
+        if (cached != null && cached.text().equals(text)
+                && cached.defaultNoItalic() == defaultNoItalic) {
+            component = cached.component();
+        } else {
+            component = MiniMessages.parse(text);
+            parsedActionBars.put(playerId, new CachedActionBar(text, defaultNoItalic, component));
+        }
+        player.sendActionBar(component);
+    }
+
+    public void clearPlayer(Player player) {
+        if (player != null) {
+            parsedActionBars.remove(player.getUniqueId());
+        }
     }
 
     public void refreshAll() {
@@ -186,5 +208,8 @@ public final class ActionBarService {
         }
         SkillDefinition def = defs.get(skillId);
         return def != null ? def.displayName() : skillId;
+    }
+
+    private record CachedActionBar(String text, boolean defaultNoItalic, Component component) {
     }
 }

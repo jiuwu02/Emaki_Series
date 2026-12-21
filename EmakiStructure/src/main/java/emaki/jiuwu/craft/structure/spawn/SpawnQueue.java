@@ -23,6 +23,7 @@ public final class SpawnQueue implements Runnable {
     private final Deque<Entry> queue = new ArrayDeque<>();
 
     private TaskToken token;
+    private volatile boolean closed;
 
     public SpawnQueue(EmakiStructurePlugin plugin,
             ExecutionDispatcher dispatcher,
@@ -33,20 +34,36 @@ public final class SpawnQueue implements Runnable {
     }
 
     public void start() {
-        if (token != null) {
-            return;
+        synchronized (queue) {
+            if (queue.isEmpty()) {
+                return;
+            }
         }
-        token = dispatcher.runGlobalTimer(plugin, this, 1L, 1L);
+        synchronized (this) {
+            if (closed || token != null) {
+                return;
+            }
+            token = dispatcher.runGlobalTimer(plugin, this, 1L, 1L);
+        }
     }
 
     public void submit(Location location, SpawnAction action) {
         synchronized (queue) {
+            if (closed) {
+                return;
+            }
             queue.addLast(new Entry(location, action));
         }
+        start();
     }
 
     @Override
     public void run() {
+        synchronized (this) {
+            if (closed || token == null) {
+                return;
+            }
+        }
         int budget = Math.max(1, batchPerTick.get());
         while (budget > 0) {
             Entry entry;
@@ -54,11 +71,30 @@ public final class SpawnQueue implements Runnable {
                 entry = queue.poll();
             }
             if (entry == null) {
+                stopIfIdle();
                 return;
             }
             budget--;
             dispatch(entry);
         }
+        stopIfIdle();
+    }
+
+    private void stopIfIdle() {
+        TaskToken current;
+        synchronized (queue) {
+            if (!queue.isEmpty()) {
+                return;
+            }
+            synchronized (this) {
+                if (closed || token == null) {
+                    return;
+                }
+                current = token;
+                token = null;
+            }
+        }
+        current.cancel();
     }
 
     private void dispatch(Entry entry) {
@@ -89,9 +125,14 @@ public final class SpawnQueue implements Runnable {
     }
 
     public void close() {
-        if (token != null) {
-            token.cancel();
+        TaskToken current;
+        synchronized (this) {
+            closed = true;
+            current = token;
             token = null;
+        }
+        if (current != null) {
+            current.cancel();
         }
         synchronized (queue) {
             queue.clear();

@@ -18,6 +18,7 @@ import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
@@ -59,8 +60,12 @@ public final class BuiltinTriggerSources {
     private final Supplier<Long> comboTimeoutTicks;
     private final Supplier<Long> timerIntervalTicks;
     private final Map<UUID, ComboState> comboStates = new ConcurrentHashMap<>();
+    private final Map<UUID, Player> timerPlayers = new ConcurrentHashMap<>();
 
     private volatile TaskToken timerTask;
+    private volatile TaskToken timerInitTask;
+    private volatile Listener timerPlayerListener;
+    private volatile boolean timerRequested;
     private volatile boolean timerRunning;
 
     public BuiltinTriggerSources(Plugin plugin,
@@ -105,15 +110,40 @@ public final class BuiltinTriggerSources {
         };
     }
 
-    public void stopTimer() {
+    public synchronized void stopTimer() {
+        timerRequested = false;
+        TaskToken pending = timerInitTask;
+        timerInitTask = null;
+        if (pending != null) {
+            pending.cancel();
+        }
+        if (!scheduling.ownsGlobal()) {
+            if (timerRunning) {
+                scheduling.runGlobal(plugin, this::stopTimerOnGlobal);
+            }
+            return;
+        }
+        stopTimerOnGlobal();
+    }
+
+    private synchronized void stopTimerOnGlobal() {
+        if (timerRequested) {
+            return;
+        }
         if (!timerRunning) {
             return;
         }
         timerRunning = false;
         TaskToken current = timerTask;
         timerTask = null;
+        Listener listener = timerPlayerListener;
+        timerPlayerListener = null;
+        timerPlayers.clear();
         if (current != null) {
             current.cancel();
+        }
+        if (listener != null) {
+            HandlerList.unregisterAll(listener);
         }
     }
 
@@ -128,11 +158,16 @@ public final class BuiltinTriggerSources {
                 : configured;
     }
 
-    public void restartTimerIfRunning() {
-        if (!timerRunning) {
+    public synchronized void restartTimerIfRunning() {
+        if (!timerRunning || !timerRequested) {
             return;
         }
-        stopTimer();
+        if (!scheduling.ownsGlobal()) {
+            scheduling.runGlobal(plugin, this::restartTimerIfRunning);
+            return;
+        }
+        timerRequested = false;
+        stopTimerOnGlobal();
         startTimer();
     }
 
@@ -590,11 +625,34 @@ public final class BuiltinTriggerSources {
         }
     }
 
-    public void startTimer() {
+    public synchronized void startTimer() {
+        timerRequested = true;
+        if (!scheduling.ownsGlobal()) {
+            if (timerRunning || timerInitTask != null) {
+                return;
+            }
+            timerInitTask = scheduling.runGlobal(plugin, this::startTimerOnGlobal);
+            return;
+        }
+        startTimerOnGlobal();
+    }
+
+    private synchronized void startTimerOnGlobal() {
+        timerInitTask = null;
+        if (!timerRequested) {
+            return;
+        }
         if (timerRunning) {
             return;
         }
         timerRunning = true;
+        timerPlayers.clear();
+        TimerPlayerListener listener = new TimerPlayerListener();
+        timerPlayerListener = listener;
+        plugin.getServer().getPluginManager().registerEvents(listener, plugin);
+        for (Player player : plugin.getServer().getOnlinePlayers()) {
+            timerPlayers.put(player.getUniqueId(), player);
+        }
         TaskToken existing = timerTask;
         if (existing != null) {
             existing.cancel();
@@ -604,7 +662,7 @@ public final class BuiltinTriggerSources {
             if (!center.hasSubscribers(CoreTriggerKind.TIMER.id())) {
                 return;
             }
-            for (Player player : plugin.getServer().getOnlinePlayers()) {
+            for (Player player : timerPlayers.values()) {
                 scheduling.runForEntity(plugin, player, () -> {
                     if (!player.isOnline()) {
                         return;
@@ -615,5 +673,20 @@ public final class BuiltinTriggerSources {
                 }, null);
             }
         }, interval, interval);
+    }
+
+    private final class TimerPlayerListener implements Listener {
+
+        @EventHandler(priority = EventPriority.MONITOR)
+        public void onJoin(PlayerJoinEvent event) {
+            if (timerRunning) {
+                timerPlayers.put(event.getPlayer().getUniqueId(), event.getPlayer());
+            }
+        }
+
+        @EventHandler(priority = EventPriority.MONITOR)
+        public void onQuit(PlayerQuitEvent event) {
+            timerPlayers.remove(event.getPlayer().getUniqueId());
+        }
     }
 }

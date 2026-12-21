@@ -1,6 +1,7 @@
 package emaki.jiuwu.craft.corelib.display.packet;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -173,7 +174,7 @@ public final class PacketTextDisplayService implements TextDisplayService, Liste
         if (snapshot.isEmpty()) {
             return;
         }
-        Set<UUID> onlinePlayers = ConcurrentHashMap.newKeySet();
+        Set<UUID> onlinePlayers = new HashSet<>();
         for (Player player : Bukkit.getOnlinePlayers()) {
             onlinePlayers.add(player.getUniqueId());
             executionDispatcher.runEntity(plugin, player, () -> {
@@ -203,7 +204,7 @@ public final class PacketTextDisplayService implements TextDisplayService, Liste
             return;
         }
         TextDisplaySpec expectedSpec = display.spec;
-        Set<UUID> onlinePlayers = ConcurrentHashMap.newKeySet();
+        Set<UUID> onlinePlayers = new HashSet<>();
         for (Player player : Bukkit.getOnlinePlayers()) {
             onlinePlayers.add(player.getUniqueId());
             executionDispatcher.runEntity(plugin, player,

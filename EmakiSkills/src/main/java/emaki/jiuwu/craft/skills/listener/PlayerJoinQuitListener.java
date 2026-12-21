@@ -104,6 +104,7 @@ public final class PlayerJoinQuitListener implements Listener {
     }
 
     private void closeSession(Player player) {
+        actionBarService.clearPlayer(player);
         UUID playerId = player.getUniqueId();
         ConnectionSession session = sessions.get(playerId);
         if (session == null || session.player() != player || !sessions.remove(playerId, session)) {
