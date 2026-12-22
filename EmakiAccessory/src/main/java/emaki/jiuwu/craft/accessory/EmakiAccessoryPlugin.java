@@ -13,9 +13,13 @@ import java.util.function.Function;
 
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.accessory.api.EmakiAccessoryApi;
+import emaki.jiuwu.craft.accessory.api.model.EquippedAccessoryView;
+import emaki.jiuwu.craft.chat.api.EmakiChatApi;
+import emaki.jiuwu.craft.chat.api.tag.ChatTagContext;
 import emaki.jiuwu.craft.accessory.apiimpl.ServiceBackedAccessoryBridge;
 import emaki.jiuwu.craft.accessory.command.AccessoryCommandRouter;
 import emaki.jiuwu.craft.accessory.config.AccessoryConfigPrecheckContributor;
@@ -43,6 +47,7 @@ import emaki.jiuwu.craft.accessory.service.AccessoryWriteSessionRegistry;
 import emaki.jiuwu.craft.accessory.service.PlayerAccessoryStore;
 import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
 import emaki.jiuwu.craft.corelib.api.text.ConsoleOutputs;
+import net.kyori.adventure.text.Component;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.chat.ChatInputService;
 import emaki.jiuwu.craft.corelib.config.precheck.ConfigCommitGate;
@@ -130,6 +135,7 @@ public class EmakiAccessoryPlugin extends AbstractConfigurableEmakiPlugin<AppCon
         registerEventHandlers();
         components.providerRegistrar().register();
         installPublicApi();
+        refreshChatTags();
         scheduleAutoSave();
         metrics = coreLib().registerBStats(this, BSTATS_PLUGIN_ID);
         components.messageService().info(LogTag.STARTUP, "console.plugin_started");
@@ -146,6 +152,7 @@ public class EmakiAccessoryPlugin extends AbstractConfigurableEmakiPlugin<AppCon
         if (!runtimeInitialized || components == null) {
             return;
         }
+        clearChatTags();
         uninstallPublicApi();
         if (autoSaveTask != null) {
             autoSaveTask.cancel();
@@ -185,6 +192,7 @@ public class EmakiAccessoryPlugin extends AbstractConfigurableEmakiPlugin<AppCon
         ConfigCommitGate.evaluate(components.messageService(), MODULE);
         contentReady = true;
         publishReady();
+        refreshChatTags();
         return result;
     }
 
@@ -552,6 +560,53 @@ public class EmakiAccessoryPlugin extends AbstractConfigurableEmakiPlugin<AppCon
         long intervalTicks = Math.max(100L, autosaveSeconds * 20L);
         autoSaveTask = components.executionDispatcher().runGlobalTimer(this,
                 () -> components.accessoryStore().saveAllAsync(), intervalTicks, intervalTicks);
+    }
+
+    private void refreshChatTags() {
+        try {
+            if (!EmakiChatApi.available()) {
+                return;
+            }
+            EmakiChatApi.tags().clearOwner(this);
+            List<String> slotIds = EmakiAccessoryApi.catalog().slotInstanceIds();
+            for (String slotId : slotIds) {
+                if (slotId == null || slotId.isBlank()) {
+                    continue;
+                }
+                String tag = "accessory:" + slotId;
+                EmakiChatApi.tags().register(this, tag, context -> accessoryComponent(context, slotId));
+            }
+        } catch (RuntimeException | LinkageError exception) {
+            getLogger().log(Level.FINE, "EmakiChat 不可用, 跳过饰品聊天标签注册", exception);
+        }
+    }
+
+    private void clearChatTags() {
+        try {
+            if (EmakiChatApi.available()) {
+                EmakiChatApi.tags().clearOwner(this);
+            }
+        } catch (RuntimeException | LinkageError exception) {
+            getLogger().log(Level.FINE, "清理 EmakiChat 饰品标签时聊天插件不可用", exception);
+        }
+    }
+
+    private Component accessoryComponent(ChatTagContext context, String slotId) {
+        try {
+            EquippedAccessoryView view = EmakiAccessoryApi.catalog().equipped(context.sender().getUniqueId()).get(slotId);
+            return view == null || view.orphaned() ? Component.text("〈空〉") : itemComponent(view.item());
+        } catch (RuntimeException | LinkageError exception) {
+            getLogger().log(Level.FINE, "读取饰品槽位聊天标签失败: " + slotId, exception);
+            return Component.text("〈空〉");
+        }
+    }
+
+    private static Component itemComponent(ItemStack item) {
+        if (item == null || item.getType().isAir() || item.getAmount() <= 0) {
+            return Component.text("〈空〉");
+        }
+        ItemStack snapshot = item.clone();
+        return snapshot.effectiveName().hoverEvent(snapshot.asHoverEvent(showItem -> showItem));
     }
 
     private void installPublicApi() {

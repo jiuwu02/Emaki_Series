@@ -11,6 +11,7 @@ import org.bukkit.entity.Player;
 
 import net.kyori.adventure.text.Component;
 
+import emaki.jiuwu.craft.chat.api.tag.ChatTagService;
 import emaki.jiuwu.craft.chat.config.AppConfig.ChannelDefinition;
 import emaki.jiuwu.craft.chat.state.PlayerChannelStateStore;
 import emaki.jiuwu.craft.corelib.log.LogTag;
@@ -22,11 +23,17 @@ public final class RoutingEngine {
 
     private final PlayerChannelStateStore stateStore;
     private final MessageService messages;
+    private final ChatTagService tags;
     private emaki.jiuwu.craft.chat.apiimpl.ChatApiService apiService;
 
     public RoutingEngine(PlayerChannelStateStore stateStore, MessageService messages) {
+        this(stateStore, messages, null);
+    }
+
+    public RoutingEngine(PlayerChannelStateStore stateStore, MessageService messages, ChatTagService tags) {
         this.stateStore = stateStore;
         this.messages = messages;
+        this.tags = tags;
     }
 
     public void attachApiService(emaki.jiuwu.craft.chat.apiimpl.ChatApiService apiService) {
@@ -59,11 +66,14 @@ public final class RoutingEngine {
         }
     }
 
-    public void deliverToMembers(String display, String senderName, String message, Set<UUID> memberIds) {
+    public void deliverToMembers(String display, UUID senderId, String senderName, String message, Set<UUID> memberIds) {
         if (message == null || message.isBlank() || memberIds == null || memberIds.isEmpty()) {
             return;
         }
-        Component component = messages.render(renderQueued(display, senderName, message));
+        Player sender = senderId == null ? null : Bukkit.getPlayer(senderId);
+        Component component = sender == null || tags == null
+                ? messages.render(renderQueued(display, senderName, message))
+                : tags.render(sender, queuedTemplate(display), message);
         for (UUID memberId : memberIds) {
             Player receiver = Bukkit.getPlayer(memberId);
             if (receiver != null) {
@@ -72,11 +82,14 @@ public final class RoutingEngine {
         }
     }
 
-    private String renderQueued(String display, String senderName, String message) {
-        String template = display == null || display.isBlank()
+    private String queuedTemplate(String display) {
+        return display == null || display.isBlank()
                 ? FALLBACK_FORMAT
                 : "<gray>[<white>" + escape(display) + "</white>]</gray> <white>%player%</white>: %message%";
-        return template
+    }
+
+    private String renderQueued(String display, String senderName, String message) {
+        return queuedTemplate(display)
                 .replace("%player%", escape(senderName))
                 .replace("%message%", escape(message));
     }
@@ -140,10 +153,11 @@ public final class RoutingEngine {
 
     private Component render(Player sender, ChannelDefinition channel, String message) {
         String template = channel.format() == null || channel.format().isBlank() ? FALLBACK_FORMAT : channel.format();
-        String filled = template
-                .replace("%player%", escape(sender.getName()))
-                .replace("%message%", escape(message));
-        return messages.render(filled);
+        return tags == null
+                ? messages.render(template
+                        .replace("%player%", escape(sender.getName()))
+                        .replace("%message%", escape(message)))
+                : tags.render(sender, template, message);
     }
 
     private static String escape(String value) {

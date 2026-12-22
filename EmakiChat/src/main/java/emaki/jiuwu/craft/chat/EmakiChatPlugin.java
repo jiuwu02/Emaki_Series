@@ -234,8 +234,8 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         PlayerMsgStateStore msgStore = new PlayerMsgStateStore(repository);
         msgService = new MsgService(msgStore, filterService, auditService, messageService, this::appConfig);
 
-        RoutingEngine routing = new RoutingEngine(stateStore, messageService);
         chatApiService = new ChatApiService(registry, stateStore, scheduling, this);
+        RoutingEngine routing = new RoutingEngine(stateStore, messageService, chatApiService.tags());
         routing.attachApiService(chatApiService);
         EmakiChatApi.install(chatApiService);
         queuePumpTask = scheduling.runGlobalTimer(this, () -> chatApiService.pumpQueues(routing), 20L, 20L);

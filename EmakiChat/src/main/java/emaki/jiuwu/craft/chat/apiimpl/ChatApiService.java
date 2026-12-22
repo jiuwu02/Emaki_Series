@@ -34,7 +34,9 @@ import emaki.jiuwu.craft.chat.api.result.Result;
 import emaki.jiuwu.craft.chat.api.session.ChatScope;
 import emaki.jiuwu.craft.chat.api.session.ChatSessionService;
 import emaki.jiuwu.craft.chat.api.session.ChatSessionView;
+import emaki.jiuwu.craft.chat.api.tag.ChatTagService;
 import emaki.jiuwu.craft.chat.channel.ChannelRegistry;
+import emaki.jiuwu.craft.chat.tag.ChatTagRegistry;
 import emaki.jiuwu.craft.chat.config.AppConfig.ChannelDefinition;
 import emaki.jiuwu.craft.chat.routing.RoutingEngine;
 import emaki.jiuwu.craft.chat.state.PlayerChannelStateStore;
@@ -63,6 +65,7 @@ public final class ChatApiService implements EmakiChatApiBridge {
     private final ChatSessionService sessionService = new SessionServiceImpl();
     private final MessageQueueService messageService = new MessageQueueImpl();
     private final ChatEventBus eventBus = new EventBusImpl();
+    private final ChatTagRegistry tagRegistry;
 
     public ChatApiService(ChannelRegistry registry, PlayerChannelStateStore stateStore,
             EmakiScheduling scheduling, org.bukkit.plugin.Plugin plugin) {
@@ -70,6 +73,8 @@ public final class ChatApiService implements EmakiChatApiBridge {
         this.stateStore = stateStore;
         this.scheduling = scheduling;
         this.plugin = plugin;
+        this.tagRegistry = new ChatTagRegistry(plugin);
+        this.tagRegistry.registerBuiltins();
     }
 
 
@@ -86,6 +91,11 @@ public final class ChatApiService implements EmakiChatApiBridge {
     @Override
     public ChatEventBus events() {
         return eventBus;
+    }
+
+    @Override
+    public ChatTagService tags() {
+        return tagRegistry;
     }
 
 
@@ -460,7 +470,7 @@ public final class ChatApiService implements EmakiChatApiBridge {
                 }
             }
             for (ChatMessage message : due) {
-                routing.deliverToMembers(session.display(), message.senderName(), message.content(), members);
+                routing.deliverToMembers(session.display(), message.sender(), message.senderName(), message.content(), members);
                 fireMessage(message);
             }
         }

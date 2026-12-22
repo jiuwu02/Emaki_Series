@@ -3,6 +3,7 @@ package emaki.jiuwu.craft.chat.api;
 import emaki.jiuwu.craft.chat.api.event.ChatEventBus;
 import emaki.jiuwu.craft.chat.api.message.MessageQueueService;
 import emaki.jiuwu.craft.chat.api.session.ChatSessionService;
+import emaki.jiuwu.craft.chat.api.tag.ChatTagService;
 
 /**
  * EmakiChat API 静态门面: 外部插件获取各类服务的唯一入口
@@ -80,6 +81,11 @@ public final class EmakiChatApi {
      */
     public static ChatEventBus events() {
         return requireBridge().events();
+    }
+
+    /** {@return owner-scoped dynamic chat tag registration and rendering} */
+    public static ChatTagService tags() {
+        return requireBridge().tags();
     }
 
     private static EmakiChatApiBridge requireBridge() {
