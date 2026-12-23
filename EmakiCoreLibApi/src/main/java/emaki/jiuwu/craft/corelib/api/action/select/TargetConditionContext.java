@@ -7,7 +7,6 @@ import java.util.function.Function;
 
 import org.jetbrains.annotations.NotNull;
 
-@Deprecated(forRemoval = false)
 public record TargetConditionContext(@NotNull TargetFacts facts,
         @NotNull Function<String, String> renderer,
         @NotNull TargetConditionHost host) {

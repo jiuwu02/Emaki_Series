@@ -8,8 +8,6 @@ import java.util.Collections;
 import java.util.Set;
 import java.util.TreeSet;
 
-/** @deprecated use the public API cron expression. */
-@Deprecated(forRemoval = false)
 public final class CronExpression {
 
     private static final String[] MONTH_NAMES = {

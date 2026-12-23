@@ -44,4 +44,6 @@ public final class CoreExpressionAccess implements ExpressionAccess {
     @Override public Map<String, Object> resolveMixedVariables(Map<String, Object> rawValues, Map<String, ?> context, Player player) { return ExpressionEngine.resolveMixedVariables(rawValues, context, player); }
 
     @Override public boolean containsPapi(Object raw) { return ExpressionEngine.containsPapi(raw); }
+
+    @Override public void clearThreadLocalCache() { ExpressionEngine.clearThreadLocalCache(); }
 }

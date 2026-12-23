@@ -3,7 +3,6 @@ import emaki.jiuwu.craft.corelib.api.db.DatabaseDialect;
 
 import emaki.jiuwu.craft.corelib.api.data.SchemaDialect;
 
-@Deprecated(forRemoval = false)
 public final class SchemaDialectBridge implements SchemaDialect {
 
     private final DatabaseDialect dialect;

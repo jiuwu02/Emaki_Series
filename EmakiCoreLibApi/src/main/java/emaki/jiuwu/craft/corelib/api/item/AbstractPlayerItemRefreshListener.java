@@ -30,7 +30,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 
-@Deprecated(forRemoval = false)
 public abstract class AbstractPlayerItemRefreshListener implements Listener {
 
     private static final int OFF_HAND_SLOT = 40;

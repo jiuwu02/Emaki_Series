@@ -23,7 +23,7 @@ import emaki.jiuwu.craft.corelib.api.cache.CacheManager;
 import emaki.jiuwu.craft.corelib.api.condition.ConditionCombineMode;
 import emaki.jiuwu.craft.corelib.api.condition.ConditionGroup;
 import emaki.jiuwu.craft.corelib.api.condition.ConditionNode;
-import emaki.jiuwu.craft.corelib.expression.ExpressionEngine;
+import emaki.jiuwu.craft.corelib.api.expression.ExpressionEngine;
 
 public final class TargetConditionEvaluator {
 

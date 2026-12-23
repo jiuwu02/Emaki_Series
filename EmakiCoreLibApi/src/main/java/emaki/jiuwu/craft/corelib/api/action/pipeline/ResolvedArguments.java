@@ -1,5 +1,7 @@
 package emaki.jiuwu.craft.corelib.api.action.pipeline;
 
+import emaki.jiuwu.craft.corelib.api.expression.NumericEvaluationResult;
+
 
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -15,7 +17,7 @@ import emaki.jiuwu.craft.corelib.api.action.pipeline.compile.ValueParsers;
 import emaki.jiuwu.craft.corelib.api.cache.CacheManager;
 import emaki.jiuwu.craft.corelib.api.action.CoreResolvedArguments;
 import emaki.jiuwu.craft.corelib.api.action.CoreStageParameter;
-import emaki.jiuwu.craft.corelib.expression.ExpressionEngine;
+import emaki.jiuwu.craft.corelib.api.expression.ExpressionEngine;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 
 public final class ResolvedArguments implements CoreResolvedArguments {
@@ -167,7 +169,7 @@ public final class ResolvedArguments implements CoreResolvedArguments {
         if (Texts.isBlank(raw)) {
             return fallback;
         }
-        ExpressionEngine.NumericEvaluationResult evaluated = ExpressionEngine.evaluateNumericDetailed(raw);
+        NumericEvaluationResult evaluated = ExpressionEngine.evaluateNumericDetailed(raw);
         return evaluated.success() ? evaluated.value() : ValueParsers.parseDouble(raw, fallback);
     }
 }

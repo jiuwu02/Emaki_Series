@@ -1,5 +1,7 @@
 package emaki.jiuwu.craft.corelib.api.action.pipeline.exec;
 
+import emaki.jiuwu.craft.corelib.api.expression.NumericEvaluationResult;
+
 import emaki.jiuwu.craft.corelib.api.action.pipeline.exec.StageDispatcher;
 
 import emaki.jiuwu.craft.corelib.api.action.pipeline.exec.PipelineOutcome;
@@ -36,7 +38,7 @@ import emaki.jiuwu.craft.corelib.api.action.CoreGateResult;
 import emaki.jiuwu.craft.corelib.api.action.CoreSourceResult;
 import emaki.jiuwu.craft.corelib.api.action.CoreStageKind;
 import emaki.jiuwu.craft.corelib.api.action.CoreTargetRequirement;
-import emaki.jiuwu.craft.corelib.expression.ExpressionEngine;
+import emaki.jiuwu.craft.corelib.api.expression.ExpressionEngine;
 import emaki.jiuwu.craft.corelib.api.runtime.ExecutionDomain;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import java.util.LinkedHashSet;
@@ -118,7 +120,7 @@ public final class ActionInterpreterDelegate {
         WeightedPool<List<ActionAst>> pool = new WeightedPool<>();
         for (ActionAst.Weighted.Option option : node.options()) {
             String rendered = state.context().render(option.weight());
-            ExpressionEngine.NumericEvaluationResult evaluated =
+            NumericEvaluationResult evaluated =
                     ExpressionEngine.evaluateNumericDetailed(rendered);
             if (!evaluated.success() || !Double.isFinite(evaluated.value()) || evaluated.value() < 0D) {
                 run.record(PipelineParser.WEIGHT, PipelineOutcome.Status.FAILURE,

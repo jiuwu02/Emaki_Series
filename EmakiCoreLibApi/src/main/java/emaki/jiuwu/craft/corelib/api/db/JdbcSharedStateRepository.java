@@ -18,7 +18,6 @@ import javax.sql.DataSource;
 import emaki.jiuwu.craft.corelib.api.data.SharedEntry;
 import emaki.jiuwu.craft.corelib.api.data.SharedStateRepository;
 
-@Deprecated(forRemoval = false)
 public final class JdbcSharedStateRepository implements SharedStateRepository {
 
     private final Supplier<DataSource> dataSource;

@@ -3,7 +3,6 @@ import emaki.jiuwu.craft.corelib.api.collection.AbstractUuidKeyedMap;
 
 import java.util.UUID;
 
-@Deprecated(forRemoval = false)
 public final class UuidLongMap extends AbstractUuidKeyedMap {
 
     public static final long ABSENT = Long.MIN_VALUE;

@@ -42,4 +42,6 @@ public interface ExpressionAccess {
     Map<String, Object> resolveMixedVariables(Map<String, Object> rawValues, Map<String, ?> context, Player player);
 
     boolean containsPapi(Object raw);
+
+    void clearThreadLocalCache();
 }

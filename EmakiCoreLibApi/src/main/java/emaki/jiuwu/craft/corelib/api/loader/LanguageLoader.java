@@ -12,7 +12,7 @@ import java.util.TreeMap;
 
 import org.bukkit.plugin.java.JavaPlugin;
 
-import emaki.jiuwu.craft.corelib.expression.ExpressionEngine;
+import emaki.jiuwu.craft.corelib.api.expression.ExpressionEngine;
 import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.MessageAccessProvider;
 import emaki.jiuwu.craft.corelib.api.text.Texts;

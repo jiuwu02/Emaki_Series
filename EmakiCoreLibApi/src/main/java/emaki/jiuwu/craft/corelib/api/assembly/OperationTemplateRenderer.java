@@ -12,7 +12,7 @@ import emaki.jiuwu.craft.corelib.api.action.ActionContext;
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
 import emaki.jiuwu.craft.corelib.api.cache.CacheManager;
 import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
-import emaki.jiuwu.craft.corelib.expression.ExpressionEngine;
+import emaki.jiuwu.craft.corelib.api.expression.ExpressionEngine;
 import emaki.jiuwu.craft.corelib.api.placeholder.PlaceholderRegistry;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 

@@ -21,7 +21,6 @@ import emaki.jiuwu.craft.corelib.api.data.DomainSaveResult;
 import emaki.jiuwu.craft.corelib.api.data.DomainSnapshot;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
 
-@Deprecated(forRemoval = false)
 public final class JdbcPlayerDomainRepository implements PlayerDomainRepository {
 
     private final Supplier<DataSource> dataSource;

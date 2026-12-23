@@ -21,7 +21,6 @@ import emaki.jiuwu.craft.corelib.api.data.PlayerDataLease;
 import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 
-@Deprecated(forRemoval = false)
 public final class JdbcPlayerDataLease implements PlayerDataLease {
 
     private final Supplier<DataSource> dataSource;

@@ -16,7 +16,6 @@ import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
-@Deprecated(forRemoval = false)
 public final class EmakiEventBus {
 
     private static final Logger LOGGER = EmakiLog.of("EmakiCoreLib");

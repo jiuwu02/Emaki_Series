@@ -1,5 +1,7 @@
 package emaki.jiuwu.craft.corelib.api.action.builtin.gate;
 
+import emaki.jiuwu.craft.corelib.api.expression.NumericEvaluationResult;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,7 +15,7 @@ import emaki.jiuwu.craft.corelib.api.action.CoreGateResult;
 import emaki.jiuwu.craft.corelib.api.action.CoreGateThread;
 import emaki.jiuwu.craft.corelib.api.action.CoreResolvedArguments;
 import emaki.jiuwu.craft.corelib.api.action.CoreStageContext;
-import emaki.jiuwu.craft.corelib.expression.ExpressionEngine;
+import emaki.jiuwu.craft.corelib.api.expression.ExpressionEngine;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 
 public final class SetGate extends BaseGate {
@@ -48,7 +50,7 @@ public final class SetGate extends BaseGate {
         if (text.isBlank()) {
             return text;
         }
-        ExpressionEngine.NumericEvaluationResult evaluated = ExpressionEngine.evaluateNumericDetailed(text);
+        NumericEvaluationResult evaluated = ExpressionEngine.evaluateNumericDetailed(text);
         if (!evaluated.success()) {
             return text;
         }

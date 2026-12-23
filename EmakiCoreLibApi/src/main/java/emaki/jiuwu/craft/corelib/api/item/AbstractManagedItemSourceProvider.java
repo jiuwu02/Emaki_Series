@@ -12,7 +12,6 @@ import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
 import emaki.jiuwu.craft.corelib.api.itemsource.LifecycleStatus;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 
-@Deprecated(forRemoval = false)
 public abstract class AbstractManagedItemSourceProvider<A extends AbstractManagedItemSourceProvider.Accessor>
         implements ManagedItemSourceProvider {
 

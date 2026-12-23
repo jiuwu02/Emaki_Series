@@ -26,7 +26,6 @@ import emaki.jiuwu.craft.corelib.api.action.CoreStageRegistration;
 import emaki.jiuwu.craft.corelib.api.action.CoreTargetRequirement;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 
-@Deprecated(forRemoval = false)
 public final class StageRegistry {
 
     private final StageTable sources = new StageTable(CoreStageKind.SOURCE);

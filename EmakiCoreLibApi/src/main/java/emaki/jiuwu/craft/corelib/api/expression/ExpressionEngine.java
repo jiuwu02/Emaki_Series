@@ -12,6 +12,10 @@ public final class ExpressionEngine {
     private ExpressionEngine() {
     }
 
+    public static void clearThreadLocalCache() {
+        access().clearThreadLocalCache();
+    }
+
     public static double evaluate(String expression) {
         return access().evaluate(expression);
     }

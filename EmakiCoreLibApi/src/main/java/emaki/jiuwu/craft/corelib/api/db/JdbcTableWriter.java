@@ -15,7 +15,6 @@ import javax.sql.DataSource;
 
 import emaki.jiuwu.craft.corelib.api.data.TableWriter;
 
-@Deprecated(forRemoval = false)
 public final class JdbcTableWriter implements TableWriter {
 
     private final Supplier<? extends DataSource> dataSource;

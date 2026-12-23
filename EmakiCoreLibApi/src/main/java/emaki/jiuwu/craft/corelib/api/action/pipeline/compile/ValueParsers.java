@@ -6,7 +6,7 @@ import java.util.Locale;
 
 import org.bukkit.Particle;
 
-import emaki.jiuwu.craft.corelib.expression.ExpressionEngine;
+import emaki.jiuwu.craft.corelib.api.expression.ExpressionEngine;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 
 public final class ValueParsers {

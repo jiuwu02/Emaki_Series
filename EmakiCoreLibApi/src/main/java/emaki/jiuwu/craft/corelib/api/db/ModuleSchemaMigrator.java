@@ -18,7 +18,6 @@ import emaki.jiuwu.craft.corelib.api.data.SchemaMigrationContributor;
 import emaki.jiuwu.craft.corelib.api.data.SchemaMigrationStep;
 import emaki.jiuwu.craft.corelib.api.data.SchemaMigrations;
 
-@Deprecated(forRemoval = false)
 public final class ModuleSchemaMigrator implements SchemaMigrations {
 
     private final Supplier<? extends DataSource> dataSource;

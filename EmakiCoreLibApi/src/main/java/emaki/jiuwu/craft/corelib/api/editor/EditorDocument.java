@@ -22,7 +22,6 @@ import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.Map;
 
-@Deprecated(forRemoval = false)
 public final class EditorDocument {
 
     public enum SaveStatus {

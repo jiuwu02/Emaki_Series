@@ -19,7 +19,6 @@ import emaki.jiuwu.craft.corelib.api.display.ItemDisplayService;
 import emaki.jiuwu.craft.corelib.api.display.ItemDisplaySpec;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 
-@Deprecated(forRemoval = false)
 public final class BukkitItemDisplayService implements ItemDisplayService {
 
     private final Plugin plugin;

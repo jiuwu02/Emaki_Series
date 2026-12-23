@@ -4,7 +4,6 @@ import emaki.jiuwu.craft.corelib.api.collection.AbstractUuidKeyedMap;
 import java.util.UUID;
 import java.util.function.DoubleUnaryOperator;
 
-@Deprecated(forRemoval = false)
 public final class UuidDoubleMap extends AbstractUuidKeyedMap {
 
     public static final double ABSENT = Double.NaN;
