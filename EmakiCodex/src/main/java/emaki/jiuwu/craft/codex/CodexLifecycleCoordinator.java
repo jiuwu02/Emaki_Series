@@ -23,27 +23,27 @@ import emaki.jiuwu.craft.codex.codex.service.CodexEntryService;
 import emaki.jiuwu.craft.codex.codex.service.PlayerCodexStore;
 import emaki.jiuwu.craft.codex.config.AppConfig;
 import emaki.jiuwu.craft.codex.editor.CodexEditorModule;
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDataLease;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigCommitGate;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.runtime.AbstractLifecycleCoordinator;
-import emaki.jiuwu.craft.corelib.script.host.ScriptHostSettings;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.AsyncYamlFiles;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigCommitGate;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.runtime.AbstractLifecycleCoordinator;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptHostSettings;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.AsyncYamlAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import emaki.jiuwu.craft.codex.log.CodexLogTag;
 import java.util.logging.Level;
 
@@ -62,18 +62,18 @@ final class CodexLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
 
     @Override
     public CodexRuntimeComponents initialize(EmakiCodexPlugin plugin) {
-        EmakiCoreLibPlugin coreLibPlugin = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
+        CoreLibHost coreLibPlugin = EmakiCoreLibApi.requireService(CoreLibHost.class);
 
         YamlConfigLoader<AppConfig> appConfigLoader = new YamlConfigLoader<>(
                 plugin, "config.yml", "config.yml", AppConfig::defaults, this::parseAppConfig,
                 "console.loader_config_load_error", "version");
         appConfigLoader.load();
 
-        LanguageLoader languageLoader = moduleLanguageLoader(plugin);
-        MessageService messageService = new MessageService(plugin, languageLoader, DEFAULT_PREFIX, true);
+        LanguageAccess languageLoader = moduleLanguageLoader(plugin);
+        MessageAccess messageService = EmakiCoreLibApi.createModuleMessageAccess(plugin, languageLoader, DEFAULT_PREFIX, true);
         languageLoader.load();
 
-        BootstrapService bootstrapService = new BootstrapService(
+        BootstrapAccess bootstrapService = EmakiCoreLibApi.createBootstrapService(
                 plugin, messageService, VERSIONED_FILES, STATIC_FILES, DEFAULT_DATA_FILES, EXTRA_DIRECTORIES,
                 bootstrapHooks(releaseDefaultData(appConfigLoader, AppConfig::releaseDefaultData), null, null));
 
@@ -81,22 +81,22 @@ final class CodexLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
 
         AppConfig config = appConfigLoader.current();
         AdvancementPlatform platform = new UnsafeAdvancementPlatform(plugin.getLogger());
-        AdvancementJsonBuilder jsonBuilder = new AdvancementJsonBuilder(coreLibPlugin.itemSourceService());
+        AdvancementJsonBuilder jsonBuilder = new AdvancementJsonBuilder(EmakiCoreLibApi.itemSourceService());
         AdvancementRegistrar registrar = new AdvancementRegistrar(plugin, advancementPageLoader, platform, jsonBuilder);
         AdvancementService advancementService = new AdvancementService(plugin, registrar);
-        var executionDispatcher = EmakiCoreLibApi.requireService(ExecutionDispatcher.class);
+        EmakiScheduling scheduling = EmakiCoreLibApi.scheduling();
         var threadOwnership = EmakiCoreLibApi.requireService(ThreadOwnership.class);
         AdvancementPacketGateway advancementPacketGateway =
-                new AdvancementPacketGateway(plugin, registrar, coreLibPlugin.itemSourceService(),
-                        config.packetCoordinates(), executionDispatcher, threadOwnership);
+                new AdvancementPacketGateway(plugin, registrar, EmakiCoreLibApi.itemSourceService(),
+                        config.packetCoordinates(), scheduling, threadOwnership);
         AdvancementTriggerRegistry advancementTriggerRegistry = new AdvancementTriggerRegistry(plugin);
 
         GuiTemplateLoader guiTemplateLoader = new GuiTemplateLoader(plugin);
-        GuiService guiService = new GuiService(plugin, executionDispatcher, coreLibPlugin.asyncTaskScheduler(),
+        GuiService guiService = new GuiService(plugin, scheduling, coreLibPlugin.asyncTaskScheduler(),
                 coreLibPlugin.performanceMonitor(), coreLibPlugin.guiBackend());
 
         CodexCategoryLoader codexCategoryLoader = new CodexCategoryLoader(plugin);
-        AsyncYamlFiles codexFiles = coreLibPlugin.asyncYamlFiles(plugin);
+        AsyncYamlAccess codexFiles = coreLibPlugin.asyncYamlFiles(plugin);
         CodexDataFile codexDataFile = new CodexDataFile(plugin.getLogger(), plugin.dataPath("data"));
         PlayerCodexStore codexStore = new PlayerCodexStore(plugin.getLogger(), codexFiles, codexDataFile);
         if (config.databaseBackend()) {
@@ -109,18 +109,18 @@ final class CodexLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
             codexStore.attachDatabase(repository, lease);
         }
         CodexProviderRegistrar codexProviderRegistrar = new CodexProviderRegistrar(
-                plugin, codexCategoryLoader, codexStore, executionDispatcher, threadOwnership);
+                plugin, codexCategoryLoader, codexStore, scheduling, threadOwnership);
         CodexEntryService codexEntryService = new CodexEntryService(
                 plugin, codexCategoryLoader, codexStore, codexProviderRegistrar);
         CodexGuiService codexGuiService = new CodexGuiService(plugin, guiService, guiTemplateLoader,
                 codexCategoryLoader, codexEntryService, messageService);
 
         ChatInputService chatInputService =
-                new emaki.jiuwu.craft.corelib.chat.ChatInputService(plugin, executionDispatcher);
+                new emaki.jiuwu.craft.corelib.api.chat.ChatInputService(plugin, scheduling);
         CodexEditorModule editorModule =
                 new emaki.jiuwu.craft.codex.editor.CodexEditorModule(plugin);
-        EditorService editorService =
-                new emaki.jiuwu.craft.corelib.editor.EditorService(plugin, guiService, guiTemplateLoader,
+        EditorHost editorService =
+                EmakiCoreLibApi.createEditorService(plugin, guiService, guiTemplateLoader,
                         messageService, chatInputService, editorModule);
         editorModule.bind(editorService);
 
@@ -132,7 +132,7 @@ final class CodexLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
                 appConfigLoader, languageLoader, messageService, bootstrapService,
                 advancementPageLoader, platform, jsonBuilder, registrar, advancementService,
                 advancementPacketGateway, advancementTriggerRegistry, triggerService,
-                executionDispatcher, threadOwnership,
+                scheduling, threadOwnership,
                 guiService, guiTemplateLoader, codexCategoryLoader, codexStore,
                 codexProviderRegistrar, codexEntryService, codexGuiService,
                 chatInputService, editorModule, editorService);

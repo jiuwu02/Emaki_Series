@@ -6,7 +6,7 @@ import java.util.Map;
 
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.random.RandomDungeonService;
 import emaki.jiuwu.craft.dungeon.random.RandomDungeonService.Result;
 import emaki.jiuwu.craft.dungeon.random.template.CaptureService;
@@ -16,14 +16,14 @@ public final class RandomCommands {
     private static final int PREVIEW_SPACING = 16;
 
     private final RandomDungeonService service;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private emaki.jiuwu.craft.dungeon.random.template.CaptureGui gui;
 
     public void bindGui(emaki.jiuwu.craft.dungeon.random.template.CaptureGui gui) {
         this.gui = gui;
     }
 
-    public RandomCommands(RandomDungeonService service, MessageService messages) {
+    public RandomCommands(RandomDungeonService service, MessageAccess messages) {
         this.service = service;
         this.messages = messages;
     }

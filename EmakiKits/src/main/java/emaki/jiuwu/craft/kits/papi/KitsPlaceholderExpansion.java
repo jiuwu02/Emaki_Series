@@ -6,7 +6,7 @@ import java.util.UUID;
 
 import org.bukkit.OfflinePlayer;
 
-import emaki.jiuwu.craft.corelib.placeholder.AbstractEmakiPlaceholderExpansion;
+import emaki.jiuwu.craft.corelib.api.placeholder.AbstractEmakiPlaceholderExpansion;
 import emaki.jiuwu.craft.kits.EmakiKitsPlugin;
 
 public final class KitsPlaceholderExpansion extends AbstractEmakiPlaceholderExpansion {

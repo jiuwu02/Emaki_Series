@@ -2,7 +2,7 @@ package emaki.jiuwu.craft.station.gui;
 
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.gui.GuiSession;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSession;
 import emaki.jiuwu.craft.station.api.model.OutputRouting;
 import emaki.jiuwu.craft.station.definition.StationDefinition;
 import emaki.jiuwu.craft.station.material.MergedMaterialChannel;

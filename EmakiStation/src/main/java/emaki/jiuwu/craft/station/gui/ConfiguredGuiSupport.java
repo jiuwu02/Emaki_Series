@@ -10,20 +10,20 @@ import emaki.jiuwu.craft.corelib.api.gui.SlotParser;
 import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemDefinition;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.item.ConfiguredItemParser;
-import emaki.jiuwu.craft.corelib.item.ConfiguredItemService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemParser;
+import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemAccess;
 
 public final class ConfiguredGuiSupport {
 
     private static final ConfiguredItemParser PARSER = new ConfiguredItemParser();
 
     private final Supplier<GuiTemplateLoader> loaderSupplier;
-    private final Supplier<ConfiguredItemService> itemServiceSupplier;
+    private final Supplier<ConfiguredItemAccess> itemServiceSupplier;
 
     public ConfiguredGuiSupport(Supplier<GuiTemplateLoader> loaderSupplier,
-            Supplier<ConfiguredItemService> itemServiceSupplier) {
+            Supplier<ConfiguredItemAccess> itemServiceSupplier) {
         this.loaderSupplier = loaderSupplier;
         this.itemServiceSupplier = itemServiceSupplier;
     }

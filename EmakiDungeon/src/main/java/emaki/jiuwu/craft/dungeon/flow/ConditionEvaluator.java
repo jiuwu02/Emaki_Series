@@ -61,7 +61,7 @@ public final class ConditionEvaluator {
         if (conditions == null || conditions.isEmpty()) {
             return true;
         }
-        return emaki.jiuwu.craft.corelib.condition.ConditionEvaluator.evaluate(
+        return emaki.jiuwu.craft.corelib.api.condition.ConditionEvaluator.evaluate(
                 ConditionDef.asGroup(conditions, logic),
                 null,
                 true,

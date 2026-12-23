@@ -6,11 +6,11 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.MapYamlSection;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.matcher.ItemRequirement;
+import emaki.jiuwu.craft.corelib.api.matcher.ItemRequirement;
 
 final class WokSettings {
 

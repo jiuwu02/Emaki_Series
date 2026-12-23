@@ -24,7 +24,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.PlayerInventory;
 
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
@@ -35,7 +35,7 @@ import emaki.jiuwu.craft.item.model.RefreshFullReason;
 import emaki.jiuwu.craft.item.model.RefreshScope;
 import emaki.jiuwu.craft.item.service.ItemRefreshBatch;
 import emaki.jiuwu.craft.item.service.ItemRefreshResult;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public final class ItemUpdateListener implements Listener {
 
@@ -277,7 +277,7 @@ public final class ItemUpdateListener implements Listener {
     }
 
     private void debugCompleted(Player player, PendingSnapshot pending, ItemRefreshResult result) {
-        DebugLogger debugLogger = plugin.debugLogger();
+        DebugLoggerAccess debugLogger = plugin.debugLogger();
         if (debugLogger == null || !debugLogger.shouldLog("set", player)) {
             return;
         }
@@ -309,7 +309,7 @@ public final class ItemUpdateListener implements Listener {
     }
 
     private void debugRejected(Player player, PendingRefresh pending, String reason) {
-        DebugLogger debugLogger = plugin.debugLogger();
+        DebugLoggerAccess debugLogger = plugin.debugLogger();
         if (debugLogger == null || !debugLogger.shouldLog("set", player)) {
             return;
         }

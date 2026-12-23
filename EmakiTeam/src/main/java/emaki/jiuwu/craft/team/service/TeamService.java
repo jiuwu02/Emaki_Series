@@ -18,12 +18,12 @@ import org.bukkit.event.Event;
 import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.condition.ConditionContext;
-import emaki.jiuwu.craft.corelib.condition.ConditionEvaluator;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.economy.EconomyManager;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionEvaluator;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.economy.EconomyManager;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.team.api.Result;
 import emaki.jiuwu.craft.team.api.TeamErrorCodes;
 import emaki.jiuwu.craft.team.api.TeamJoinMode;
@@ -55,19 +55,19 @@ public final class TeamService {
     private final TeamRegistry registry;
     private volatile TeamStore store;
     private final Supplier<AppConfig> config;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final EconomyManager economy;
     private final EmakiScheduling scheduling;
     private final AuditService audit;
     private final WriteLeaseGate gate;
-    private final DebugLogger debug;
+    private final DebugLoggerAccess debug;
     private final Map<UUID, Long> createCooldownUntil = new ConcurrentHashMap<>();
     private final AtomicBoolean saveScheduled = new AtomicBoolean();
     private volatile boolean dirty;
 
     public TeamService(Plugin plugin, TeamRegistry registry, TeamStore store, Supplier<AppConfig> config,
-            MessageService messages, EconomyManager economy, EmakiScheduling scheduling, AuditService audit,
-            WriteLeaseGate gate, DebugLogger debug) {
+            MessageAccess messages, EconomyManager economy, EmakiScheduling scheduling, AuditService audit,
+            WriteLeaseGate gate, DebugLoggerAccess debug) {
         this.plugin = plugin;
         this.registry = registry;
         this.store = store;

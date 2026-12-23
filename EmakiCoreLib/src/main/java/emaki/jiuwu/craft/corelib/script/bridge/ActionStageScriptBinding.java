@@ -1,4 +1,5 @@
 package emaki.jiuwu.craft.corelib.script.bridge;
+import emaki.jiuwu.craft.corelib.api.script.bridge.PayloadResult;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -10,7 +11,7 @@ import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import emaki.jiuwu.craft.corelib.action.pipeline.registry.StageRegistry;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.registry.StageRegistry;
 import emaki.jiuwu.craft.corelib.api.action.CoreStageRegistration;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.script.host.ScriptCallbackRunner;

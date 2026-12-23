@@ -1,5 +1,6 @@
 package emaki.jiuwu.craft.skills.editor;
 
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -16,21 +17,21 @@ import org.bukkit.inventory.ItemStack;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.editor.EditorBrowserRoot;
-import emaki.jiuwu.craft.corelib.editor.EditorFieldSpec;
-import emaki.jiuwu.craft.corelib.editor.EditorMenuMeta;
-import emaki.jiuwu.craft.corelib.editor.EditorModule;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.editor.EditorSession;
-import emaki.jiuwu.craft.corelib.editor.EditorValidator;
-import emaki.jiuwu.craft.corelib.editor.YamlTextDocument;
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiSlot;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.editor.EditorBrowserRoot;
+import emaki.jiuwu.craft.corelib.api.editor.EditorFieldSpec;
+import emaki.jiuwu.craft.corelib.api.editor.EditorMenuMeta;
+import emaki.jiuwu.craft.corelib.api.editor.EditorModule;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.editor.EditorSession;
+import emaki.jiuwu.craft.corelib.api.editor.EditorValidator;
+import emaki.jiuwu.craft.corelib.api.editor.YamlTextDocument;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSlot;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
 import emaki.jiuwu.craft.skills.EmakiSkillsPlugin;
 import emaki.jiuwu.craft.skills.loader.LocalResourceDefinitionLoader;
 import emaki.jiuwu.craft.skills.loader.SkillDefinitionLoader;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public final class SkillsEditorModule implements EditorModule {
 
@@ -41,17 +42,17 @@ public final class SkillsEditorModule implements EditorModule {
     private static final String FALLBACK_ICON = "minecraft-paper";
 
     private final EmakiSkillsPlugin plugin;
-    private EditorService service;
+    private EditorHost service;
 
     public SkillsEditorModule(EmakiSkillsPlugin plugin) {
         this.plugin = plugin;
     }
 
-    public void bind(EditorService service) {
+    public void bind(EditorHost service) {
         this.service = service;
     }
 
-    public EditorService service() {
+    public EditorHost service() {
         return service;
     }
 
@@ -339,10 +340,10 @@ public final class SkillsEditorModule implements EditorModule {
                 : displayName.isEmpty() ? List.of(fileName) : List.of(fileName, displayName);
         try {
             return GuiItemBuilder.build(definition, source, name, lore, Map.of(),
-                    plugin.coreLib().configuredItemService());
+                    EmakiCoreLibApi.configuredItemService());
         } catch (RuntimeException failure) {
             return GuiItemBuilder.build(definition, FALLBACK_ICON, name, lore, Map.of(),
-                    plugin.coreLib().configuredItemService());
+                    EmakiCoreLibApi.configuredItemService());
         }
     }
 

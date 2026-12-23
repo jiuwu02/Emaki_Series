@@ -28,12 +28,12 @@ import org.bukkit.event.player.PlayerQuitEvent;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.editor.EditorDocument;
-import emaki.jiuwu.craft.corelib.editor.EditorValidator;
-import emaki.jiuwu.craft.corelib.editor.YamlTextDocument;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorDocument;
+import emaki.jiuwu.craft.corelib.api.editor.EditorValidator;
+import emaki.jiuwu.craft.corelib.api.editor.YamlTextDocument;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.challenge.ChallengeService;
 import emaki.jiuwu.craft.dungeon.config.DungeonConfig;
 import emaki.jiuwu.craft.dungeon.type.DungeonType;
@@ -48,12 +48,12 @@ import emaki.jiuwu.craft.dungeon.world.WorldFolders;
 import emaki.jiuwu.craft.dungeon.world.WorldMounts;
 import emaki.jiuwu.craft.dungeon.world.WorldPool;
 import emaki.jiuwu.craft.dungeon.world.WorldTypeSupport;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 import java.nio.file.Path;
 import org.bukkit.block.Block;
 import org.bukkit.plugin.java.JavaPlugin;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 
 public final class EditorService implements Listener {
 
@@ -70,8 +70,8 @@ public final class EditorService implements Listener {
     public static List<String> markTypes() { return EditorServiceDelegate.markTypes(); }
 
     final JavaPlugin plugin;
-    final ExecutionDispatcher dispatcher;
-    final MessageService messages;
+    final EmakiScheduling dispatcher;
+    final MessageAccess messages;
     private final ChatInputService chatInput;
     private final WorldCloner cloner;
     final WorldDisposer disposer;
@@ -89,8 +89,8 @@ public final class EditorService implements Listener {
     volatile EditorModuleMarkers markers;
 
     public EditorService(JavaPlugin plugin,
-            ExecutionDispatcher dispatcher,
-            MessageService messages,
+            EmakiScheduling dispatcher,
+            MessageAccess messages,
             ChatInputService chatInput,
             WorldCloner cloner,
             WorldDisposer disposer,
@@ -291,7 +291,7 @@ public final class EditorService implements Listener {
             discardSession(session);
             return;
         }
-        dispatcher.runEntity(plugin, player, () -> {
+        dispatcher.runForEntity(plugin, player, () -> {
             if (sessions.get(session.playerId()) != session) {
                 return;
             }
@@ -1040,7 +1040,7 @@ public final class EditorService implements Listener {
             unload.run();
             return;
         }
-        dispatcher.runEntity(plugin, player, () -> {
+        dispatcher.runForEntity(plugin, player, () -> {
             chatInput.cancel(player);
             try {
                 player.closeInventory();
@@ -1099,7 +1099,7 @@ public final class EditorService implements Listener {
         Player player = event.getPlayer();
         EditorSession session = sessions.get(player.getUniqueId());
         if (session == null) {
-            dispatcher.runEntity(plugin, player, () -> restoreReturn(player), () -> {
+            dispatcher.runForEntity(plugin, player, () -> restoreReturn(player), () -> {
             });
             return;
         }

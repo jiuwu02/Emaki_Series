@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.station.dismantle;
 
-import emaki.jiuwu.craft.corelib.condition.ConditionBlock;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionBlock;
 import emaki.jiuwu.craft.station.api.model.OutputRouting;
 
 public record DismantleStationDefinition(

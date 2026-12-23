@@ -5,37 +5,35 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
 
 import org.bukkit.entity.Player;
 
 import org.bukkit.plugin.ServicePriority;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
-import emaki.jiuwu.craft.corelib.action.pipeline.ActionLineRunner;
-import emaki.jiuwu.craft.corelib.command.PaperCommandAdapter;
-import emaki.jiuwu.craft.corelib.metrics.BStatsRegistration;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckLifecycleSupport;
-import emaki.jiuwu.craft.corelib.debug.DebugCommand;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.ActionLineRunner;
+import emaki.jiuwu.craft.corelib.api.command.PaperCommandAdapter;
+import emaki.jiuwu.craft.corelib.api.metrics.MetricsRegistration;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigPrecheckLifecycleSupport;
+import emaki.jiuwu.craft.corelib.api.debug.DebugCommand;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
 import emaki.jiuwu.craft.corelib.api.async.AsyncFailures;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
 import emaki.jiuwu.craft.corelib.api.integration.CraftEngineBlockBridge;
 import emaki.jiuwu.craft.corelib.api.integration.CustomBlockBridge;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.plugin.AbstractConfigurableEmakiPlugin;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.plugin.AbstractConfigurableEmakiPlugin;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.ConsoleOutputs;
-import emaki.jiuwu.craft.corelib.text.LogMessagesProvider;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccessProvider;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.cooking.api.EmakiCookingApi;
 import emaki.jiuwu.craft.cooking.action.CookingStageRegistrar;
 import emaki.jiuwu.craft.cooking.config.AppConfig;
@@ -78,12 +76,13 @@ import emaki.jiuwu.craft.cooking.service.display.CookingDisplayService;
 import emaki.jiuwu.craft.cooking.service.display.CookingTextDisplayService;
 import emaki.jiuwu.craft.cooking.apiimpl.DefaultEmakiCookingApi;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.readiness.ModuleReadinessPhase;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import emaki.jiuwu.craft.cooking.log.CookingLogTag;
 import java.util.logging.Level;
 
-public class EmakiCookingPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements LogMessagesProvider {
+public class EmakiCookingPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements MessageAccessProvider {
 
     private static final String ROOT_COMMAND = "ecooking";
 
@@ -98,7 +97,7 @@ public class EmakiCookingPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
     private static final int STARTUP_ASCII_END_COLOR = 0xFACC15;
     private static final int BSTATS_PLUGIN_ID = 31765;
 
-    private BStatsRegistration metrics;
+    private MetricsRegistration metrics;
 
     private static final Set<String> DEBUG_MODULES = Set.of("recipe", "stir", "display", "station", "pdc");
 
@@ -112,13 +111,12 @@ public class EmakiCookingPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
     private GuiTemplateLoader guiTemplateLoader;
     private ChatInputService chatInputService;
     private CookingEditorModule editorModule;
-    private EditorService editorService;
+    private EditorHost editorService;
 
     private EmakiScheduling taskScheduler;
-    private ExecutionDispatcher executionDispatcher;
     private ThreadOwnership threadOwnership;
     private YamlConfigLoader<AppConfig> appConfigLoader;
-    private LanguageLoader languageLoader;
+    private LanguageAccess languageLoader;
     private ChoppingBoardRecipeLoader choppingBoardRecipeLoader;
     private WokRecipeLoader wokRecipeLoader;
     private GrinderRecipeLoader grinderRecipeLoader;
@@ -126,9 +124,9 @@ public class EmakiCookingPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
     private OvenRecipeLoader ovenRecipeLoader;
     private JuicerRecipeLoader juicerRecipeLoader;
     private FermentationBarrelRecipeLoader fermentationBarrelRecipeLoader;
-    private MessageService messageService;
-    private BootstrapService bootstrapService;
-    private ItemSourceService coreItemSourceService;
+    private MessageAccess messageService;
+    private BootstrapAccess bootstrapService;
+    private ItemSourceAccess coreItemSourceAccess;
     private CraftEngineBlockBridge craftEngineBlockBridge;
     private CustomBlockBridge itemsAdderBlockBridge;
     private CustomBlockBridge nexoBlockBridge;
@@ -184,7 +182,7 @@ public class EmakiCookingPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         registerActions();
         registerPublicApiService();
         registerPlaceholderExpansion();
-        metrics = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).registerBStats(this, BSTATS_PLUGIN_ID);
+        metrics = EmakiCoreLibApi.registerMetrics(this, BSTATS_PLUGIN_ID);
         messageService.info(LogTag.STARTUP, "console.plugin_started");
     }
 
@@ -193,8 +191,8 @@ public class EmakiCookingPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         publicApiReady = false;
         publishAbsent();
         ConfigPrecheckLifecycleSupport.unregister("cooking");
-        EmakiCoreLibPlugin coreLibPlugin = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
-        coreLibPlugin.namespaceRegistry().unregister("cooking");
+        CoreLibHost coreLibPlugin = EmakiCoreLibApi.requireService(CoreLibHost.class);
+        EmakiCoreLibApi.namespaceRegistry().unregister("cooking");
         if (stageRegistrar != null) {
             stageRegistrar.unregister();
             stageRegistrar = null;
@@ -309,23 +307,15 @@ public class EmakiCookingPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
     }
 
     private void publishReady() {
-        publishReadiness(coreLibPlugin -> coreLibPlugin.markModuleReady(getName()));
+        EmakiCoreLibApi.publishModuleReadiness(getName(), ModuleReadinessPhase.READY);
     }
 
     private void publishLoading() {
-        publishReadiness(coreLibPlugin -> coreLibPlugin.markModuleLoading(getName()));
+        EmakiCoreLibApi.publishModuleReadiness(getName(), ModuleReadinessPhase.LOADING);
     }
 
     private void publishAbsent() {
-        publishReadiness(coreLibPlugin -> coreLibPlugin.markModuleAbsent(getName()));
-    }
-
-    private void publishReadiness(Consumer<EmakiCoreLibPlugin> action) {
-        try {
-            action.accept(EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class));
-        } catch (RuntimeException | LinkageError exception) {
-            LogTags.send(getLogger(), LogTag.STARTUP, Level.FINE, "startup.readiness_publish_skipped", Map.of("error", exception));
-        }
+        EmakiCoreLibApi.publishModuleReadiness(getName(), ModuleReadinessPhase.ABSENT);
     }
 
     private void recoverCookingCompletions() {
@@ -345,7 +335,6 @@ public class EmakiCookingPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
 
     private void applyRuntimeComponents(CookingRuntimeComponents components) {
         taskScheduler = components.taskScheduler();
-        executionDispatcher = components.executionDispatcher();
         threadOwnership = components.threadOwnership();
         appConfigLoader = components.appConfigLoader();
         languageLoader = components.languageLoader();
@@ -358,7 +347,7 @@ public class EmakiCookingPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         fermentationBarrelRecipeLoader = components.fermentationBarrelRecipeLoader();
         messageService = components.messageService();
         bootstrapService = components.bootstrapService();
-        coreItemSourceService = components.coreItemSourceService();
+        coreItemSourceAccess = components.coreItemSourceAccess();
         craftEngineBlockBridge = components.craftEngineBlockBridge();
         itemsAdderBlockBridge = components.itemsAdderBlockBridge();
         nexoBlockBridge = components.nexoBlockBridge();
@@ -392,7 +381,7 @@ public class EmakiCookingPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         stationTracker = new CookingStationTracker();
         stationListener = new CookingStationListener(choppingBoardRuntimeService, wokRuntimeService, grinderRuntimeService, steamerRuntimeService, ovenRuntimeService, juicerRuntimeService, fermentationBarrelRuntimeService, blockMatcher, settingsService);
         stationLocator = new CookingStationLocator(this);
-        setDebugLogger(new DebugLogger(this, languageLoader));
+        setDebugLogger(EmakiCoreLibApi.createModuleDebugLogger(this, languageLoader));
         debugLogger().setFallbackLoader(coreLib().languageLoader());
         debugCommand = new DebugCommand(debugLogger(), DEBUG_MODULES, getName());
         registerServices(components);
@@ -442,7 +431,7 @@ public class EmakiCookingPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         registerItemsAdderEventHandlers();
         registerNexoEventHandlers();
         registerOraxenEventHandlers();
-        coreLib().furnitureEventRelay().subscribe(this,
+        EmakiCoreLibApi.furnitureEventRelay().subscribe(this,
                 new CookingFurnitureEventSubscriber(stationListener));
         registerNutritionEventHandlers();
     }
@@ -560,7 +549,7 @@ public class EmakiCookingPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         return appConfigLoader;
     }
 
-    public LanguageLoader languageLoader() {
+    public LanguageAccess languageLoader() {
         return languageLoader;
     }
 
@@ -593,16 +582,16 @@ public class EmakiCookingPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
     }
 
     @Override
-    public MessageService messageService() {
+    public MessageAccess messageService() {
         return messageService;
     }
 
-    public BootstrapService bootstrapService() {
+    public BootstrapAccess bootstrapService() {
         return bootstrapService;
     }
 
-    public EmakiCoreLibPlugin coreLib() {
-        return EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
+    public CoreLibHost coreLib() {
+        return EmakiCoreLibApi.requireService(CoreLibHost.class);
     }
 
     public ActionLineRunner actionLines() {
@@ -613,10 +602,6 @@ public class EmakiCookingPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         return taskScheduler;
     }
 
-    public ExecutionDispatcher executionDispatcher() {
-        return executionDispatcher;
-    }
-
     public ThreadOwnership threadOwnership() {
         return threadOwnership;
     }
@@ -625,8 +610,8 @@ public class EmakiCookingPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         return publicApiReady;
     }
 
-    public ItemSourceService coreItemSourceService() {
-        return coreItemSourceService;
+    public ItemSourceAccess coreItemSourceAccess() {
+        return coreItemSourceAccess;
     }
 
     public CraftEngineBlockBridge craftEngineBlockBridge() {
@@ -741,7 +726,7 @@ public class EmakiCookingPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         return editorModule;
     }
 
-    public EditorService editorService() {
+    public EditorHost editorService() {
         return editorService;
     }
 

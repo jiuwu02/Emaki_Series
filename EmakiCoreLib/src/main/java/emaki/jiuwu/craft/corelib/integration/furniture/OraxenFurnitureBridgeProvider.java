@@ -1,4 +1,5 @@
 package emaki.jiuwu.craft.corelib.integration.furniture;
+import emaki.jiuwu.craft.corelib.api.integration.furniture.LazyFurnitureBridge;
 
 import org.bukkit.plugin.java.JavaPlugin;
 

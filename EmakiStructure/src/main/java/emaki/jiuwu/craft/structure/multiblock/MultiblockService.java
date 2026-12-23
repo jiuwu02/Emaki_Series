@@ -1,10 +1,11 @@
 package emaki.jiuwu.craft.structure.multiblock;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.condition.ConditionContext;
-import emaki.jiuwu.craft.corelib.condition.ConditionEvaluator;
-import emaki.jiuwu.craft.corelib.condition.ConditionGroup;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionEvaluator;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionGroup;
 import emaki.jiuwu.craft.structure.EmakiStructurePlugin;
 import emaki.jiuwu.craft.structure.api.event.MultiblockTriggerEvent;
 import emaki.jiuwu.craft.structure.config.AppConfig;
@@ -26,7 +27,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import java.util.logging.Level;
 
 public final class MultiblockService {
@@ -34,6 +35,7 @@ public final class MultiblockService {
     private static final long SWEEP_BUDGET_NANOS = 50_000_000L;
 
     private final EmakiStructurePlugin plugin;
+    private final EmakiScheduling scheduling;
     private final MultiblockRepository repository;
     private final InstanceRegistry registry;
     private final MatchEngine engine;
@@ -43,6 +45,7 @@ public final class MultiblockService {
     private TaskToken sweepToken;
 
     public MultiblockService(EmakiStructurePlugin plugin,
+            EmakiScheduling scheduling,
             MultiblockRepository repository,
             InstanceRegistry registry,
             CustomBlockIdAdapter customBlocks,
@@ -50,6 +53,7 @@ public final class MultiblockService {
             TriggerCooldown cooldown,
             Supplier<AppConfig> config) {
         this.plugin = plugin;
+        this.scheduling = scheduling;
         this.repository = repository;
         this.registry = registry;
         this.engine = new MatchEngine(customBlocks, furniture);
@@ -314,7 +318,7 @@ public final class MultiblockService {
             LogTags.send(plugin, null, Level.WARNING, "multiblock.trigger_event_dispatch_failed", Map.of("id", definition.id(), "error", exception.getMessage()));
         }
         try {
-            EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).eventBus().publish(new MultiblockTriggerEmakiEvent(
+            EmakiCoreLibApi.requireService(CoreLibHost.class).eventBus().publish(new MultiblockTriggerEmakiEvent(
                     definition.id(), player.getUniqueId(), player.getName(),
                     pose.worldName(), pose.anchorX(), pose.anchorY(), pose.anchorZ(),
                     pose.facing().configValue()));
@@ -389,7 +393,7 @@ public final class MultiblockService {
             return;
         }
         try {
-            var runner = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).actionLineRunner(plugin);
+            var runner = EmakiCoreLibApi.requireService(CoreLibHost.class).actionLineRunner(plugin);
             var context = runner.context(player, "structure", false, placeholders);
             runner.run(actions, context, false);
         } catch (RuntimeException exception) {
@@ -470,8 +474,9 @@ public final class MultiblockService {
             return;
         }
         long periodTicks = Math.max(20L, interval.toMillis() / 50L);
-        sweepToken = plugin.executionDispatcher().runGlobalTimer(plugin, this::sweep,
+        TaskToken scheduled = scheduling.runGlobalTimer(plugin, this::sweep,
                 periodTicks, periodTicks);
+        sweepToken = scheduled.cancelled() ? null : scheduled;
     }
 
     public void stopSweep() {

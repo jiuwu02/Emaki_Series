@@ -1,5 +1,6 @@
 package emaki.jiuwu.craft.gem.service;
 
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -10,12 +11,12 @@ import org.bukkit.persistence.PersistentDataType;
 
 import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemDefinition;
 import emaki.jiuwu.craft.corelib.api.item.ItemComponentPatch;
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
 import emaki.jiuwu.craft.corelib.api.item.ItemTextBridge;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
-import emaki.jiuwu.craft.corelib.pdc.PdcPartition;
-import emaki.jiuwu.craft.corelib.pdc.PdcService;
+import emaki.jiuwu.craft.corelib.api.pdc.PdcPartition;
+import emaki.jiuwu.craft.corelib.api.pdc.PdcService;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.gem.EmakiGemPlugin;
 import emaki.jiuwu.craft.gem.model.GemAffix;
@@ -30,9 +31,9 @@ public final class GemItemFactory {
     private static final PdcPartition GEM_ITEM_PARTITION = PDC.partition("gem_item");
 
     private final EmakiGemPlugin plugin;
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
 
-    public GemItemFactory(EmakiGemPlugin plugin, ItemSourceService itemSourceService) {
+    public GemItemFactory(EmakiGemPlugin plugin, ItemSourceAccess itemSourceService) {
         this.plugin = plugin;
         this.itemSourceService = itemSourceService;
     }
@@ -149,7 +150,7 @@ public final class GemItemFactory {
             )));
         }
         return GuiItemBuilder.apply(itemStack, new ConfiguredItemDefinition(null, patches), placeholders,
-                plugin.coreLib().configuredItemService());
+                EmakiCoreLibApi.configuredItemService());
     }
 
     public String resolveGemDisplayName(GemDefinition definition, int level) {

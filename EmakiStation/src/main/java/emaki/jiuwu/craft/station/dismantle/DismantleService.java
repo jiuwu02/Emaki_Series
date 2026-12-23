@@ -11,22 +11,22 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.matcher.MatchContext;
-import emaki.jiuwu.craft.corelib.math.Randoms;
-import emaki.jiuwu.craft.corelib.random.WeightedPool;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.matcher.MatchContext;
+import emaki.jiuwu.craft.corelib.api.math.Randoms;
+import emaki.jiuwu.craft.corelib.api.random.WeightedPool;
 
 public final class DismantleService {
 
     private final Map<String, DismantleRecipeDefinition> byId = new ConcurrentHashMap<>();
 
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
 
     public DismantleService() {
         this(null);
     }
 
-    public DismantleService(ItemSourceService itemSourceService) {
+    public DismantleService(ItemSourceAccess itemSourceService) {
         this.itemSourceService = itemSourceService;
     }
 

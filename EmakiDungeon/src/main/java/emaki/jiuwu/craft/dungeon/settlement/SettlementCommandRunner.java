@@ -6,7 +6,7 @@ import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -17,9 +17,9 @@ public final class SettlementCommandRunner {
 
     private static final int MAX_ATTEMPTS = 3;
 
-    private final DebugLogger debug;
+    private final DebugLoggerAccess debug;
 
-    public SettlementCommandRunner(DebugLogger debug) {
+    public SettlementCommandRunner(DebugLoggerAccess debug) {
         this.debug = debug;
     }
 

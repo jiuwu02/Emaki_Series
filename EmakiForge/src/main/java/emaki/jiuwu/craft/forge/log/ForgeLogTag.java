@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.forge.log;
 
-import emaki.jiuwu.craft.corelib.log.LogTagType;
+import emaki.jiuwu.craft.corelib.api.log.LogTagType;
 
 public enum ForgeLogTag implements LogTagType {
 

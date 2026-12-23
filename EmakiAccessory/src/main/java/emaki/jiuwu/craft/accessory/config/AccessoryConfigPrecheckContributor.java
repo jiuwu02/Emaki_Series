@@ -7,11 +7,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 import emaki.jiuwu.craft.accessory.EmakiAccessoryPlugin;
-import emaki.jiuwu.craft.corelib.CoreLibConfig;
-import emaki.jiuwu.craft.corelib.config.precheck.AbstractModuleConfigPrecheckContributor;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckContext;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckIssue;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckResult;
+import emaki.jiuwu.craft.corelib.api.CoreLibConfig;
+import emaki.jiuwu.craft.corelib.api.config.precheck.AbstractModuleConfigPrecheckContributor;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigPrecheckContext;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigPrecheckIssue;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigPrecheckResult;
 
 public final class AccessoryConfigPrecheckContributor extends AbstractModuleConfigPrecheckContributor {
 

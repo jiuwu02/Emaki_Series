@@ -1,43 +1,48 @@
 package emaki.jiuwu.craft.corelib;
 
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.CoreLibConfig;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLogger;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import emaki.jiuwu.craft.corelib.action.pipeline.exec.StageDispatcher;
-import emaki.jiuwu.craft.corelib.assembly.EmakiItemAssemblyService;
-import emaki.jiuwu.craft.corelib.async.AsyncFileService;
-import emaki.jiuwu.craft.corelib.async.AsyncTaskScheduler;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckService;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.dialog.DialogLoader;
-import emaki.jiuwu.craft.corelib.dialog.DialogService;
-import emaki.jiuwu.craft.corelib.display.DisplayRuntimeSettings;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.exec.StageDispatcher;
+import emaki.jiuwu.craft.corelib.api.assembly.EmakiItemAssemblyService;
+import emaki.jiuwu.craft.corelib.api.async.AsyncFileService;
+import emaki.jiuwu.craft.corelib.api.async.AsyncTaskScheduler;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigPrecheckService;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.dialog.DialogLoader;
+import emaki.jiuwu.craft.corelib.api.dialog.DialogService;
+import emaki.jiuwu.craft.corelib.api.display.DisplayRuntimeSettings;
 import emaki.jiuwu.craft.corelib.display.DisplayServiceFactory;
-import emaki.jiuwu.craft.corelib.display.ItemDisplayService;
-import emaki.jiuwu.craft.corelib.display.TextDisplayService;
-import emaki.jiuwu.craft.corelib.event.gameplay.GameplayEventPublisher;
-import emaki.jiuwu.craft.corelib.gui.GuiBackend;
-import emaki.jiuwu.craft.corelib.gui.GuiBackendRegistry;
-import emaki.jiuwu.craft.corelib.gui.GuiClickThrottle;
-import emaki.jiuwu.craft.corelib.gui.RegistryBackedGuiBackend;
-import emaki.jiuwu.craft.corelib.item.ConfiguredItemService;
+import emaki.jiuwu.craft.corelib.api.display.ItemDisplayService;
+import emaki.jiuwu.craft.corelib.api.display.TextDisplayService;
+import emaki.jiuwu.craft.corelib.api.event.gameplay.GameplayEventPublisher;
+import emaki.jiuwu.craft.corelib.api.gui.GuiBackend;
+import emaki.jiuwu.craft.corelib.api.gui.GuiBackendRegistry;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickThrottle;
+import emaki.jiuwu.craft.corelib.api.gui.RegistryBackedGuiBackend;
+import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemService;
 import emaki.jiuwu.craft.corelib.item.ItemSourceIntegrationCoordinator;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
+import emaki.jiuwu.craft.corelib.api.item.ItemSourceService;
+import emaki.jiuwu.craft.corelib.api.loader.LanguageLoader;
 import emaki.jiuwu.craft.corelib.metrics.BStatsService;
-import emaki.jiuwu.craft.corelib.monitor.PerformanceMonitor;
-import emaki.jiuwu.craft.corelib.runtime.AbstractLifecycleCoordinator;
-import emaki.jiuwu.craft.corelib.runtime.CorePluginLifecycle;
+import emaki.jiuwu.craft.corelib.api.monitor.PerformanceMonitor;
+import emaki.jiuwu.craft.corelib.api.runtime.AbstractLifecycleCoordinator;
+import emaki.jiuwu.craft.corelib.api.runtime.CorePluginLifecycle;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
-import emaki.jiuwu.craft.corelib.matcher.NameMatcherSupport;
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
+import emaki.jiuwu.craft.corelib.api.matcher.NameMatcherSupport;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
-import emaki.jiuwu.craft.corelib.yaml.AsyncYamlFiles;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.yaml.AsyncYamlFiles;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 final class CoreLibLifecycleCoordinator
@@ -52,7 +57,7 @@ final class CoreLibLifecycleCoordinator
         CoreLibConfig config = plugin.configModel() == null ? CoreLibConfig.defaults() : plugin.configModel();
         MiniMessages.configureDefaultNoItalic(config.miniMessageConfig().defaultNoItalic());
         NameMatcherSupport.installTranslations(plugin.vanillaTranslationService());
-        ItemSourceService itemSourceService = plugin.itemSourceService();
+        ItemSourceService itemSourceService = (ItemSourceService) plugin.itemSourceService();
         LanguageLoader languageLoader =
                 new LanguageLoader(plugin, "lang", "lang", config.language(), FALLBACK_LANGUAGE);
         MessageService messageService = new MessageService(plugin, languageLoader);
@@ -68,7 +73,7 @@ final class CoreLibLifecycleCoordinator
         ConfigPrecheckService configPrecheckService = new ConfigPrecheckService(messageService);
 
         StageDispatcher stageDispatcher =
-                new StageDispatcher(plugin.executionDispatcher(), plugin.platformCapabilities);
+                new StageDispatcher(EmakiCoreLibApi.scheduling(), plugin.platformCapabilities);
         PerformanceMonitor performanceMonitor = new PerformanceMonitor();
         AsyncTaskScheduler asyncTaskScheduler = AsyncTaskScheduler.forPlugin(
                 ASYNC_SCHEDULER_NAME,
@@ -84,7 +89,7 @@ final class CoreLibLifecycleCoordinator
         GuiBackendRegistry guiBackendRegistry = new GuiBackendRegistry(
                 messageService,
                 plugin,
-                plugin.executionDispatcher(),
+                EmakiCoreLibApi.scheduling(),
                 plugin.threadOwnership());
         guiBackendRegistry.setConfiguredName(config.guiConfig().backend());
         GuiClickThrottle.configureIntervalMs(config.guiConfig().clickIntervalMs());
@@ -97,16 +102,16 @@ final class CoreLibLifecycleCoordinator
                 plugin.placeholderRegistry()
         );
         itemAssemblyService.configureAsync(
-                asyncTaskScheduler, plugin.executionDispatcher(), plugin, performanceMonitor);
+                asyncTaskScheduler, EmakiCoreLibApi.scheduling(), plugin, performanceMonitor);
         String displayBackend = config.displayConfig().resolveBackend(config.guiConfig().backend());
         DisplayRuntimeSettings displaySettings =
                 DisplayRuntimeSettings.of(
                         config.displayConfig().viewDistanceBlocks(),
                         config.displayConfig().refreshIntervalTicks());
         TextDisplayService textDisplayService = DisplayServiceFactory.createTextService(
-                plugin, displayBackend, displaySettings, plugin.executionDispatcher());
+                plugin, displayBackend, displaySettings, EmakiCoreLibApi.scheduling());
         ItemDisplayService itemDisplayService = DisplayServiceFactory.createItemService(
-                plugin, displayBackend, displaySettings, plugin.executionDispatcher());
+                plugin, displayBackend, displaySettings, EmakiCoreLibApi.scheduling());
         debugLogger.log("display", (UUID) null, "common.display.backend_selected", Map.of(
                 "requested_backend", displayBackend,
                 "text_backend", textDisplayService.backendName(),
@@ -117,11 +122,11 @@ final class CoreLibLifecycleCoordinator
                 plugin,
                 new DialogLoader(plugin, config.dialogConfig().directory()),
                 itemSourceService,
-                plugin.executionDispatcher());
+                EmakiCoreLibApi.scheduling());
         dialogService.setEnabled(config.dialogConfig().enabled());
         dialogService.load();
         GameplayEventPublisher gameplayEventPublisher = new GameplayEventPublisher(
-                plugin, plugin.executionDispatcher(), plugin.eventBus(),
+                plugin, EmakiCoreLibApi.scheduling(), plugin.eventBus(),
                 () -> plugin.configModel() == null ? null : plugin.configModel().gameplayEventConfig(),
                 plugin.mythicMobBridge());
         plugin.getServer().getPluginManager().registerEvents(gameplayEventPublisher, plugin);

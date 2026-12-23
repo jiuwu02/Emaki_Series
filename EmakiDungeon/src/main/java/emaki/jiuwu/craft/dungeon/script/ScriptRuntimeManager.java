@@ -1,5 +1,7 @@
 package emaki.jiuwu.craft.dungeon.script;
 
+import emaki.jiuwu.craft.corelib.api.action.pipeline.registry.RegisteredTrigger;
+
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -35,10 +37,10 @@ import emaki.jiuwu.craft.corelib.api.action.CoreTriggerRegistration;
 import emaki.jiuwu.craft.corelib.api.action.pipeline.compile.PhaseContract;
 import emaki.jiuwu.craft.corelib.api.action.pipeline.compile.TriggerContract;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerSubscription;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
-import emaki.jiuwu.craft.corelib.script.host.ScriptHost;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptHost;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.api.ErrorCodes;
 import emaki.jiuwu.craft.dungeon.api.Result;
 import emaki.jiuwu.craft.dungeon.api.ScriptId;
@@ -51,7 +53,7 @@ import emaki.jiuwu.craft.dungeon.flow.FlowRuntime;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
 import emaki.jiuwu.craft.dungeon.trigger.TriggerType;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class ScriptRuntimeManager implements AutoCloseable {
 
@@ -65,8 +67,8 @@ public final class ScriptRuntimeManager implements AutoCloseable {
     }
 
     private final Plugin plugin;
-    private final MessageService messages;
-    private final DebugLogger debug;
+    private final MessageAccess messages;
+    private final DebugLoggerAccess debug;
     private final Supplier<AppConfig> config;
     private final Function<String, DungeonConfig> configOf;
     private final InstanceRegistry registry;
@@ -85,8 +87,8 @@ public final class ScriptRuntimeManager implements AutoCloseable {
     private volatile boolean engineAvailable;
 
     public ScriptRuntimeManager(Plugin plugin,
-            MessageService messages,
-            DebugLogger debug,
+            MessageAccess messages,
+            DebugLoggerAccess debug,
             Supplier<AppConfig> config,
             Function<String, DungeonConfig> configOf,
             InstanceRegistry registry,

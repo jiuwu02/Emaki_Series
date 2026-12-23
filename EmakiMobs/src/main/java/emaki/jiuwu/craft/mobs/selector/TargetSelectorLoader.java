@@ -14,17 +14,17 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.condition.ConditionBlock;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionBlock;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlLoadException;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.expression.ExpressionEngine;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.expression.ExpressionEngine;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class TargetSelectorLoader {
@@ -36,16 +36,16 @@ public final class TargetSelectorLoader {
     private static final Pattern PLACEHOLDER = Pattern.compile("%([^%\\s]+)%");
 
     private final JavaPlugin plugin;
-    private final MessageService messageService;
-    private final ItemSourceService itemSourceService;
+    private final MessageAccess messageService;
+    private final ItemSourceAccess itemSourceService;
     private final List<String> issues = new ArrayList<>();
 
     private TargetSelectorConfig config = TargetSelectorConfig.empty();
     private boolean blockingIssues;
 
     public TargetSelectorLoader(JavaPlugin plugin,
-            MessageService messageService,
-            ItemSourceService itemSourceService) {
+            MessageAccess messageService,
+            ItemSourceAccess itemSourceService) {
         this.plugin = plugin;
         this.messageService = messageService;
         this.itemSourceService = itemSourceService;

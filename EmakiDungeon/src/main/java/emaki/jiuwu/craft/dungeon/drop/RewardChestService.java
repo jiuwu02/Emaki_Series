@@ -22,7 +22,7 @@ import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.instance.WorldCommand;
 import emaki.jiuwu.craft.dungeon.instance.WorldCommandTarget;
@@ -35,13 +35,13 @@ public final class RewardChestService implements Listener {
             new NamespacedKey("emakidungeon", "reward_chest");
 
     private final InstanceRegistry registry;
-    private final MessageService messages;
+    private final MessageAccess messages;
 
     private final Map<String, List<ItemStack>> pools = new ConcurrentHashMap<>();
     private final Map<String, Map<UUID, List<ItemStack>>> staging = new ConcurrentHashMap<>();
     private final Map<String, Boolean> chestPlaced = new ConcurrentHashMap<>();
 
-    public RewardChestService(InstanceRegistry registry, MessageService messages) {
+    public RewardChestService(InstanceRegistry registry, MessageAccess messages) {
         this.registry = registry;
         this.messages = messages;
     }

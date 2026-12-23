@@ -11,20 +11,20 @@ import org.jetbrains.annotations.NotNull;
 
 import emaki.jiuwu.craft.codex.api.AdvancementTrigger;
 import emaki.jiuwu.craft.codex.api.AdvancementTriggerContext;
-import emaki.jiuwu.craft.corelib.script.host.ScriptCallbackException;
-import emaki.jiuwu.craft.corelib.script.host.ScriptCallbackRunner;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptCallbackException;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptCallbackRunner;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 final class ScriptAdvancementTrigger implements AdvancementTrigger {
 
     private final String id;
     private final int priority;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final ScriptCallbackRunner callbackRunner;
     private final Value advancementsFunction;
 
-    ScriptAdvancementTrigger(String id, int priority, MessageService messages,
+    ScriptAdvancementTrigger(String id, int priority, MessageAccess messages,
             ScriptCallbackRunner callbackRunner, Value advancementsFunction) {
         this.id = id;
         this.priority = priority;
@@ -46,7 +46,7 @@ final class ScriptAdvancementTrigger implements AdvancementTrigger {
     @Override
     public @NotNull Collection<String> advancements(@NotNull AdvancementTriggerContext context) {
         try {
-            Value result = callbackRunner.run(advancementsFunction, buildContextExport(context));
+            Value result = (Value) callbackRunner.run(advancementsFunction, buildContextExport(context));
             return normalizeResult(result);
         } catch (ScriptCallbackException exception) {
             warnFailure(TriggerScriptLogic.describe(exception));

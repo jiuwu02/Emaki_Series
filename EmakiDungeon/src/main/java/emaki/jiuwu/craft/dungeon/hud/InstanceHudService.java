@@ -27,9 +27,9 @@ import net.kyori.adventure.text.Component;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.placeholder.PlaceholderRenderer;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.placeholder.PlaceholderRenderer;
 import emaki.jiuwu.craft.dungeon.config.DungeonConfig;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.instance.InstanceState;
@@ -41,18 +41,18 @@ public final class InstanceHudService {
     private static final String OBJECTIVE_NAME = "emd_hud";
 
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final InstanceRegistry registry;
     private final Function<String, DungeonConfig> configOf;
-    private final LanguageLoader lang;
+    private final LanguageAccess lang;
     private final Map<String, BossBar> bars = new ConcurrentHashMap<>();
     private final Map<UUID, Scoreboard> boards = new ConcurrentHashMap<>();
     private final Map<UUID, ScoreboardSnapshot> scoreboardSnapshots = new ConcurrentHashMap<>();
     private TaskToken tickTask = TaskToken.UNAVAILABLE;
 
-    public InstanceHudService(Plugin plugin, ExecutionDispatcher dispatcher,
+    public InstanceHudService(Plugin plugin, EmakiScheduling dispatcher,
             InstanceRegistry registry, Function<String, DungeonConfig> configOf,
-            LanguageLoader lang) {
+            LanguageAccess lang) {
         this.plugin = plugin;
         this.dispatcher = dispatcher;
         this.registry = registry;

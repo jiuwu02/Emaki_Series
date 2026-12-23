@@ -5,30 +5,29 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Consumer;
 
 import org.bukkit.event.HandlerList;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
-import emaki.jiuwu.craft.corelib.action.pipeline.ActionLineRunner;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigCommitGate;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckLifecycleSupport;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.ActionLineRunner;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigCommitGate;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigPrecheckLifecycleSupport;
 import emaki.jiuwu.craft.corelib.api.text.ConsoleOutputs;
-import emaki.jiuwu.craft.corelib.debug.DebugCommand;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.debug.DebugCommand;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.metrics.BStatsRegistration;
-import emaki.jiuwu.craft.corelib.plugin.AbstractConfigurableEmakiPlugin;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.text.LogMessagesProvider;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.metrics.MetricsRegistration;
+import emaki.jiuwu.craft.corelib.api.plugin.AbstractConfigurableEmakiPlugin;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccessProvider;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.station.command.StationCommandRouter;
 import emaki.jiuwu.craft.station.config.AppConfig;
 import emaki.jiuwu.craft.station.config.StationConfigPrecheckContributor;
@@ -54,13 +53,14 @@ import emaki.jiuwu.craft.station.material.StorageChannel;
 import emaki.jiuwu.craft.station.queue.QueueUnlockService;
 import emaki.jiuwu.craft.station.recipe.RecipeLoader;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.readiness.ModuleReadinessPhase;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.Map;
 import java.util.logging.Level;
 
 public class EmakiStationPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
-        implements LogMessagesProvider {
+        implements MessageAccessProvider {
 
     private static final String MODULE = "station";
     private static final String ROOT_COMMAND = "estation";
@@ -96,7 +96,7 @@ public class EmakiStationPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
     private boolean runtimeInitialized;
 
     private volatile boolean contentReady;
-    private BStatsRegistration metrics;
+    private MetricsRegistration metrics;
 
     public EmakiStationPlugin() {
         super(AppConfig::defaults);
@@ -113,7 +113,7 @@ public class EmakiStationPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         shutdownStarted.set(false);
         components = lifecycleCoordinator.initialize(this);
         runtimeInitialized = true;
-        setDebugLogger(new DebugLogger(this, components.languageLoader()));
+        setDebugLogger(EmakiCoreLibApi.createModuleDebugLogger(this, components.languageLoader()));
         debugLogger().setFallbackLoader(coreLib().languageLoader());
         debugCommand = new DebugCommand(debugLogger(), DEBUG_MODULES, getName());
         registerServices(components);
@@ -127,7 +127,7 @@ public class EmakiStationPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         registerPlaceholderExpansion();
         components.queueTicker().start(appConfig().queueSettings().tickIntervalTicks());
         scheduleAutoSave();
-        metrics = coreLib().registerBStats(this, BSTATS_PLUGIN_ID);
+        metrics = EmakiCoreLibApi.registerMetrics(this, BSTATS_PLUGIN_ID);
         components.messageService().info(LogTag.STARTUP, "console.plugin_started");
     }
 
@@ -237,23 +237,15 @@ public class EmakiStationPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
     }
 
     private void publishReady() {
-        publishReadiness(coreLibPlugin -> coreLibPlugin.markModuleReady(getName()));
+        EmakiCoreLibApi.publishModuleReadiness(getName(), ModuleReadinessPhase.READY);
     }
 
     private void publishLoading() {
-        publishReadiness(coreLibPlugin -> coreLibPlugin.markModuleLoading(getName()));
+        EmakiCoreLibApi.publishModuleReadiness(getName(), ModuleReadinessPhase.LOADING);
     }
 
     private void publishAbsent() {
-        publishReadiness(coreLibPlugin -> coreLibPlugin.markModuleAbsent(getName()));
-    }
-
-    private void publishReadiness(Consumer<EmakiCoreLibPlugin> action) {
-        try {
-            action.accept(EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class));
-        } catch (RuntimeException | LinkageError exception) {
-            LogTags.send(getLogger(), LogTag.STARTUP, Level.FINE, "startup.skip_publish_readiness", Map.of("error", exception));
-        }
+        EmakiCoreLibApi.publishModuleReadiness(getName(), ModuleReadinessPhase.ABSENT);
     }
 
     public record ReloadSummary(int stations, int recipes, int issues) {
@@ -275,20 +267,20 @@ public class EmakiStationPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         return components == null ? null : components.unlockService();
     }
 
-    public MessageService messageService() {
+    public MessageAccess messageService() {
         return components == null ? null : components.messageService();
     }
 
-    public LanguageLoader languageLoader() {
+    public LanguageAccess languageLoader() {
         return components == null ? null : components.languageLoader();
     }
 
-    public BootstrapService bootstrapService() {
+    public BootstrapAccess bootstrapService() {
         return components == null ? null : components.bootstrapService();
     }
 
-    public ExecutionDispatcher executionDispatcher() {
-        return components == null ? null : components.executionDispatcher();
+    public EmakiScheduling scheduling() {
+        return components == null ? null : components.scheduling();
     }
 
     public GuiService guiService() {
@@ -307,7 +299,7 @@ public class EmakiStationPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         return components == null ? null : components.editorModule();
     }
 
-    public EditorService editorService() {
+    public EditorHost editorService() {
         return components == null ? null : components.editorService();
     }
 
@@ -361,8 +353,8 @@ public class EmakiStationPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         return coreLib().actionLineRunner(this);
     }
 
-    public EmakiCoreLibPlugin coreLib() {
-        return EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
+    public CoreLibHost coreLib() {
+        return EmakiCoreLibApi.requireService(CoreLibHost.class);
     }
 
     public boolean isShutdownStarted() {
@@ -387,7 +379,7 @@ public class EmakiStationPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
     private void scheduleAutoSave() {
         long intervalTicks = Math.max(100L,
                 appConfig().persistenceSettings().autosaveIntervalSeconds() * 20L);
-        autoSaveTask = components.executionDispatcher().runGlobalTimer(this, () -> {
+        autoSaveTask = components.scheduling().runGlobalTimer(this, () -> {
             components.queueService().saveDirtyAsync();
             components.unlockService().saveAllAsync();
         }, intervalTicks, intervalTicks);

@@ -18,7 +18,7 @@ import emaki.jiuwu.craft.codex.advancement.model.AdvancementTrigger;
 import emaki.jiuwu.craft.codex.api.AdvancementTriggerContext;
 import emaki.jiuwu.craft.codex.codex.service.CodexEntryService;
 import emaki.jiuwu.craft.corelib.api.condition.ConditionContext;
-import emaki.jiuwu.craft.corelib.condition.ConditionEvaluator;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionEvaluator;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 
 public final class CodexTriggerService {

@@ -1,4 +1,5 @@
 package emaki.jiuwu.craft.corelib.script.bridge;
+import emaki.jiuwu.craft.corelib.api.script.bridge.ScriptStageContextExport;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,7 +19,7 @@ import emaki.jiuwu.craft.corelib.api.action.CoreStagePlanningContext;
 import emaki.jiuwu.craft.corelib.api.action.CoreTargetRequirement;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.script.host.JsConversions;
-import emaki.jiuwu.craft.corelib.script.host.ScriptCallbackException;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptCallbackException;
 import emaki.jiuwu.craft.corelib.script.host.ScriptCallbackRunner;
 
 final class ScriptActionStage implements CoreActionStage {

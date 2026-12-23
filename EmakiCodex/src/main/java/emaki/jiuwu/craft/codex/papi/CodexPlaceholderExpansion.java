@@ -13,7 +13,7 @@ import emaki.jiuwu.craft.codex.codex.model.CodexEntryState;
 import emaki.jiuwu.craft.codex.codex.model.PlayerCodex;
 import emaki.jiuwu.craft.codex.codex.service.CodexEntryService.EntryProgress;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
-import emaki.jiuwu.craft.corelib.placeholder.AbstractEmakiPlaceholderExpansion;
+import emaki.jiuwu.craft.corelib.api.placeholder.AbstractEmakiPlaceholderExpansion;
 
 public final class CodexPlaceholderExpansion extends AbstractEmakiPlaceholderExpansion {
 

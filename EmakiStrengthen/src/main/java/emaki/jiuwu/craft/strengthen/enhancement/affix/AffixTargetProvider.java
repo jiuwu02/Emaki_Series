@@ -24,8 +24,8 @@ import emaki.jiuwu.craft.strengthen.api.target.EnhancementTargetProvider;
 import emaki.jiuwu.craft.strengthen.enhancement.mastery.MasteryLayer;
 import emaki.jiuwu.craft.strengthen.enhancement.mastery.MasteryLayerCodec;
 import emaki.jiuwu.craft.strengthen.integration.StrengthenAttributeBridge;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import emaki.jiuwu.craft.strengthen.log.StrengthenLogTag;
 import java.util.logging.Level;
 

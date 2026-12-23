@@ -15,7 +15,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.advancement.Advancement;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.codex.log.CodexLogTag;
 import java.util.Map;
 

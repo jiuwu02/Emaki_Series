@@ -1,5 +1,5 @@
 // EmakiDummy.
-version = '1.0.13'
+version = '1.0.14'
 
 configurations.shadeBundle {
     exclude group: 'io.netty'

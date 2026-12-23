@@ -2,8 +2,8 @@ package emaki.jiuwu.craft.mobs.display;
 
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
 import emaki.jiuwu.craft.mobs.EmakiMobsPlugin;
 import emaki.jiuwu.craft.mobs.loader.MobSpec;
 import emaki.jiuwu.craft.mobs.service.MobIdentifier;
@@ -30,16 +30,16 @@ public final class BossBarManager implements Listener {
 
     private final Map<UUID, BossBar> entityBars = new ConcurrentHashMap<>();
     private final EmakiMobsPlugin plugin;
-    private final ExecutionDispatcher executionDispatcher;
+    private final EmakiScheduling scheduling;
     private final MobIdentifier mobIdentifier;
     private final Supplier<Map<String, MobSpec>> registry;
     private final TaskToken distanceTask;
 
-    public BossBarManager(EmakiMobsPlugin plugin, ExecutionDispatcher executionDispatcher,
+    public BossBarManager(EmakiMobsPlugin plugin, EmakiScheduling scheduling,
                            MobIdentifier mobIdentifier,
                            Supplier<Map<String, MobSpec>> registry) {
         this.plugin = plugin;
-        this.executionDispatcher = executionDispatcher;
+        this.scheduling = scheduling;
         this.mobIdentifier = mobIdentifier;
         this.registry = registry;
         this.distanceTask = scheduleDistanceCheck();
@@ -73,7 +73,7 @@ public final class BossBarManager implements Listener {
         if (!(event.getEntity() instanceof LivingEntity entity)) return;
         BossBar bar = entityBars.get(entity.getUniqueId());
         if (bar == null) return;
-        executionDispatcher.runEntity(plugin, entity, () -> updateBarProgress(entity, bar));
+        scheduling.runForEntity(plugin, entity, () -> updateBarProgress(entity, bar), null);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -81,7 +81,7 @@ public final class BossBarManager implements Listener {
         if (!(event.getEntity() instanceof LivingEntity entity)) return;
         BossBar bar = entityBars.get(entity.getUniqueId());
         if (bar == null) return;
-        executionDispatcher.runEntity(plugin, entity, () -> updateBarProgress(entity, bar));
+        scheduling.runForEntity(plugin, entity, () -> updateBarProgress(entity, bar), null);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -168,7 +168,7 @@ public final class BossBarManager implements Listener {
     }
 
     private TaskToken scheduleDistanceCheck() {
-        return executionDispatcher.runGlobalTimer(plugin, () -> {
+        return scheduling.runGlobalTimer(plugin, () -> {
             entityBars.forEach((uid, bar) -> {
                 var raw = Bukkit.getEntity(uid);
                 if (!(raw instanceof LivingEntity entity) || !entity.isValid()) {
@@ -178,7 +178,7 @@ public final class BossBarManager implements Listener {
                     entityBars.remove(uid);
                     return;
                 }
-                executionDispatcher.runEntity(plugin, entity, () -> refreshViewers(entity, bar));
+                scheduling.runForEntity(plugin, entity, () -> refreshViewers(entity, bar), null);
             });
         }, 20L, 20L);
     }

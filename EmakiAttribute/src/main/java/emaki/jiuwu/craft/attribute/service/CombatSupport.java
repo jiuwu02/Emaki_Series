@@ -12,7 +12,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import emaki.jiuwu.craft.attribute.EmakiAttributePlugin;
 import emaki.jiuwu.craft.attribute.api.model.DamageContextVariables;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public final class CombatSupport {
 

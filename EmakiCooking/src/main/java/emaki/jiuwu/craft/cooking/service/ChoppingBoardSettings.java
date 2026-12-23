@@ -3,7 +3,7 @@ package emaki.jiuwu.craft.cooking.service;
 import java.util.function.Supplier;
 
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.matcher.ItemRequirement;
+import emaki.jiuwu.craft.corelib.api.matcher.ItemRequirement;
 
 final class ChoppingBoardSettings {
 

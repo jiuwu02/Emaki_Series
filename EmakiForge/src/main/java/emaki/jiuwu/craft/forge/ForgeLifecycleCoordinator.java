@@ -20,31 +20,31 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
 import emaki.jiuwu.craft.corelib.api.assembly.EmakiNamespaceDefinition;
 import emaki.jiuwu.craft.corelib.api.async.AsyncFailures;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDataLease;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
-import emaki.jiuwu.craft.corelib.async.AsyncTaskScheduler;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.condition.ConditionBlock;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.async.AsyncTaskScheduler;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionBlock;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
 import emaki.jiuwu.craft.forge.integration.ForgeAttributeBridge;
 import emaki.jiuwu.craft.forge.integration.ForgeAttributeBridgeHolder;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
-import emaki.jiuwu.craft.corelib.runtime.AbstractLifecycleCoordinator;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.AsyncYamlFiles;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
-import emaki.jiuwu.craft.corelib.yaml.YamlDirectoryLoader;
+import emaki.jiuwu.craft.corelib.api.runtime.AbstractLifecycleCoordinator;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.AsyncYamlAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlDirectoryLoader;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
 import emaki.jiuwu.craft.forge.config.AppConfig;
 import emaki.jiuwu.craft.forge.editor.ForgeEditorModule;
 import emaki.jiuwu.craft.forge.loader.PlayerDataStore;
@@ -60,9 +60,9 @@ import emaki.jiuwu.craft.forge.service.RecipeBookGuiService;
 import emaki.jiuwu.craft.forge.model.QualitySettings;
 import emaki.jiuwu.craft.forge.service.ForgeGuiSession;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 final class ForgeLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiForgePlugin, ForgeRuntimeComponents> {
@@ -93,9 +93,9 @@ final class ForgeLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
             long generation,
             long startedNanos,
             YamlConfigLoader<AppConfig> appConfigLoader,
-            LanguageLoader languageLoader,
-            MessageService messageService,
-            BootstrapService bootstrapService,
+            LanguageAccess languageLoader,
+            MessageAccess messageService,
+            BootstrapAccess bootstrapService,
             RecipeLoader recipeLoader,
             ForgeGuiTemplateLoader guiTemplateLoader,
             List<File> recipeFiles,
@@ -117,7 +117,7 @@ final class ForgeLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
     @Override
     public ForgeRuntimeComponents initialize(EmakiForgePlugin plugin) {
         reloadsAccepted.set(true);
-        EmakiCoreLibPlugin coreLibPlugin = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
+        CoreLibHost coreLibPlugin = EmakiCoreLibApi.requireService(CoreLibHost.class);
         registerAssemblyLayer(coreLibPlugin);
         YamlConfigLoader<AppConfig> appConfigLoader = new YamlConfigLoader<>(
                 plugin,
@@ -126,10 +126,10 @@ final class ForgeLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
                 this::parseAppConfig,
                 "console.loader_config_load_error", "version");
         appConfigLoader.load();
-        LanguageLoader languageLoader = moduleLanguageLoader(plugin);
+        LanguageAccess languageLoader = moduleLanguageLoader(plugin);
         RecipeLoader recipeLoader = new RecipeLoader(plugin, coreLibPlugin::actionEngine);
         GuiTemplateLoader guiTemplateLoader = new GuiTemplateLoader(plugin);
-        AsyncYamlFiles playerDataFiles = coreLibPlugin.asyncYamlFiles(plugin);
+        AsyncYamlAccess playerDataFiles = coreLibPlugin.asyncYamlFiles(plugin);
         PlayerDataStore playerDataStore = new PlayerDataStore(plugin, () -> playerDataFiles);
         if (appConfigLoader.current().databaseBackend()) {
             PlayerDomainRepository repository = coreLibPlugin.getService(PlayerDomainRepository.class);
@@ -140,14 +140,14 @@ final class ForgeLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
             }
             playerDataStore.attachDatabase(repository, lease);
         }
-        MessageService messageService = new MessageService(plugin, languageLoader, DEFAULT_PREFIX, true);
+        MessageAccess messageService = EmakiCoreLibApi.createModuleMessageAccess(plugin, languageLoader, DEFAULT_PREFIX, true);
         languageLoader.load();
-        BootstrapService bootstrapService = createBootstrapService(plugin, messageService, appConfigLoader);
-        ExecutionDispatcher executionDispatcher = EmakiCoreLibApi.requireService(ExecutionDispatcher.class);
+        BootstrapAccess bootstrapService = createBootstrapService(plugin, messageService, appConfigLoader);
+        EmakiScheduling scheduling = EmakiCoreLibApi.scheduling();
         var threadOwnership = EmakiCoreLibApi.requireService(ThreadOwnership.class);
-        GuiService guiService = new GuiService(plugin, executionDispatcher, coreLibPlugin.asyncTaskScheduler(),
+        GuiService guiService = new GuiService(plugin, EmakiCoreLibApi.scheduling(), coreLibPlugin.asyncTaskScheduler(),
                 coreLibPlugin.performanceMonitor(), coreLibPlugin.guiBackend());
-        ItemIdentifierService itemIdentifierService = new ItemIdentifierService(plugin, coreLibPlugin.itemSourceService());
+        ItemIdentifierService itemIdentifierService = new ItemIdentifierService(plugin, EmakiCoreLibApi.itemSourceService());
         ForgeAttributeBridge pdcAttributeGateway = new ForgeAttributeBridgeHolder(plugin.getLogger());
         pdcAttributeGateway.syncRegistration(PDC_ATTRIBUTE_SOURCE_ID);
         ForgeService forgeService = new ForgeService(
@@ -156,30 +156,30 @@ final class ForgeLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
                 coreLibPlugin.performanceMonitor(),
                 coreLibPlugin.itemAssemblyService(),
                 plugin.actionLines(),
-                executionDispatcher,
+                scheduling,
                 threadOwnership,
                 coreLibPlugin.placeholderRegistry()
         );
         ForgeItemRefreshService itemRefreshService = new ForgeItemRefreshService(
                 plugin,
                 coreLibPlugin.itemAssemblyService(),
-                executionDispatcher,
+                scheduling,
                 coreLibPlugin.placeholderRegistry()
         );
-        ForgeGuiService forgeGuiService = new ForgeGuiService(plugin, guiService, executionDispatcher, threadOwnership);
+        ForgeGuiService forgeGuiService = new ForgeGuiService(plugin, guiService, scheduling, threadOwnership);
         RecipeBookGuiService recipeBookGuiService = new RecipeBookGuiService(plugin, guiService);
         ChatInputService chatInputService =
-                new emaki.jiuwu.craft.corelib.chat.ChatInputService(plugin, executionDispatcher);
+                new emaki.jiuwu.craft.corelib.api.chat.ChatInputService(plugin, EmakiCoreLibApi.scheduling());
         GuiTemplateLoader editorTemplateLoader = new GuiTemplateLoader(plugin);
         ForgeEditorModule editorModule =
                 new emaki.jiuwu.craft.forge.editor.ForgeEditorModule(plugin, editorTemplateLoader);
-        EditorService editorService =
-                new emaki.jiuwu.craft.corelib.editor.EditorService(plugin, guiService, editorTemplateLoader,
+        EditorHost editorService =
+                EmakiCoreLibApi.createEditorService(plugin, guiService, editorTemplateLoader,
                         messageService, chatInputService, editorModule);
         editorModule.bind(editorService);
         return new ForgeRuntimeComponents(
                 appConfigLoader,
-                executionDispatcher,
+                scheduling,
                 threadOwnership,
                 languageLoader,
                 recipeLoader,
@@ -294,7 +294,7 @@ final class ForgeLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
     }
 
     private CompletableFuture<ForgeReloadCandidate> buildCandidateAsync(EmakiForgePlugin plugin, long generation) {
-        EmakiCoreLibPlugin coreLib = plugin.coreLib();
+        CoreLibHost coreLib = plugin.coreLib();
         AsyncTaskScheduler scheduler = coreLib.asyncTaskScheduler();
         return scheduler.supplyAsync(
                         "forge-reload-parse-" + generation,
@@ -311,7 +311,7 @@ final class ForgeLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
     }
 
     CandidatePreparation prepareCandidateDocuments(EmakiForgePlugin plugin,
-                                                            EmakiCoreLibPlugin coreLib,
+                                                            CoreLibHost coreLib,
                                                             long generation) {
         CandidatePreparation preparation = prepareCandidate(plugin, coreLib, generation);
         if (plugin.isShutdownStarted() || !plugin.isGenerationRequested(generation)) {
@@ -332,7 +332,7 @@ final class ForgeLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
     }
 
     CandidatePreparation prepareCandidate(EmakiForgePlugin plugin,
-                                                   EmakiCoreLibPlugin coreLib,
+                                                   CoreLibHost coreLib,
                                                    long generation) {
         if (plugin.isShutdownStarted() || !plugin.isGenerationRequested(generation)) {
             throw new StaleReloadException();
@@ -344,11 +344,11 @@ final class ForgeLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
                 AppConfig::defaults,
                 this::parseAppConfig,
                 "console.loader_config_load_error", "version");
-        LanguageLoader languageLoader = moduleLanguageLoader(plugin);
+        LanguageAccess languageLoader = moduleLanguageLoader(plugin);
         loadCandidateAppConfigReadOnly(appConfigLoader);
         validateCandidateLanguagesReadOnly(new File(plugin.getDataFolder(), "lang"));
-        MessageService messageService = new MessageService(plugin, languageLoader, DEFAULT_PREFIX, true);
-        BootstrapService bootstrapService = createBootstrapService(plugin, messageService, appConfigLoader);
+        MessageAccess messageService = EmakiCoreLibApi.createModuleMessageAccess(plugin, languageLoader, DEFAULT_PREFIX, true);
+        BootstrapAccess bootstrapService = createBootstrapService(plugin, messageService, appConfigLoader);
         RecipeLoader recipeLoader = new RecipeLoader(plugin, coreLib::actionEngine,
                 plugin.itemIdentifierService(), true);
         ForgeGuiTemplateLoader guiTemplateLoader = new ForgeGuiTemplateLoader(
@@ -429,10 +429,10 @@ final class ForgeLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
 
     private List<File> discoverYamlFiles(File directory) { return new ForgeLifecycleCoordinatorDelegate(this).discoverYamlFiles(directory); }
 
-    private BootstrapService createBootstrapService(EmakiForgePlugin plugin,
-            MessageService messageService,
+    private BootstrapAccess createBootstrapService(EmakiForgePlugin plugin,
+            MessageAccess messageService,
             YamlConfigLoader<AppConfig> appConfigLoader) {
-        return new BootstrapService(
+        return EmakiCoreLibApi.createBootstrapService(
                 plugin,
                 messageService,
                 VERSIONED_FILES,
@@ -556,7 +556,7 @@ final class ForgeLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
             return null;
         }
         long generation = autoSaveGeneration.incrementAndGet();
-        return plugin.executionDispatcher().runGlobalTimer(
+        TaskToken scheduled = plugin.scheduling().runGlobalTimer(
                 plugin,
                 () -> {
                     if (autoSaveGeneration.get() == generation && plugin.isRuntimeReady()) {
@@ -566,6 +566,7 @@ final class ForgeLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
                 config.historySaveInterval(),
                 config.historySaveInterval()
         );
+        return scheduled.cancelled() ? null : scheduled;
     }
 
     public TaskToken cancelAutoSave(TaskToken currentTask) {
@@ -576,10 +577,10 @@ final class ForgeLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
         return null;
     }
 
-    public CompletableFuture<Void> shutdownAsync(EmakiForgePlugin plugin, EmakiCoreLibPlugin coreLibPlugin) {
+    public CompletableFuture<Void> shutdownAsync(EmakiForgePlugin plugin, CoreLibHost coreLibPlugin) {
         if (coreLibPlugin != null) {
             try {
-                coreLibPlugin.namespaceRegistry().unregister("forge");
+                EmakiCoreLibApi.namespaceRegistry().unregister("forge");
             } catch (Throwable throwable) {
                 LogTags.send(plugin, LogTag.SHUTDOWN, Level.WARNING, "shutdown.namespace_cleanup_failed", Map.of("error", String.valueOf(throwable.getMessage())));
             }
@@ -633,11 +634,11 @@ final class ForgeLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
     <T> CompletableFuture<T> submitGlobal(EmakiForgePlugin plugin,
             Plugin taskOwner,
             Supplier<T> operation) {
-        return plugin.executionDispatcher().submitGlobal(taskOwner, operation);
+        return plugin.scheduling().submitGlobal(taskOwner, operation);
     }
 
     CompletableFuture<Void> quiesceAndCloseForShutdown(EmakiForgePlugin plugin,
-            EmakiCoreLibPlugin coreLibPlugin) {
+            CoreLibHost coreLibPlugin) {
         if (plugin == null) {
             return CompletableFuture.completedFuture(null);
         }
@@ -693,7 +694,7 @@ final class ForgeLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
     }
 
     private CompletableFuture<Void> scheduleShutdownInventoryClosures(EmakiForgePlugin plugin,
-            EmakiCoreLibPlugin coreLibPlugin,
+            CoreLibHost coreLibPlugin,
             CompletableFuture<Void> quiesceFuture) {
         List<CompletableFuture<Void>> closures = new ArrayList<>();
         for (var session : plugin.forgeGuiService().sessionsSnapshot()) {
@@ -760,14 +761,14 @@ final class ForgeLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
     }
 
     private void scheduleShutdownSettlementFallback(EmakiForgePlugin plugin,
-            EmakiCoreLibPlugin coreLibPlugin,
+            CoreLibHost coreLibPlugin,
             Player player,
             ForgeGuiSession session,
             CompletableFuture<Void> quiesceFuture,
             CompletableFuture<Void> completion) { new ForgeLifecycleCoordinatorDelegate(this).scheduleShutdownSettlementFallback(plugin, coreLibPlugin, player, session, quiesceFuture, completion); }
 
     void scheduleShutdownEntityTask(EmakiForgePlugin plugin,
-            EmakiCoreLibPlugin coreLibPlugin,
+            CoreLibHost coreLibPlugin,
             Player player,
             Runnable operation,
             Runnable retired,
@@ -778,7 +779,7 @@ final class ForgeLifecycleCoordinator extends AbstractLifecycleCoordinator<Emaki
 
     AppConfig parseAppConfig(YamlSection configuration) { return new ForgeLifecycleCoordinatorDelegate(this).parseAppConfig(configuration); }
     boolean resolveOpBypass(YamlSection configuration, YamlSection permission) { return new ForgeLifecycleCoordinatorDelegate(this).resolveOpBypass(configuration, permission); }
-    private void registerAssemblyLayer(EmakiCoreLibPlugin coreLibPlugin) { new ForgeLifecycleCoordinatorDelegate(this).registerAssemblyLayer(coreLibPlugin); }
+    private void registerAssemblyLayer(CoreLibHost coreLibPlugin) { new ForgeLifecycleCoordinatorDelegate(this).registerAssemblyLayer(coreLibPlugin); }
     static final class StaleReloadException extends RuntimeException {
         StaleReloadException() {
             super("重载代次已过期");

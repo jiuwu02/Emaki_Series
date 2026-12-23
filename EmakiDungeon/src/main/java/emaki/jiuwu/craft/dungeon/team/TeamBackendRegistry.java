@@ -7,8 +7,8 @@ import java.util.Set;
 
 import org.bukkit.Bukkit;
 
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.text.LogMessages;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.party.PartyService;
 
 public final class TeamBackendRegistry {
@@ -56,7 +56,7 @@ public final class TeamBackendRegistry {
         return pluginName != null && Bukkit.getPluginManager().isPluginEnabled(pluginName);
     }
 
-    public static TeamBackend create(String id, PartyService builtin, LogMessages messages) {
+    public static TeamBackend create(String id, PartyService builtin, MessageAccess messages) {
         if (BuiltinTeamBackend.ID.equals(id)) {
             return new BuiltinTeamBackend(builtin);
         }
@@ -91,7 +91,7 @@ public final class TeamBackendRegistry {
         return instance instanceof TeamBackend backend ? backend : null;
     }
 
-    private static void warnFallback(LogMessages messages, String key, String name) {
+    private static void warnFallback(MessageAccess messages, String key, String name) {
         if (messages != null) {
             messages.warning(LogTag.INTEGRATION, key, Map.of("name", name));
         }

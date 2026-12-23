@@ -2,7 +2,7 @@ package emaki.jiuwu.craft.dungeon.flow;
 
 import com.magmaguy.elitemobs.mobconstructor.custombosses.CustomBossEntity;
 
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
 import emaki.jiuwu.craft.mobs.api.EmakiMobsApi;
 import io.lumine.mythic.api.exceptions.InvalidMobTypeException;
 import io.lumine.mythic.bukkit.MythicBukkit;
@@ -33,10 +33,10 @@ public final class MobSource {
 
     private static final String FALLBACK_TYPE = "ZOMBIE";
 
-    private final DebugLogger debug;
+    private final DebugLoggerAccess debug;
     private final Map<String, MobBridge> bridges = new LinkedHashMap<>();
 
-    public MobSource(DebugLogger debug) {
+    public MobSource(DebugLoggerAccess debug) {
         this.debug = debug;
         bridges.put(MobIdentity.PREFIX_MYTHICMOBS, MythicCalls::spawn);
         bridges.put(MobIdentity.PREFIX_EMAKIMOBS, MobsCalls::spawn);

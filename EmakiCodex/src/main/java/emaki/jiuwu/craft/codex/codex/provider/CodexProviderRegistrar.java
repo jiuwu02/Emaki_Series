@@ -8,15 +8,15 @@ import emaki.jiuwu.craft.attribute.api.EmakiAttributeApi;
 import emaki.jiuwu.craft.attribute.api.extension.ContributionProviderRegistration;
 import emaki.jiuwu.craft.codex.codex.loader.CodexCategoryLoader;
 import emaki.jiuwu.craft.codex.codex.service.PlayerCodexStore;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
 
 public final class CodexProviderRegistrar {
 
     private final Plugin plugin;
     private final CodexCategoryLoader categoryLoader;
     private final PlayerCodexStore codexStore;
-    private final ExecutionDispatcher executionDispatcher;
+    private final EmakiScheduling scheduling;
     private final ThreadOwnership threadOwnership;
 
     private ContributionProviderRegistration attributeRegistration;
@@ -24,12 +24,12 @@ public final class CodexProviderRegistrar {
     public CodexProviderRegistrar(Plugin plugin,
             CodexCategoryLoader categoryLoader,
             PlayerCodexStore codexStore,
-            ExecutionDispatcher executionDispatcher,
+            EmakiScheduling scheduling,
             ThreadOwnership threadOwnership) {
         this.plugin = plugin;
         this.categoryLoader = categoryLoader;
         this.codexStore = codexStore;
-        this.executionDispatcher = executionDispatcher;
+        this.scheduling = scheduling;
         this.threadOwnership = threadOwnership;
     }
 
@@ -64,7 +64,7 @@ public final class CodexProviderRegistrar {
             task.run();
             return;
         }
-        executionDispatcher.runEntity(plugin, player, task, null);
+        scheduling.runForEntity(plugin, player, task, null);
     }
 
     public void resyncAll() {

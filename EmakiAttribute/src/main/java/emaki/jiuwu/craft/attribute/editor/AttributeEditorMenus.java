@@ -3,13 +3,13 @@ package emaki.jiuwu.craft.attribute.editor;
 import java.util.ArrayList;
 import java.util.List;
 
-import emaki.jiuwu.craft.corelib.editor.EditorField;
-import emaki.jiuwu.craft.corelib.editor.EditorFieldSpec;
-import emaki.jiuwu.craft.corelib.editor.EditorMenuMeta;
-import emaki.jiuwu.craft.corelib.editor.EditorRenderer;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.editor.EditorSession;
-import emaki.jiuwu.craft.corelib.editor.YamlTextDocument;
+import emaki.jiuwu.craft.corelib.api.editor.EditorField;
+import emaki.jiuwu.craft.corelib.api.editor.EditorFieldSpec;
+import emaki.jiuwu.craft.corelib.api.editor.EditorMenuMeta;
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.editor.EditorSession;
+import emaki.jiuwu.craft.corelib.api.editor.YamlTextDocument;
 
 public final class AttributeEditorMenus {
 
@@ -18,7 +18,7 @@ public final class AttributeEditorMenus {
     public static final String CONDITION_ENTRIES = "condition_entries";
     public static final String DAMAGE_STAGE = "damage_stage";
     public static final String DAMAGE_RECOVERY = "damage_recovery";
-    public static final String LIST_ENTRIES = EditorService.MENU_LIST_ENTRIES;
+    public static final String LIST_ENTRIES = EditorHost.MENU_LIST_ENTRIES;
 
     public static final String ENTRY_INDEX_KEY = "entry_index";
 
@@ -221,7 +221,7 @@ public final class AttributeEditorMenus {
             List<EditorFieldSpec> curated, String... base) {
         YamlTextDocument draft = session.draft(EditorSession.SCOPE_DEFAULT);
         List<EditorFieldSpec> combined = new ArrayList<>(curated);
-        combined.addAll(EditorRenderer.structuralSpecs(draft, base, curated));
+        combined.addAll(EmakiCoreLibApi.structuralEditorSpecs(draft, base, curated));
         return combined;
     }
 

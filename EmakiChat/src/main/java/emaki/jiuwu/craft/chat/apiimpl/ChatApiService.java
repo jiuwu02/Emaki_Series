@@ -42,8 +42,8 @@ import emaki.jiuwu.craft.chat.routing.RoutingEngine;
 import emaki.jiuwu.craft.chat.state.PlayerChannelStateStore;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 
 public final class ChatApiService implements EmakiChatApiBridge {
 

@@ -14,7 +14,7 @@ import net.kyori.adventure.text.Component;
 import emaki.jiuwu.craft.attribute.api.model.DamageContext;
 import emaki.jiuwu.craft.attribute.api.model.DamageResult;
 import emaki.jiuwu.craft.attribute.model.DamageTypeDefinition;
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
 import emaki.jiuwu.craft.corelib.api.integration.MythicMobBridge;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
@@ -275,7 +275,7 @@ final class DamageMessageDispatcher {
             return "";
         }
         MythicMobBridge.MythicMobSnapshot snapshot =
-                EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).mythicMobBridge().snapshot(entity);
+                EmakiCoreLibApi.requireService(CoreLibHost.class).mythicMobBridge().snapshot(entity);
         return snapshot == null ? "" : MiniMessages.legacyAmpersandToMiniMessage(snapshot.displayName());
     }
 }

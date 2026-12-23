@@ -1,5 +1,7 @@
 package emaki.jiuwu.craft.dungeon.random.template;
 
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -12,7 +14,7 @@ import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.plugin.Plugin;
 
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.dungeon.editor.EditorModuleMarkers;
 import emaki.jiuwu.craft.dungeon.random.model.TemplateMeta;
 import emaki.jiuwu.craft.dungeon.random.model.TemplateModel;
@@ -26,12 +28,12 @@ public final class CaptureMarkers {
     private static final Color COLOR_DOOR = Color.fromRGB(0xFF69B4);
 
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final EditorModuleMarkers renderer;
     private final Function<String, TemplateStore> storeProvider;
-    private volatile emaki.jiuwu.craft.corelib.debug.DebugLogger debug;
+    private volatile emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess debug;
 
-    public CaptureMarkers(Plugin plugin, ExecutionDispatcher dispatcher,
+    public CaptureMarkers(Plugin plugin, EmakiScheduling dispatcher,
             EditorModuleMarkers renderer, Function<String, TemplateStore> storeProvider) {
         this.plugin = plugin;
         this.dispatcher = dispatcher;
@@ -39,7 +41,7 @@ public final class CaptureMarkers {
         this.storeProvider = storeProvider;
     }
 
-    public void bindDebug(emaki.jiuwu.craft.corelib.debug.DebugLogger debug) {
+    public void bindDebug(emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess debug) {
         this.debug = debug;
     }
 
@@ -94,7 +96,7 @@ public final class CaptureMarkers {
     }
 
     private void debugAnchor(String step, Map<String, String> fields) {
-        emaki.jiuwu.craft.corelib.debug.DebugLogger logger = debug;
+        emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess logger = debug;
         if (logger == null) {
             return;
         }

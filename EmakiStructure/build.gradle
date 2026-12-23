@@ -1,5 +1,5 @@
 // EmakiStructure (新增模块)
-version = '1.0.15'
+version = '1.0.16'
 
 dependencies {
     shadeBundle project(':EmakiStructureApi')

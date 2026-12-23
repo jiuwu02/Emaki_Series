@@ -1,14 +1,14 @@
 package emaki.jiuwu.craft.mobs.spawner;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.condition.ConditionEvaluator;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.placeholder.PlaceholderRenderer;
-import emaki.jiuwu.craft.corelib.schedule.cron.CronParseException;
-import emaki.jiuwu.craft.corelib.schedule.cron.CronScheduler;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionEvaluator;
+import emaki.jiuwu.craft.corelib.api.placeholder.PlaceholderRenderer;
+import emaki.jiuwu.craft.corelib.api.schedule.cron.CronParseException;
+import emaki.jiuwu.craft.corelib.api.schedule.cron.CronScheduler;
 import emaki.jiuwu.craft.mobs.service.MobFactory;
 import emaki.jiuwu.craft.mobs.service.MobIdentifier;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
@@ -34,14 +34,14 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.LongConsumer;
 import java.util.function.Supplier;
 import java.util.logging.Level;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class AutonomousSpawnHandler implements SpawnHandler {
 
     private final Plugin plugin;
     private final MobIdentifier mobIdentifier;
     private final MobFactory mobFactory;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling scheduling;
     private final CronScheduler cronScheduler = new CronScheduler();
     private final List<TaskToken> tokens = new CopyOnWriteArrayList<>();
     private final List<AutonomousSpawnRule> dayIntervalRules = new CopyOnWriteArrayList<>();
@@ -52,11 +52,11 @@ public final class AutonomousSpawnHandler implements SpawnHandler {
     public AutonomousSpawnHandler(Plugin plugin,
                                   MobIdentifier mobIdentifier,
                                   MobFactory mobFactory,
-                                  ExecutionDispatcher dispatcher) {
+                                  EmakiScheduling scheduling) {
         this.plugin = plugin;
         this.mobIdentifier = mobIdentifier;
         this.mobFactory = mobFactory;
-        this.dispatcher = dispatcher;
+        this.scheduling = scheduling;
     }
 
     @Override
@@ -65,10 +65,10 @@ public final class AutonomousSpawnHandler implements SpawnHandler {
         ensureHeartbeat();
         long expected = generation.get();
         switch (r.trigger()) {
-            case INTERVAL -> track(schedule(() -> dispatcher.runGlobalTimer(plugin,
+            case INTERVAL -> track(schedule(() -> scheduling.runGlobalTimer(plugin,
                     () -> withGlobalLimit(r, expected, () -> dispatchPlayers(r, expected, null)),
                     1L, r.intervalTicks()), "生物 '" + r.mobId() + "' 的间隔刷新"));
-            case PLAYER_FOLLOW -> track(schedule(() -> dispatcher.runGlobalTimer(plugin,
+            case PLAYER_FOLLOW -> track(schedule(() -> scheduling.runGlobalTimer(plugin,
                     () -> withGlobalLimit(r, expected, () -> dispatchFollower(r, expected)),
                     1L, r.intervalTicks()), "生物 '" + r.mobId() + "' 的跟随刷新"));
             case DAY_INTERVAL -> dayIntervalRules.add(r);
@@ -120,7 +120,7 @@ public final class AutonomousSpawnHandler implements SpawnHandler {
         if (current != null && !current.cancelled()) {
             return;
         }
-        heartbeatTask = schedule(() -> dispatcher.runGlobalTimer(
+        heartbeatTask = schedule(() -> scheduling.runGlobalTimer(
                 plugin, this::checkDayIntervalRules, 1L, 20L), "每日刷新心跳");
         track(heartbeatTask);
     }
@@ -129,7 +129,7 @@ public final class AutonomousSpawnHandler implements SpawnHandler {
         if (dayIntervalRules.isEmpty()) return;
         long expected = generation.get();
         for (World world : Bukkit.getWorlds()) {
-            schedule(() -> dispatcher.runAtLocation(plugin, worldAnchor(world),
+            schedule(() -> scheduling.runAtLocation(plugin, worldAnchor(world),
                     () -> checkDayIntervalForWorld(world, expected)),
                     "世界 '" + world.getName() + "' 的每日刷新检查");
         }
@@ -150,7 +150,7 @@ public final class AutonomousSpawnHandler implements SpawnHandler {
             if (rule.onDayStart() && worldTime >= 1000) continue;
             writeLastSpawnDay(world, key, currentDay);
             String worldName = world.getName();
-            schedule(() -> dispatcher.runGlobal(plugin,
+            schedule(() -> scheduling.runGlobal(plugin,
                     () -> withGlobalLimit(rule, expected, () -> dispatchPlayers(rule, expected, worldName))),
                     "生物 '" + rule.mobId() + "' 的每日刷新计数");
         }
@@ -176,22 +176,25 @@ public final class AutonomousSpawnHandler implements SpawnHandler {
         }
         AtomicLong total = new AtomicLong();
         AtomicInteger pending = new AtomicInteger(worlds.size());
+        AtomicBoolean failed = new AtomicBoolean();
         for (World world : worlds) {
             var settled = new AtomicBoolean();
             Runnable settle = () -> {
                 if (!settled.compareAndSet(false, true)) return;
                 if (pending.decrementAndGet() != 0) return;
+                if (failed.get()) return;
                 long collected = total.get();
-                schedule(() -> dispatcher.runGlobal(plugin, () -> {
-                    if (generation.get() != expected) return;
+                schedule(() -> scheduling.runGlobal(plugin, () -> {
+                    if (generation.get() != expected || failed.get()) return;
                     callback.accept(collected);
                 }), "生物 '" + mobId + "' 的全局计数汇总");
             };
-            TaskToken token = schedule(() -> dispatcher.runAtLocation(plugin, worldAnchor(world), () -> {
+            TaskToken token = schedule(() -> scheduling.runAtLocation(plugin, worldAnchor(world), () -> {
                 total.addAndGet(countLiving(world, mobId));
                 settle.run();
             }), "世界 '" + world.getName() + "' 的全局计数");
             if (token == null || token.cancelled()) {
+                failed.set(true);
                 settle.run();
             }
         }
@@ -200,8 +203,8 @@ public final class AutonomousSpawnHandler implements SpawnHandler {
     private void dispatchPlayers(AutonomousSpawnRule rule, long expected, String requiredWorld) {
         if (generation.get() != expected) return;
         for (Player player : Bukkit.getOnlinePlayers()) {
-            schedule(() -> dispatcher.runEntity(plugin, player,
-                    () -> prepareSpawn(player, rule, expected, requiredWorld)),
+            schedule(() -> scheduling.runForEntity(plugin, player,
+                    () -> prepareSpawn(player, rule, expected, requiredWorld), null),
                     "玩家 '" + player.getName() + "' 的刷新检查");
         }
     }
@@ -213,14 +216,14 @@ public final class AutonomousSpawnHandler implements SpawnHandler {
         Collections.shuffle(candidates);
         AtomicBoolean claimed = new AtomicBoolean();
         for (Player player : candidates) {
-            schedule(() -> dispatcher.runEntity(plugin, player, () -> {
+            schedule(() -> scheduling.runForEntity(plugin, player, () -> {
                 if (generation.get() != expected) return;
                 if (!player.isOnline()) return;
                 String worldName = player.getWorld().getName();
                 if (!rule.worlds().isEmpty() && !rule.worlds().contains(worldName)) return;
                 if (!claimed.compareAndSet(false, true)) return;
                 prepareSpawn(player, rule, expected, null);
-            }), "玩家 '" + player.getName() + "' 的跟随刷新");
+            }, null), "玩家 '" + player.getName() + "' 的跟随刷新");
         }
     }
 
@@ -252,7 +255,7 @@ public final class AutonomousSpawnHandler implements SpawnHandler {
         int x = (int) (origin.getX() + Math.cos(angle) * dist);
         int z = (int) (origin.getZ() + Math.sin(angle) * dist);
         Location anchor = new Location(world, x + 0.5D, 0D, z + 0.5D);
-        schedule(() -> dispatcher.runAtLocation(plugin, anchor,
+        schedule(() -> scheduling.runAtLocation(plugin, anchor,
                 () -> evaluateCandidate(player, origin, rule, expected, attempt, anchor)),
                 "生物 '" + rule.mobId() + "' 的生成位置");
     }

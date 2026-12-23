@@ -1,13 +1,25 @@
 package emaki.jiuwu.craft.corelib;
 
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
+import emaki.jiuwu.craft.corelib.api.CoreLibConfig;
+
+import emaki.jiuwu.craft.corelib.api.service.DiagnosticMessageRegistry;
+import emaki.jiuwu.craft.corelib.api.metrics.BStatsRegistration;
+
+import emaki.jiuwu.craft.corelib.api.runtime.CapabilityProbe;
+import emaki.jiuwu.craft.corelib.api.service.EmakiServiceRegistry;
+import emaki.jiuwu.craft.corelib.api.execution.ExecutionDispatcher;
+
+import emaki.jiuwu.craft.corelib.api.item.ItemSourceService;
+
 import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import emaki.jiuwu.craft.corelib.api.action.CoreStageKind;
-import emaki.jiuwu.craft.corelib.condition.ConditionEvaluator;
-import emaki.jiuwu.craft.corelib.condition.ConditionTypeRegistry;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionEvaluator;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionTypeRegistry;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
@@ -27,54 +39,54 @@ import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import emaki.jiuwu.craft.corelib.action.builtin.BuiltinStages;
-import emaki.jiuwu.craft.corelib.action.pipeline.ActionEngine;
-import emaki.jiuwu.craft.corelib.action.pipeline.ActionLineRunner;
-import emaki.jiuwu.craft.corelib.action.pipeline.PipelineBatchRunner;
-import emaki.jiuwu.craft.corelib.action.pipeline.RegistryPlaceholderBridge;
-import emaki.jiuwu.craft.corelib.action.pipeline.compile.CompiledPipeline;
-import emaki.jiuwu.craft.corelib.action.pipeline.exec.ConfiguredSequenceRepository;
-import emaki.jiuwu.craft.corelib.action.pipeline.exec.PipelineTaskService;
-import emaki.jiuwu.craft.corelib.action.pipeline.exec.RegistryStageInvoker;
-import emaki.jiuwu.craft.corelib.action.pipeline.exec.SequenceRepository;
-import emaki.jiuwu.craft.corelib.action.pipeline.exec.StageDispatcher;
-import emaki.jiuwu.craft.corelib.action.pipeline.registry.RegistryStageResolver;
-import emaki.jiuwu.craft.corelib.action.pipeline.registry.StageRebuildListeners;
-import emaki.jiuwu.craft.corelib.action.pipeline.registry.StageRegistry;
-import emaki.jiuwu.craft.corelib.action.pipeline.registry.TriggerRegistry;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.ActionEngine;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.ActionLineRunner;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.PipelineBatchRunner;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.RegistryPlaceholderBridge;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.compile.CompiledPipeline;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.exec.ConfiguredSequenceRepository;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.exec.PipelineTaskService;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.exec.RegistryStageInvoker;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.exec.SequenceRepository;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.exec.StageDispatcher;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.registry.RegistryStageResolver;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.registry.StageRebuildListeners;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.registry.StageRegistry;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.registry.TriggerRegistry;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
-import emaki.jiuwu.craft.corelib.apiimpl.DefaultEmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.apiimpl.DefaultEmakiScheduling;
 import emaki.jiuwu.craft.corelib.trigger.BuiltinTriggerCenter;
-import emaki.jiuwu.craft.corelib.trigger.BuiltinTriggerDeclarations;
+import emaki.jiuwu.craft.corelib.api.trigger.BuiltinTriggerDeclarations;
 import emaki.jiuwu.craft.corelib.trigger.BuiltinTriggerSources;
-import emaki.jiuwu.craft.corelib.action.select.ConfiguredSelectorRepository;
-import emaki.jiuwu.craft.corelib.action.select.TargetConditionEvaluator;
-import emaki.jiuwu.craft.corelib.action.select.TargetConditionRegistry;
-import emaki.jiuwu.craft.corelib.action.select.TargetFactsReader;
-import emaki.jiuwu.craft.corelib.action.select.TargetIdentityRegistry;
-import emaki.jiuwu.craft.corelib.action.select.TargetSelectorServices;
+import emaki.jiuwu.craft.corelib.api.action.select.ConfiguredSelectorRepository;
+import emaki.jiuwu.craft.corelib.api.action.select.TargetConditionEvaluator;
+import emaki.jiuwu.craft.corelib.api.action.select.TargetConditionRegistry;
+import emaki.jiuwu.craft.corelib.api.action.select.TargetFactsReader;
+import emaki.jiuwu.craft.corelib.api.action.select.TargetIdentityRegistry;
+import emaki.jiuwu.craft.corelib.api.action.select.TargetSelectorServices;
 import emaki.jiuwu.craft.corelib.animation.AnimationPlaybackService;
-import emaki.jiuwu.craft.corelib.animation.AnimationRegistry;
+import emaki.jiuwu.craft.corelib.api.animation.AnimationRegistry;
 import emaki.jiuwu.craft.corelib.api.dialog.CoreLibDialogs;
-import emaki.jiuwu.craft.corelib.assembly.OperationTemplateRenderer;
-import emaki.jiuwu.craft.corelib.dialog.DialogApiBridge;
-import emaki.jiuwu.craft.corelib.dialog.DialogLoader;
-import emaki.jiuwu.craft.corelib.dialog.DialogService;
-import emaki.jiuwu.craft.corelib.display.DisplayRuntimeSettings;
+import emaki.jiuwu.craft.corelib.api.assembly.OperationTemplateRenderer;
+import emaki.jiuwu.craft.corelib.api.dialog.DialogApiBridge;
+import emaki.jiuwu.craft.corelib.api.dialog.DialogLoader;
+import emaki.jiuwu.craft.corelib.api.dialog.DialogService;
+import emaki.jiuwu.craft.corelib.api.display.DisplayRuntimeSettings;
 import emaki.jiuwu.craft.corelib.display.DisplayServiceFactory;
-import emaki.jiuwu.craft.corelib.display.ItemDisplayService;
-import emaki.jiuwu.craft.corelib.display.TextDisplayService;
-import emaki.jiuwu.craft.corelib.event.EmakiEventBus;
-import emaki.jiuwu.craft.corelib.event.gameplay.GameplayEventPublisher;
-import emaki.jiuwu.craft.corelib.gui.GuiBackend;
-import emaki.jiuwu.craft.corelib.gui.GuiBackendRegistry;
-import emaki.jiuwu.craft.corelib.gui.GuiClickThrottle;
-import emaki.jiuwu.craft.corelib.gui.RegistryBackedGuiBackend;
+import emaki.jiuwu.craft.corelib.api.display.ItemDisplayService;
+import emaki.jiuwu.craft.corelib.api.display.TextDisplayService;
+import emaki.jiuwu.craft.corelib.api.event.EmakiEventBus;
+import emaki.jiuwu.craft.corelib.api.event.gameplay.GameplayEventPublisher;
+import emaki.jiuwu.craft.corelib.api.gui.GuiBackend;
+import emaki.jiuwu.craft.corelib.api.gui.GuiBackendRegistry;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickThrottle;
+import emaki.jiuwu.craft.corelib.api.gui.RegistryBackedGuiBackend;
 import emaki.jiuwu.craft.corelib.gui.packet.PacketBackendInstaller;
 import emaki.jiuwu.craft.corelib.script.GraalJsEngine;
 import emaki.jiuwu.craft.corelib.script.bridge.CoreLibScriptsCoordinator;
-import emaki.jiuwu.craft.corelib.text.VanillaLanguageDownloader;
-import emaki.jiuwu.craft.corelib.matcher.NameMatcherSupport;
-import emaki.jiuwu.craft.corelib.text.VanillaTranslationService;
+import emaki.jiuwu.craft.corelib.api.text.VanillaLanguageDownloader;
+import emaki.jiuwu.craft.corelib.api.matcher.NameMatcherSupport;
+import emaki.jiuwu.craft.corelib.api.text.VanillaTranslationService;
 
 import emaki.jiuwu.craft.corelib.api.async.AsyncFailures;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDataLease;
@@ -84,27 +96,29 @@ import emaki.jiuwu.craft.corelib.api.data.SchemaDialect;
 import emaki.jiuwu.craft.corelib.api.data.SchemaMigrations;
 import emaki.jiuwu.craft.corelib.api.data.SharedStateRepository;
 import emaki.jiuwu.craft.corelib.api.data.TableWriter;
-import emaki.jiuwu.craft.corelib.db.DatabaseConfig;
+import emaki.jiuwu.craft.corelib.api.db.DatabaseConfig;
 import emaki.jiuwu.craft.corelib.db.DatabaseService;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckMessages;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckReport;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckService;
-import emaki.jiuwu.craft.corelib.debug.ActionAuditLogger;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.debug.DebugLoggerProvider;
-import emaki.jiuwu.craft.corelib.assembly.EmakiItemAssemblyService;
-import emaki.jiuwu.craft.corelib.assembly.EmakiItemLayerCodecRegistry;
-import emaki.jiuwu.craft.corelib.assembly.EmakiNamespaceRegistry;
-import emaki.jiuwu.craft.corelib.async.AsyncFileService;
-import emaki.jiuwu.craft.corelib.async.AsyncTaskScheduler;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigPrecheckMessages;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigPrecheckReport;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigPrecheckService;
+import emaki.jiuwu.craft.corelib.api.debug.ActionAuditLogger;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerProvider;
+import emaki.jiuwu.craft.corelib.api.assembly.EmakiItemAssemblyService;
+import emaki.jiuwu.craft.corelib.api.assembly.EmakiItemLayerCodecRegistry;
+import emaki.jiuwu.craft.corelib.api.assembly.EmakiNamespaceRegistry;
+import emaki.jiuwu.craft.corelib.api.assembly.NamespaceRegistry;
+import emaki.jiuwu.craft.corelib.api.async.AsyncFileService;
+import emaki.jiuwu.craft.corelib.api.async.AsyncFileAccess;
+import emaki.jiuwu.craft.corelib.api.async.AsyncTaskScheduler;
 import emaki.jiuwu.craft.corelib.api.capability.ApiCapability;
 import emaki.jiuwu.craft.corelib.api.capability.CapabilityRegistration;
-import emaki.jiuwu.craft.corelib.capability.CapabilityRegistry;
-import emaki.jiuwu.craft.corelib.readiness.ModuleReadinessRegistry;
+import emaki.jiuwu.craft.corelib.api.capability.CapabilityRegistry;
+import emaki.jiuwu.craft.corelib.api.readiness.ModuleReadinessRegistry;
 import emaki.jiuwu.craft.corelib.command.CoreLibBasicCommand;
 import emaki.jiuwu.craft.corelib.command.CoreLibCommandRouter;
-import emaki.jiuwu.craft.corelib.economy.EconomyManager;
+import emaki.jiuwu.craft.corelib.api.economy.EconomyManager;
 import emaki.jiuwu.craft.corelib.expression.ExpressionEngine;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.furniture.FurnitureBridge;
@@ -113,6 +127,8 @@ import emaki.jiuwu.craft.corelib.apiimpl.DefaultEmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.integration.CraftEngineBlockBridgeProvider;
 import emaki.jiuwu.craft.corelib.integration.furniture.CraftEngineFurnitureBridgeProvider;
 import emaki.jiuwu.craft.corelib.integration.furniture.FurnitureEventRelay;
+import emaki.jiuwu.craft.corelib.api.furniture.FurnitureEventAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.integration.furniture.ItemsAdderFurnitureBridgeProvider;
 import emaki.jiuwu.craft.corelib.integration.furniture.NexoFurnitureBridgeProvider;
 import emaki.jiuwu.craft.corelib.integration.furniture.OraxenFurnitureBridgeProvider;
@@ -120,44 +136,42 @@ import emaki.jiuwu.craft.corelib.api.integration.CustomBlockBridge;
 import emaki.jiuwu.craft.corelib.integration.ItemsAdderBlockBridgeProvider;
 import emaki.jiuwu.craft.corelib.api.integration.MythicMobBridge;
 import emaki.jiuwu.craft.corelib.integration.MythicMobBridgeProvider;
-import emaki.jiuwu.craft.corelib.integration.MythicTargetIdentityProvider;
+import emaki.jiuwu.craft.corelib.api.integration.MythicTargetIdentityProvider;
 import emaki.jiuwu.craft.corelib.integration.NexoBlockBridgeProvider;
 import emaki.jiuwu.craft.corelib.integration.OraxenBlockBridgeProvider;
-import emaki.jiuwu.craft.corelib.item.ConfiguredItemService;
+import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemService;
+import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemAccess;
 import emaki.jiuwu.craft.corelib.item.ItemSourceIntegrationCoordinator;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.item.MinecraftServerVersions;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.log.EmakiLog;
-import emaki.jiuwu.craft.corelib.metrics.BStatsRegistration;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.item.MinecraftServerVersions;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.loader.LanguageLoader;
+import emaki.jiuwu.craft.corelib.api.log.EmakiLog;
 import emaki.jiuwu.craft.corelib.metrics.BStatsService;
-import emaki.jiuwu.craft.corelib.monitor.PerformanceMonitor;
-import emaki.jiuwu.craft.corelib.pdc.PdcService;
-import emaki.jiuwu.craft.corelib.placeholder.ActionContextPlaceholderResolver;
-import emaki.jiuwu.craft.corelib.placeholder.ActionInlineTokenResolver;
-import emaki.jiuwu.craft.corelib.placeholder.PlaceholderApiResolver;
-import emaki.jiuwu.craft.corelib.placeholder.PlaceholderRegistry;
-import emaki.jiuwu.craft.corelib.execution.ExecutionBackendLoader;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
-import emaki.jiuwu.craft.corelib.runtime.CapabilityProbe;
-import emaki.jiuwu.craft.corelib.runtime.CorePluginLifecycle;
-import emaki.jiuwu.craft.corelib.service.DiagnosticMessageRegistry;
-import emaki.jiuwu.craft.corelib.service.EmakiServiceRegistry;
+import emaki.jiuwu.craft.corelib.api.monitor.PerformanceMonitor;
+import emaki.jiuwu.craft.corelib.api.pdc.PdcService;
+import emaki.jiuwu.craft.corelib.api.placeholder.ActionContextPlaceholderResolver;
+import emaki.jiuwu.craft.corelib.api.placeholder.ActionInlineTokenResolver;
+import emaki.jiuwu.craft.corelib.api.placeholder.PlaceholderApiResolver;
+import emaki.jiuwu.craft.corelib.api.placeholder.PlaceholderRegistry;
+import emaki.jiuwu.craft.corelib.api.execution.ExecutionBackendLoader;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.runtime.CorePluginLifecycle;
 import emaki.jiuwu.craft.corelib.service.MessageService;
 import emaki.jiuwu.craft.corelib.api.text.ConsoleOutputs;
-import emaki.jiuwu.craft.corelib.text.LogMessagesProvider;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccessProvider;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
-import emaki.jiuwu.craft.corelib.yaml.AsyncYamlFiles;
+import emaki.jiuwu.craft.corelib.api.yaml.AsyncYamlFiles;
+import emaki.jiuwu.craft.corelib.api.yaml.AsyncYamlAccess;
 import emaki.jiuwu.craft.corelib.api.yaml.VersionedYamlFile;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import java.util.LinkedHashMap;
 import org.bukkit.Bukkit;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
-public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvider, EmakiServiceRegistry, DebugLoggerProvider {
+public class EmakiCoreLibPlugin extends JavaPlugin implements MessageAccessProvider, EmakiServiceRegistry, DebugLoggerProvider, CoreLibHost {
 
     @Override
     public Logger getLogger() { return new EmakiCoreLibPluginDelegate(this).getLogger(); }
@@ -251,7 +265,7 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
      final EmakiEventBus eventBus
             = new EmakiEventBus();
     final Map<Class<?>, Object> serviceRegistry = new ConcurrentHashMap<>();
-    DebugLogger debugLogger;
+    DebugLoggerAccess debugLogger;
     CoreLibCommandRouter commandRouter;
     DefaultEmakiCoreLibApi coreLibApiBridge;
     CoreLibScriptsCoordinator scriptsCoordinator;
@@ -312,7 +326,7 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
 
     @Override
     public void onDisable() {
-        DebugLogger.setGlobalAllEnabled(false);
+        DebugLoggerAccess.setGlobalAllEnabled(false);
         if (metrics != null) {
             metrics.close();
             metrics = null;
@@ -416,22 +430,22 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
     private void shutdownBukkitComponents() { new EmakiCoreLibPluginDelegate(this).shutdownBukkitComponents(); }
 
     @Override
-    public MessageService messageService() { return new EmakiCoreLibPluginDelegate(this).messageService(); }
+    public MessageAccess messageService() { return new EmakiCoreLibPluginDelegate(this).messageService(); }
 
     @Override
     public <T> T getService(Class<T> type) { return new EmakiCoreLibPluginDelegate(this).getService(type); }
 
-    public LanguageLoader languageLoader() { return new EmakiCoreLibPluginDelegate(this).languageLoader(); }
+    public LanguageAccess languageLoader() { return new EmakiCoreLibPluginDelegate(this).languageLoader(); }
 
     public boolean reloadActionSystem() {
         CoreLibConfig candidateConfig = loadConfigModel();
         PlaceholderRegistry candidatePlaceholderRegistry = new PlaceholderRegistry(this::debugLogger);
-        EconomyManager candidateEconomyManager = new EconomyManager(this);
+        EconomyManager candidateEconomyManager = new emaki.jiuwu.craft.corelib.economy.EconomyManager(this);
         candidatePlaceholderRegistry.register(new ActionContextPlaceholderResolver());
         candidatePlaceholderRegistry.register(new ActionInlineTokenResolver());
         candidatePlaceholderRegistry.register(new PlaceholderApiResolver());
         if (pipelineTaskService == null) {
-            pipelineTaskService = new PipelineTaskService(this, executionDispatcher,
+            pipelineTaskService = new PipelineTaskService(this, EmakiCoreLibApi.scheduling(),
 
                     (owner, body, context, stopOnFailure) ->
                             pipelineBatchRunner.run(owner, actionEngine, body, context, stopOnFailure));
@@ -461,7 +475,7 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
         BuiltinStages.Report stageReport = BuiltinStages.registerAll(
                 candidateStageRegistry,
                 this,
-                executionDispatcher,
+                EmakiCoreLibApi.scheduling(),
                 candidateEconomyManager,
                 new ActionAuditLogger(debugLogger),
                 itemSourceService,
@@ -501,7 +515,7 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
         if (builtinTriggerSources != null) {
             builtinTriggerSources.restartTimerIfRunning();
         }
-        DebugLogger.setGlobalAllEnabled(configModel.debugConfig().globalAll());
+        DebugLoggerAccess.setGlobalAllEnabled(configModel.debugConfig().globalAll());
         MiniMessages.configureDefaultNoItalic(configModel.miniMessageConfig().defaultNoItalic());
         NameMatcherSupport.installTranslations(vanillaTranslationService);
         if (configModel.guiConfig() != null) {
@@ -550,7 +564,7 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
         registerBuiltinTriggerDeclarations();
         stageRegistry = candidate;
         if (stageDispatcher == null) {
-            stageDispatcher = new StageDispatcher(executionDispatcher, platformCapabilities);
+            stageDispatcher = new StageDispatcher(EmakiCoreLibApi.scheduling(), platformCapabilities);
         }
         actionEngine = new ActionEngine(
                 new RegistryStageResolver(stageRegistry),
@@ -664,7 +678,7 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
         messageService = components.messageService();
         DiagnosticMessageRegistry.shared().revokeAll(this);
         DiagnosticMessageRegistry.shared().register(this, (key, replacements) -> {
-            LanguageLoader loader = languageLoader;
+            LanguageAccess loader = languageLoader;
             return loader == null ? null : loader.getMessage(key, replacements);
         });
         bStatsService = components.bStatsService();
@@ -790,11 +804,11 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
 
     private void registerPacketBackend() { new EmakiCoreLibPluginDelegate(this).registerPacketBackend(); }
 
-    public AsyncYamlFiles asyncYamlFiles() { return new EmakiCoreLibPluginDelegate(this).asyncYamlFiles(); }
+    public AsyncYamlAccess asyncYamlFiles() { return new EmakiCoreLibPluginDelegate(this).asyncYamlFiles(); }
 
-    public AsyncYamlFiles asyncYamlFiles(Plugin owner) { return new EmakiCoreLibPluginDelegate(this).asyncYamlFiles(owner); }
+    public AsyncYamlAccess asyncYamlFiles(Plugin owner) { return new EmakiCoreLibPluginDelegate(this).asyncYamlFiles(owner); }
 
-    public AsyncFileService.FileScope asyncFileScope(Plugin owner) { return new EmakiCoreLibPluginDelegate(this).asyncFileScope(owner); }
+    public AsyncFileAccess.FileScope asyncFileScope(Plugin owner) { return new EmakiCoreLibPluginDelegate(this).asyncFileScope(owner); }
 
     public ExecutionDispatcher executionDispatcher() { return new EmakiCoreLibPluginDelegate(this).executionDispatcher(); }
 
@@ -810,11 +824,11 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
 
     void loadVanillaLanguageTableAsync(AsyncTaskScheduler scheduler) { new EmakiCoreLibPluginDelegate(this).loadVanillaLanguageTableAsync(scheduler); }
 
-    public ItemSourceService itemSourceService() { return new EmakiCoreLibPluginDelegate(this).itemSourceService(); }
+    public ItemSourceAccess itemSourceService() { return new EmakiCoreLibPluginDelegate(this).itemSourceService(); }
 
-    public ConfiguredItemService configuredItemService() { return new EmakiCoreLibPluginDelegate(this).configuredItemService(); }
+    public ConfiguredItemAccess configuredItemService() { return new EmakiCoreLibPluginDelegate(this).configuredItemService(); }
 
-    public EmakiNamespaceRegistry namespaceRegistry() { return new EmakiCoreLibPluginDelegate(this).namespaceRegistry(); }
+    public NamespaceRegistry namespaceRegistry() { return new EmakiCoreLibPluginDelegate(this).namespaceRegistry(); }
 
     public EmakiItemAssemblyService itemAssemblyService() { return new EmakiCoreLibPluginDelegate(this).itemAssemblyService(); }
 
@@ -836,20 +850,24 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
 
     public FurnitureBridge oraxenFurnitureBridge() { return new EmakiCoreLibPluginDelegate(this).oraxenFurnitureBridge(); }
 
-    public FurnitureEventRelay furnitureEventRelay() { return new EmakiCoreLibPluginDelegate(this).furnitureEventRelay(); }
+    public FurnitureEventAccess furnitureEventRelay() { return new EmakiCoreLibPluginDelegate(this).furnitureEventRelay(); }
 
     @Override
-    public DebugLogger debugLogger() { return new EmakiCoreLibPluginDelegate(this).debugLogger(); }
+    public DebugLoggerAccess debugLogger() { return new EmakiCoreLibPluginDelegate(this).debugLogger(); }
 
     private void refreshServiceRegistry() {
         serviceRegistry.clear();
+        registerService(LanguageAccess.class, languageLoader);
         registerService(LanguageLoader.class, languageLoader);
         registerService(MessageService.class, messageService);
+        registerService(MessageAccess.class, messageService);
         registerService(BStatsService.class, bStatsService);
         registerService(PerformanceMonitor.class, performanceMonitor);
         registerService(AsyncTaskScheduler.class, asyncTaskScheduler);
         registerService(AsyncFileService.class, asyncFileService);
+        registerService(AsyncFileAccess.class, asyncFileService);
         registerService(AsyncYamlFiles.class, asyncYamlFiles);
+        registerService(AsyncYamlAccess.class, asyncYamlFiles);
         registerService(CapabilityProbe.class, platformCapabilities);
         registerService(ExecutionDispatcher.class, executionDispatcher);
         registerService(ThreadOwnership.class, threadOwnership);
@@ -860,10 +878,14 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
         registerService(PipelineTaskService.class, pipelineTaskService);
         registerService(PlaceholderRegistry.class, placeholderRegistry);
         registerService(EconomyManager.class, economyManager);
+        registerService(emaki.jiuwu.craft.corelib.api.economy.EconomyManager.class, economyManager);
         registerService(ConfigPrecheckService.class, configPrecheckService);
         registerService(PdcService.class, pdcService);
         registerService(ItemSourceService.class, itemSourceService);
+        registerService(ItemSourceAccess.class, itemSourceService);
         registerService(ConfiguredItemService.class, configuredItemService);
+        registerService(ConfiguredItemAccess.class, configuredItemService);
+        registerService(NamespaceRegistry.class, namespaceRegistry);
         registerService(EmakiNamespaceRegistry.class, namespaceRegistry);
         registerService(EmakiItemLayerCodecRegistry.class, itemLayerCodecRegistry);
         registerService(CraftEngineBlockBridge.class, craftEngineBlockBridge);
@@ -876,6 +898,7 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
         registerService(NexoFurnitureBridgeProvider.class, (NexoFurnitureBridgeProvider) nexoFurnitureBridge);
         registerService(OraxenFurnitureBridgeProvider.class, (OraxenFurnitureBridgeProvider) oraxenFurnitureBridge);
         registerService(FurnitureEventRelay.class, furnitureEventRelay);
+        registerService(FurnitureEventAccess.class, furnitureEventRelay);
         registerService(EmakiItemAssemblyService.class, itemAssemblyService);
         registerService(EmakiEventBus.class, eventBus);
         if (databaseService != null) {
@@ -889,6 +912,7 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements LogMessagesProvide
             registerService(TableWriter.class, databaseService.tableWriter());
         }
         registerService(EmakiCoreLibPlugin.class, this);
+        registerService(CoreLibHost.class, this);
     }
 
     private <T> void registerService(Class<T> type, T service) { new EmakiCoreLibPluginDelegate(this).registerService(type, service); }

@@ -9,7 +9,7 @@ import java.util.Set;
 import org.bukkit.entity.Player;
 
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
-import emaki.jiuwu.craft.corelib.placeholder.AbstractEmakiPlaceholderExpansion;
+import emaki.jiuwu.craft.corelib.api.placeholder.AbstractEmakiPlaceholderExpansion;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.skills.EmakiSkillsPlugin;
 import emaki.jiuwu.craft.skills.loader.LocalResourceDefinitionLoader;

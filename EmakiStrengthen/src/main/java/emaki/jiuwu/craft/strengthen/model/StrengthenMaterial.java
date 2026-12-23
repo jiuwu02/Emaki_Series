@@ -12,12 +12,12 @@ import org.jetbrains.annotations.Nullable;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.matcher.ItemRequirement;
-import emaki.jiuwu.craft.corelib.matcher.MatchContext;
-import emaki.jiuwu.craft.corelib.matcher.Matcher;
-import emaki.jiuwu.craft.corelib.log.EmakiLog;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.matcher.ItemRequirement;
+import emaki.jiuwu.craft.corelib.api.matcher.MatchContext;
+import emaki.jiuwu.craft.corelib.api.matcher.Matcher;
+import emaki.jiuwu.craft.corelib.api.log.EmakiLog;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class StrengthenMaterial {

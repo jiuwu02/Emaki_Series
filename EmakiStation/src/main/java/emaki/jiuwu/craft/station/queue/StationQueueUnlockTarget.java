@@ -6,9 +6,9 @@ import javax.annotation.Nullable;
 
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.expression.ExpressionEngine;
-import emaki.jiuwu.craft.corelib.unlock.UnlockSlotCost;
-import emaki.jiuwu.craft.corelib.unlock.UnlockTarget;
+import emaki.jiuwu.craft.corelib.api.expression.ExpressionEngine;
+import emaki.jiuwu.craft.corelib.api.unlock.UnlockSlotCost;
+import emaki.jiuwu.craft.corelib.api.unlock.UnlockTarget;
 import emaki.jiuwu.craft.station.config.PurchaseSettings;
 import emaki.jiuwu.craft.station.config.QueueCostConfig;
 import emaki.jiuwu.craft.station.definition.StationDefinition;

@@ -26,14 +26,14 @@ import emaki.jiuwu.craft.codex.advancement.AdvancementRegistrar;
 import emaki.jiuwu.craft.codex.advancement.model.AdvancementDefinition;
 import emaki.jiuwu.craft.codex.advancement.model.AdvancementFrame;
 import emaki.jiuwu.craft.codex.advancement.model.AdvancementPage;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.codex.log.CodexLogTag;
 
 import net.kyori.adventure.text.Component;
@@ -43,19 +43,19 @@ public final class AdvancementResyncService {
 
     private final JavaPlugin plugin;
     private final AdvancementRegistrar registrar;
-    private final ItemSourceService itemSourceService;
-    private final ExecutionDispatcher executionDispatcher;
+    private final ItemSourceAccess itemSourceService;
+    private final EmakiScheduling scheduling;
     private final ThreadOwnership threadOwnership;
 
     public AdvancementResyncService(JavaPlugin plugin,
             AdvancementRegistrar registrar,
-            ItemSourceService itemSourceService,
-            ExecutionDispatcher executionDispatcher,
+            ItemSourceAccess itemSourceService,
+            EmakiScheduling scheduling,
             ThreadOwnership threadOwnership) {
         this.plugin = plugin;
         this.registrar = registrar;
         this.itemSourceService = itemSourceService;
-        this.executionDispatcher = executionDispatcher;
+        this.scheduling = scheduling;
         this.threadOwnership = threadOwnership;
     }
 
@@ -101,9 +101,9 @@ public final class AdvancementResyncService {
                 operation.run();
                 return future;
             }
-            var scheduled = executionDispatcher.runEntity(plugin, player, operation,
+            var scheduled = scheduling.runForEntity(plugin, player, operation,
                     () -> future.complete(false));
-            if (scheduled == null) {
+            if (scheduled == null || scheduled.cancelled()) {
                 future.complete(false);
             }
         } catch (Throwable throwable) {

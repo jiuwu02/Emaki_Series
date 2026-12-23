@@ -1,7 +1,15 @@
 package emaki.jiuwu.craft.corelib.api;
 
+import emaki.jiuwu.craft.corelib.api.placeholder.AbstractEmakiPlaceholderExpansion;
+import emaki.jiuwu.craft.corelib.api.expression.ExpressionAccess;
+import emaki.jiuwu.craft.corelib.api.cache.CacheManager;
+import emaki.jiuwu.craft.corelib.api.display.DisplayRuntimeSettings;
+import emaki.jiuwu.craft.corelib.api.display.ItemDisplayService;
+import emaki.jiuwu.craft.corelib.api.display.TextDisplayService;
 import emaki.jiuwu.craft.corelib.api.contract.BridgeState;
 import java.util.List;
+import emaki.jiuwu.craft.corelib.api.editor.YamlTextDocument;
+import emaki.jiuwu.craft.corelib.api.editor.EditorFieldSpec;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -15,6 +23,8 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionGate;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.assembly.NamespaceRegistry;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionSource;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionStage;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionTrigger;
@@ -51,11 +61,25 @@ import emaki.jiuwu.craft.corelib.api.contract.Unit;
 import emaki.jiuwu.craft.corelib.api.dialog.CoreLibDialogs;
 import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemDefinition;
 import emaki.jiuwu.craft.corelib.api.item.ItemBuildResult;
+import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemAccess;
+import emaki.jiuwu.craft.corelib.api.furniture.FurnitureEventAccess;
+import emaki.jiuwu.craft.corelib.api.async.AsyncFileAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.AsyncYamlAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.economy.EconomyManager;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapHooks;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 import emaki.jiuwu.craft.corelib.api.item.ItemComponentCapability;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
 import emaki.jiuwu.craft.corelib.api.readiness.ModuleReadinessListener;
 import emaki.jiuwu.craft.corelib.api.readiness.ModuleReadinessPhase;
 import emaki.jiuwu.craft.corelib.api.readiness.ReadinessRegistration;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.metrics.MetricsRegistration;
+import org.bukkit.plugin.java.JavaPlugin;
 import emaki.jiuwu.craft.corelib.api.world.WorldMountSupport;
 
 final class EmakiCoreLibApiDelegate {
@@ -80,6 +104,250 @@ final class EmakiCoreLibApiDelegate {
         throw new IllegalStateException("插件 " + EmakiCoreLibApi.RUNTIME_PLUGIN_NAME + " 未加载");
     }
 
+    static <T> @Nullable T getService(@Nullable Class<T> type) {
+        if (type == null) {
+            return null;
+        }
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        return resolved == null ? null : resolved.getService(type);
+    }
+
+    static @NotNull ItemSourceAccess itemSourceService() {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        return resolved.itemSourceService();
+    }
+
+    static @NotNull ConfiguredItemAccess configuredItemService() {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        return resolved.configuredItemService();
+    }
+
+    static @NotNull FurnitureEventAccess furnitureEventRelay() {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        return resolved.furnitureEventRelay();
+    }
+
+    static @NotNull AsyncYamlAccess asyncYamlFiles() {
+        return asyncYamlFiles(null);
+    }
+
+    static @NotNull AsyncYamlAccess asyncYamlFiles(@Nullable Plugin owner) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        return resolved.asyncYamlFiles(owner);
+    }
+
+    static @NotNull AsyncFileAccess.FileScope asyncFileScope(@Nullable Plugin owner) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        return resolved.asyncFileScope(owner);
+    }
+
+    static @NotNull MessageAccess createModuleMessageAccess(org.bukkit.plugin.java.JavaPlugin plugin, LanguageAccess language, String defaultPrefix, boolean includePrefixInLogs) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        return resolved.createModuleMessageAccess(plugin, language, defaultPrefix, includePrefixInLogs);
+    }
+
+    static @NotNull MessageAccess createModuleMessageAccess(org.bukkit.plugin.java.JavaPlugin plugin, LanguageAccess language, String defaultPrefix) {
+        return createModuleMessageAccess(plugin, language, defaultPrefix, false);
+    }
+
+    static @NotNull MessageAccess createModuleMessageAccess(org.bukkit.plugin.java.JavaPlugin plugin, String defaultPrefix, Function<String, String> messageResolver, BiFunction<String, Map<String, ?>, String> replacementResolver, boolean includePrefixInLogs) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        return resolved.createModuleMessageAccess(plugin, defaultPrefix, messageResolver, replacementResolver, includePrefixInLogs);
+    }
+
+    static @NotNull DebugLoggerAccess createModuleDebugLogger(org.bukkit.plugin.java.JavaPlugin plugin, LanguageAccess language) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        return resolved.createModuleDebugLogger(plugin, language);
+    }
+
+    static @NotNull BootstrapAccess createBootstrapService(org.bukkit.plugin.java.JavaPlugin plugin, MessageAccess messages,
+            java.util.List<String> versionedFiles, java.util.List<String> staticFiles,
+            java.util.List<String> defaultDataFiles, java.util.List<String> extraDirectories, BootstrapHooks hooks) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        return resolved.createBootstrapService(plugin, messages, versionedFiles, staticFiles, defaultDataFiles,
+                extraDirectories, hooks);
+    }
+
+    static @NotNull EconomyManager createEconomyManager(org.bukkit.plugin.java.JavaPlugin plugin) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        return resolved.createEconomyManager(plugin);
+    }
+
+    static @NotNull NamespaceRegistry namespaceRegistry() {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        return resolved.namespaceRegistry();
+    }
+
+    static @NotNull LanguageAccess createModuleLanguageAccess(@NotNull org.bukkit.plugin.java.JavaPlugin plugin) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        return resolved.createModuleLanguageAccess(plugin);
+    }
+
+    static <K, V> @NotNull CacheManager<K, V> createCacheManager(int maxSize, long expireAfterAccessMillis) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        return resolved.createCacheManager(maxSize, expireAfterAccessMillis);
+    }
+
+    static @Nullable String applyPlaceholderApi(org.bukkit.entity.Player player, String text) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            return null;
+        }
+        return resolved.applyPlaceholderApi(player, text);
+    }
+
+    static @Nullable CoreLibConfig configModel() {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            return null;
+        }
+        return resolved.configModel();
+    }
+
+    static @Nullable org.bukkit.plugin.Plugin ownerPlugin() {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            return null;
+        }
+        return resolved.ownerPlugin();
+    }
+
+    static @NotNull TextDisplayService createTextDisplayService(Plugin owner, String backendName,
+            DisplayRuntimeSettings settings, EmakiScheduling dispatcher) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        return resolved.createTextDisplayService(owner, backendName, settings, dispatcher);
+    }
+
+    static @NotNull ItemDisplayService createItemDisplayService(Plugin owner, String backendName,
+            DisplayRuntimeSettings settings, EmakiScheduling dispatcher) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        return resolved.createItemDisplayService(owner, backendName, settings, dispatcher);
+    }
+
+    static @NotNull List<EditorFieldSpec> structuralEditorSpecs(YamlTextDocument draft, String[] base, List<EditorFieldSpec> curated) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        return resolved.structuralEditorSpecs(draft, base, curated);
+    }
+
+    static boolean isScriptEngineAvailable() {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        return resolved.isScriptEngineAvailable();
+    }
+
+    static @NotNull emaki.jiuwu.craft.corelib.api.script.host.ScriptHost createScriptHost(@Nullable org.bukkit.plugin.Plugin owner, @NotNull java.nio.file.Path scriptsDirectory, @NotNull emaki.jiuwu.craft.corelib.api.script.host.ScriptHostSettings settings, @NotNull java.util.Map<String, Object> bindings) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        return resolved.createScriptHost(owner, scriptsDirectory, settings, bindings);
+    }
+
+    static @NotNull String describeEditorValue(Object value) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        return resolved.describeEditorValue(value);
+    }
+    static @NotNull emaki.jiuwu.craft.corelib.api.editor.EditorHost createEditorService(org.bukkit.plugin.java.JavaPlugin plugin, emaki.jiuwu.craft.corelib.api.gui.GuiService gui, emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader templates, emaki.jiuwu.craft.corelib.api.text.MessageAccess messages, emaki.jiuwu.craft.corelib.api.chat.ChatInputService chatInput, emaki.jiuwu.craft.corelib.api.editor.EditorModule module) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        return resolved.createEditorService(plugin, gui, templates, messages, chatInput, module);
+    }
+
+    static String renderPapi(org.bukkit.entity.Player player, String text, DebugLoggerAccess debugLogger, String source) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            return text;
+        }
+        return resolved.renderPapi(player, text, debugLogger, source);
+    }
+
+    static String setPlaceholders(org.bukkit.entity.Player player, String text) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        return resolved.setPlaceholders(player, text);
+    }
+
+    static ExpressionAccess expressionAccess() {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        return resolved.expressionAccess();
+    }
+
+    static boolean registerPlaceholderExpansion(AbstractEmakiPlaceholderExpansion expansion) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        return resolved.registerPlaceholderExpansion(expansion);
+    }
+
+    static void unregisterPlaceholderExpansion(AbstractEmakiPlaceholderExpansion expansion) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved == null) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        resolved.unregisterPlaceholderExpansion(expansion);
+    }
+
     static @NotNull emaki.jiuwu.craft.corelib.api.contract.ApiStatus status() {
         EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
         return resolved == null
@@ -95,6 +363,13 @@ final class EmakiCoreLibApiDelegate {
     static @NotNull EmakiScheduling scheduling() {
         EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
         return resolved == null ? UnavailableScheduling.INSTANCE : resolved.scheduling();
+    }
+
+    static @NotNull MetricsRegistration registerMetrics(@Nullable JavaPlugin plugin, int pluginId) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        return resolved == null
+                ? MetricsRegistration.unavailable(plugin, pluginId)
+                : resolved.registerMetrics(plugin, pluginId);
     }
 
     static @Nullable WorldMountSupport worldMountSupport() {
@@ -333,6 +608,13 @@ final class EmakiCoreLibApiDelegate {
     static boolean isModuleReady(@Nullable String moduleName) {
         EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
         return resolved != null && resolved.isModuleReady(moduleName);
+    }
+
+    static void publishModuleReadiness(@Nullable String moduleName, @Nullable ModuleReadinessPhase phase) {
+        EmakiCoreLibApi.Bridge resolved = EmakiCoreLibApi.bridge.get();
+        if (resolved != null) {
+            resolved.publishModuleReadiness(moduleName, phase);
+        }
     }
 
     static @NotNull ReadinessRegistration addModuleListener(@Nullable Plugin owner, @Nullable String moduleName, @Nullable ModuleReadinessListener listener) {

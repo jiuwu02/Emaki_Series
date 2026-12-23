@@ -19,8 +19,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.config.AppConfig;
 import emaki.jiuwu.craft.dungeon.party.PartyResult;
 import emaki.jiuwu.craft.dungeon.party.PartyView;
@@ -33,8 +33,8 @@ public final class MatchmakingService {
     private static final String DEFAULT_DIFFICULTY = "normal";
 
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
-    private final MessageService messages;
+    private final EmakiScheduling dispatcher;
+    private final MessageAccess messages;
     private final TemplateRepository templates;
     private final Supplier<AppConfig> config;
     private final Map<String, QueueBucket> queues = new ConcurrentHashMap<>();
@@ -42,8 +42,8 @@ public final class MatchmakingService {
     private final ReentrantLock mergeLock = new ReentrantLock();
     private TaskToken tickTask = TaskToken.UNAVAILABLE;
 
-    public MatchmakingService(Plugin plugin, ExecutionDispatcher dispatcher,
-            MessageService messages, TemplateRepository templates, Supplier<AppConfig> config) {
+    public MatchmakingService(Plugin plugin, EmakiScheduling dispatcher,
+            MessageAccess messages, TemplateRepository templates, Supplier<AppConfig> config) {
         this.plugin = plugin;
         this.dispatcher = dispatcher;
         this.messages = messages;

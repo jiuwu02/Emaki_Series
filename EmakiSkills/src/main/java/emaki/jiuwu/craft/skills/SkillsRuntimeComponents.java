@@ -2,16 +2,16 @@ package emaki.jiuwu.craft.skills;
 
 import java.util.Map;
 
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.runtime.RuntimeComponents;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.runtime.RuntimeComponents;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.skills.bridge.EaBridge;
 import emaki.jiuwu.craft.skills.bridge.ExternalManaBridge;
 import emaki.jiuwu.craft.skills.bridge.MythicBridge;
@@ -42,12 +42,12 @@ import emaki.jiuwu.craft.skills.editor.SkillsEditorModule;
 record SkillsRuntimeComponents(
         YamlConfigLoader<AppConfig> appConfigLoader,
         EmakiScheduling scheduling,
-        LanguageLoader languageLoader,
+        LanguageAccess languageLoader,
         SkillDefinitionLoader skillDefinitionLoader,
         LocalResourceDefinitionLoader localResourceDefinitionLoader,
         GuiTemplateLoader guiTemplateLoader,
-        MessageService messageService,
-        BootstrapService bootstrapService,
+        MessageAccess messageService,
+        BootstrapAccess bootstrapService,
         GuiService guiService,
         EquipmentSkillCollector equipmentSkillCollector,
         SkillSourceRegistry skillSourceRegistry,
@@ -73,7 +73,7 @@ record SkillsRuntimeComponents(
         MythicBridge mythicBridge,
         ChatInputService chatInputService,
         SkillsEditorModule editorModule,
-        EditorService editorService
+        EditorHost editorService
 ) implements RuntimeComponents {
 
     @Override
@@ -81,12 +81,12 @@ record SkillsRuntimeComponents(
         return RuntimeComponents.services(
                 RuntimeComponents.component(YamlConfigLoader.class, appConfigLoader),
                 RuntimeComponents.component(EmakiScheduling.class, scheduling),
-                RuntimeComponents.component(LanguageLoader.class, languageLoader),
+                RuntimeComponents.component(LanguageAccess.class, languageLoader),
                 RuntimeComponents.component(SkillDefinitionLoader.class, skillDefinitionLoader),
                 RuntimeComponents.component(LocalResourceDefinitionLoader.class, localResourceDefinitionLoader),
                 RuntimeComponents.component(GuiTemplateLoader.class, guiTemplateLoader),
-                RuntimeComponents.component(MessageService.class, messageService),
-                RuntimeComponents.component(BootstrapService.class, bootstrapService),
+                RuntimeComponents.component(MessageAccess.class, messageService),
+                RuntimeComponents.component(BootstrapAccess.class, bootstrapService),
                 RuntimeComponents.component(GuiService.class, guiService),
                 RuntimeComponents.component(EquipmentSkillCollector.class, equipmentSkillCollector),
                 RuntimeComponents.component(SkillSourceRegistry.class, skillSourceRegistry),

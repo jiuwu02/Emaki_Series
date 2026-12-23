@@ -11,7 +11,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 
 import emaki.jiuwu.craft.storage.EmakiStoragePlugin;
 import emaki.jiuwu.craft.storage.model.PlayerStorage;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class StoragePlayerListener implements Listener {
 
@@ -36,7 +36,7 @@ public final class StoragePlayerListener implements Listener {
                     if (loaded == null) {
                         return;
                     }
-                    plugin.executionDispatcher().runEntity(plugin, player,
+                    plugin.scheduling().runForEntity(plugin, player,
                             () -> applyLoaded(player, loaded, generation),
                             () -> {
                             });

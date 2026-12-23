@@ -1,22 +1,21 @@
 package emaki.jiuwu.craft.kits;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.data.SharedStateRepository;
 import emaki.jiuwu.craft.corelib.api.text.ConsoleOutputs;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapAssemblies;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAssemblies;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
 import emaki.jiuwu.craft.kits.api.EmakiKitsApi;
 import emaki.jiuwu.craft.kits.apiimpl.DefaultEmakiKitsApi;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.log.EmakiLog;
-import emaki.jiuwu.craft.corelib.schedule.cron.CronScheduler;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.log.EmakiLog;
+import emaki.jiuwu.craft.corelib.api.schedule.cron.CronScheduler;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.kits.command.KitCommandAdapter;
 import emaki.jiuwu.craft.kits.command.KitCommandRouter;
 import emaki.jiuwu.craft.kits.config.AppConfig;
@@ -40,15 +39,15 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Logger;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.kits.log.KitsLogTag;
-import emaki.jiuwu.craft.corelib.debug.DebugCommand;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.debug.DebugLoggerProvider;
-import emaki.jiuwu.craft.corelib.text.LogMessagesProvider;
+import emaki.jiuwu.craft.corelib.api.debug.DebugCommand;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerProvider;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccessProvider;
 
-public final class EmakiKitsPlugin extends JavaPlugin implements DebugLoggerProvider, LogMessagesProvider {
+public final class EmakiKitsPlugin extends JavaPlugin implements DebugLoggerProvider, MessageAccessProvider {
 
     private static final String ROOT_COMMAND = "ekits";
     private static final Set<String> DEBUG_MODULES = Set.of("kits");
@@ -80,11 +79,11 @@ public final class EmakiKitsPlugin extends JavaPlugin implements DebugLoggerProv
 
     private volatile AppConfig config = AppConfig.defaults();
     private KitStore store;
-    private MessageService messages;
-    private DebugLogger debugLogger;
+    private MessageAccess messages;
+    private DebugLoggerAccess debugLogger;
     private DebugCommand debugCommand;
-    private LanguageLoader languageLoader;
-    private BootstrapService bootstrapService;
+    private LanguageAccess languageLoader;
+    private BootstrapAccess bootstrapService;
     private EconomyPort economy;
     private RewardDispatcher rewards;
     private KitService service;
@@ -114,17 +113,16 @@ public final class EmakiKitsPlugin extends JavaPlugin implements DebugLoggerProv
                 STARTUP_ASCII_START_COLOR, STARTUP_ASCII_END_COLOR);
         LogTags.registerTags(this, KitsLogTag.values());
         shutdownStarted.set(false);
-        EmakiCoreLibPlugin coreLib = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
-        ExecutionDispatcher dispatcher = EmakiCoreLibApi.requireService(ExecutionDispatcher.class);
+        CoreLibHost coreLib = EmakiCoreLibApi.requireService(CoreLibHost.class);
         threadOwnership = EmakiCoreLibApi.requireService(ThreadOwnership.class);
 
-        languageLoader = new LanguageLoader(this, "lang", "lang", "zh_CN", "zh_CN");
-        messages = new MessageService(this, languageLoader, DEFAULT_PREFIX, true);
+        languageLoader = EmakiCoreLibApi.createModuleLanguageAccess(this);
+        messages = EmakiCoreLibApi.createModuleMessageAccess(this, languageLoader, DEFAULT_PREFIX, true);
         languageLoader.load();
-        debugLogger = new DebugLogger(this, languageLoader);
+        debugLogger = EmakiCoreLibApi.createModuleDebugLogger(this, languageLoader);
         debugLogger.setFallbackLoader(coreLib.languageLoader());
         debugCommand = new DebugCommand(debugLogger, DEBUG_MODULES, getName());
-        bootstrapService = new BootstrapService(this, messages, VERSIONED_FILES,
+        bootstrapService = EmakiCoreLibApi.createBootstrapService(this, messages, VERSIONED_FILES,
                 STATIC_FILES, DEFAULT_DATA_FILES, EXTRA_DIRECTORIES,
                 BootstrapAssemblies.hooks(this::releaseDefaultData, null, null));
         bootstrapService.bootstrap();
@@ -144,7 +142,7 @@ public final class EmakiKitsPlugin extends JavaPlugin implements DebugLoggerProv
 
         rewards = new RewardDispatcher(this, store, economy, () -> config, this::kit);
         service = new KitService(store, rewards, economy, () -> config, this::kit);
-        guiService = new GuiService(this, dispatcher, coreLib.asyncTaskScheduler(),
+        guiService = new GuiService(this, EmakiCoreLibApi.scheduling(), coreLib.asyncTaskScheduler(),
                 coreLib.performanceMonitor(), coreLib.guiBackend());
         guiTemplates = new GuiTemplateLoader(this);
         guiTemplates.load();
@@ -276,12 +274,12 @@ public final class EmakiKitsPlugin extends JavaPlugin implements DebugLoggerProv
     }
 
     @Override
-    public MessageService messageService() {
+    public MessageAccess messageService() {
         return messages;
     }
 
     @Override
-    public DebugLogger debugLogger() {
+    public DebugLoggerAccess debugLogger() {
         return debugLogger;
     }
 

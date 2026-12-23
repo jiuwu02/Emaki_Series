@@ -15,23 +15,23 @@ import org.bukkit.plugin.Plugin;
 import emaki.jiuwu.craft.corelib.api.contract.EmakiResult;
 import emaki.jiuwu.craft.corelib.api.contract.Unit;
 import emaki.jiuwu.craft.corelib.api.condition.ConditionContext;
-import emaki.jiuwu.craft.corelib.condition.ConditionEvaluator;
-import emaki.jiuwu.craft.corelib.economy.EconomyManager;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
-import emaki.jiuwu.craft.corelib.gui.GuiClickContext;
-import emaki.jiuwu.craft.corelib.gui.GuiClickType;
-import emaki.jiuwu.craft.corelib.gui.GuiCloseContext;
-import emaki.jiuwu.craft.corelib.gui.GuiDragContext;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.gui.GuiOpenRequest;
-import emaki.jiuwu.craft.corelib.gui.GuiPagination;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiSession;
-import emaki.jiuwu.craft.corelib.gui.GuiSessionHandler;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.unlock.UnlockService;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionEvaluator;
+import emaki.jiuwu.craft.corelib.api.economy.EconomyManager;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickType;
+import emaki.jiuwu.craft.corelib.api.gui.GuiCloseContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiDragContext;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.gui.GuiOpenRequest;
+import emaki.jiuwu.craft.corelib.api.gui.GuiPagination;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSession;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSessionHandler;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.unlock.UnlockService;
 import emaki.jiuwu.craft.station.api.model.OutputRouting;
 import emaki.jiuwu.craft.station.config.GuiSettings;
 import emaki.jiuwu.craft.station.definition.StationDefinition;
@@ -71,7 +71,7 @@ public final class StationGuiService {
     private final StationQueueUnlockService purchaseService;
     private final StationCraftService craftService;
     private final EconomyManager economyManager;
-    private final MessageService messageService;
+    private final MessageAccess messageService;
     final BiFunction<Player, String, String> placeholders;
     private final StationCatalogRenderer catalogRenderer;
     private final StationPreviewRenderer previewRenderer;
@@ -80,7 +80,7 @@ public final class StationGuiService {
     private final DismantleGuiInteractionController dismantleController;
     private final DismantleService dismantleService;
     private final Supplier<DismantleStationRegistry> dismantleRegistrySupplier;
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
     private final Map<UUID, StationViewState> states = new ConcurrentHashMap<>();
     private final Map<UUID, DismantleViewState> dismantleStates = new ConcurrentHashMap<>();
 
@@ -90,7 +90,7 @@ public final class StationGuiService {
             Supplier<GuiTemplateLoader> layoutLoader,
             Supplier<StationRegistry> registrySupplier,
             Supplier<GuiSettings> guiSettings,
-            ItemSourceService itemSourceService,
+            ItemSourceAccess itemSourceService,
             MergedMaterialChannel materialChannel,
             StorageChannel storageChannel,
             QueueService queueService,
@@ -98,7 +98,7 @@ public final class StationGuiService {
             StationQueueUnlockService purchaseService,
             StationCraftService craftService,
             EconomyManager economyManager,
-            MessageService messageService,
+            MessageAccess messageService,
             BiFunction<Player, String, String> placeholders,
             ConfiguredGuiSupport guiSupport,
             DismantleService dismantleService,

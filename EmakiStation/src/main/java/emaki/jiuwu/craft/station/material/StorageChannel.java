@@ -14,7 +14,7 @@ import org.bukkit.inventory.ItemStack;
 import emaki.jiuwu.craft.corelib.api.contract.EmakiResult;
 import emaki.jiuwu.craft.corelib.api.contract.Unit;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
 import emaki.jiuwu.craft.station.api.model.ConsumedMaterial;
 import emaki.jiuwu.craft.station.api.model.MaterialChannel;
 import emaki.jiuwu.craft.station.config.StorageSettings;
@@ -29,11 +29,11 @@ import emaki.jiuwu.craft.storage.api.model.StorageBatchResult;
 
 public final class StorageChannel {
 
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
     private final StationCapabilities capabilities;
     private final StorageSettings settings;
 
-    public StorageChannel(ItemSourceService itemSourceService,
+    public StorageChannel(ItemSourceAccess itemSourceService,
             StationCapabilities capabilities,
             StorageSettings settings) {
         this.itemSourceService = itemSourceService;

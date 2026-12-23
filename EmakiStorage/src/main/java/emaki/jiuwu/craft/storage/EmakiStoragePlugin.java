@@ -15,35 +15,35 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.command.PaperCommandAdapter;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckLifecycleSupport;
-import emaki.jiuwu.craft.corelib.debug.DebugCommand;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.command.PaperCommandAdapter;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigPrecheckLifecycleSupport;
+import emaki.jiuwu.craft.corelib.api.debug.DebugCommand;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
+import emaki.jiuwu.craft.corelib.api.readiness.ModuleReadinessPhase;
 import emaki.jiuwu.craft.corelib.api.capability.ApiCapability;
 import emaki.jiuwu.craft.corelib.api.capability.CapabilityRegistration;
 import emaki.jiuwu.craft.corelib.api.contract.EmakiResult;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.metrics.BStatsRegistration;
-import emaki.jiuwu.craft.corelib.plugin.AbstractConfigurableEmakiPlugin;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.metrics.MetricsRegistration;
+import emaki.jiuwu.craft.corelib.api.plugin.AbstractConfigurableEmakiPlugin;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.ConsoleOutputs;
-import emaki.jiuwu.craft.corelib.text.LogMessagesProvider;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccessProvider;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.storage.action.StorageStageRegistrar;
 import emaki.jiuwu.craft.storage.api.EmakiStorageApi;
 import emaki.jiuwu.craft.storage.api.model.StorageSnapshot;
@@ -67,16 +67,16 @@ import emaki.jiuwu.craft.storage.service.StorageTransactionService;
 import emaki.jiuwu.craft.storage.service.StorageUnlockService;
 import emaki.jiuwu.craft.storage.session.StorageSessionManager;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
 import emaki.jiuwu.craft.storage.editor.StorageEditorModule;
 import emaki.jiuwu.craft.storage.listener.StorageAutoPickupListener;
 import emaki.jiuwu.craft.storage.service.StorageAutoPickupService;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public class EmakiStoragePlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
-        implements LogMessagesProvider {
+        implements MessageAccessProvider {
 
     private static final String ROOT_COMMAND = "estorage";
     private static final Set<String> DEBUG_MODULES = Set.of("storage", "chat_input");
@@ -97,10 +97,10 @@ public class EmakiStoragePlugin extends AbstractConfigurableEmakiPlugin<AppConfi
     private final StorageCommandRouter commandRouter = new StorageCommandRouter(this);
 
     private YamlConfigLoader<AppConfig> appConfigLoader;
-    private LanguageLoader languageLoader;
-    private MessageService messageService;
-    private BootstrapService bootstrapService;
-    private ExecutionDispatcher executionDispatcher;
+    private LanguageAccess languageLoader;
+    private MessageAccess messageService;
+    private BootstrapAccess bootstrapService;
+    private EmakiScheduling scheduling;
     private ThreadOwnership threadOwnership;
     private GuiService guiService;
     private GuiTemplateLoader guiTemplateLoader;
@@ -117,7 +117,7 @@ public class EmakiStoragePlugin extends AbstractConfigurableEmakiPlugin<AppConfi
     private StorageAmountFormatter amountFormatter;
     private StorageGuiService storageGuiService;
     private StorageEditorModule editorModule;
-    private EditorService editorService;
+    private EditorHost editorService;
 
     private StorageSessionManager sessionManager;
     private StoragePlayerListener playerListener;
@@ -125,7 +125,7 @@ public class EmakiStoragePlugin extends AbstractConfigurableEmakiPlugin<AppConfi
     private StorageStageRegistrar stageRegistrar;
     private StoragePlaceholderExpansion placeholderExpansion;
     private DebugCommand debugCommand;
-    private BStatsRegistration metrics;
+    private MetricsRegistration metrics;
     private TaskToken autosaveTask;
 
     private volatile boolean contentReady;
@@ -154,7 +154,7 @@ public class EmakiStoragePlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         scheduleAutosave();
         EmakiStorageApi.install(apiBridge);
         publishCapabilities();
-        metrics = coreLib().registerBStats(this, BSTATS_PLUGIN_ID);
+        metrics = EmakiCoreLibApi.registerMetrics(this, BSTATS_PLUGIN_ID);
         messageService.info(LogTag.STARTUP, "console.plugin_started");
     }
 
@@ -264,23 +264,15 @@ public class EmakiStoragePlugin extends AbstractConfigurableEmakiPlugin<AppConfi
     }
 
     private void publishReady() {
-        publishReadiness(coreLibPlugin -> coreLibPlugin.markModuleReady(getName()));
+        EmakiCoreLibApi.publishModuleReadiness(getName(), ModuleReadinessPhase.READY);
     }
 
     private void publishLoading() {
-        publishReadiness(coreLibPlugin -> coreLibPlugin.markModuleLoading(getName()));
+        EmakiCoreLibApi.publishModuleReadiness(getName(), ModuleReadinessPhase.LOADING);
     }
 
     private void publishAbsent() {
-        publishReadiness(coreLibPlugin -> coreLibPlugin.markModuleAbsent(getName()));
-    }
-
-    private void publishReadiness(Consumer<EmakiCoreLibPlugin> action) {
-        try {
-            action.accept(EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class));
-        } catch (RuntimeException | LinkageError exception) {
-            LogTags.send(getLogger(), LogTag.STARTUP, Level.FINE, "startup.readiness_publish_skipped", Map.of("error", exception));
-        }
+        EmakiCoreLibApi.publishModuleReadiness(getName(), ModuleReadinessPhase.ABSENT);
     }
 
     private void registerConfigPrecheckContributor() {
@@ -292,7 +284,7 @@ public class EmakiStoragePlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         languageLoader = components.languageLoader();
         messageService = components.messageService();
         bootstrapService = components.bootstrapService();
-        executionDispatcher = components.executionDispatcher();
+        scheduling = components.scheduling();
         threadOwnership = components.threadOwnership();
         guiService = components.guiService();
         guiTemplateLoader = components.guiTemplateLoader();
@@ -312,7 +304,7 @@ public class EmakiStoragePlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         editorService = components.editorService();
 
         sessionManager = new StorageSessionManager(this);
-        setDebugLogger(new DebugLogger(this, languageLoader));
+        setDebugLogger(EmakiCoreLibApi.createModuleDebugLogger(this, languageLoader));
         debugLogger().setFallbackLoader(coreLib().languageLoader());
         debugCommand = new DebugCommand(debugLogger(), DEBUG_MODULES, getName());
         applyConfiguredDebug();
@@ -373,7 +365,7 @@ public class EmakiStoragePlugin extends AbstractConfigurableEmakiPlugin<AppConfi
             return;
         }
         long ticks = interval * TICKS_PER_SECOND;
-        autosaveTask = executionDispatcher.runGlobalTimer(this, () -> {
+        autosaveTask = scheduling.runGlobalTimer(this, () -> {
             if (dataStore != null) {
                 dataStore.saveAllAsync();
             }
@@ -386,24 +378,24 @@ public class EmakiStoragePlugin extends AbstractConfigurableEmakiPlugin<AppConfi
     }
 
     @Override
-    public MessageService messageService() {
+    public MessageAccess messageService() {
         return messageService;
     }
 
-    public LanguageLoader languageLoader() {
+    public LanguageAccess languageLoader() {
         return languageLoader;
     }
 
-    public BootstrapService bootstrapService() {
+    public BootstrapAccess bootstrapService() {
         return bootstrapService;
     }
 
-    public EmakiCoreLibPlugin coreLib() {
-        return EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
+    public CoreLibHost coreLib() {
+        return EmakiCoreLibApi.requireService(CoreLibHost.class);
     }
 
-    public ExecutionDispatcher executionDispatcher() {
-        return executionDispatcher;
+    public EmakiScheduling scheduling() {
+        return scheduling;
     }
 
     public ThreadOwnership threadOwnership() {
@@ -474,7 +466,7 @@ public class EmakiStoragePlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         return editorModule;
     }
 
-    public EditorService editorService() {
+    public EditorHost editorService() {
         return editorService;
     }
 
@@ -501,14 +493,14 @@ public class EmakiStoragePlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         }
         CompletableFuture<R> future = new CompletableFuture<>();
         try {
-            TaskToken scheduled = executionDispatcher.runEntity(this, target, () -> {
+            TaskToken scheduled = scheduling.runForEntity(this, target, () -> {
                 try {
                     future.complete(operation.get());
                 } catch (Throwable failure) {
                     future.completeExceptionally(failure);
                 }
             }, () -> future.complete(onReject.get()));
-            if (scheduled == null) {
+            if (scheduled == null || scheduled.cancelled()) {
                 future.complete(onReject.get());
             }
         } catch (Throwable failure) {

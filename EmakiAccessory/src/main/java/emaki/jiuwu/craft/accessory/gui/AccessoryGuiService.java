@@ -19,15 +19,15 @@ import emaki.jiuwu.craft.accessory.service.AccessoryPageRegistry;
 import emaki.jiuwu.craft.accessory.service.AccessoryPartRegistry;
 import emaki.jiuwu.craft.corelib.api.item.ItemTextBridge;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiOpenRequest;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiSession;
-import emaki.jiuwu.craft.corelib.gui.GuiSlot;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiOpenRequest;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSession;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSlot;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class AccessoryGuiService {
 
@@ -56,14 +56,14 @@ public final class AccessoryGuiService {
     }
 
     private final GuiService guiService;
-    private final MessageService messageService;
+    private final MessageAccess messageService;
     private final List<String> issues = new ArrayList<>();
     private final Map<String, Layout> layouts = new LinkedHashMap<>();
     private AccessoryPartRegistry registry = AccessoryPartRegistry.empty();
     private AccessoryPageRegistry pageRegistry = AccessoryPageRegistry.empty();
     private String orphanLoreKey = "gui.orphan_hint";
 
-    public AccessoryGuiService(GuiService guiService, MessageService messageService) {
+    public AccessoryGuiService(GuiService guiService, MessageAccess messageService) {
         this.guiService = guiService;
         this.messageService = messageService;
     }

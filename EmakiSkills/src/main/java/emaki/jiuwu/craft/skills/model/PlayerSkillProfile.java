@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import emaki.jiuwu.craft.corelib.session.SessionData;
+import emaki.jiuwu.craft.corelib.api.session.SessionData;
 
 public final class PlayerSkillProfile implements SessionData<PlayerSkillProfile> {
 

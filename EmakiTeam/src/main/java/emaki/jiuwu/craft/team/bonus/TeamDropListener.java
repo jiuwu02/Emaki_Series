@@ -20,7 +20,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.projectiles.ProjectileSource;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.integration.MythicMobBridge;
 import emaki.jiuwu.craft.team.service.TeamService;
@@ -140,7 +140,7 @@ public final class TeamDropListener implements Listener {
 
     private MythicMobBridge mythicBridge() {
         try {
-            return EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).getService(MythicMobBridge.class);
+            return EmakiCoreLibApi.getService(MythicMobBridge.class);
         } catch (RuntimeException ignored) {
             return null;
         }

@@ -7,7 +7,7 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
 
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.instance.WorldCommand;
 import emaki.jiuwu.craft.dungeon.instance.WorldCommandTarget;
@@ -19,10 +19,10 @@ public final class GateController {
 
     private final Plugin plugin;
     private final DungeonInstance instance;
-    private final DebugLogger debug;
+    private final DebugLoggerAccess debug;
     private volatile WaveController waveController;
 
-    public GateController(Plugin plugin, DungeonInstance instance, DebugLogger debug) {
+    public GateController(Plugin plugin, DungeonInstance instance, DebugLoggerAccess debug) {
         this.plugin = plugin;
         this.instance = instance;
         this.debug = debug;

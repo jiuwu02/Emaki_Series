@@ -8,16 +8,15 @@ import java.util.stream.Stream;
 
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.editor.EditorSession;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.editor.EditorSession;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
 import emaki.jiuwu.craft.kits.EmakiKitsPlugin;
 import emaki.jiuwu.craft.kits.config.KitIds;
 
@@ -28,19 +27,18 @@ public final class KitsEditorService {
     private final GuiTemplateLoader templates;
     private final ChatInputService chatInput;
     private final KitsEditorModule module;
-    private final EditorService service;
+    private final EditorHost service;
 
     public KitsEditorService(EmakiKitsPlugin plugin) {
         this.plugin = plugin;
-        EmakiCoreLibPlugin coreLib = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
-        ExecutionDispatcher dispatcher = EmakiCoreLibApi.requireService(ExecutionDispatcher.class);
+        CoreLibHost coreLib = EmakiCoreLibApi.requireService(CoreLibHost.class);
         this.templates = new GuiTemplateLoader(plugin);
         this.templates.load();
-        this.gui = new GuiService(plugin, dispatcher, coreLib.asyncTaskScheduler(),
+        this.gui = new GuiService(plugin, EmakiCoreLibApi.scheduling(), coreLib.asyncTaskScheduler(),
                 coreLib.performanceMonitor(), coreLib.guiBackend());
-        this.chatInput = new ChatInputService(plugin, dispatcher);
+        this.chatInput = new ChatInputService(plugin, EmakiCoreLibApi.scheduling());
         this.module = new KitsEditorModule(plugin);
-        this.service = new EditorService(plugin, gui, templates, plugin.messageService(),
+        this.service = EmakiCoreLibApi.createEditorService(plugin, gui, templates, plugin.messageService(),
                 chatInput, module);
         module.bind(service);
         plugin.getServer().getPluginManager().registerEvents(gui, plugin);
@@ -75,7 +73,7 @@ public final class KitsEditorService {
         chatInput.close();
     }
 
-    public EditorService editorService() {
+    public EditorHost editorService() {
         return service;
     }
 

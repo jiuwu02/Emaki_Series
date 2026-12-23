@@ -16,8 +16,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.debug.DebugLoggerProvider;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerProvider;
 import emaki.jiuwu.craft.skills.bridge.EaBridge;
 import emaki.jiuwu.craft.skills.config.AppConfig;
 import emaki.jiuwu.craft.skills.api.pdc.EquipmentSkillPayload;
@@ -48,7 +48,7 @@ public final class EquipmentSkillCollector {
 
     private final Supplier<AppConfig> appConfigSupplier;
     private final Supplier<EaBridge> eaBridgeSupplier;
-    private final DebugLogger debugLogger;
+    private final DebugLoggerAccess debugLogger;
 
     public EquipmentSkillCollector(JavaPlugin plugin) {
         this(plugin, AppConfig::defaults, () -> null);

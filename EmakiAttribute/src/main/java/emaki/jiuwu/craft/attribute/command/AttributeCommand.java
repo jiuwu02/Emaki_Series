@@ -22,14 +22,14 @@ import emaki.jiuwu.craft.attribute.model.AttributeDefinition;
 import emaki.jiuwu.craft.attribute.api.model.AttributeSnapshot;
 import emaki.jiuwu.craft.attribute.service.AttributeService;
 import emaki.jiuwu.craft.attribute.service.CombatSupport;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.command.CommandTabHelper;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.item.ItemTextBridge;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.command.EditorCommandSupport;
-import emaki.jiuwu.craft.corelib.command.EditorCommandSupport.Guard;
+import emaki.jiuwu.craft.corelib.api.command.EditorCommandSupport;
+import emaki.jiuwu.craft.corelib.api.command.EditorCommandSupport.Guard;
 
 public final class AttributeCommand implements TabExecutor {
 
@@ -448,7 +448,7 @@ public final class AttributeCommand implements TabExecutor {
     }
 
     private void sendDebugModuleHelp(CommandSender sender, String root, boolean permitted) {
-        MessageService messageService = messages();
+        MessageAccess messageService = messages();
         sendHelpLine(sender, messageService.message("command.help_debug_module_header", Map.of("root", root)));
         if (!permitted) {
             sendHelpFooter(sender);
@@ -471,7 +471,7 @@ public final class AttributeCommand implements TabExecutor {
 
     private void sendPlayerValueHelp(CommandSender sender, String root, String headerKey, String descKey, String runPrefix,
             boolean permitted) {
-        MessageService messageService = messages();
+        MessageAccess messageService = messages();
         sendHelpLine(sender, messageService.message(headerKey, Map.of("root", root)));
         if (!permitted) {
             sendHelpFooter(sender);
@@ -501,7 +501,7 @@ public final class AttributeCommand implements TabExecutor {
     }
 
     private void sendHelpLines(CommandSender sender, String root, String... keys) {
-        MessageService messageService = messages();
+        MessageAccess messageService = messages();
         Map<String, ?> replacements = Map.of("root", root);
         for (String key : keys) {
             sendHelpLine(sender, messageService.message(key, replacements));
@@ -509,7 +509,7 @@ public final class AttributeCommand implements TabExecutor {
     }
 
     private void sendHelpLine(CommandSender sender, String line) {
-        MessageService messageService = messages();
+        MessageAccess messageService = messages();
         messageService.sendComponent(sender, messageService.render(line));
     }
 
@@ -517,7 +517,7 @@ public final class AttributeCommand implements TabExecutor {
         sendHelpLine(sender, messages().message("command.help_footer"));
     }
 
-    private MessageService messages() {
+    private MessageAccess messages() {
         return plugin.messageService();
     }
 

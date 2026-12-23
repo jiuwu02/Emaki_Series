@@ -11,9 +11,9 @@ import org.bukkit.inventory.ItemStack;
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.matcher.ItemRequirement;
-import emaki.jiuwu.craft.corelib.matcher.MatchContext;
-import emaki.jiuwu.craft.corelib.matcher.Matcher;
+import emaki.jiuwu.craft.corelib.api.matcher.ItemRequirement;
+import emaki.jiuwu.craft.corelib.api.matcher.MatchContext;
+import emaki.jiuwu.craft.corelib.api.matcher.Matcher;
 
 final class CookingMatchers {
 

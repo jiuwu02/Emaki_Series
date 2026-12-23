@@ -11,8 +11,8 @@ import emaki.jiuwu.craft.accessory.loader.AccessorySetLoader;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.editor.EditorValidator;
-import emaki.jiuwu.craft.corelib.editor.YamlTextDocument;
+import emaki.jiuwu.craft.corelib.api.editor.EditorValidator;
+import emaki.jiuwu.craft.corelib.api.editor.YamlTextDocument;
 
 final class AccessoryEditorValidators {
 

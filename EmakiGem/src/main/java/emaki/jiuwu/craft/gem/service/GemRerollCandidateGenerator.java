@@ -6,8 +6,8 @@ import java.util.Optional;
 
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.random.WeightedPool;
-import emaki.jiuwu.craft.corelib.math.Randoms;
+import emaki.jiuwu.craft.corelib.api.random.WeightedPool;
+import emaki.jiuwu.craft.corelib.api.math.Randoms;
 import emaki.jiuwu.craft.gem.model.GemDefinition;
 import emaki.jiuwu.craft.gem.model.GemItemInstance;
 import emaki.jiuwu.craft.gem.model.GemAffix;

@@ -1,15 +1,15 @@
 package emaki.jiuwu.craft.mobs.skill;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
-import emaki.jiuwu.craft.corelib.action.pipeline.ActionEngine;
-import emaki.jiuwu.craft.corelib.action.pipeline.PipelineContext;
-import emaki.jiuwu.craft.corelib.action.pipeline.compile.CompiledPipeline;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.ActionEngine;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.PipelineContext;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.compile.CompiledPipeline;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionKey;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionSubject;
 import emaki.jiuwu.craft.mobs.api.event.EmakiMobSkillTriggerEvent;
 import emaki.jiuwu.craft.mobs.loader.MobSpec;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.Nullable;
@@ -22,7 +22,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class MobSkillExecutor {
@@ -112,7 +112,7 @@ public final class MobSkillExecutor {
 
     private ActionEngine engine() {
         try {
-            EmakiCoreLibPlugin coreLib = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
+            CoreLibHost coreLib = EmakiCoreLibApi.requireService(CoreLibHost.class);
             return coreLib == null ? null : coreLib.actionEngine();
         } catch (Exception e) {
             return null;

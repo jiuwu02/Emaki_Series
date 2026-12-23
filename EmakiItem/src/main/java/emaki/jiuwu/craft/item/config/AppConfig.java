@@ -2,7 +2,7 @@ package emaki.jiuwu.craft.item.config;
 
 import java.util.List;
 
-import emaki.jiuwu.craft.corelib.config.BaseAppConfig;
+import emaki.jiuwu.craft.corelib.api.config.BaseAppConfig;
 import emaki.jiuwu.craft.item.model.ItemDirectoryConfig;
 import emaki.jiuwu.craft.item.model.ItemStateConfig;
 import emaki.jiuwu.craft.item.model.ProficiencyGuardConfig;

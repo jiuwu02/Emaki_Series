@@ -15,8 +15,8 @@ import emaki.jiuwu.craft.attribute.api.model.AttributeSnapshot;
 import emaki.jiuwu.craft.attribute.api.model.DamageContext;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.attribute.log.AttributeLogTag;
 import java.util.logging.Level;
 
@@ -203,7 +203,7 @@ final class CombatDebugService {
     }
 
     private String fieldMessage(String field, Map<String, ?> replacements) {
-        MessageService messageService = service == null || service.plugin() == null
+        MessageAccess messageService = service == null || service.plugin() == null
                 ? null
                 : service.plugin().messageService();
         String key = "combat_debug.field." + field;
@@ -214,7 +214,7 @@ final class CombatDebugService {
     }
 
     private String fieldText(String field, String fallback) {
-        MessageService messageService = service == null || service.plugin() == null
+        MessageAccess messageService = service == null || service.plugin() == null
                 ? null
                 : service.plugin().messageService();
         if (messageService == null) {

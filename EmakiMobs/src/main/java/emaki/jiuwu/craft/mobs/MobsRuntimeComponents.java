@@ -1,15 +1,15 @@
 package emaki.jiuwu.craft.mobs;
 
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.runtime.RuntimeComponents;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.runtime.RuntimeComponents;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.mobs.config.AppConfig;
 import emaki.jiuwu.craft.mobs.listener.MobDropHandler;
 import emaki.jiuwu.craft.mobs.listener.MobTriggerListener;
@@ -45,9 +45,9 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 record MobsRuntimeComponents(
-        MessageService messageService,
-        LanguageLoader languageLoader,
-        ExecutionDispatcher executionDispatcher,
+        MessageAccess messageService,
+        LanguageAccess languageLoader,
+        EmakiScheduling scheduling,
         MobDefinitionYamlLoader mobDefinitionLoader,
         TargetSelectorLoader targetSelectorLoader,
         AtomicReference<TargetSelectorConfig> targetSelectorRegistry,
@@ -57,7 +57,7 @@ record MobsRuntimeComponents(
         MobIdentifier mobIdentifier,
         MobFactory mobFactory,
         YamlConfigLoader<AppConfig> appConfigLoader,
-        BootstrapService bootstrapService,
+        BootstrapAccess bootstrapService,
         AtomicReference<Map<String, MobSpec>> mobRegistry,
         LootTableYamlLoader lootTableLoader,
         AtomicReference<Map<String, LootTableDefinition>> lootRegistry,
@@ -81,20 +81,19 @@ record MobsRuntimeComponents(
         GuiTemplateLoader guiTemplateLoader,
         ChatInputService chatInputService,
         MobsEditorModule editorModule,
-        EditorService editorService
+        EditorHost editorService
 ) implements RuntimeComponents {
 
     @Override
     public Map<Class<?>, Object> services() {
         return RuntimeComponents.services(
-                RuntimeComponents.component(MessageService.class, messageService),
-                RuntimeComponents.component(LanguageLoader.class, languageLoader),
-                RuntimeComponents.component(ExecutionDispatcher.class, executionDispatcher),
-                RuntimeComponents.component(BootstrapService.class, bootstrapService),
+                RuntimeComponents.component(MessageAccess.class, messageService),
+                RuntimeComponents.component(LanguageAccess.class, languageLoader),
+                RuntimeComponents.component(EmakiScheduling.class, scheduling),
+                RuntimeComponents.component(BootstrapAccess.class, bootstrapService),
                 RuntimeComponents.component(MobDefinitionYamlLoader.class, mobDefinitionLoader),
                 RuntimeComponents.component(ComponentMapper.class, componentMapper),
                 RuntimeComponents.component(MobIdentifier.class, mobIdentifier),
                 RuntimeComponents.component(MobFactory.class, mobFactory));
     }
 }
-

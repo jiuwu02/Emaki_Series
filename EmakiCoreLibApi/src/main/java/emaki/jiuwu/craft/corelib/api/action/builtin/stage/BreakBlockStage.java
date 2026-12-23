@@ -1,0 +1,76 @@
+package emaki.jiuwu.craft.corelib.api.action.builtin.stage;
+
+import java.util.Locale;
+import java.util.Map;
+
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.block.Block;
+import org.bukkit.entity.Player;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.jetbrains.annotations.NotNull;
+
+import emaki.jiuwu.craft.corelib.api.action.builtin.BaseStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.StageSupport;
+import emaki.jiuwu.craft.corelib.api.action.CoreActionExecutionDomain;
+import emaki.jiuwu.craft.corelib.api.action.CoreActionOutcome;
+import emaki.jiuwu.craft.corelib.api.action.CoreResolvedArguments;
+import emaki.jiuwu.craft.corelib.api.action.CoreStageContext;
+import emaki.jiuwu.craft.corelib.api.action.CoreStageParameter;
+import emaki.jiuwu.craft.corelib.api.action.CoreStageParameterType;
+import emaki.jiuwu.craft.corelib.api.action.CoreTargetRequirement;
+
+public final class BreakBlockStage extends BaseStage {
+
+    public BreakBlockStage() {
+        super("break_block", "world", "破坏或清除目标位置的方块.",
+                CoreTargetRequirement.REQUIRED_ANY, CoreActionExecutionDomain.LOCATION_REGION,
+                CoreStageParameter.optional("drop_items", CoreStageParameterType.BOOLEAN, "false",
+                        "掉落方块物品"),
+                CoreStageParameter.optional("apply_physics", CoreStageParameterType.BOOLEAN, "true",
+                        "清除时应用物理效果"));
+    }
+
+    @Override
+    public @NotNull CoreActionOutcome execute(@NotNull CoreStageContext context,
+            @NotNull CoreResolvedArguments arguments) {
+        Location location = context.currentTarget().location();
+        if (location == null || location.getWorld() == null) {
+            return CoreActionOutcome.skipped("action.stage.common.no_location");
+        }
+        Block block = location.getBlock();
+        Material before = block.getType();
+        if (before.isAir()) {
+            return CoreActionOutcome.skipped("action.stage.break_block.already_air");
+        }
+        Player player = StageSupport.player(context.caster());
+        if (player != null) {
+            BlockBreakEvent event = new BlockBreakEvent(block, player);
+            Bukkit.getPluginManager().callEvent(event);
+            if (event.isCancelled()) {
+                return CoreActionOutcome.skipped("action.stage.break_block.cancelled");
+            }
+        }
+        boolean dropItems = arguments.getBoolean("drop_items", false);
+        boolean broken;
+        if (dropItems) {
+            broken = player == null
+                    ? block.breakNaturally()
+                    : block.breakNaturally(player.getInventory().getItemInMainHand());
+        } else {
+            block.setType(Material.AIR, arguments.getBoolean("apply_physics", true));
+            broken = true;
+        }
+        if (!broken) {
+            return CoreActionOutcome.skipped("action.stage.break_block.not_broken");
+        }
+        return CoreActionOutcome.success(Map.of(
+                "world", block.getWorld().getName(),
+                "x", block.getX(),
+                "y", block.getY(),
+                "z", block.getZ(),
+                "before", before.name().toLowerCase(Locale.ROOT),
+                "drop_items", dropItems));
+    }
+}

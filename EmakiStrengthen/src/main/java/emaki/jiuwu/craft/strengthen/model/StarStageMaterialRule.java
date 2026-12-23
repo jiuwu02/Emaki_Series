@@ -10,7 +10,7 @@ import org.jetbrains.annotations.Nullable;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.MapYamlSection;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.matcher.Matcher;
+import emaki.jiuwu.craft.corelib.api.matcher.Matcher;
 import emaki.jiuwu.craft.strengthen.enhancement.cost.TargetCompareEnum;
 
 public record StarStageMaterialRule(@NotNull TargetCompareEnum targetCompare, @Nullable Matcher matcher) {

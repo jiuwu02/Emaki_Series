@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.structure.selection;
 
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 import emaki.jiuwu.craft.structure.EmakiStructurePlugin;
 import org.bukkit.entity.Player;
@@ -19,7 +19,7 @@ public final class SelectionManager {
     private static final long SWEEP_PERIOD_TICKS = 20L;
 
     private final EmakiStructurePlugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final Supplier<Duration> sessionTimeout;
     private final SelectionHighlighter highlighter;
     private final Map<UUID, SelectionSession> sessions = new ConcurrentHashMap<>();
@@ -27,7 +27,7 @@ public final class SelectionManager {
     private TaskToken sweepToken;
 
     public SelectionManager(EmakiStructurePlugin plugin,
-            ExecutionDispatcher dispatcher,
+            EmakiScheduling dispatcher,
             Supplier<Duration> sessionTimeout,
             SelectionHighlighter highlighter) {
         this.plugin = plugin;
@@ -37,10 +37,11 @@ public final class SelectionManager {
     }
 
     public void startSweep() {
-        if (sweepToken != null) {
+        if (sweepToken != null && !sweepToken.cancelled()) {
             return;
         }
-        sweepToken = dispatcher.runGlobalTimer(plugin, this::sweepExpired, SWEEP_PERIOD_TICKS, SWEEP_PERIOD_TICKS);
+        TaskToken scheduled = dispatcher.runGlobalTimer(plugin, this::sweepExpired, SWEEP_PERIOD_TICKS, SWEEP_PERIOD_TICKS);
+        sweepToken = scheduled.cancelled() ? null : scheduled;
     }
 
     public SelectionSession session(Player player) {

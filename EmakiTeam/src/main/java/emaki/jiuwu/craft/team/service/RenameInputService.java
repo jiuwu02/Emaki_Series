@@ -11,8 +11,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.team.api.Result;
 
 public final class RenameInputService {
@@ -21,13 +21,13 @@ public final class RenameInputService {
 
     private final Plugin plugin;
     private final TeamService teams;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final EmakiScheduling scheduling;
-    private final DebugLogger debug;
+    private final DebugLoggerAccess debug;
     private final Map<UUID, Long> pending = new ConcurrentHashMap<>();
 
-    public RenameInputService(Plugin plugin, TeamService teams, MessageService messages,
-            EmakiScheduling scheduling, DebugLogger debug) {
+    public RenameInputService(Plugin plugin, TeamService teams, MessageAccess messages,
+            EmakiScheduling scheduling, DebugLoggerAccess debug) {
         this.plugin = plugin;
         this.teams = teams;
         this.messages = messages;

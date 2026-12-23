@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.mobs.service;
 
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.mobs.api.event.EmakiMobSpawnEvent;
 import emaki.jiuwu.craft.mobs.display.BossBarManager;
 import emaki.jiuwu.craft.mobs.loader.MobSpec;
@@ -26,7 +26,7 @@ public final class MobFactory {
     private final ComponentMapper componentMapper;
     private final MobIdentifier mobIdentifier;
     private final Plugin plugin;
-    private final ExecutionDispatcher executionDispatcher;
+    private final EmakiScheduling scheduling;
 
     @Nullable
     private MobSkillExecutor skillExecutor;
@@ -41,12 +41,12 @@ public final class MobFactory {
                       ComponentMapper componentMapper,
                       MobIdentifier mobIdentifier,
                       Plugin plugin,
-                      ExecutionDispatcher executionDispatcher) {
+                       EmakiScheduling scheduling) {
         this.registry = registry;
         this.componentMapper = componentMapper;
         this.mobIdentifier = mobIdentifier;
         this.plugin = plugin;
-        this.executionDispatcher = executionDispatcher;
+        this.scheduling = scheduling;
     }
 
     public void setSkillExecutor(@Nullable MobSkillExecutor skillExecutor) {
@@ -103,10 +103,10 @@ public final class MobFactory {
     }
 
     private void scheduleHealthTopUp(LivingEntity entity, MobSpec spec) {
-        if (executionDispatcher == null || !spec.components().containsKey("max_health")) {
+        if (scheduling == null || !spec.components().containsKey("max_health")) {
             return;
         }
-        executionDispatcher.runEntity(plugin, entity,
-                () -> componentMapper.fillHealth(entity, spec.components()));
+        scheduling.runForEntity(plugin, entity,
+                () -> componentMapper.fillHealth(entity, spec.components()), null);
     }
 }

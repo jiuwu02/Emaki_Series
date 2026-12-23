@@ -10,9 +10,9 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.inventory.InventoryItemUtil;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.matcher.MatchContext;
+import emaki.jiuwu.craft.corelib.api.inventory.InventoryItemUtil;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.matcher.MatchContext;
 import emaki.jiuwu.craft.station.api.model.ConsumedMaterial;
 import emaki.jiuwu.craft.station.api.model.MaterialChannel;
 
@@ -21,9 +21,9 @@ public final class BackpackChannel {
     public record SlotStack(int slotIndex, ItemStack stack) {
     }
 
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
 
-    public BackpackChannel(ItemSourceService itemSourceService) {
+    public BackpackChannel(ItemSourceAccess itemSourceService) {
         this.itemSourceService = itemSourceService;
     }
 

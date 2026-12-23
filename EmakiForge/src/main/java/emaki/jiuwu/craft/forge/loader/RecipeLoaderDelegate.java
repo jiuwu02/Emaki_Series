@@ -12,17 +12,17 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Supplier;
 import org.bukkit.entity.Player;
-import emaki.jiuwu.craft.corelib.action.pipeline.ActionEngine;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.ActionEngine;
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
-import emaki.jiuwu.craft.corelib.gui.GuiSlot;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSlot;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceProbeState;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.yaml.YamlDirectoryLoader;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlDirectoryLoader;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.forge.EmakiForgePlugin;
 import emaki.jiuwu.craft.forge.model.Recipe;
@@ -123,7 +123,7 @@ final class RecipeLoaderDelegate {
 
             String reason = compiled.diagnostics().isEmpty()
                     ? "未通过编译"
-                    : ownerRef.forgePlugin.coreLib().messageService().renderFirstDiagnostic(compiled.diagnostics());
+                    : ownerRef.forgePlugin.coreLib().messageService().renderFirstDiagnosticText(compiled.diagnostics());
             ownerRef.recordIssue(file, recipe.id(), "actions." + phase + "[" + index + "]", RecipeLoader.IssueSeverity.ERROR,
                     "INVALID_ACTION_LINE", "操作行未通过编译: " + reason, true, null, null);
             return false;

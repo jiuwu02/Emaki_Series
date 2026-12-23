@@ -7,8 +7,8 @@ import java.util.Map;
 import java.util.Set;
 
 import emaki.jiuwu.craft.corelib.api.gui.SlotParser;
-import emaki.jiuwu.craft.corelib.gui.GuiSlot;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSlot;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
 
 public final class StationLayoutValidator {
 

@@ -10,7 +10,7 @@ import emaki.jiuwu.craft.chat.EmakiChatPlugin;
 import emaki.jiuwu.craft.chat.config.AppConfig.ChannelDefinition;
 import emaki.jiuwu.craft.chat.mute.MuteRecord;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
-import emaki.jiuwu.craft.corelib.placeholder.AbstractEmakiPlaceholderExpansion;
+import emaki.jiuwu.craft.corelib.api.placeholder.AbstractEmakiPlaceholderExpansion;
 
 public final class ChatPlaceholderExpansion extends AbstractEmakiPlaceholderExpansion {
 

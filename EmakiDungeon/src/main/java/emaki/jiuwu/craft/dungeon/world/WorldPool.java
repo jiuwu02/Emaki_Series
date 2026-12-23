@@ -14,11 +14,11 @@ import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
 
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.audit.AuditService;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.instance.InstanceState;
@@ -39,7 +39,7 @@ public final class WorldPool {
     }
 
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final File worldContainer;
     private final TemplateRepository templates;
     private final WorldNames names;
@@ -51,7 +51,7 @@ public final class WorldPool {
     private final Function<String, Integer> poolMaxOf;
     private final Function<String, Integer> warmOf;
     private final Function<String, Integer> generationOf;
-    private final MessageService messages;
+    private final MessageAccess messages;
 
     private final Map<String, PoolState> pools = new ConcurrentHashMap<>();
     private volatile boolean stopping;
@@ -59,7 +59,7 @@ public final class WorldPool {
     private volatile boolean prewarmReady;
 
     public WorldPool(Plugin plugin,
-            ExecutionDispatcher dispatcher,
+            EmakiScheduling dispatcher,
             File worldContainer,
             TemplateRepository templates,
             WorldNames names,
@@ -72,7 +72,7 @@ public final class WorldPool {
             Function<String, Integer> warmOf,
             Function<String, Integer> generationOf,
             boolean folia,
-            MessageService messages) {
+            MessageAccess messages) {
         this.plugin = plugin;
         this.dispatcher = dispatcher;
         this.worldContainer = worldContainer;

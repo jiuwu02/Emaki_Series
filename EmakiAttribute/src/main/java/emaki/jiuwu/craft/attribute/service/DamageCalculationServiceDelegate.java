@@ -37,14 +37,14 @@ import emaki.jiuwu.craft.attribute.model.DamageTypeDefinition;
 import emaki.jiuwu.craft.attribute.model.ProjectileDamageSnapshot;
 import emaki.jiuwu.craft.attribute.model.RecoveryDefinition;
 import emaki.jiuwu.craft.attribute.model.ResolvedDamage;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.api.pdc.SignatureUtil;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.attribute.log.AttributeLogTag;
 
 final class DamageCalculationServiceDelegate {
@@ -182,7 +182,7 @@ final class DamageCalculationServiceDelegate {
         }
         DamageContextVariables.Builder merged = DamageContextVariables.builder();
         merged.putAll(context);
-        MessageService messageService = ownerRef.service.plugin() == null ? null : ownerRef.service.plugin().messageService();
+        MessageAccess messageService = ownerRef.service.plugin() == null ? null : ownerRef.service.plugin().messageService();
         String attackerLabel = ownerRef.messageDispatcher.entityLabel(
                 attacker,
                 cause,

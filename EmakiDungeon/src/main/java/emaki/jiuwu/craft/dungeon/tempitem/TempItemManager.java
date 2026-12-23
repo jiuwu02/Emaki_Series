@@ -11,17 +11,17 @@ import org.bukkit.inventory.ItemStack;
 
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemDefinition;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public final class TempItemManager {
 
-    private final MessageService messages;
-    private final DebugLogger debug;
+    private final MessageAccess messages;
+    private final DebugLoggerAccess debug;
     private final Map<String, Map<UUID, Map<String, Integer>>> granted = new ConcurrentHashMap<>();
 
-    public TempItemManager(MessageService messages, DebugLogger debug) {
+    public TempItemManager(MessageAccess messages, DebugLoggerAccess debug) {
         this.messages = messages;
         this.debug = debug;
     }

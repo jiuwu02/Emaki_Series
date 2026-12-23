@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.forge.config;
 
-import emaki.jiuwu.craft.corelib.config.BaseAppConfig;
+import emaki.jiuwu.craft.corelib.api.config.BaseAppConfig;
 import emaki.jiuwu.craft.forge.model.QualitySettings;
 
 public final class AppConfig extends BaseAppConfig {

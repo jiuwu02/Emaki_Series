@@ -16,7 +16,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
 import emaki.jiuwu.craft.item.api.ItemState;
 import emaki.jiuwu.craft.item.api.ItemStateKey;
 import emaki.jiuwu.craft.item.api.ItemStateMetadata;
@@ -27,7 +27,7 @@ import emaki.jiuwu.craft.item.api.ItemStateType;
 import emaki.jiuwu.craft.item.api.event.ItemStateChangeEvent;
 import emaki.jiuwu.craft.item.api.event.ItemStateThresholdEvent;
 import emaki.jiuwu.craft.item.model.ItemStateConfig;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 final class EmakiItemStateServiceDelegate {
 

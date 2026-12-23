@@ -11,7 +11,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
 
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 
 public final class WorldDisposer {
 
@@ -24,10 +24,10 @@ public final class WorldDisposer {
     private static final long[] RETRY_DELAY_MS = {1000L, 5000L, 15000L};
 
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final File worldContainer;
 
-    public WorldDisposer(Plugin plugin, ExecutionDispatcher dispatcher, File worldContainer) {
+    public WorldDisposer(Plugin plugin, EmakiScheduling dispatcher, File worldContainer) {
         this.plugin = plugin;
         this.dispatcher = dispatcher;
         this.worldContainer = worldContainer;

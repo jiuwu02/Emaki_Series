@@ -6,23 +6,23 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDataLease;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigCommitGate;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.matcher.Matcher;
-import emaki.jiuwu.craft.corelib.runtime.AbstractLifecycleCoordinator;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigCommitGate;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.matcher.Matcher;
+import emaki.jiuwu.craft.corelib.api.runtime.AbstractLifecycleCoordinator;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
 import emaki.jiuwu.craft.storage.config.AppConfig;
 import emaki.jiuwu.craft.storage.config.UnlockCostConfig;
 import emaki.jiuwu.craft.storage.gui.StorageAmountFormatter;
@@ -43,8 +43,8 @@ import emaki.jiuwu.craft.storage.config.AutoPickupConfig;
 import emaki.jiuwu.craft.storage.config.InputModeConfig;
 import emaki.jiuwu.craft.storage.editor.StorageEditorModule;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import java.util.logging.Level;
 
 final class StorageLifecycleCoordinator
@@ -62,7 +62,7 @@ final class StorageLifecycleCoordinator
 
     @Override
     public StorageRuntimeComponents initialize(EmakiStoragePlugin plugin) {
-        EmakiCoreLibPlugin coreLib = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
+        CoreLibHost coreLib = EmakiCoreLibApi.requireService(CoreLibHost.class);
 
         YamlConfigLoader<AppConfig> appConfigLoader = new YamlConfigLoader<>(
                 plugin, "config.yml", "config.yml", AppConfig::defaults,
@@ -70,26 +70,26 @@ final class StorageLifecycleCoordinator
                 "console.loader_config_load_error", "version");
         appConfigLoader.load();
 
-        LanguageLoader languageLoader = moduleLanguageLoader(plugin);
-        MessageService messageService = new MessageService(plugin, languageLoader, DEFAULT_PREFIX, true);
+        LanguageAccess languageLoader = moduleLanguageLoader(plugin);
+        MessageAccess messageService = EmakiCoreLibApi.createModuleMessageAccess(plugin, languageLoader, DEFAULT_PREFIX, true);
         languageLoader.load();
 
-        BootstrapService bootstrapService = new BootstrapService(
+        BootstrapAccess bootstrapService = EmakiCoreLibApi.createBootstrapService(
                 plugin, messageService, VERSIONED_FILES, STATIC_FILES,
                 DEFAULT_DATA_FILES, EXTRA_DIRECTORIES,
                 bootstrapHooks(releaseDefaultData(appConfigLoader, AppConfig::releaseDefaultData), null, null));
 
         AppConfig config = appConfigLoader.current();
-        var executionDispatcher = coreLib.executionDispatcher();
+        var scheduling = EmakiCoreLibApi.scheduling();
         var threadOwnership = coreLib.threadOwnership();
 
         GuiTemplateLoader guiTemplateLoader = new GuiTemplateLoader(plugin);
-        GuiService guiService = new GuiService(plugin, executionDispatcher,
+        GuiService guiService = new GuiService(plugin, scheduling,
                 coreLib.asyncTaskScheduler(), coreLib.performanceMonitor(), coreLib.guiBackend());
-        ChatInputService chatInputService = new ChatInputService(plugin, executionDispatcher);
+        ChatInputService chatInputService = new ChatInputService(plugin, scheduling);
 
         StorageTextIndexer textIndexer = new StorageTextIndexer(
-                coreLib.itemSourceService(),
+                EmakiCoreLibApi.itemSourceService(),
                 coreLib.vanillaTranslationService());
         var fileScope = coreLib.asyncFileScope(plugin);
         StorageOperationLog operationLog = new StorageOperationLog(
@@ -112,13 +112,13 @@ final class StorageLifecycleCoordinator
         StorageOverflowService overflowService =
                 new StorageOverflowService(operationLog, textIndexer, capacityService, config);
         StorageTransactionService transactionService = new StorageTransactionService(
-                coreLib.itemSourceService(), capacityService, textIndexer, operationLog, overflowService,
+                EmakiCoreLibApi.itemSourceService(), capacityService, textIndexer, operationLog, overflowService,
                 config, plugin::debugLogger);
         StorageSearchService searchService = new StorageSearchService();
         StorageSortService sortService = new StorageSortService();
         UnlockCostConfig costConfig = loadCostConfig(plugin, config, false);
         StorageUnlockService unlockService = new StorageUnlockService(coreLib.economyManager(),
-                coreLib.itemSourceService(), capacityService, operationLog, config, costConfig);
+                EmakiCoreLibApi.itemSourceService(), capacityService, operationLog, config, costConfig);
 
         StorageLayoutResolver layoutResolver = new StorageLayoutResolver(plugin.getLogger());
         StorageAmountFormatter amountFormatter = new StorageAmountFormatter(config.display());
@@ -127,13 +127,13 @@ final class StorageLifecycleCoordinator
 
         StorageEditorModule editorModule =
                 new emaki.jiuwu.craft.storage.editor.StorageEditorModule(plugin);
-        EditorService editorService =
-                new emaki.jiuwu.craft.corelib.editor.EditorService(plugin, guiService, guiTemplateLoader,
+        EditorHost editorService =
+                EmakiCoreLibApi.createEditorService(plugin, guiService, guiTemplateLoader,
                         messageService, chatInputService, editorModule);
         editorModule.bind(editorService);
 
         return new StorageRuntimeComponents(appConfigLoader, languageLoader, messageService,
-                bootstrapService, executionDispatcher, threadOwnership, guiService, guiTemplateLoader,
+                bootstrapService, scheduling, threadOwnership, guiService, guiTemplateLoader,
                 chatInputService, textIndexer, dataStore, operationLog, capacityService,
                 transactionService, searchService, sortService, overflowService, unlockService,
                 layoutResolver, amountFormatter, storageGuiService, editorModule, editorService);

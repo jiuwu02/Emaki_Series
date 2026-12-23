@@ -31,8 +31,8 @@ import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.log.DungeonLogTag;
 
 public final class RewardBoxStore {
@@ -66,8 +66,8 @@ public final class RewardBoxStore {
     private static final int DATABASE_SCHEMA_VERSION = 1;
 
     private final Plugin plugin;
-    private final MessageService messages;
-    private final ExecutionDispatcher dispatcher;
+    private final MessageAccess messages;
+    private final EmakiScheduling dispatcher;
     private final File root;
     private final Map<UUID, Object> lanes = new ConcurrentHashMap<>();
     private final Map<UUID, CompletableFuture<Boolean>> pendingWrites = new ConcurrentHashMap<>();
@@ -76,7 +76,7 @@ public final class RewardBoxStore {
     private volatile PlayerDomainRepository databaseRepository;
     private volatile PlayerDataLease databaseLease;
 
-    public RewardBoxStore(Plugin plugin, MessageService messages, ExecutionDispatcher dispatcher, File dataFolder) {
+    public RewardBoxStore(Plugin plugin, MessageAccess messages, EmakiScheduling dispatcher, File dataFolder) {
         this.plugin = plugin;
         this.messages = messages;
         this.dispatcher = dispatcher;

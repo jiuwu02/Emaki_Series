@@ -13,22 +13,22 @@ import org.bukkit.entity.Player;
 import emaki.jiuwu.craft.chat.audit.AuditService;
 import emaki.jiuwu.craft.chat.config.AppConfig;
 import emaki.jiuwu.craft.chat.filter.FilterService;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 
 public final class MsgService {
 
     private final PlayerMsgStateStore store;
     private final FilterService filterService;
     private final AuditService audit;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final Supplier<AppConfig> config;
     private final Set<UUID> socialSpies = ConcurrentHashMap.newKeySet();
     private final ConcurrentMap<UUID, Player> byUuid = new ConcurrentHashMap<>();
     private final ConcurrentMap<String, Player> byName = new ConcurrentHashMap<>();
 
     public MsgService(PlayerMsgStateStore store, FilterService filterService, AuditService audit,
-            MessageService messages, Supplier<AppConfig> config) {
+            MessageAccess messages, Supplier<AppConfig> config) {
         this.store = store;
         this.filterService = filterService;
         this.audit = audit;

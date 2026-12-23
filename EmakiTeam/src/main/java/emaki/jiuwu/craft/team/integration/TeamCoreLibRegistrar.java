@@ -13,19 +13,19 @@ import emaki.jiuwu.craft.corelib.api.action.CoreStageRegistration;
 import emaki.jiuwu.craft.corelib.api.action.CoreTargetCondition;
 import emaki.jiuwu.craft.corelib.api.action.CoreTargetRegistration;
 import emaki.jiuwu.craft.corelib.api.diagnostics.CoreDiagnosticRegistration;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 
 final class TeamCoreLibRegistrar {
 
     private final Plugin owner;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final List<CoreStageRegistration> sourceHandles = new ArrayList<>();
     private final List<CoreTargetRegistration> conditionHandles = new ArrayList<>();
     private CoreStageRebuildRegistration rebuildHandle;
     private CoreDiagnosticRegistration diagnostics;
 
-    TeamCoreLibRegistrar(Plugin owner, MessageService messages) {
+    TeamCoreLibRegistrar(Plugin owner, MessageAccess messages) {
         this.owner = owner;
         this.messages = messages;
     }

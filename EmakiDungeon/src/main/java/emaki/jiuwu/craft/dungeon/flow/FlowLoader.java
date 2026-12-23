@@ -10,11 +10,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.condition.ConditionTypeRegistry;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionTypeRegistry;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.BlockInteractionDef;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.BlockStateTarget;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules.BoundaryZoneDef;
@@ -189,7 +189,7 @@ public final class FlowLoader {
     private static Set<String> registeredConditionIds() {
         try {
             ConditionTypeRegistry registry = EmakiCoreLibApi
-                    .requireService(EmakiCoreLibPlugin.class)
+                    .requireService(CoreLibHost.class)
                     .conditionTypeRegistry();
             return registry == null ? null : Set.copyOf(registry.ids());
         } catch (RuntimeException | LinkageError exception) {

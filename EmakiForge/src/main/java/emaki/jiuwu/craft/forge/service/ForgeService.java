@@ -14,17 +14,17 @@ import java.util.function.BooleanSupplier;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import emaki.jiuwu.craft.corelib.action.pipeline.ActionLineRunner;
-import emaki.jiuwu.craft.corelib.async.AsyncTaskScheduler;
-import emaki.jiuwu.craft.corelib.assembly.EmakiItemAssemblyRequest;
-import emaki.jiuwu.craft.corelib.assembly.EmakiItemAssemblyService;
-import emaki.jiuwu.craft.corelib.assembly.ItemOperationLedger;
-import emaki.jiuwu.craft.corelib.craft.CraftOperationJournal;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.ActionLineRunner;
+import emaki.jiuwu.craft.corelib.api.async.AsyncTaskScheduler;
+import emaki.jiuwu.craft.corelib.api.assembly.EmakiItemAssemblyRequest;
+import emaki.jiuwu.craft.corelib.api.assembly.EmakiItemAssemblyService;
+import emaki.jiuwu.craft.corelib.api.assembly.ItemOperationLedger;
+import emaki.jiuwu.craft.corelib.api.craft.CraftOperationJournal;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.monitor.PerformanceMonitor;
-import emaki.jiuwu.craft.corelib.placeholder.PlaceholderRegistry;
+import emaki.jiuwu.craft.corelib.api.monitor.PerformanceMonitor;
+import emaki.jiuwu.craft.corelib.api.placeholder.PlaceholderRegistry;
 import emaki.jiuwu.craft.forge.EmakiForgePlugin;
 import emaki.jiuwu.craft.forge.ForgeRuntimeSnapshot;
 import emaki.jiuwu.craft.forge.loader.RecipeLoader;
@@ -65,7 +65,7 @@ public final class ForgeService {
     private final ForgeFingerprintService fingerprintService;
     private final ForgePreparationService preparationService;
     private final ForgePerformanceRecorder performanceRecorder;
-    private final ExecutionDispatcher executionDispatcher;
+    private final EmakiScheduling scheduling;
     private final ThreadOwnership threadOwnership;
     private final ForgeResultPostProcessor resultPostProcessor;
     private final AtomicBoolean accepting = new AtomicBoolean(false);
@@ -76,13 +76,13 @@ public final class ForgeService {
                         PerformanceMonitor performanceMonitor,
                         EmakiItemAssemblyService itemAssemblyService,
                         ActionLineRunner actionLines,
-                        ExecutionDispatcher executionDispatcher,
+                        EmakiScheduling scheduling,
                         ThreadOwnership threadOwnership,
                         PlaceholderRegistry placeholderRegistry) {
         this.plugin = plugin;
         this.itemAssemblyService = itemAssemblyService;
         this.masteryService = new ForgeMasteryService(plugin == null ? null : plugin.playerDataStore());
-        this.executionDispatcher = executionDispatcher;
+        this.scheduling = scheduling;
         this.threadOwnership = threadOwnership;
         this.layerSnapshotBuilder = new ForgeLayerSnapshotBuilder(plugin);
         this.resultItemFactory = new ForgeResultItemFactory(plugin);
@@ -149,7 +149,7 @@ public final class ForgeService {
         );
         this.forgeExecutionService = new ForgeExecutionService(
                 plugin,
-                executionDispatcher,
+                scheduling,
                 threadOwnership,
                 (playerId, generation) -> plugin.playerDataStore().isCurrentGeneration(playerId, generation),
                 actionCoordinator,
@@ -319,16 +319,16 @@ public final class ForgeService {
         try {
             if (isPreparationThreadOwned(player)) {
                 task.run();
-            } else if (executionDispatcher == null) {
+            } else if (scheduling == null) {
                 future.completeExceptionally(new RejectedExecutionException(
                         "Forge 准备需要执行调度器."));
             } else {
                 var scheduled = player == null
-                        ? executionDispatcher.runGlobal(plugin, task)
-                        : executionDispatcher.runEntity(plugin, player, task,
+                        ? scheduling.runGlobal(plugin, task)
+                        : scheduling.runForEntity(plugin, player, task,
                                 () -> future.completeExceptionally(new RejectedExecutionException(
                                         "Forge 玩家准备在执行前已退役.")));
-                if (scheduled == null) {
+                if (scheduled == null || scheduled.cancelled()) {
                     future.completeExceptionally(new RejectedExecutionException(
                             "Forge 准备调度被拒绝."));
                 }

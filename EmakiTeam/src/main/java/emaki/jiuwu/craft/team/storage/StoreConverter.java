@@ -2,7 +2,7 @@ package emaki.jiuwu.craft.team.storage;
 
 import java.util.Map;
 
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.team.log.TeamLogTag;
 import emaki.jiuwu.craft.team.domain.TeamInvite;
 import emaki.jiuwu.craft.team.domain.TeamMember;
@@ -17,7 +17,7 @@ public final class StoreConverter {
     private StoreConverter() {
     }
 
-    public static Report convert(TeamStore source, TeamStore target, MessageService messages) {
+    public static Report convert(TeamStore source, TeamStore target, MessageAccess messages) {
         TeamRegistry staged = new TeamRegistry();
         source.loadInto(staged);
         if (!target.saveAll(staged)) {

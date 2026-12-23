@@ -16,9 +16,9 @@ import org.bukkit.inventory.ItemStack;
 
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.config.AppConfig;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 import java.util.function.Supplier;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -34,14 +34,14 @@ public final class RewardBoxService {
     private static final int CONTENT_SLOTS = 45;
 
     private final RewardBoxStore store;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final Supplier<AppConfig> appConfig;
 
     private volatile int defaultPages = 1;
     private volatile int capacitySlots = 135;
 
     public RewardBoxService(RewardBoxStore store,
-            MessageService messages,
+            MessageAccess messages,
             Supplier<AppConfig> appConfig) {
         this.store = store;
         this.messages = messages;

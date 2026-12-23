@@ -7,15 +7,15 @@ import java.util.function.Predicate;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
-import emaki.jiuwu.craft.corelib.gui.GuiClickContext;
-import emaki.jiuwu.craft.corelib.gui.GuiCloseContext;
-import emaki.jiuwu.craft.corelib.gui.GuiDragContext;
-import emaki.jiuwu.craft.corelib.gui.GuiDebugSupport;
-import emaki.jiuwu.craft.corelib.gui.GuiSession;
-import emaki.jiuwu.craft.corelib.gui.GuiSessionHandler;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
+
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiCloseContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiDragContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiDebugSupport;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSession;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSessionHandler;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.forge.EmakiForgePlugin;
@@ -25,9 +25,9 @@ import emaki.jiuwu.craft.forge.model.ForgeResult;
 import emaki.jiuwu.craft.forge.model.GuiItems;
 import emaki.jiuwu.craft.forge.model.Recipe;
 import emaki.jiuwu.craft.forge.model.RecipeMatch;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 final class ForgeGuiInteractionControllerDelegate {

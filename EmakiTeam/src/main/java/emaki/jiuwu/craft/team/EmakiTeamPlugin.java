@@ -8,26 +8,24 @@ import java.util.UUID;
 
 import emaki.jiuwu.craft.chat.api.EmakiChatApi;
 import emaki.jiuwu.craft.chat.api.session.ChatScope;
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDataLease;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
 import emaki.jiuwu.craft.corelib.api.data.SharedStateRepository;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.debug.DebugCommand;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.text.LogMessages;
-import emaki.jiuwu.craft.corelib.text.LogMessagesProvider;
-import emaki.jiuwu.craft.corelib.economy.EconomyManager;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.plugin.AbstractConfigurableEmakiPlugin;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.debug.DebugCommand;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccessProvider;
+import emaki.jiuwu.craft.corelib.api.economy.EconomyManager;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.plugin.AbstractConfigurableEmakiPlugin;
 import emaki.jiuwu.craft.corelib.api.text.ConsoleOutputs;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckLifecycleSupport;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigPrecheckLifecycleSupport;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.team.api.EmakiTeamApi;
 import emaki.jiuwu.craft.team.apiimpl.TeamApiBridge;
 import emaki.jiuwu.craft.team.config.TeamConfigPrecheckContributor;
@@ -64,7 +62,7 @@ import emaki.jiuwu.craft.team.storage.StoreConverter;
 import emaki.jiuwu.craft.team.storage.TeamStore;
 import emaki.jiuwu.craft.team.storage.YamlTeamStore;
 
-public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements LogMessagesProvider {
+public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements MessageAccessProvider {
 
     private static final String ROOT_COMMAND = "eteam";
     private static final Set<String> DEBUG_MODULES = Set.of("team");
@@ -81,8 +79,8 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
     private static final int STARTUP_ASCII_START_COLOR = 0x64748B;
     private static final int STARTUP_ASCII_END_COLOR = 0xE2E8F0;
 
-    private LanguageLoader languageLoader;
-    private MessageService messageService;
+    private LanguageAccess languageLoader;
+    private MessageAccess messageService;
     private DebugCommand debugCommand;
     private YamlConfigLoader<AppConfig> appConfigLoader;
     private TeamRegistry registry;
@@ -114,7 +112,7 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
     }
 
     @Override
-    public LogMessages messageService() {
+    public MessageAccess messageService() {
         return messageService;
     }
 
@@ -126,11 +124,11 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
     public void onEnable() {
         ConsoleOutputs.sendGradientAscii(this, STARTUP_ASCII, STARTUP_ASCII_START_COLOR, STARTUP_ASCII_END_COLOR);
         LogTags.registerTags(this, TeamLogTag.values());
-        languageLoader = new LanguageLoader(this);
+        languageLoader = EmakiCoreLibApi.createModuleLanguageAccess(this);
         languageLoader.load();
-        messageService = new MessageService(this, languageLoader, DEFAULT_PREFIX, true);
-        setDebugLogger(new DebugLogger(this, languageLoader));
-        debugLogger().setFallbackLoader(EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).languageLoader());
+        messageService = EmakiCoreLibApi.createModuleMessageAccess(this, languageLoader, DEFAULT_PREFIX, true);
+        setDebugLogger(EmakiCoreLibApi.createModuleDebugLogger(this, languageLoader));
+        debugLogger().setFallbackLoader(EmakiCoreLibApi.getService(LanguageAccess.class));
         debugCommand = new DebugCommand(debugLogger(), DEBUG_MODULES, getName());
         messageService.info(LogTag.STARTUP, "console.plugin_starting");
         registerConfigPrecheckContributor();
@@ -143,9 +141,9 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         debugLogger().log("team", (UUID) null, "store_loaded", Map.of("backend", store.backendId(),
                 "teams", String.valueOf(registry.teams().size())));
         EmakiScheduling scheduling = EmakiCoreLibApi.scheduling();
-        EconomyManager economy = new EconomyManager(this);
+        EconomyManager economy = EmakiCoreLibApi.createEconomyManager(this);
         PlayerDataLease dataLease = "database".equalsIgnoreCase(appConfig().storage().backend())
-                ? EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).getService(PlayerDataLease.class)
+                ? EmakiCoreLibApi.getService(PlayerDataLease.class)
                 : null;
         writeGate = new WriteLeaseGate(dataLease);
         auditService = new AuditService(this, messageService, this::appConfig, scheduling,
@@ -314,7 +312,7 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
 
     private SharedStateTeamStore databaseStore() {
         SharedStateRepository shared =
-                EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).getService(SharedStateRepository.class);
+                EmakiCoreLibApi.getService(SharedStateRepository.class);
         return shared == null ? null : new SharedStateTeamStore(this, messageService, shared);
     }
 
@@ -322,7 +320,7 @@ public class EmakiTeamPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
         if (!"database".equalsIgnoreCase(appConfig().storage().backend())) {
             return null;
         }
-        return EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).getService(PlayerDomainRepository.class);
+        return EmakiCoreLibApi.getService(PlayerDomainRepository.class);
     }
 
     private void reload() {

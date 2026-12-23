@@ -20,9 +20,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
-import emaki.jiuwu.craft.corelib.action.ActionContext;
-import emaki.jiuwu.craft.corelib.assembly.ItemOperationLedger;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.api.action.ActionContext;
+import emaki.jiuwu.craft.corelib.api.assembly.ItemOperationLedger;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.item.EquipmentSlotMatcher;
 import emaki.jiuwu.craft.corelib.api.item.ItemTextBridge;
@@ -312,7 +312,7 @@ final class ItemSetListenerScopeRefresherDelegate {
     }
 
     void debugRefreshPlan(Player player, String trigger, ItemSetRefreshPlanner.Decision decision, boolean contributionDirty, Set<Integer> dirtySlots, ItemSetListenerScopeRefresher.CaptureAccumulator capture, List<ItemSetListenerScopeRefresher.SlotPlan> plans, ItemSetListenerScopeRefresher.ApplyResult applyResult, int postCaptureScans, int postCaptureLedgers) {
-        DebugLogger debugLogger = ownerRef.debugLoggerSupplier.get();
+        DebugLoggerAccess debugLogger = ownerRef.debugLoggerSupplier.get();
         if (debugLogger == null || !debugLogger.shouldLog("set", player)) {
             return;
         }
@@ -351,7 +351,7 @@ final class ItemSetListenerScopeRefresherDelegate {
     }
 
     void debugSetSlot(Player player, String trigger, String actualSlot, EmakiItemDefinition definition, ItemSetMembership membership, ItemSetPieceDefinition pieceDefinition, boolean definitionSlotMatch, boolean setSlotMatch, boolean accepted) {
-        DebugLogger debugLogger = ownerRef.debugLoggerSupplier.get();
+        DebugLoggerAccess debugLogger = ownerRef.debugLoggerSupplier.get();
         if (debugLogger == null || !debugLogger.shouldLog("set", player)) {
             return;
         }
@@ -370,7 +370,7 @@ final class ItemSetListenerScopeRefresherDelegate {
     }
 
     void debugSetWrite(Player player, String trigger, String slot, String itemId, String operation, boolean committed) {
-        DebugLogger debugLogger = ownerRef.debugLoggerSupplier.get();
+        DebugLoggerAccess debugLogger = ownerRef.debugLoggerSupplier.get();
         if (debugLogger == null || !debugLogger.shouldLog("set", player)) {
             return;
         }

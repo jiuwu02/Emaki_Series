@@ -8,18 +8,18 @@ import java.util.function.Supplier;
 
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.expression.ExpressionEngine;
-import emaki.jiuwu.craft.corelib.placeholder.PlaceholderRenderer;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.expression.ExpressionEngine;
+import emaki.jiuwu.craft.corelib.api.placeholder.PlaceholderRenderer;
 
 final class ExpressionScorer {
 
     private static final String DEBUG_MODULE = "mobs";
 
-    private final Supplier<DebugLogger> debugLoggerSupplier;
+    private final Supplier<DebugLoggerAccess> debugLoggerSupplier;
     private final Set<String> reportedFailures = ConcurrentHashMap.newKeySet();
 
-    ExpressionScorer(Supplier<DebugLogger> debugLoggerSupplier) {
+    ExpressionScorer(Supplier<DebugLoggerAccess> debugLoggerSupplier) {
         this.debugLoggerSupplier = debugLoggerSupplier;
     }
 
@@ -39,7 +39,7 @@ final class ExpressionScorer {
     }
 
     private void reportFailure(Player player, String expressionId, List<String> issues) {
-        DebugLogger debugLogger = debugLoggerSupplier.get();
+        DebugLoggerAccess debugLogger = debugLoggerSupplier.get();
         if (debugLogger == null || !debugLogger.shouldLog(DEBUG_MODULE, player)
                 || !reportedFailures.add(expressionId)) {
             return;

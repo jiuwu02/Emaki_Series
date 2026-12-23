@@ -17,7 +17,7 @@ import java.util.function.Supplier;
 import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.team.log.TeamLogTag;
 import emaki.jiuwu.craft.team.config.AppConfig;
 
@@ -27,7 +27,7 @@ public final class AuditService {
     }
 
     private final Plugin plugin;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final Supplier<AppConfig> config;
     private final EmakiScheduling scheduling;
     private final AuditStore store;
@@ -35,7 +35,7 @@ public final class AuditService {
     private final Set<UUID> dirty = ConcurrentHashMap.newKeySet();
     private final AtomicBoolean saveScheduled = new AtomicBoolean();
 
-    public AuditService(Plugin plugin, MessageService messages, Supplier<AppConfig> config,
+    public AuditService(Plugin plugin, MessageAccess messages, Supplier<AppConfig> config,
             EmakiScheduling scheduling, AuditStore store) {
         this.plugin = plugin;
         this.messages = messages;

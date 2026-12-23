@@ -9,11 +9,11 @@ import org.bukkit.inventory.ItemStack;
 
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemDefinition;
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiSlot;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSlot;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.strengthen.EmakiStrengthenPlugin;
@@ -54,7 +54,7 @@ final class StrengthenGuiRenderer {
         if (dynamic != null) {
             return dynamic;
         }
-        return GuiItemBuilder.build(slot.itemDefinition(), Map.of(), plugin.coreLib().configuredItemService());
+        return GuiItemBuilder.build(slot.itemDefinition(), Map.of(), EmakiCoreLibApi.configuredItemService());
     }
 
     public void refreshGui(StrengthenGuiSession state) {
@@ -200,7 +200,7 @@ final class StrengthenGuiRenderer {
         } else if (Texts.isBlank(definition.source())) {
             definition = definition.withSource(item);
         }
-        return GuiItemBuilder.build(definition, replacements, plugin.coreLib().configuredItemService());
+        return GuiItemBuilder.build(definition, replacements, EmakiCoreLibApi.configuredItemService());
     }
 
     private static int parseMaterialIndex(String type) {

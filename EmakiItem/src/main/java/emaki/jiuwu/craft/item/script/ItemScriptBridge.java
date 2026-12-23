@@ -1,4 +1,5 @@
 package emaki.jiuwu.craft.item.script;
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -7,15 +8,15 @@ import java.util.Map;
 
 import org.graalvm.polyglot.Value;
 
-import emaki.jiuwu.craft.corelib.script.host.ScriptHost;
-import emaki.jiuwu.craft.corelib.script.host.ScriptHostSettings;
-import emaki.jiuwu.craft.corelib.script.host.ScriptLoadReport;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptHost;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptHostSettings;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptLoadReport;
 import emaki.jiuwu.craft.item.EmakiItemPlugin;
 import emaki.jiuwu.craft.item.api.EmakiItemApi;
 import emaki.jiuwu.craft.item.api.effect.ItemEffectRegistration;
 import emaki.jiuwu.craft.item.config.ScriptSettings;
 import emaki.jiuwu.craft.item.service.EmakiItemEffectRegistry;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class ItemScriptBridge implements AutoCloseable {
 
@@ -95,7 +96,7 @@ public final class ItemScriptBridge implements AutoCloseable {
 
     private ScriptHost createHost(ScriptSettings settings) {
         Path scriptsDirectory = plugin.getDataFolder().toPath().resolve(SCRIPTS_DIRECTORY);
-        return new ScriptHost(plugin, scriptsDirectory,
+        return EmakiCoreLibApi.createScriptHost(plugin, scriptsDirectory,
                 new ScriptHostSettings(true, settings.timeoutMs()),
                 Map.of(BINDING_NAME, binding));
     }

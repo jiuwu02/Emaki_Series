@@ -1,5 +1,6 @@
 package emaki.jiuwu.craft.skills.gui;
 
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,25 +14,25 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiOpenRequest;
-import emaki.jiuwu.craft.corelib.gui.GuiPagination;
-import emaki.jiuwu.craft.corelib.gui.GuiRenderer;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiSession;
-import emaki.jiuwu.craft.corelib.gui.GuiSlot;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.inventory.InventoryItemUtil;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiOpenRequest;
+import emaki.jiuwu.craft.corelib.api.gui.GuiPagination;
+import emaki.jiuwu.craft.corelib.api.gui.GuiRenderer;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSession;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSlot;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.inventory.InventoryItemUtil;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemComponentSnapshotScope;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
-import emaki.jiuwu.craft.corelib.matcher.ItemRequirement;
-import emaki.jiuwu.craft.corelib.matcher.MatchContext;
-import emaki.jiuwu.craft.corelib.matcher.Matcher;
+import emaki.jiuwu.craft.corelib.api.item.ItemComponentSnapshotScope;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.matcher.ItemRequirement;
+import emaki.jiuwu.craft.corelib.api.matcher.MatchContext;
+import emaki.jiuwu.craft.corelib.api.matcher.Matcher;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.skills.EmakiSkillsPlugin;
 import emaki.jiuwu.craft.skills.model.PlayerSkillProfile;
@@ -52,7 +53,7 @@ import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
 import emaki.jiuwu.craft.skills.trigger.SkillTriggerView;
 import emaki.jiuwu.craft.skills.service.SkillRegistryService;
 import emaki.jiuwu.craft.skills.service.SkillUpgradeService;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class SkillsGuiService {
 
@@ -71,7 +72,7 @@ public final class SkillsGuiService {
     private final SkillLevelService skillLevelService;
 
     private final SkillUpgradeService skillUpgradeService;
-    private final MessageService messageService;
+    private final MessageAccess messageService;
 
     public SkillsGuiService(EmakiSkillsPlugin plugin,
             GuiService guiService,
@@ -83,7 +84,7 @@ public final class SkillsGuiService {
             CastModeService castModeService,
             SkillLevelService skillLevelService,
             SkillUpgradeService skillUpgradeService,
-            MessageService messageService) {
+            MessageAccess messageService) {
         this.plugin = plugin;
         this.guiService = guiService;
         this.guiTemplateLoader = guiTemplateLoader;
@@ -626,7 +627,7 @@ public final class SkillsGuiService {
         if (requirement == null || requirement.empty()) {
             return 0L;
         }
-        ItemSourceService itemSourceService = plugin.coreLib().itemSourceService();
+        ItemSourceAccess itemSourceService = plugin.coreLib().itemSourceService();
         long total = 0L;
         try (ItemComponentSnapshotScope _ = ItemComponentSnapshotScope.open()) {
             for (ItemStack stack : player.getInventory().getContents()) {
@@ -715,7 +716,7 @@ public final class SkillsGuiService {
                 fallbackName,
                 fallbackLore == null ? List.of() : fallbackLore,
                 replacements == null ? Map.of() : replacements,
-                plugin.coreLib().configuredItemService()
+                EmakiCoreLibApi.configuredItemService()
         );
     }
 

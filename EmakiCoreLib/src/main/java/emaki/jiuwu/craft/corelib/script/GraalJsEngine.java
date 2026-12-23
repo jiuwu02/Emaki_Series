@@ -24,7 +24,7 @@ import org.jetbrains.annotations.NotNull;
 
 import emaki.jiuwu.craft.corelib.api.script.ScriptEngine;
 import emaki.jiuwu.craft.corelib.api.script.ScriptResult;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public final class GraalJsEngine implements ScriptEngine {
 

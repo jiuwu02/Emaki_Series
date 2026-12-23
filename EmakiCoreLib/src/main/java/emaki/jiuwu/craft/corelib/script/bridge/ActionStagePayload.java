@@ -1,4 +1,5 @@
 package emaki.jiuwu.craft.corelib.script.bridge;
+import emaki.jiuwu.craft.corelib.api.script.bridge.PayloadResult;
 
 import java.util.ArrayList;
 import java.util.List;

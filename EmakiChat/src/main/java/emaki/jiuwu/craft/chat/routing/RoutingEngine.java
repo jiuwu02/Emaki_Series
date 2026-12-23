@@ -14,23 +14,23 @@ import net.kyori.adventure.text.Component;
 import emaki.jiuwu.craft.chat.api.tag.ChatTagService;
 import emaki.jiuwu.craft.chat.config.AppConfig.ChannelDefinition;
 import emaki.jiuwu.craft.chat.state.PlayerChannelStateStore;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 
 public final class RoutingEngine {
 
     private static final String FALLBACK_FORMAT = "<white>%player%</white>: %message%";
 
     private final PlayerChannelStateStore stateStore;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final ChatTagService tags;
     private emaki.jiuwu.craft.chat.apiimpl.ChatApiService apiService;
 
-    public RoutingEngine(PlayerChannelStateStore stateStore, MessageService messages) {
+    public RoutingEngine(PlayerChannelStateStore stateStore, MessageAccess messages) {
         this(stateStore, messages, null);
     }
 
-    public RoutingEngine(PlayerChannelStateStore stateStore, MessageService messages, ChatTagService tags) {
+    public RoutingEngine(PlayerChannelStateStore stateStore, MessageAccess messages, ChatTagService tags) {
         this.stateStore = stateStore;
         this.messages = messages;
         this.tags = tags;

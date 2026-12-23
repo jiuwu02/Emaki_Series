@@ -10,12 +10,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import emaki.jiuwu.craft.cooking.EmakiCookingPlugin;
 import emaki.jiuwu.craft.cooking.model.StationCoordinates;
 import emaki.jiuwu.craft.cooking.model.StationType;
-import emaki.jiuwu.craft.corelib.gui.GuiDebugSupport;
-import emaki.jiuwu.craft.corelib.inventory.InventoryItemUtil;
+import emaki.jiuwu.craft.corelib.api.gui.GuiDebugSupport;
+import emaki.jiuwu.craft.corelib.api.inventory.InventoryItemUtil;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import org.bukkit.Bukkit;
@@ -26,20 +26,20 @@ import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 final class FermentationBarrelGuiController {
 
     private final EmakiCookingPlugin plugin;
-    private final MessageService messageService;
+    private final MessageAccess messageService;
     private final CookingSettingsService settingsService;
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
     private final FermentationBarrelStateCodec codec;
     private final Map<UUID, FermentationBarrelGuiHolder> openSessions = new ConcurrentHashMap<>();
     private FermentationBarrelRuntimeService runtimeService;
 
-    FermentationBarrelGuiController(EmakiCookingPlugin plugin, MessageService messageService, CookingSettingsService settingsService,
-            ItemSourceService itemSourceService, FermentationBarrelStateCodec codec) {
+    FermentationBarrelGuiController(EmakiCookingPlugin plugin, MessageAccess messageService, CookingSettingsService settingsService,
+            ItemSourceAccess itemSourceService, FermentationBarrelStateCodec codec) {
         this.plugin = plugin;
         this.messageService = messageService;
         this.settingsService = settingsService;

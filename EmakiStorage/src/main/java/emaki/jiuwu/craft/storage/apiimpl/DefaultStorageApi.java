@@ -113,14 +113,14 @@ public final class DefaultStorageApi implements EmakiStorageApi.Bridge {
     private <T> CompletableFuture<T> runAsync(Supplier<T> operation, Supplier<T> onReject) {
         CompletableFuture<T> future = new CompletableFuture<>();
         try {
-            TaskToken scheduled = plugin.executionDispatcher().runAsync(plugin, () -> {
+            TaskToken scheduled = plugin.scheduling().runAsync(plugin, () -> {
                 try {
                     future.complete(operation.get());
                 } catch (Throwable failure) {
                     future.completeExceptionally(failure);
                 }
             });
-            if (scheduled == null) {
+            if (scheduled == null || scheduled.cancelled()) {
                 future.complete(onReject.get());
             }
         } catch (Throwable failure) {

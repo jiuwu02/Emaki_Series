@@ -3,13 +3,13 @@ package emaki.jiuwu.craft.forge.editor;
 import java.util.ArrayList;
 import java.util.List;
 
-import emaki.jiuwu.craft.corelib.editor.EditorField;
-import emaki.jiuwu.craft.corelib.editor.EditorFieldSpec;
-import emaki.jiuwu.craft.corelib.editor.EditorMenuMeta;
-import emaki.jiuwu.craft.corelib.editor.EditorRenderer;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.editor.EditorSession;
-import emaki.jiuwu.craft.corelib.editor.YamlTextDocument;
+import emaki.jiuwu.craft.corelib.api.editor.EditorField;
+import emaki.jiuwu.craft.corelib.api.editor.EditorFieldSpec;
+import emaki.jiuwu.craft.corelib.api.editor.EditorMenuMeta;
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.editor.EditorSession;
+import emaki.jiuwu.craft.corelib.api.editor.YamlTextDocument;
 
 public final class ForgeEditorMenus {
 
@@ -18,7 +18,7 @@ public final class ForgeEditorMenus {
     public static final String RESULT = "result";
     public static final String ACTIONS = "actions";
     public static final String MATERIAL_ENTRY = "material_entry";
-    public static final String LIST_ENTRIES = EditorService.MENU_LIST_ENTRIES;
+    public static final String LIST_ENTRIES = EditorHost.MENU_LIST_ENTRIES;
 
     public static final String ENTRY_INDEX_KEY = "entry_index";
 
@@ -116,7 +116,7 @@ public final class ForgeEditorMenus {
         List<EditorFieldSpec> curated = materialCurated(index);
         YamlTextDocument draft = session.draft(EditorSession.SCOPE_DEFAULT);
         List<EditorFieldSpec> combined = new ArrayList<>(curated);
-        combined.addAll(EditorRenderer.structuralSpecs(draft,
+        combined.addAll(EmakiCoreLibApi.structuralEditorSpecs(draft,
                 new String[]{ "materials", String.valueOf(index) }, curated));
         return combined;
     }

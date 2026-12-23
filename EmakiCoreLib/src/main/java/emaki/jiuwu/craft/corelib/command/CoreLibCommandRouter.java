@@ -18,23 +18,23 @@ import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 
 import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
-import emaki.jiuwu.craft.corelib.action.pipeline.ActionEngine;
-import emaki.jiuwu.craft.corelib.action.pipeline.PipelineContext;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.ActionEngine;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.PipelineContext;
 import emaki.jiuwu.craft.corelib.api.action.pipeline.compile.PhaseContract;
-import emaki.jiuwu.craft.corelib.action.pipeline.exec.PipelineOutcome;
-import emaki.jiuwu.craft.corelib.action.pipeline.exec.PipelineTaskService;
-import emaki.jiuwu.craft.corelib.action.pipeline.registry.StageRegistry;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.exec.PipelineOutcome;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.exec.PipelineTaskService;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.registry.StageRegistry;
 import emaki.jiuwu.craft.corelib.api.action.CoreStageKind;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckMessages;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckFixOutcome;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckFixResult;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckReport;
-import emaki.jiuwu.craft.corelib.db.DatabaseMaintenance;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigPrecheckMessages;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigPrecheckFixOutcome;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigPrecheckFixResult;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigPrecheckReport;
+import emaki.jiuwu.craft.corelib.api.db.DatabaseMaintenance;
 import emaki.jiuwu.craft.corelib.db.DatabaseService;
-import emaki.jiuwu.craft.corelib.debug.ActionDebugRunner;
-import emaki.jiuwu.craft.corelib.debug.DebugCommand;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.debug.ActionDebugRunner;
+import emaki.jiuwu.craft.corelib.api.debug.DebugCommand;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.command.CommandTabHelper;
 import java.util.Arrays;
@@ -56,11 +56,11 @@ public final class CoreLibCommandRouter implements TabExecutor {
     private static final List<String> DB_COPY_FLAGS = List.of("--from");
 
     private final EmakiCoreLibPlugin plugin;
-    private final ExecutionDispatcher executionDispatcher;
+    private final EmakiScheduling scheduling;
 
-    public CoreLibCommandRouter(EmakiCoreLibPlugin plugin, ExecutionDispatcher executionDispatcher) {
+    public CoreLibCommandRouter(EmakiCoreLibPlugin plugin, EmakiScheduling scheduling) {
         this.plugin = plugin;
-        this.executionDispatcher = Objects.requireNonNull(executionDispatcher, "executionDispatcher");
+        this.scheduling = Objects.requireNonNull(scheduling, "scheduling");
     }
 
     @Override
@@ -222,7 +222,7 @@ public final class CoreLibCommandRouter implements TabExecutor {
         if (!compiled.successful() || compiled.pipeline() == null) {
             sendLang(sender, "command.action_compile_failed", Map.of(
                     "line", rawLine,
-                    "reason", plugin.messageService().renderFirstDiagnostic(compiled.diagnostics())
+                    "reason", plugin.messageService().renderFirstDiagnosticText(compiled.diagnostics())
             ));
             return;
         }
@@ -263,9 +263,9 @@ public final class CoreLibCommandRouter implements TabExecutor {
 
     private void dispatchSender(CommandSender sender, Runnable task) {
         if (sender instanceof Player player) {
-            executionDispatcher.runEntity(plugin, player, task, () -> { });
+            scheduling.runForEntity(plugin, player, task, () -> { });
         } else {
-            executionDispatcher.runGlobal(plugin, task);
+            scheduling.runGlobal(plugin, task);
         }
     }
 
@@ -448,7 +448,7 @@ public final class CoreLibCommandRouter implements TabExecutor {
     }
 
     private void sendFixOutcomes(CommandSender sender, ConfigPrecheckFixResult result) {
-        MessageService messageService = plugin.messageService();
+        MessageAccess messageService = plugin.messageService();
         for (ConfigPrecheckFixOutcome outcome : result.outcomes()) {
             Map<String, String> replacements = Map.of(
                     "module", outcome.module(),
@@ -690,7 +690,7 @@ public final class CoreLibCommandRouter implements TabExecutor {
     }
 
     private void sendCheckHelp(CommandSender sender, String root, List<String> path) {
-        MessageService messageService = plugin.messageService();
+        MessageAccess messageService = plugin.messageService();
         if (path.size() >= 2 && "module".equalsIgnoreCase(path.get(1))) {
             sendHelpLine(sender, messageService.message("command.help_check_module_header", Map.of("root", root)));
             List<String> moduleIds = plugin.configPrecheckService().registry().moduleIds();
@@ -759,7 +759,7 @@ public final class CoreLibCommandRouter implements TabExecutor {
     }
 
     private void sendPlayerHelp(CommandSender sender, String root, String command, String headerKey, String descKey) {
-        MessageService messageService = plugin.messageService();
+        MessageAccess messageService = plugin.messageService();
         sendHelpLine(sender, messageService.message(headerKey, Map.of("root", root)));
         List<Player> players = new ArrayList<>(Bukkit.getOnlinePlayers());
         players.sort(Comparator.comparing(Player::getName));
@@ -798,7 +798,7 @@ public final class CoreLibCommandRouter implements TabExecutor {
     }
 
     private void sendHelpLines(CommandSender sender, String root, String... keys) {
-        MessageService messageService = plugin.messageService();
+        MessageAccess messageService = plugin.messageService();
         Map<String, ?> replacements = Map.of("root", root);
         for (String key : keys) {
             sendHelpLine(sender, messageService.message(key, replacements));
@@ -806,7 +806,7 @@ public final class CoreLibCommandRouter implements TabExecutor {
     }
 
     private void sendHelpLine(CommandSender sender, String line) {
-        MessageService messageService = plugin.messageService();
+        MessageAccess messageService = plugin.messageService();
         messageService.sendComponent(sender, messageService.render(line));
     }
 
@@ -834,12 +834,12 @@ public final class CoreLibCommandRouter implements TabExecutor {
     }
 
     private void sendLang(CommandSender sender, String key) {
-        MessageService messageService = plugin.messageService();
+        MessageAccess messageService = plugin.messageService();
         messageService.sendRaw(sender, messageService.message(key));
     }
 
     private void sendLang(CommandSender sender, String key, Map<String, ?> replacements) {
-        MessageService messageService = plugin.messageService();
+        MessageAccess messageService = plugin.messageService();
         messageService.sendRaw(sender, messageService.message(key, replacements));
     }
 }

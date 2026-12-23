@@ -1,4 +1,5 @@
 package emaki.jiuwu.craft.corelib.integration;
+import emaki.jiuwu.craft.corelib.api.integration.NoopMythicMobBridge;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.LivingEntity;
@@ -7,8 +8,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import emaki.jiuwu.craft.corelib.api.integration.MythicMobBridge;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.Map;
 import java.util.logging.Level;
 

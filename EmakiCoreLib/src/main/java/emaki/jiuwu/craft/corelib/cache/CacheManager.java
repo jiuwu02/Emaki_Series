@@ -6,7 +6,7 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
-public final class CacheManager<K, V> {
+public final class CacheManager<K, V> implements emaki.jiuwu.craft.corelib.api.cache.CacheManager<K, V> {
 
     private final Cache<K, V> cache;
 

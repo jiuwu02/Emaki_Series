@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.structure.spawn;
 
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 import emaki.jiuwu.craft.structure.EmakiStructurePlugin;
 import org.bukkit.Location;
@@ -9,7 +9,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.function.Supplier;
 import java.util.logging.Level;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import java.util.Map;
 
 public final class SpawnQueue implements Runnable {
@@ -18,7 +18,7 @@ public final class SpawnQueue implements Runnable {
     }
 
     private final EmakiStructurePlugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final Supplier<Integer> batchPerTick;
     private final Deque<Entry> queue = new ArrayDeque<>();
 
@@ -26,7 +26,7 @@ public final class SpawnQueue implements Runnable {
     private volatile boolean closed;
 
     public SpawnQueue(EmakiStructurePlugin plugin,
-            ExecutionDispatcher dispatcher,
+            EmakiScheduling dispatcher,
             Supplier<Integer> batchPerTick) {
         this.plugin = plugin;
         this.dispatcher = dispatcher;
@@ -40,10 +40,11 @@ public final class SpawnQueue implements Runnable {
             }
         }
         synchronized (this) {
-            if (closed || token != null) {
+            if (closed || (token != null && !token.cancelled())) {
                 return;
             }
-            token = dispatcher.runGlobalTimer(plugin, this, 1L, 1L);
+            TaskToken scheduled = dispatcher.runGlobalTimer(plugin, this, 1L, 1L);
+            token = scheduled.cancelled() ? null : scheduled;
         }
     }
 
@@ -100,7 +101,7 @@ public final class SpawnQueue implements Runnable {
     private void dispatch(Entry entry) {
         try {
             TaskToken submitted = dispatcher.runAtLocation(plugin, entry.location(), () -> execute(entry));
-            if (submitted == null || submitted == TaskToken.UNAVAILABLE) {
+            if (submitted == null || submitted.cancelled()) {
                 LogTags.send(plugin, null, Level.WARNING, "spawn.batch_submit_failed", Map.of("x", entry.location().getBlockX(), "y", entry.location().getBlockY(), "z", entry.location().getBlockZ()));
             }
         } catch (RuntimeException exception) {

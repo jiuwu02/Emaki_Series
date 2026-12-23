@@ -27,9 +27,9 @@ import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -40,17 +40,17 @@ import org.bukkit.inventory.ItemStack;
 import emaki.jiuwu.craft.corelib.api.yaml.MapYamlSection;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.corelib.api.command.CommandKeys;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class GrinderRuntimeService {
 
     private final EmakiCookingPlugin plugin;
-    private final MessageService messageService;
+    private final MessageAccess messageService;
     private final CookingSettingsService settingsService;
     private final CookingBlockMatcher blockMatcher;
     private final StationStateStore stateStore;
     private final CookingRecipeService recipeService;
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
     private final CookingTextDisplayService textDisplayService;
     private final EmakiScheduling taskScheduler;
     private final Set<String> activeStations = ConcurrentHashMap.newKeySet();
@@ -60,12 +60,12 @@ public final class GrinderRuntimeService {
     private TaskToken tickerTask;
 
     public GrinderRuntimeService(EmakiCookingPlugin plugin,
-            MessageService messageService,
+            MessageAccess messageService,
             CookingSettingsService settingsService,
             CookingBlockMatcher blockMatcher,
             StationStateStore stateStore,
             CookingRecipeService recipeService,
-            ItemSourceService itemSourceService,
+            ItemSourceAccess itemSourceService,
             CookingTextDisplayService textDisplayService,
             EmakiScheduling taskScheduler) {
         this.plugin = plugin;
@@ -403,7 +403,7 @@ public final class GrinderRuntimeService {
                     tickingStations.remove(stationKey);
                 }
             });
-            if (handle == null) {
+            if (handle == null || handle == TaskToken.UNAVAILABLE) {
                 tickingStations.remove(stationKey);
             }
         }

@@ -21,9 +21,9 @@ import emaki.jiuwu.craft.corelib.api.data.PlayerDataLease;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.yaml.AsyncYamlFiles;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.yaml.AsyncYamlAccess;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class QueueUnlockStore {
@@ -33,12 +33,12 @@ public final class QueueUnlockStore {
     private static final int DATABASE_SCHEMA_VERSION = 1;
 
     private final JavaPlugin plugin;
-    private final Supplier<AsyncYamlFiles> files;
+    private final Supplier<AsyncYamlAccess> files;
     private final Map<UUID, Long> databaseRevisions = new ConcurrentHashMap<>();
     private volatile PlayerDomainRepository databaseRepository;
     private volatile PlayerDataLease databaseLease;
 
-    public QueueUnlockStore(JavaPlugin plugin, Supplier<AsyncYamlFiles> files) {
+    public QueueUnlockStore(JavaPlugin plugin, Supplier<AsyncYamlAccess> files) {
         this.plugin = plugin;
         this.files = files;
     }
@@ -63,7 +63,7 @@ public final class QueueUnlockStore {
                         return parse(playerId, DomainPayloads.decodeYaml(snapshot));
                     });
         }
-        AsyncYamlFiles yaml = files.get();
+        AsyncYamlAccess yaml = files.get();
         if (yaml == null) {
             return CompletableFuture.completedFuture(new QueueUnlocks(playerId));
         }
@@ -86,7 +86,7 @@ public final class QueueUnlockStore {
             }
             return writeDatabaseSnapshot(unlocks, repository);
         }
-        AsyncYamlFiles yaml = files.get();
+        AsyncYamlAccess yaml = files.get();
         if (yaml == null) {
             return CompletableFuture.completedFuture(null);
         }

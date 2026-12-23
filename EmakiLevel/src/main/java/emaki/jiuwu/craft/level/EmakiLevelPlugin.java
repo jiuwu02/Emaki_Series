@@ -13,32 +13,33 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
-import emaki.jiuwu.craft.corelib.action.pipeline.ActionLineRunner;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.ActionLineRunner;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
+import emaki.jiuwu.craft.corelib.api.readiness.ModuleReadinessPhase;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDataLease;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
-import emaki.jiuwu.craft.corelib.command.PaperCommandAdapter;
-import emaki.jiuwu.craft.corelib.metrics.BStatsRegistration;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapAssemblies;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigCommitGate;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckLifecycleSupport;
-import emaki.jiuwu.craft.corelib.debug.DebugCommand;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.debug.DebugLoggerProvider;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.service.AbstractMessageService;
-import emaki.jiuwu.craft.corelib.text.LogMessagesProvider;
-import emaki.jiuwu.craft.corelib.text.LogMessages;
+import emaki.jiuwu.craft.corelib.api.command.PaperCommandAdapter;
+import emaki.jiuwu.craft.corelib.api.metrics.MetricsRegistration;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAssemblies;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigCommitGate;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigPrecheckLifecycleSupport;
+import emaki.jiuwu.craft.corelib.api.debug.DebugCommand;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerProvider;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.service.AbstractMessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccessProvider;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.ConsoleOutputs;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.log.EmakiLog;
+import emaki.jiuwu.craft.corelib.api.log.EmakiLog;
 import emaki.jiuwu.craft.level.action.LevelStageRegistrar;
 import emaki.jiuwu.craft.level.api.EmakiLevelApi;
 import emaki.jiuwu.craft.level.apiimpl.DefaultEmakiLevelApi;
@@ -67,11 +68,11 @@ import emaki.jiuwu.craft.level.service.LevelTypeRegistry;
 import emaki.jiuwu.craft.level.service.PlayerLevelDataStore;
 import emaki.jiuwu.craft.level.service.PlayerLevelService;
 import emaki.jiuwu.craft.level.service.RequirementService;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import emaki.jiuwu.craft.level.log.LevelLogTag;
 
-public class EmakiLevelPlugin extends JavaPlugin implements DebugLoggerProvider, LogMessagesProvider {
+public class EmakiLevelPlugin extends JavaPlugin implements DebugLoggerProvider, MessageAccessProvider {
 
     @Override
     public Logger getLogger() {
@@ -123,14 +124,14 @@ public class EmakiLevelPlugin extends JavaPlugin implements DebugLoggerProvider,
     private static final List<String> EXTRA_DIRECTORIES = List.of("data");
     private static final Set<String> DEBUG_MODULES = Set.of("common");
 
-    private EmakiCoreLibPlugin coreLib;
+    private CoreLibHost coreLib;
     private EmakiScheduling scheduling;
     private AppConfig appConfig = AppConfig.defaults();
     private LevelMessageService messages;
-    private DebugLogger debugLogger;
+    private DebugLoggerAccess debugLogger;
     private DebugCommand debugCommand;
     private AbstractMessageService debugMessageService;
-    private BootstrapService bootstrapService;
+    private BootstrapAccess bootstrapService;
     private LevelTypeLoader typeLoader;
     private RequirementLoader requirementLoader;
     private SourceRuleLoader sourceRuleLoader;
@@ -152,10 +153,10 @@ public class EmakiLevelPlugin extends JavaPlugin implements DebugLoggerProvider,
     private LevelCorePlaceholderResolver corePlaceholderResolver;
     private LevelPlaceholderExpansion placeholderExpansion;
     private LevelStageRegistrar stageRegistrar;
-    private BStatsRegistration metrics;
+    private MetricsRegistration metrics;
     private ChatInputService chatInputService;
     private LevelEditorModule editorModule;
-    private EditorService editorService;
+    private EditorHost editorService;
 
     private volatile boolean contentReady;
     private EmakiLevelApi.Bridge levelApiBridge;
@@ -176,7 +177,7 @@ public class EmakiLevelPlugin extends JavaPlugin implements DebugLoggerProvider,
                 STARTUP_ASCII_END_COLOR
         );
         LogTags.registerTags(this, LevelLogTag.values());
-        coreLib = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
+        coreLib = EmakiCoreLibApi.requireService(CoreLibHost.class);
         scheduling = EmakiCoreLibApi.scheduling();
         initializeServices();
         registerConfigPrecheckContributor();
@@ -190,7 +191,7 @@ public class EmakiLevelPlugin extends JavaPlugin implements DebugLoggerProvider,
         registerCorePlaceholders();
         registerPlaceholderExpansion();
         registerMythicDrops();
-        metrics = coreLib.registerBStats(this, BSTATS_PLUGIN_ID);
+        metrics = EmakiCoreLibApi.registerMetrics(this, BSTATS_PLUGIN_ID);
         messages.info(LogTag.STARTUP, "console.plugin_started");
     }
 
@@ -297,23 +298,15 @@ public class EmakiLevelPlugin extends JavaPlugin implements DebugLoggerProvider,
     }
 
     private void publishReady() {
-        publishReadiness(coreLibPlugin -> coreLibPlugin.markModuleReady(getName()));
+        EmakiCoreLibApi.publishModuleReadiness(getName(), ModuleReadinessPhase.READY);
     }
 
     private void publishLoading() {
-        publishReadiness(coreLibPlugin -> coreLibPlugin.markModuleLoading(getName()));
+        EmakiCoreLibApi.publishModuleReadiness(getName(), ModuleReadinessPhase.LOADING);
     }
 
     private void publishAbsent() {
-        publishReadiness(coreLibPlugin -> coreLibPlugin.markModuleAbsent(getName()));
-    }
-
-    private void publishReadiness(Consumer<EmakiCoreLibPlugin> action) {
-        try {
-            action.accept(coreLib());
-        } catch (RuntimeException | LinkageError exception) {
-            LogTags.send(getLogger(), LogTag.STARTUP, Level.FINE, "startup.readiness_publish_skipped", Map.of("error", exception));
-        }
+        EmakiCoreLibApi.publishModuleReadiness(getName(), ModuleReadinessPhase.ABSENT);
     }
 
     private void registerConfigPrecheckContributor() {
@@ -323,11 +316,11 @@ public class EmakiLevelPlugin extends JavaPlugin implements DebugLoggerProvider,
     private void initializeServices() {
         messages = new LevelMessageService(this);
         messages.load(appConfig.language());
-        debugLogger = new DebugLogger(this, coreLib.languageLoader());
+        debugLogger = EmakiCoreLibApi.createModuleDebugLogger(this, coreLib.languageLoader());
         debugMessageService = new AbstractMessageService(this, messages.message("general.prefix"),
                 messages::message, messages::message);
         debugCommand = new DebugCommand(debugLogger, DEBUG_MODULES, getName());
-        bootstrapService = new BootstrapService(
+        bootstrapService = EmakiCoreLibApi.createBootstrapService(
                 this,
                 messages,
                 VERSIONED_FILES,
@@ -354,8 +347,7 @@ public class EmakiLevelPlugin extends JavaPlugin implements DebugLoggerProvider,
         requirementLoader = new RequirementLoader(this);
         sourceRuleLoader = new SourceRuleLoader(this);
         guiTemplateLoader = new GuiTemplateLoader(this);
-        var executionDispatcher = coreLib.executionDispatcher();
-        guiService = new GuiService(this, executionDispatcher, coreLib.asyncTaskScheduler(), coreLib.performanceMonitor(), coreLib.guiBackend());
+        guiService = new GuiService(this, EmakiCoreLibApi.scheduling(), coreLib.asyncTaskScheduler(), coreLib.performanceMonitor(), coreLib.guiBackend());
         typeRegistry = new LevelTypeRegistry();
         requirementService = new RequirementService();
         var playerDataFiles = coreLib.asyncYamlFiles(this);
@@ -382,7 +374,7 @@ public class EmakiLevelPlugin extends JavaPlugin implements DebugLoggerProvider,
                 dataStore,
                 pdcService,
                 experienceRuleService,
-                coreLib.itemSourceService(),
+                EmakiCoreLibApi.itemSourceService(),
                 coreLib.economyManager(),
                 actionLines(),
                 scheduling,
@@ -394,11 +386,11 @@ public class EmakiLevelPlugin extends JavaPlugin implements DebugLoggerProvider,
         playerDataListener = new PlayerDataListener(this, scheduling);
         levelGuiService = new LevelGuiService(this, guiService, guiTemplateLoader);
         levelTopGuiService = new LevelTopGuiService(this, guiService, guiTemplateLoader);
-        chatInputService = new ChatInputService(this, executionDispatcher);
+        chatInputService = new ChatInputService(this, EmakiCoreLibApi.scheduling());
         editorModule = new LevelEditorModule(this);
         AbstractMessageService editorMessages = new AbstractMessageService(this,
                 messages.message("general.prefix"), messages::message, messages::message);
-        editorService = new EditorService(this, guiService, guiTemplateLoader, editorMessages,
+        editorService = EmakiCoreLibApi.createEditorService(this, guiService, guiTemplateLoader, editorMessages,
                 chatInputService, editorModule);
         editorModule.bind(editorService);
     }
@@ -526,12 +518,12 @@ public class EmakiLevelPlugin extends JavaPlugin implements DebugLoggerProvider,
     }
 
     @Override
-    public LogMessages messageService() {
+    public MessageAccess messageService() {
         return messages;
     }
 
     @Override
-    public DebugLogger debugLogger() {
+    public DebugLoggerAccess debugLogger() {
         return debugLogger;
     }
 
@@ -571,7 +563,7 @@ public class EmakiLevelPlugin extends JavaPlugin implements DebugLoggerProvider,
         return expSourceRegistry;
     }
 
-    public EmakiCoreLibPlugin coreLib() {
+    public CoreLibHost coreLib() {
         return coreLib;
     }
 
@@ -603,7 +595,7 @@ public class EmakiLevelPlugin extends JavaPlugin implements DebugLoggerProvider,
         return editorModule;
     }
 
-    public EditorService editorService() {
+    public EditorHost editorService() {
         return editorService;
     }
 

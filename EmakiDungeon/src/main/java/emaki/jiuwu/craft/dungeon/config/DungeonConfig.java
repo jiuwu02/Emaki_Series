@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Set;
 
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.condition.ConditionBlock;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionBlock;
 import emaki.jiuwu.craft.dungeon.score.ScoreWeights;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;

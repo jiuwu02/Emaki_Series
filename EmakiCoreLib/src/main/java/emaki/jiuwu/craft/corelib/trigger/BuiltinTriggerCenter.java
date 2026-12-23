@@ -17,7 +17,7 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.Plugin;
 
-import emaki.jiuwu.craft.corelib.CoreLibConfig;
+import emaki.jiuwu.craft.corelib.api.CoreLibConfig;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreCronSubscription;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreDeathContextProvider;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreDeathContextRegistration;
@@ -25,11 +25,11 @@ import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerCategory;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerHandler;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerSubscription;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.schedule.cron.CronParseException;
-import emaki.jiuwu.craft.corelib.schedule.cron.CronScheduler;
-import emaki.jiuwu.craft.corelib.schedule.cron.CronTaskHandle;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.schedule.cron.CronParseException;
+import emaki.jiuwu.craft.corelib.api.schedule.cron.CronScheduler;
+import emaki.jiuwu.craft.corelib.api.schedule.cron.CronTaskHandle;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 
 public final class BuiltinTriggerCenter {
 

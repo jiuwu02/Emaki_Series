@@ -24,22 +24,22 @@ import org.bukkit.block.Block;
 import org.bukkit.block.TileState;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import emaki.jiuwu.craft.corelib.async.AsyncFileService.DrainResult;
-import emaki.jiuwu.craft.corelib.async.AsyncFileService.FileScope;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.debug.DebugLoggerProvider;
+import emaki.jiuwu.craft.corelib.api.async.AsyncFileAccess.DrainResult;
+import emaki.jiuwu.craft.corelib.api.async.AsyncFileAccess.FileScope;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerProvider;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.MapYamlSection;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.cooking.model.StationCoordinates;
 import emaki.jiuwu.craft.cooking.model.StationType;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class StationStateStore {
@@ -321,7 +321,7 @@ public final class StationStateStore {
 
         long remainingNanos = Math.max(1L, deadline - System.nanoTime());
         DrainResult fileResult = fileScope == null
-                ? new DrainResult(true, 0, List.of())
+                ? DrainResult.of(true, 0, List.of())
                 : fileScope.sealAndDrain(remainingNanos, TimeUnit.NANOSECONDS);
         boolean finalOperationsDrained = awaitPendingOperations(Math.max(1L, deadline - System.nanoTime()));
 
@@ -330,7 +330,7 @@ public final class StationStateStore {
         }
         List<Throwable> failures = new ArrayList<>(fileResult.failures());
         failures.add(new IllegalStateException("工位操作在关服前未排空"));
-        return new DrainResult(false, fileResult.pendingOperations() + pendingOperations.size(), failures);
+        return DrainResult.of(false, fileResult.pendingOperations() + pendingOperations.size(), failures);
     }
 
     public void rememberStationSource(StationCoordinates coordinates, ItemSourceRef stationSource) {
@@ -431,7 +431,7 @@ public final class StationStateStore {
                     }
                     try {
                         TaskToken handle = taskScheduler.runAtLocation(plugin, location, task);
-                        if (handle == null) {
+                        if (handle == null || handle == TaskToken.UNAVAILABLE) {
                             future.completeExceptionally(new RejectedExecutionException(
                                     "位置调度器拒绝了工位恢复"));
                         }
@@ -517,7 +517,7 @@ public final class StationStateStore {
                     }
                 }
             });
-            if (handle == null && future != null) {
+            if ((handle == null || handle == TaskToken.UNAVAILABLE) && future != null) {
                 future.completeExceptionally(new RejectedExecutionException(
                         "位置调度器拒绝了工位操作"));
             }
@@ -574,7 +574,7 @@ public final class StationStateStore {
     }
 
     static void debugStation(JavaPlugin plugin, String langKey, Map<String, ?> replacements) {
-        DebugLogger debugLogger = plugin instanceof DebugLoggerProvider provider ? provider.debugLogger() : null;
+        DebugLoggerAccess debugLogger = plugin instanceof DebugLoggerProvider provider ? provider.debugLogger() : null;
         if (debugLogger == null) {
             return;
         }

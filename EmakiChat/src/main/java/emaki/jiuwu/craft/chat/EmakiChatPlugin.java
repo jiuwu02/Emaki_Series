@@ -36,7 +36,6 @@ import emaki.jiuwu.craft.chat.notify.MentionService;
 import emaki.jiuwu.craft.chat.papi.ChatPlaceholderExpansion;
 import emaki.jiuwu.craft.chat.routing.RoutingEngine;
 import emaki.jiuwu.craft.chat.state.PlayerChannelStateStore;
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
 import emaki.jiuwu.craft.corelib.api.data.ReadonlyQuery;
@@ -45,18 +44,17 @@ import emaki.jiuwu.craft.corelib.api.data.SchemaMigrations;
 import emaki.jiuwu.craft.corelib.api.data.TableWriter;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.debug.DebugCommand;
+import emaki.jiuwu.craft.corelib.api.debug.DebugCommand;
 import emaki.jiuwu.craft.corelib.api.text.ConsoleOutputs;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.plugin.AbstractConfigurableEmakiPlugin;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.text.LogMessages;
-import emaki.jiuwu.craft.corelib.text.LogMessagesProvider;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.plugin.AbstractConfigurableEmakiPlugin;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccessProvider;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 
-public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements LogMessagesProvider {
+public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements MessageAccessProvider {
 
     private static final String CORELIB_PLUGIN_NAME = "EmakiCoreLib";
     private static final String ROOT_COMMAND = "emakichat";
@@ -74,8 +72,8 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
     private static final int STARTUP_ASCII_START_COLOR = 0x2DD4BF;
     private static final int STARTUP_ASCII_END_COLOR = 0x34D399;
 
-    private LanguageLoader languageLoader;
-    private MessageService messageService;
+    private LanguageAccess languageLoader;
+    private MessageAccess messageService;
     private DebugCommand debugCommand;
     private YamlConfigLoader<AppConfig> appConfigLoader;
     private EmakiScheduling scheduling;
@@ -108,24 +106,24 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
     }
 
     @Override
-    public LogMessages messageService() {
+    public MessageAccess messageService() {
         return messageService;
     }
 
     @Override
     public void onEnable() {
         ConsoleOutputs.sendGradientAscii(this, STARTUP_ASCII, STARTUP_ASCII_START_COLOR, STARTUP_ASCII_END_COLOR);
-        languageLoader = new LanguageLoader(this);
+        languageLoader = EmakiCoreLibApi.createModuleLanguageAccess(this);
         languageLoader.load();
-        messageService = new MessageService(this, languageLoader, DEFAULT_PREFIX, true);
-        setDebugLogger(new DebugLogger(this, languageLoader));
+        messageService = EmakiCoreLibApi.createModuleMessageAccess(this, languageLoader, DEFAULT_PREFIX, true);
+        setDebugLogger(EmakiCoreLibApi.createModuleDebugLogger(this, languageLoader));
         Plugin coreLib = getServer().getPluginManager().getPlugin(CORELIB_PLUGIN_NAME);
         if (coreLib == null || !coreLib.isEnabled()) {
             messageService.severe(LogTag.STARTUP, "console.corelib_missing", Map.of());
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
-        debugLogger().setFallbackLoader(EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).languageLoader());
+        debugLogger().setFallbackLoader(EmakiCoreLibApi.getService(LanguageAccess.class));
         debugCommand = new DebugCommand(debugLogger(), Set.of("chat"), getName());
         messageService.info(LogTag.STARTUP, "console.plugin_starting", Map.of());
         appConfigLoader = new YamlConfigLoader<>(this, "config.yml", "config.yml",
@@ -307,7 +305,7 @@ public class EmakiChatPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> 
 
     private <T> T coreLibService(Class<T> type) {
         try {
-            return EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).getService(type);
+            return EmakiCoreLibApi.getService(type);
         } catch (IllegalStateException exception) {
             if (!coreLibServiceWarningShown && messageService != null) {
                 coreLibServiceWarningShown = true;

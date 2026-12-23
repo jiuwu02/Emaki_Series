@@ -6,25 +6,25 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
-import emaki.jiuwu.craft.corelib.action.pipeline.ActionLineRunner;
-import emaki.jiuwu.craft.corelib.command.PaperCommandAdapter;
-import emaki.jiuwu.craft.corelib.metrics.BStatsRegistration;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckLifecycleSupport;
-import emaki.jiuwu.craft.corelib.debug.DebugCommand;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.ActionLineRunner;
+import emaki.jiuwu.craft.corelib.api.command.PaperCommandAdapter;
+import emaki.jiuwu.craft.corelib.api.metrics.MetricsRegistration;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigPrecheckLifecycleSupport;
+import emaki.jiuwu.craft.corelib.api.debug.DebugCommand;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.plugin.AbstractConfigurableEmakiPlugin;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.plugin.AbstractConfigurableEmakiPlugin;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.ConsoleOutputs;
-import emaki.jiuwu.craft.corelib.text.LogMessagesProvider;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccessProvider;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.skills.action.SkillsStageRegistrar;
 import emaki.jiuwu.craft.skills.api.EmakiSkillsApi;
 import emaki.jiuwu.craft.skills.bridge.EaBridge;
@@ -61,19 +61,19 @@ import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerCategory;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerSubscription;
 import java.util.ArrayList;
-import java.util.List;
 import emaki.jiuwu.craft.skills.listener.CastModeKeyListener;
 import emaki.jiuwu.craft.skills.listener.PlayerJoinQuitListener;
 import emaki.jiuwu.craft.skills.papi.SkillsPlaceholderExpansion;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.readiness.ModuleReadinessPhase;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 
 import org.bukkit.Bukkit;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import emaki.jiuwu.craft.skills.log.SkillsLogTag;
 import java.util.logging.Level;
 
-public class EmakiSkillsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements LogMessagesProvider {
+public class EmakiSkillsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements MessageAccessProvider {
 
     private static final String ROOT_COMMAND = "eskills";
 
@@ -88,7 +88,7 @@ public class EmakiSkillsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig
     private static final int STARTUP_ASCII_END_COLOR = 0x7C3AED;
     private static final int BSTATS_PLUGIN_ID = 31768;
 
-    private BStatsRegistration metrics;
+    private MetricsRegistration metrics;
 
     private volatile boolean contentReady;
 
@@ -100,12 +100,12 @@ public class EmakiSkillsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig
 
     private YamlConfigLoader<AppConfig> appConfigLoader;
     private EmakiScheduling scheduling;
-    private LanguageLoader languageLoader;
+    private LanguageAccess languageLoader;
     private SkillDefinitionLoader skillDefinitionLoader;
     private LocalResourceDefinitionLoader localResourceDefinitionLoader;
     private GuiTemplateLoader guiTemplateLoader;
-    private MessageService messageService;
-    private BootstrapService bootstrapService;
+    private MessageAccess messageService;
+    private BootstrapAccess bootstrapService;
     private GuiService guiService;
     private EquipmentSkillCollector equipmentSkillCollector;
     private SkillSourceRegistry skillSourceRegistry;
@@ -124,7 +124,7 @@ public class EmakiSkillsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig
     private SkillsGuiService skillsGuiService;
     private ChatInputService chatInputService;
     private SkillsEditorModule editorModule;
-    private EditorService editorService;
+    private EditorHost editorService;
     private EaBridge eaBridge;
     private ExternalManaBridge externalManaBridge;
     private MythicBridge mythicBridge;
@@ -168,7 +168,7 @@ public class EmakiSkillsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig
         if (actionBarService != null) {
             actionBarService.startRefreshTask();
         }
-        metrics = coreLib().registerBStats(this, BSTATS_PLUGIN_ID);
+        metrics = EmakiCoreLibApi.registerMetrics(this, BSTATS_PLUGIN_ID);
         messageService.info(LogTag.STARTUP, "console.plugin_started");
     }
 
@@ -233,23 +233,15 @@ public class EmakiSkillsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig
     }
 
     private void publishReady() {
-        publishReadiness(coreLibPlugin -> coreLibPlugin.markModuleReady(getName()));
+        EmakiCoreLibApi.publishModuleReadiness(getName(), ModuleReadinessPhase.READY);
     }
 
     private void publishLoading() {
-        publishReadiness(coreLibPlugin -> coreLibPlugin.markModuleLoading(getName()));
+        EmakiCoreLibApi.publishModuleReadiness(getName(), ModuleReadinessPhase.LOADING);
     }
 
     private void publishAbsent() {
-        publishReadiness(coreLibPlugin -> coreLibPlugin.markModuleAbsent(getName()));
-    }
-
-    private void publishReadiness(Consumer<EmakiCoreLibPlugin> action) {
-        try {
-            action.accept(coreLib());
-        } catch (RuntimeException | LinkageError exception) {
-            LogTags.send(getLogger(), LogTag.STARTUP, Level.FINE, "startup.emaki_skills_readiness_publish_skipped", Map.of("error", exception));
-        }
+        EmakiCoreLibApi.publishModuleReadiness(getName(), ModuleReadinessPhase.ABSENT);
     }
 
     private void registerConfigPrecheckContributor() {
@@ -286,7 +278,7 @@ public class EmakiSkillsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig
         eaBridge = components.eaBridge();
         externalManaBridge = components.externalManaBridge();
         mythicBridge = components.mythicBridge();
-        setDebugLogger(new DebugLogger(this, languageLoader));
+        setDebugLogger(EmakiCoreLibApi.createModuleDebugLogger(this, languageLoader));
         debugLogger().setFallbackLoader(coreLib().languageLoader());
         debugCommand = new DebugCommand(debugLogger(), DEBUG_MODULES, getName());
         registerServices(components);
@@ -381,7 +373,7 @@ public class EmakiSkillsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig
         return appConfigLoader;
     }
 
-    public LanguageLoader languageLoader() {
+    public LanguageAccess languageLoader() {
         return languageLoader;
     }
 
@@ -398,11 +390,11 @@ public class EmakiSkillsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig
     }
 
     @Override
-    public MessageService messageService() {
+    public MessageAccess messageService() {
         return messageService;
     }
 
-    public BootstrapService bootstrapService() {
+    public BootstrapAccess bootstrapService() {
         return bootstrapService;
     }
 
@@ -410,8 +402,8 @@ public class EmakiSkillsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig
         return guiService;
     }
 
-    public EmakiCoreLibPlugin coreLib() {
-        return EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
+    public CoreLibHost coreLib() {
+        return EmakiCoreLibApi.requireService(CoreLibHost.class);
     }
 
     public ActionLineRunner actionLines() {
@@ -512,7 +504,7 @@ public class EmakiSkillsPlugin extends AbstractConfigurableEmakiPlugin<AppConfig
         return editorModule;
     }
 
-    public EditorService editorService() {
+    public EditorHost editorService() {
         return editorService;
     }
 

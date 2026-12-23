@@ -17,26 +17,26 @@ import org.bukkit.inventory.ItemStack;
 
 import emaki.jiuwu.craft.attribute.EmakiAttributePlugin;
 import emaki.jiuwu.craft.attribute.loader.EditorValidationSupport;
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
 import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemDefinition;
 import emaki.jiuwu.craft.corelib.api.item.ItemComponentPatch;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.editor.EditorBrowserRoot;
-import emaki.jiuwu.craft.corelib.editor.EditorField;
-import emaki.jiuwu.craft.corelib.editor.EditorFieldSpec;
-import emaki.jiuwu.craft.corelib.editor.EditorMenuMeta;
-import emaki.jiuwu.craft.corelib.editor.EditorModule;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.editor.EditorSession;
-import emaki.jiuwu.craft.corelib.editor.EditorValidator;
-import emaki.jiuwu.craft.corelib.editor.YamlTextDocument;
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.editor.EditorBrowserRoot;
+import emaki.jiuwu.craft.corelib.api.editor.EditorField;
+import emaki.jiuwu.craft.corelib.api.editor.EditorFieldSpec;
+import emaki.jiuwu.craft.corelib.api.editor.EditorMenuMeta;
+import emaki.jiuwu.craft.corelib.api.editor.EditorModule;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.editor.EditorSession;
+import emaki.jiuwu.craft.corelib.api.editor.EditorValidator;
+import emaki.jiuwu.craft.corelib.api.editor.YamlTextDocument;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public final class AttributeEditorModule implements EditorModule {
 
@@ -58,17 +58,17 @@ public final class AttributeEditorModule implements EditorModule {
             balanceRoot());
 
     private final EmakiAttributePlugin plugin;
-    private EditorService service;
+    private EditorHost service;
 
     public AttributeEditorModule(EmakiAttributePlugin plugin) {
         this.plugin = plugin;
     }
 
-    public void bind(EditorService service) {
+    public void bind(EditorHost service) {
         this.service = service;
     }
 
-    public EditorService service() {
+    public EditorHost service() {
         return service;
     }
 
@@ -301,7 +301,7 @@ public final class AttributeEditorModule implements EditorModule {
                 "minecraft:custom_name", ItemComponentPatch.set("<white>" + id + "</white>"),
                 "minecraft:lore", ItemComponentPatch.set(lore)));
         return GuiItemBuilder.build(definition, Map.of(),
-                plugin == null ? null : EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).configuredItemService());
+                plugin == null ? null : EmakiCoreLibApi.configuredItemService());
     }
 
     private static String previewSource(YamlTextDocument draft) {

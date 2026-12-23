@@ -1,7 +1,7 @@
 package emaki.jiuwu.craft.structure.multiblock;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.structure.EmakiStructurePlugin;
 import emaki.jiuwu.craft.structure.config.AppConfig;
 import emaki.jiuwu.craft.structure.generate.StructureFacing;
@@ -16,13 +16,13 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import java.util.logging.Level;
 
 public final class InstanceRegistry {
 
     private final EmakiStructurePlugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final Supplier<AppConfig.DetectionSettings> settings;
 
     private final Map<String, Map<Long, Set<MultiblockInstance>>> candidatesByChunk =
@@ -32,7 +32,7 @@ public final class InstanceRegistry {
     private final Map<Long, TaskToken> debounced = new ConcurrentHashMap<>();
 
     public InstanceRegistry(EmakiStructurePlugin plugin,
-            ExecutionDispatcher dispatcher,
+            EmakiScheduling dispatcher,
             Supplier<AppConfig.DetectionSettings> settings) {
         this.plugin = plugin;
         this.dispatcher = dispatcher;
@@ -168,7 +168,7 @@ public final class InstanceRegistry {
                 return existing;
             }
             scheduled[0] = true;
-            return dispatcher.runGlobalLater(plugin, () -> {
+            TaskToken scheduledToken = dispatcher.runGlobalLater(plugin, () -> {
                 debounced.remove(key);
                 try {
                     check.run();
@@ -176,6 +176,7 @@ public final class InstanceRegistry {
                     LogTags.send(plugin, null, Level.WARNING, "multiblock.candidate_check_task_failed", Map.of("error", exception.getMessage()));
                 }
             }, delayTicks);
+            return scheduledToken.cancelled() ? null : scheduledToken;
         });
         return scheduled[0];
     }

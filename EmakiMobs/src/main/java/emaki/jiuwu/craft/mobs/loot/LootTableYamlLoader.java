@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.mobs.loot;
 
-import emaki.jiuwu.craft.corelib.yaml.YamlDirectoryLoader;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlDirectoryLoader;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import org.bukkit.plugin.java.JavaPlugin;
 

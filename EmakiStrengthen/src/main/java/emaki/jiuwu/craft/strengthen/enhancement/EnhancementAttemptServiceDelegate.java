@@ -25,12 +25,12 @@ import emaki.jiuwu.craft.corelib.api.contract.Unit;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
 import emaki.jiuwu.craft.corelib.api.math.CraftRollEngine;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.craft.CraftOperationJournal;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.matcher.MatchContext;
-import emaki.jiuwu.craft.corelib.matcher.Matcher;
-import emaki.jiuwu.craft.corelib.placeholder.PlaceholderRenderer;
-import emaki.jiuwu.craft.corelib.variable.VariableContext;
+import emaki.jiuwu.craft.corelib.api.craft.CraftOperationJournal;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.matcher.MatchContext;
+import emaki.jiuwu.craft.corelib.api.matcher.Matcher;
+import emaki.jiuwu.craft.corelib.api.placeholder.PlaceholderRenderer;
+import emaki.jiuwu.craft.corelib.api.variable.VariableContext;
 import emaki.jiuwu.craft.strengthen.EmakiStrengthenPlugin;
 import emaki.jiuwu.craft.strengthen.api.model.AttemptCost;
 import emaki.jiuwu.craft.strengthen.api.model.EnhancementOperationView;
@@ -52,7 +52,7 @@ import emaki.jiuwu.craft.strengthen.enhancement.progression.EnhancementProgressi
 import emaki.jiuwu.craft.strengthen.enhancement.recipe.EnhancementRecipe;
 import emaki.jiuwu.craft.strengthen.enhancement.target.EnhancementTargetRegistry;
 import emaki.jiuwu.craft.strengthen.service.StrengthenEconomyService;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.strengthen.log.StrengthenLogTag;
 import java.util.logging.Level;
 
@@ -492,7 +492,7 @@ final class EnhancementAttemptServiceDelegate {
             return null;
         }
         try {
-            ItemSourceService itemSourceService = ownerRef.plugin.coreItemSourceService();
+            ItemSourceAccess itemSourceService = ownerRef.plugin.coreItemSourceAccess();
             return itemSourceService == null ? null : itemSourceService.identifyItem(itemStack);
         } catch (RuntimeException | LinkageError exception) {
             ownerRef.warn(LogTags.text(ownerRef.plugin, "console.identify_material_item_source_failed", Map.of()), exception);

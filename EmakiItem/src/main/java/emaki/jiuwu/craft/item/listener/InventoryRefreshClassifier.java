@@ -9,7 +9,7 @@ import org.bukkit.event.inventory.InventoryAction;
 
 import emaki.jiuwu.craft.item.model.RefreshFullReason;
 import emaki.jiuwu.craft.item.model.RefreshScope;
-import emaki.jiuwu.craft.corelib.item.ClickRefreshDecision;
+import emaki.jiuwu.craft.corelib.api.item.ClickRefreshDecision;
 
 public final class InventoryRefreshClassifier {
 

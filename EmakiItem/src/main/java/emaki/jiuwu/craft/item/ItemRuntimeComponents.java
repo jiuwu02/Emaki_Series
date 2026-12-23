@@ -2,19 +2,19 @@ package emaki.jiuwu.craft.item;
 
 import java.util.Map;
 
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
 import emaki.jiuwu.craft.item.integration.ItemAttributeBridge;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.pdc.PdcService;
-import emaki.jiuwu.craft.corelib.runtime.RuntimeComponents;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.pdc.PdcService;
+import emaki.jiuwu.craft.corelib.api.runtime.RuntimeComponents;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.item.config.AppConfig;
 import emaki.jiuwu.craft.item.editor.ItemEditorModule;
 import emaki.jiuwu.craft.item.loader.EmakiItemLoader;
@@ -42,9 +42,9 @@ import emaki.jiuwu.craft.item.trigger.ProficiencyGuard;
 
 record ItemRuntimeComponents(EmakiScheduling scheduling,
         YamlConfigLoader<AppConfig> appConfigLoader,
-        LanguageLoader languageLoader,
-        MessageService messageService,
-        BootstrapService bootstrapService,
+        LanguageAccess languageLoader,
+        MessageAccess messageService,
+        BootstrapAccess bootstrapService,
         GuiTemplateLoader guiTemplateLoader,
         GuiService guiService,
         EmakiItemLoader itemLoader,
@@ -66,7 +66,7 @@ record ItemRuntimeComponents(EmakiScheduling scheduling,
         EmakiItemConditionChecker conditionChecker,
         ItemComponentInspector componentInspector,
         ItemComponentPlaceholderResolver componentPlaceholderResolver,
-        ItemSourceService itemSourceService,
+        ItemSourceAccess itemSourceService,
         ItemAttributeBridge pdcAttributeGateway,
         PdcService pdcService,
         ItemRepairService repairService,
@@ -74,16 +74,16 @@ record ItemRuntimeComponents(EmakiScheduling scheduling,
         ItemBrowserGuiService browserGuiService,
         ChatInputService chatInputService,
         ItemEditorModule editorModule,
-        EditorService editorService) implements RuntimeComponents {
+        EditorHost editorService) implements RuntimeComponents {
 
     @Override
     public Map<Class<?>, Object> services() {
         return RuntimeComponents.services(
                 RuntimeComponents.component(EmakiScheduling.class, scheduling),
                 RuntimeComponents.component(YamlConfigLoader.class, appConfigLoader),
-                RuntimeComponents.component(LanguageLoader.class, languageLoader),
-                RuntimeComponents.component(MessageService.class, messageService),
-                RuntimeComponents.component(BootstrapService.class, bootstrapService),
+                RuntimeComponents.component(LanguageAccess.class, languageLoader),
+                RuntimeComponents.component(MessageAccess.class, messageService),
+                RuntimeComponents.component(BootstrapAccess.class, bootstrapService),
                 RuntimeComponents.component(GuiTemplateLoader.class, guiTemplateLoader),
                 RuntimeComponents.component(GuiService.class, guiService),
                 RuntimeComponents.component(EmakiItemLoader.class, itemLoader),
@@ -105,7 +105,7 @@ record ItemRuntimeComponents(EmakiScheduling scheduling,
                 RuntimeComponents.component(EmakiItemConditionChecker.class, conditionChecker),
                 RuntimeComponents.component(ItemComponentInspector.class, componentInspector),
                 RuntimeComponents.component(ItemComponentPlaceholderResolver.class, componentPlaceholderResolver),
-                RuntimeComponents.component(ItemSourceService.class, itemSourceService),
+                RuntimeComponents.component(ItemSourceAccess.class, itemSourceService),
                 RuntimeComponents.component(ItemAttributeBridge.class, pdcAttributeGateway),
                 RuntimeComponents.component(PdcService.class, pdcService),
                 RuntimeComponents.component(ItemRepairService.class, repairService),

@@ -6,8 +6,8 @@ import java.util.regex.Pattern;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import emaki.jiuwu.craft.corelib.action.ActionContext;
-import emaki.jiuwu.craft.corelib.placeholder.PlaceholderResolver;
+import emaki.jiuwu.craft.corelib.api.action.ActionContext;
+import emaki.jiuwu.craft.corelib.api.placeholder.PlaceholderResolver;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 
 public final class ItemComponentPlaceholderResolver implements PlaceholderResolver {

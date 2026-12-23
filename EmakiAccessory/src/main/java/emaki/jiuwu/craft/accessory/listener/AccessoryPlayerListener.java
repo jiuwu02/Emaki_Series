@@ -33,7 +33,7 @@ public final class AccessoryPlayerListener implements Listener {
                         return;
                     }
 
-                    plugin.executionDispatcher().runEntity(plugin, player,
+                    plugin.scheduling().runForEntity(plugin, player,
                             () -> plugin.refreshContributions(playerId), () -> {
 
                             });

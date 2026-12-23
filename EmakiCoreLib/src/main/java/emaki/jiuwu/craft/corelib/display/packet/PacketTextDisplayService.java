@@ -33,17 +33,17 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEn
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.debug.DebugLoggerProvider;
-import emaki.jiuwu.craft.corelib.display.DisplayGeometry;
-import emaki.jiuwu.craft.corelib.display.DisplayKey;
-import emaki.jiuwu.craft.corelib.display.DisplayLifetimeTracker;
-import emaki.jiuwu.craft.corelib.display.DisplayMotionRunner;
-import emaki.jiuwu.craft.corelib.display.DisplayRuntimeSettings;
-import emaki.jiuwu.craft.corelib.display.TextDisplayService;
-import emaki.jiuwu.craft.corelib.display.TextDisplaySpec;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.packet.VirtualEntityIds;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerProvider;
+import emaki.jiuwu.craft.corelib.api.display.DisplayGeometry;
+import emaki.jiuwu.craft.corelib.api.display.DisplayKey;
+import emaki.jiuwu.craft.corelib.api.display.DisplayLifetimeTracker;
+import emaki.jiuwu.craft.corelib.api.display.DisplayMotionRunner;
+import emaki.jiuwu.craft.corelib.api.display.DisplayRuntimeSettings;
+import emaki.jiuwu.craft.corelib.api.display.TextDisplayService;
+import emaki.jiuwu.craft.corelib.api.display.TextDisplaySpec;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.packet.VirtualEntityIds;
 
 public final class PacketTextDisplayService implements TextDisplayService, Listener {
 
@@ -51,7 +51,7 @@ public final class PacketTextDisplayService implements TextDisplayService, Liste
 
     private final Plugin plugin;
     private final DisplayRuntimeSettings settings;
-    private final ExecutionDispatcher executionDispatcher;
+    private final EmakiScheduling scheduling;
     private final DisplayMotionRunner motionRunner;
     private final Map<String, VirtualText> displays = new ConcurrentHashMap<>();
     private final DisplayLifetimeTracker lifetime;
@@ -59,15 +59,15 @@ public final class PacketTextDisplayService implements TextDisplayService, Liste
 
     public PacketTextDisplayService(Plugin plugin,
             DisplayRuntimeSettings settings,
-            ExecutionDispatcher executionDispatcher) {
+            EmakiScheduling scheduling) {
         this.plugin = plugin;
         this.settings = settings;
-        this.executionDispatcher = executionDispatcher;
-        this.motionRunner = new DisplayMotionRunner(plugin, executionDispatcher);
-        this.lifetime = new DisplayLifetimeTracker(plugin, executionDispatcher, this::removeKey);
+        this.scheduling = scheduling;
+        this.motionRunner = new DisplayMotionRunner(plugin, scheduling);
+        this.lifetime = new DisplayLifetimeTracker(plugin, scheduling, this::removeKey);
         Bukkit.getPluginManager().registerEvents(this, plugin);
         int interval = Math.max(1, settings.refreshIntervalTicks());
-        this.refreshTask = executionDispatcher.runGlobalTimer(plugin, this::refreshAll, interval, interval);
+        this.refreshTask = scheduling.runGlobalTimer(plugin, this::refreshAll, interval, interval);
     }
 
     @Override
@@ -177,7 +177,7 @@ public final class PacketTextDisplayService implements TextDisplayService, Liste
         Set<UUID> onlinePlayers = new HashSet<>();
         for (Player player : Bukkit.getOnlinePlayers()) {
             onlinePlayers.add(player.getUniqueId());
-            executionDispatcher.runEntity(plugin, player, () -> {
+            scheduling.runForEntity(plugin, player, () -> {
                 for (Map.Entry<VirtualText, TextDisplaySpec> entry : snapshot.entrySet()) {
                     refreshVisibilityForPlayer(entry.getKey(), entry.getValue(), player, null);
                 }
@@ -207,7 +207,7 @@ public final class PacketTextDisplayService implements TextDisplayService, Liste
         Set<UUID> onlinePlayers = new HashSet<>();
         for (Player player : Bukkit.getOnlinePlayers()) {
             onlinePlayers.add(player.getUniqueId());
-            executionDispatcher.runEntity(plugin, player,
+            scheduling.runForEntity(plugin, player,
                     () -> refreshVisibilityForPlayer(display, expectedSpec, player, metadataPacket), () -> {
                         if (display.spec == expectedSpec && isCurrentDisplay(display)) {
                             display.visiblePlayers.remove(player.getUniqueId());
@@ -399,7 +399,7 @@ public final class PacketTextDisplayService implements TextDisplayService, Liste
     }
 
     private void scheduleRefresh() {
-        executionDispatcher.runGlobal(plugin, this::refreshAll);
+        scheduling.runGlobal(plugin, this::refreshAll);
     }
 
     private void spawnFor(Player player, VirtualText display) {
@@ -491,7 +491,7 @@ public final class PacketTextDisplayService implements TextDisplayService, Liste
     }
 
     private void debug(TextDisplaySpec spec, String event, Map<String, ?> fields) {
-        DebugLogger debugLogger = plugin instanceof DebugLoggerProvider provider ? provider.debugLogger() : null;
+        DebugLoggerAccess debugLogger = plugin instanceof DebugLoggerProvider provider ? provider.debugLogger() : null;
         if (debugLogger == null || spec == null) {
             return;
         }
@@ -522,7 +522,7 @@ public final class PacketTextDisplayService implements TextDisplayService, Liste
         if (player == null || sender == null) {
             return;
         }
-        executionDispatcher.runEntity(plugin, player, () -> {
+        scheduling.runForEntity(plugin, player, () -> {
             if (player.isOnline()) {
                 sender.run();
             }

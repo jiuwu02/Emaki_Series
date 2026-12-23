@@ -22,7 +22,6 @@ import emaki.jiuwu.craft.structure.template.StructureExporter;
 import emaki.jiuwu.craft.structure.template.StructureTemplate;
 import emaki.jiuwu.craft.structure.template.TemplateRepository;
 import emaki.jiuwu.craft.corelib.api.command.CommandKeys;
-import emaki.jiuwu.craft.corelib.api.command.CommandTabHelper;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -49,7 +48,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 final class StructureCommandRouterDelegate {
 
@@ -272,7 +271,7 @@ final class StructureCommandRouterDelegate {
     }
 
     void runGlobalMessage(CommandSender sender, String key, Map<String, Object> placeholders) {
-        ownerRef.plugin.executionDispatcher().runGlobal(ownerRef.plugin,
+        ownerRef.plugin.scheduling().runGlobal(ownerRef.plugin,
                 () -> ownerRef.plugin.messageService().send(sender, key, placeholders));
     }
 

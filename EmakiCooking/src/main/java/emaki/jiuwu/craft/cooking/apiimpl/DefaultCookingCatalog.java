@@ -13,7 +13,7 @@ import org.bukkit.inventory.ItemStack;
 
 import emaki.jiuwu.craft.corelib.api.contract.EmakiResult;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.cooking.EmakiCookingPlugin;
 import emaki.jiuwu.craft.cooking.api.CookingCatalog;
@@ -77,7 +77,7 @@ public final class DefaultCookingCatalog implements CookingCatalog {
                 || stationType == CookingStationType.FERMENTATION_BARREL) {
             return EmakiResult.rejected("cooking.recipe.single_input_match_unsupported");
         }
-        ItemSourceRef source = plugin.coreItemSourceService().identifyItem(input);
+        ItemSourceRef source = plugin.coreItemSourceAccess().identifyItem(input);
         if (source == null) {
             return EmakiResult.notFound("cooking.input.source_not_found");
         }
@@ -229,7 +229,7 @@ public final class DefaultCookingCatalog implements CookingCatalog {
                 && plugin.isEnabled()
                 && plugin.publicApiReady()
                 && plugin.threadOwnership() != null
-                && plugin.coreItemSourceService() != null
+                && plugin.coreItemSourceAccess() != null
                 && plugin.recipeService() != null
                 && plugin.choppingBoardRecipeLoader() != null
                 && plugin.wokRecipeLoader() != null

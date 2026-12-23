@@ -5,9 +5,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import emaki.jiuwu.craft.corelib.editor.EditorFieldSpec;
-import emaki.jiuwu.craft.corelib.editor.EditorMenuMeta;
-import emaki.jiuwu.craft.corelib.editor.EditorSession;
+import emaki.jiuwu.craft.corelib.api.editor.EditorFieldSpec;
+import emaki.jiuwu.craft.corelib.api.editor.EditorMenuMeta;
+import emaki.jiuwu.craft.corelib.api.editor.EditorSession;
 
 public final class ItemEditorMenus {
 

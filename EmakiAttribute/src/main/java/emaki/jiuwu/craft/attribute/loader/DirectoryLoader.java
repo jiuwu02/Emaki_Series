@@ -12,13 +12,13 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 import emaki.jiuwu.craft.attribute.EmakiAttributePlugin;
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
-import emaki.jiuwu.craft.corelib.async.AsyncTaskScheduler;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
+import emaki.jiuwu.craft.corelib.api.async.AsyncTaskScheduler;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public abstract class DirectoryLoader<T> {
 
@@ -247,7 +247,7 @@ public abstract class DirectoryLoader<T> {
     protected abstract String idOf(T value);
 
     private AsyncTaskScheduler resolveAsyncScheduler() {
-        return EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).asyncTaskScheduler();
+        return EmakiCoreLibApi.requireService(CoreLibHost.class).asyncTaskScheduler();
     }
 
     private void notifyProgress(Consumer<LoadProgress> progressCallback,

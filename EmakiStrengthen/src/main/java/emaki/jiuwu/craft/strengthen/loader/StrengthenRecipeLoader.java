@@ -13,17 +13,17 @@ import java.util.Map;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import emaki.jiuwu.craft.corelib.text.LogMessages;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.matcher.Matcher;
+import emaki.jiuwu.craft.corelib.api.matcher.Matcher;
 import emaki.jiuwu.craft.strengthen.EmakiStrengthenPlugin;
 import emaki.jiuwu.craft.strengthen.api.model.StrengthenBranchNode;
 import emaki.jiuwu.craft.strengthen.api.model.StrengthenRecipe;
 import emaki.jiuwu.craft.strengthen.model.StarStageMaterialRule;
 import emaki.jiuwu.craft.strengthen.model.StrengthenRecipeParser;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class StrengthenRecipeLoader {
 
@@ -244,7 +244,7 @@ public final class StrengthenRecipeLoader {
     private void issue(String key, Map<String, ?> replacements) {
         Map<String, ?> safeReplacements = replacements == null ? Map.of() : replacements;
         issues.add(localized(key, safeReplacements));
-        LogMessages messages = plugin.messageService();
+        MessageAccess messages = plugin.messageService();
         if (messages != null) {
             messages.warning(LogTag.LOADER, key, safeReplacements);
         }
@@ -252,7 +252,7 @@ public final class StrengthenRecipeLoader {
 
     private String localized(String key, Map<String, ?> replacements) {
         Map<String, ?> safeReplacements = replacements == null ? Map.of() : replacements;
-        LogMessages messages = plugin.messageService();
+        MessageAccess messages = plugin.messageService();
         if (messages != null) {
             String rendered = messages.message(key, safeReplacements);
             if (!Texts.isBlank(rendered) && !key.equals(rendered.trim())) {

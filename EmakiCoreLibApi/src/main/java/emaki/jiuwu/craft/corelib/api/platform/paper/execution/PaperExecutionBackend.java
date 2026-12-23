@@ -1,0 +1,189 @@
+package emaki.jiuwu.craft.corelib.api.platform.paper.execution;
+
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
+
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Server;
+import org.bukkit.entity.Entity;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.scheduler.BukkitTask;
+
+import emaki.jiuwu.craft.corelib.api.execution.ExecutionBackend;
+import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
+
+public final class PaperExecutionBackend implements ExecutionBackend {
+
+    private final Server server;
+
+    public PaperExecutionBackend(Server server) {
+        this.server = server;
+    }
+
+    @Override
+    public TaskToken runGlobal(Plugin owner, Runnable task) {
+        if (!canSchedule(owner, task)) {
+            return null;
+        }
+        try {
+            return wrap(server.getScheduler().runTask(owner, task));
+        } catch (Throwable throwable) {
+            throw scheduleFailure("runGlobal", throwable);
+        }
+    }
+
+    @Override
+    public TaskToken runGlobalLater(Plugin owner, Runnable task, long delayTicks) {
+        if (!canSchedule(owner, task)) {
+            return null;
+        }
+        try {
+            return wrap(server.getScheduler().runTaskLater(owner, task, Math.max(1L, delayTicks)));
+        } catch (Throwable throwable) {
+            throw scheduleFailure("runGlobalLater", throwable);
+        }
+    }
+
+    @Override
+    public TaskToken runGlobalTimer(Plugin owner, Runnable task, long delayTicks, long periodTicks) {
+        if (!canSchedule(owner, task)) {
+            return null;
+        }
+        try {
+            return wrap(server.getScheduler().runTaskTimer(
+                    owner,
+                    task,
+                    Math.max(1L, delayTicks),
+                    Math.max(1L, periodTicks)));
+        } catch (Throwable throwable) {
+            throw scheduleFailure("runGlobalTimer", throwable);
+        }
+    }
+
+    @Override
+    public TaskToken runEntity(Plugin owner, Entity entity, Runnable task, Runnable retired) {
+        return entity == null ? null : runGlobal(owner, task);
+    }
+
+    @Override
+    public TaskToken runEntityLater(Plugin owner,
+            Entity entity,
+            Runnable task,
+            Runnable retired,
+            long delayTicks) {
+        return entity == null ? null : runGlobalLater(owner, task, delayTicks);
+    }
+
+    @Override
+    public TaskToken runAtLocation(Plugin owner, Location location, Runnable task) {
+        return location == null ? null : runGlobal(owner, task);
+    }
+
+    @Override
+    public TaskToken runAtLocationLater(Plugin owner, Location location, Runnable task, long delayTicks) {
+        return location == null || location.getWorld() == null ? null : runGlobalLater(owner, task, delayTicks);
+    }
+
+    @Override
+    public TaskToken runAsync(Plugin owner, Runnable task) {
+        if (!canSchedule(owner, task)) {
+            return null;
+        }
+        try {
+            return wrap(server.getScheduler().runTaskAsynchronously(owner, task));
+        } catch (Throwable throwable) {
+            throw scheduleFailure("runAsync", throwable);
+        }
+    }
+
+    @Override
+    public TaskToken runAsyncLater(Plugin owner, Runnable task, long delay, TimeUnit unit) {
+        if (!canSchedule(owner, task)) {
+            return null;
+        }
+        TimeUnit safeUnit = unit == null ? TimeUnit.MILLISECONDS : unit;
+        long ticks = Math.max(1L, safeUnit.toMillis(Math.max(1L, delay)) / 50L);
+        try {
+            return wrap(server.getScheduler().runTaskLaterAsynchronously(owner, task, ticks));
+        } catch (Throwable throwable) {
+            throw scheduleFailure("runAsyncLater", throwable);
+        }
+    }
+
+    @Override
+    public <T> CompletableFuture<T> submitGlobal(Plugin owner, Supplier<T> task) {
+        if (task == null) {
+            return CompletableFuture.failedFuture(new NullPointerException("task"));
+        }
+        CompletableFuture<T> future = new CompletableFuture<>();
+        TaskToken handle;
+        try {
+            handle = runGlobal(owner, () -> {
+                try {
+                    future.complete(task.get());
+                } catch (Throwable throwable) {
+                    future.completeExceptionally(throwable);
+                }
+            });
+        } catch (Throwable throwable) {
+            future.completeExceptionally(throwable);
+            return future;
+        }
+        if (handle == null) {
+            future.completeExceptionally(rejected(owner));
+        }
+        return future;
+    }
+
+    @Override
+    public boolean isGlobalOwned() {
+        try {
+            return Bukkit.isPrimaryThread();
+        } catch (RuntimeException | LinkageError ignored) {
+            return false;
+        }
+    }
+
+    @Override
+    public boolean isEntityOwned(Entity entity) {
+        return entity != null && isGlobalOwned();
+    }
+
+    @Override
+    public boolean isLocationOwned(Location location) {
+        return location != null && location.getWorld() != null && isGlobalOwned();
+    }
+
+    private boolean canSchedule(Plugin owner, Runnable task) {
+        return server != null && owner != null && owner.isEnabled() && task != null;
+    }
+
+    private TaskToken wrap(BukkitTask task) {
+        return task == null ? null : new PaperTaskHandle(task);
+    }
+
+    private static RejectedExecutionException rejected(Plugin owner) {
+        String name = owner == null ? "<unknown>" : owner.getName();
+        return new RejectedExecutionException("插件已停用或不可用; 全局执行被拒绝: " + name);
+    }
+
+    private static IllegalStateException scheduleFailure(String operation, Throwable throwable) {
+        return new IllegalStateException("调用 Paper 调度器操作失败: " + operation, throwable);
+    }
+
+    private record PaperTaskHandle(BukkitTask task) implements TaskToken {
+
+        @Override
+        public void cancel() {
+            task.cancel();
+        }
+
+        @Override
+        public boolean cancelled() {
+            return task.isCancelled();
+        }
+    }
+}

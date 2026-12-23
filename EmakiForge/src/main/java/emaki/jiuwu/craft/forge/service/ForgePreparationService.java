@@ -5,8 +5,8 @@ import java.util.UUID;
 
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.assembly.EmakiItemAssemblyRequest;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.api.assembly.EmakiItemAssemblyRequest;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.forge.EmakiForgePlugin;
 import emaki.jiuwu.craft.forge.model.GuiItems;
@@ -40,7 +40,7 @@ final class ForgePreparationService {
         if (recipe == null) {
             return null;
         }
-        DebugLogger debug = plugin.debugLogger();
+        DebugLoggerAccess debug = plugin.debugLogger();
         UUID playerId = player == null ? null : player.getUniqueId();
         if (debug != null) {
             debug.log("forge", playerId, "forge.start", Map.of(

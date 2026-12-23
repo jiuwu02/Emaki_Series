@@ -22,19 +22,19 @@ import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemDefinition;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.dungeon.config.DungeonConfig;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public final class TicketService {
 
     private static final String CURRENT_VERSION = "1.0.0";
 
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final File root;
 
-    public TicketService(Plugin plugin, ExecutionDispatcher dispatcher, File dataFolder) {
+    public TicketService(Plugin plugin, EmakiScheduling dispatcher, File dataFolder) {
         this.plugin = plugin;
         this.dispatcher = dispatcher;
         this.root = new File(dataFolder, "pending_tickets");

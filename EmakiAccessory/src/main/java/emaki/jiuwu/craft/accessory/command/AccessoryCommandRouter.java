@@ -156,7 +156,7 @@ public final class AccessoryCommandRouter {
             return true;
         }
         String requested = args.length < 2 ? "" : args[1];
-        plugin.executionDispatcher().runEntity(plugin, player,
+        plugin.scheduling().runForEntity(plugin, player,
                 () -> plugin.openOwn(player, requested), () -> {
 
                 });
@@ -223,7 +223,7 @@ public final class AccessoryCommandRouter {
             message(sender, "command.retrieve_busy");
             return true;
         }
-        plugin.executionDispatcher().runEntity(plugin, player, () -> {
+        plugin.scheduling().runForEntity(plugin, player, () -> {
             try {
                 int retrieved = plugin.retrievePage(player, playerId, pageId);
                 if (retrieved == 0) {
@@ -251,7 +251,7 @@ public final class AccessoryCommandRouter {
         }
         if (args.length >= 2 && !Texts.isBlank(args[1])) {
             String id = Texts.normalizeId(args[1]);
-            plugin.executionDispatcher().runEntity(plugin, player, () -> {
+            plugin.scheduling().runForEntity(plugin, player, () -> {
                 if (plugin.editorModule() == null
                         || !plugin.editorModule().openById(player, id)) {
                     message(player, "editor.open_failed", Map.of("id", id));
@@ -261,7 +261,7 @@ public final class AccessoryCommandRouter {
             });
             return true;
         }
-        plugin.executionDispatcher().runEntity(plugin, player, () -> {
+        plugin.scheduling().runForEntity(plugin, player, () -> {
             if (plugin.editorService() != null) {
                 plugin.editorService().openBrowser(player);
             }
@@ -386,7 +386,7 @@ public final class AccessoryCommandRouter {
                 message(sender, "command.admin_load_failed", Map.of("player", args[2]));
                 return;
             }
-            plugin.executionDispatcher().runEntity(plugin, viewer,
+            plugin.scheduling().runForEntity(plugin, viewer,
                     () -> openFor(viewer, targetId, false), () -> {
 
                     });
@@ -395,7 +395,7 @@ public final class AccessoryCommandRouter {
     }
 
     private void openFor(Player viewer, UUID targetId, boolean writable) {
-        plugin.executionDispatcher().runEntity(plugin, viewer, () -> {
+        plugin.scheduling().runForEntity(plugin, viewer, () -> {
             if (writable) {
                 UUID currentWriter = plugin.writeSessions().currentWriter(targetId);
                 if (currentWriter != null && !currentWriter.equals(viewer.getUniqueId())) {
@@ -440,7 +440,7 @@ public final class AccessoryCommandRouter {
         }
         Player target = Bukkit.getPlayer(targetId);
         if (target != null) {
-            plugin.executionDispatcher().runEntity(plugin, target,
+            plugin.scheduling().runForEntity(plugin, target,
                     () -> plugin.refreshContributions(targetId), () -> {
 
                     });

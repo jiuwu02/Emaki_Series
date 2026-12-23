@@ -10,7 +10,7 @@ import org.bukkit.Location;
 import org.bukkit.World;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.editor.EditorDocument;
+import emaki.jiuwu.craft.corelib.api.editor.EditorDocument;
 import emaki.jiuwu.craft.dungeon.flow.FlowPoint;
 import emaki.jiuwu.craft.dungeon.instance.WorldCommandQueue;
 

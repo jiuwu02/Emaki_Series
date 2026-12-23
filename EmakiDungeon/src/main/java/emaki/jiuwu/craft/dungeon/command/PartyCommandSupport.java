@@ -12,7 +12,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.challenge.ChallengeService;
 import emaki.jiuwu.craft.dungeon.config.AppConfig;
 import emaki.jiuwu.craft.dungeon.party.Party;
@@ -26,7 +26,7 @@ public final class PartyCommandSupport {
     );
     static final List<String> RECRUIT_SUBS = List.of("open", "close", "list", "join");
 
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final ChallengeService challenge;
     private final PartyService parties;
     private final TemplateRepository templates;
@@ -34,7 +34,7 @@ public final class PartyCommandSupport {
     private final Map<Integer, RecruitEntry> recruits = new ConcurrentHashMap<>();
     private int nextRecruitId = 1;
 
-    public PartyCommandSupport(MessageService messages, ChallengeService challenge,
+    public PartyCommandSupport(MessageAccess messages, ChallengeService challenge,
             PartyService parties, TemplateRepository templates, Supplier<AppConfig> config) {
         this.messages = messages;
         this.challenge = challenge;

@@ -37,15 +37,14 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerCl
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerOpenWindow;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerWindowItems;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.gui.GuiBackend;
-import emaki.jiuwu.craft.corelib.gui.GuiClickThrottle;
-import emaki.jiuwu.craft.corelib.gui.GuiClickType;
-import emaki.jiuwu.craft.corelib.gui.GuiDebugSupport;
-import emaki.jiuwu.craft.corelib.gui.GuiSession;
-import emaki.jiuwu.craft.corelib.gui.GuiSessionRegistry;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.gui.SoundParser;
+import emaki.jiuwu.craft.corelib.api.gui.GuiBackend;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickThrottle;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickType;
+import emaki.jiuwu.craft.corelib.api.gui.GuiDebugSupport;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSession;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSessionRegistry;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.gui.SoundParser;
 
 final class PacketGuiBackendDelegate {
 

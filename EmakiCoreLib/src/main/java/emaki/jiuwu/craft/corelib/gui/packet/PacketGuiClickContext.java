@@ -5,8 +5,8 @@ import org.bukkit.inventory.ItemStack;
 
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientClickWindow.WindowClickType;
 
-import emaki.jiuwu.craft.corelib.gui.GuiClickContext;
-import emaki.jiuwu.craft.corelib.gui.GuiClickType;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickType;
 
 final class PacketGuiClickContext implements GuiClickContext {
 

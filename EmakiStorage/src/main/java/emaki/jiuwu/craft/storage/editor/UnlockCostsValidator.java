@@ -6,8 +6,8 @@ import java.util.Locale;
 import java.util.Map;
 
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.editor.EditorValidator;
-import emaki.jiuwu.craft.corelib.editor.YamlTextDocument;
+import emaki.jiuwu.craft.corelib.api.editor.EditorValidator;
+import emaki.jiuwu.craft.corelib.api.editor.YamlTextDocument;
 
 final class UnlockCostsValidator {
 

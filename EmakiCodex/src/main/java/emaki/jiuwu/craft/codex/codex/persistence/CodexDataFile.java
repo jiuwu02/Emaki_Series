@@ -11,8 +11,8 @@ import emaki.jiuwu.craft.codex.codex.model.CodexEntryState;
 import emaki.jiuwu.craft.codex.codex.model.PlayerCodex;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class CodexDataFile {

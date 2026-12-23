@@ -1,7 +1,6 @@
 package emaki.jiuwu.craft.cooking.service;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -110,24 +109,10 @@ final class OvenStateCodec {
     }
 
     Map<Integer, String> sortedSlots(Map<Integer, String> slots) {
-        Map<Integer, String> sorted = new LinkedHashMap<>();
-        if (slots == null || slots.isEmpty()) {
-            return sorted;
-        }
-        slots.entrySet().stream()
-                .sorted(Map.Entry.comparingByKey())
-                .forEach(entry -> sorted.put(entry.getKey(), entry.getValue()));
-        return sorted;
+        return CookingStateCodecSupport.sortedSlots(slots);
     }
 
     Map<Integer, Integer> sortedProgress(Map<Integer, Integer> progress) {
-        Map<Integer, Integer> sorted = new LinkedHashMap<>();
-        if (progress == null || progress.isEmpty()) {
-            return sorted;
-        }
-        progress.entrySet().stream()
-                .sorted(Comparator.comparingInt(Map.Entry::getKey))
-                .forEach(entry -> sorted.put(entry.getKey(), entry.getValue()));
-        return sorted;
+        return CookingStateCodecSupport.sortedProgress(progress);
     }
 }

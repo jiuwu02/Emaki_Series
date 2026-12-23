@@ -10,10 +10,10 @@ import org.bukkit.inventory.ItemStack;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemDefinition;
 import emaki.jiuwu.craft.corelib.api.item.ItemComponentPatch;
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiSlot;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSlot;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.forge.EmakiForgePlugin;
 import emaki.jiuwu.craft.forge.model.ForgeMaterial;
@@ -57,7 +57,7 @@ final class ForgeGuiRenderer {
             return dynamic;
         }
         return GuiItemBuilder.build(slot.itemDefinition(), slotReplacements(state),
-                plugin.coreLib().configuredItemService());
+                EmakiCoreLibApi.configuredItemService());
     }
 
     public Map<String, Object> titleReplacements(ForgeGuiSession state) {
@@ -78,7 +78,7 @@ final class ForgeGuiRenderer {
         replacements.put("recipe_count", candidates.size());
         replacements.put("blueprint_requirements", blueprintRequirementLines(state, candidates));
         return GuiItemBuilder.build(slot.itemDefinition(), replacements,
-                plugin.coreLib().configuredItemService());
+                EmakiCoreLibApi.configuredItemService());
     }
 
     private ItemStack buildConfirmItem(GuiSlot slot, ForgeGuiSession state) {
@@ -100,7 +100,7 @@ final class ForgeGuiRenderer {
             );
         }
         return GuiItemBuilder.build(slot.itemDefinition(), slotReplacements(state),
-                plugin.coreLib().configuredItemService());
+                EmakiCoreLibApi.configuredItemService());
     }
 
     private Map<String, Object> slotReplacements(ForgeGuiSession state) {
@@ -180,7 +180,7 @@ final class ForgeGuiRenderer {
     }
 
     private String text(ForgeGuiSession state, String key, Map<String, ?> replacements) {
-        MessageService messageService = state == null || state.runtimeSnapshot() == null
+        MessageAccess messageService = state == null || state.runtimeSnapshot() == null
                 ? null
                 : state.runtimeSnapshot().messageService();
         if (messageService == null) {

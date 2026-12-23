@@ -8,13 +8,13 @@ import java.util.List;
 import java.util.Map;
 
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.editor.EditorField;
-import emaki.jiuwu.craft.corelib.editor.EditorFieldSpec;
-import emaki.jiuwu.craft.corelib.editor.EditorMenuMeta;
-import emaki.jiuwu.craft.corelib.editor.EditorRenderer;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.editor.EditorSession;
-import emaki.jiuwu.craft.corelib.editor.YamlTextDocument;
+import emaki.jiuwu.craft.corelib.api.editor.EditorField;
+import emaki.jiuwu.craft.corelib.api.editor.EditorFieldSpec;
+import emaki.jiuwu.craft.corelib.api.editor.EditorMenuMeta;
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.editor.EditorSession;
+import emaki.jiuwu.craft.corelib.api.editor.YamlTextDocument;
 import emaki.jiuwu.craft.level.EmakiLevelPlugin;
 import emaki.jiuwu.craft.level.config.LevelTypeConfig;
 
@@ -36,7 +36,7 @@ final class LevelEditorMenus {
     static final String REWARD_ITEM = "reward_item";
     static final String TYPE_ATTRIBUTES = "type_attributes";
     static final String SOURCE_RULE_ENTRY = "source_rule_entry";
-    static final String LIST_ENTRIES = EditorService.MENU_LIST_ENTRIES;
+    static final String LIST_ENTRIES = EditorHost.MENU_LIST_ENTRIES;
     static final String SOURCE_RULE_PREFIX = "src_rule:";
     static final String REQUIREMENT_GROUP_PREFIX = "req_group:";
     static final String CONTEXT_RULE_NAME = "source_rule_name";
@@ -329,7 +329,7 @@ final class LevelEditorMenus {
             List<EditorFieldSpec> curated) {
         String[] segments = base == null || base.isEmpty() ? new String[0] : base.split("\\.");
         List<EditorFieldSpec> combined = new ArrayList<>(curated);
-        combined.addAll(EditorRenderer.structuralSpecs(session.draft(), segments, curated));
+        combined.addAll(EmakiCoreLibApi.structuralEditorSpecs(session.draft(), segments, curated));
         return combined;
     }
 

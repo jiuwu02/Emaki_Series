@@ -12,7 +12,7 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.dungeon.random.layout.Placement.Layout;
 import emaki.jiuwu.craft.dungeon.random.layout.Placement.RoomPlacement;
 import emaki.jiuwu.craft.dungeon.random.layout.Transforms;
@@ -128,7 +128,7 @@ public final class BuildPipeline {
         }
     }
 
-    public TaskToken start(Plugin plugin, ExecutionDispatcher dispatcher, World world,
+    public TaskToken start(Plugin plugin, EmakiScheduling dispatcher, World world,
             Plan plan, int blocksPerTick, Runnable onComplete, Consumer<String> onFailed) {
         ArrayDeque<PlannedBlock> pending = new ArrayDeque<>();
         pending.addAll(plan.rooms());

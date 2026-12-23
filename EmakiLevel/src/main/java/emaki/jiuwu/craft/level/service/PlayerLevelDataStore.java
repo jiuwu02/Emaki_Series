@@ -30,18 +30,18 @@ import emaki.jiuwu.craft.corelib.api.data.DomainSaveResult;
 import emaki.jiuwu.craft.corelib.api.data.DomainSnapshot;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDataLease;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
-import emaki.jiuwu.craft.corelib.async.AsyncFileService.DrainResult;
+import emaki.jiuwu.craft.corelib.api.async.AsyncFileAccess.DrainResult;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.yaml.AsyncYamlFiles;
+import emaki.jiuwu.craft.corelib.api.yaml.AsyncYamlAccess;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.log.EmakiLog;
+import emaki.jiuwu.craft.corelib.api.log.EmakiLog;
 import emaki.jiuwu.craft.level.EmakiLevelPlugin;
 import emaki.jiuwu.craft.level.config.LevelTypeConfig;
 import emaki.jiuwu.craft.level.model.PlayerLevelData;
 import emaki.jiuwu.craft.level.model.PlayerLevelEntry;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class PlayerLevelDataStore {
 
@@ -68,7 +68,7 @@ public final class PlayerLevelDataStore {
 
     private final File dataFolder;
     private final Logger logger;
-    private final Supplier<AsyncYamlFiles> asyncYamlFilesSupplier;
+    private final Supplier<AsyncYamlAccess> asyncYamlFilesSupplier;
     private final PlayerLevelDataCache cache;
     private final Map<UUID, PendingLoad> pendingLoads = new ConcurrentHashMap<>();
     private final Map<UUID, Long> databaseRevisions = new ConcurrentHashMap<>();
@@ -80,7 +80,7 @@ public final class PlayerLevelDataStore {
         this(plugin, null);
     }
 
-    public PlayerLevelDataStore(EmakiLevelPlugin plugin, Supplier<AsyncYamlFiles> asyncYamlFilesSupplier) {
+    public PlayerLevelDataStore(EmakiLevelPlugin plugin, Supplier<AsyncYamlAccess> asyncYamlFilesSupplier) {
         this(
                 Objects.requireNonNull(plugin, "plugin").getDataFolder(),
                 plugin.getLogger(),
@@ -99,13 +99,13 @@ public final class PlayerLevelDataStore {
 
     PlayerLevelDataStore(File dataFolder,
             Logger logger,
-            Supplier<AsyncYamlFiles> asyncYamlFilesSupplier) {
+            Supplier<AsyncYamlAccess> asyncYamlFilesSupplier) {
         this(dataFolder, logger, asyncYamlFilesSupplier, null, null);
     }
 
     PlayerLevelDataStore(File dataFolder,
             Logger logger,
-            Supplier<AsyncYamlFiles> asyncYamlFilesSupplier,
+            Supplier<AsyncYamlAccess> asyncYamlFilesSupplier,
             BooleanSupplier anchorGate,
             Consumer<String> anchorSink) {
         this.dataFolder = Objects.requireNonNull(dataFolder, "dataFolder");
@@ -243,7 +243,7 @@ public final class PlayerLevelDataStore {
 
     public CompletableFuture<Void> waitForPendingSaves() {
         CompletableFuture<Void> logicalIdle = cache.waitForIdle();
-        AsyncYamlFiles asyncYamlFiles = asyncYamlFiles();
+        AsyncYamlAccess asyncYamlFiles = asyncYamlFiles();
         return asyncYamlFiles == null
                 ? logicalIdle
                 : CompletableFuture.allOf(logicalIdle, asyncYamlFiles.waitForIdle());
@@ -274,11 +274,11 @@ public final class PlayerLevelDataStore {
         }
         int failedEntries = tickets.size() - savedEntries;
 
-        AsyncYamlFiles asyncYamlFiles = asyncYamlFiles();
+        AsyncYamlAccess asyncYamlFiles = asyncYamlFiles();
         DrainResult drainResult;
         if (asyncYamlFiles == null) {
             int pending = (int) saveFutures.stream().filter(future -> !future.isDone()).count();
-            drainResult = new DrainResult(pending == 0, pending, List.of());
+            drainResult = DrainResult.of(pending == 0, pending, List.of());
         } else {
             long remainingNanos = Math.max(0L, deadline - System.nanoTime());
             drainResult = asyncYamlFiles.sealAndDrain(remainingNanos, TimeUnit.NANOSECONDS);
@@ -314,7 +314,7 @@ public final class PlayerLevelDataStore {
             return database.listPlayers(DATABASE_DOMAIN)
                     .thenCompose(players -> loadKnownDatabaseAsync(known, players, types));
         }
-        AsyncYamlFiles asyncYamlFiles = asyncYamlFiles();
+        AsyncYamlAccess asyncYamlFiles = asyncYamlFiles();
         if (asyncYamlFiles == null) {
             return loadKnownFilesAsync(
                     known,
@@ -443,7 +443,7 @@ public final class PlayerLevelDataStore {
         pendingLoads.put(playerId, pending);
         loadResult.whenComplete((ignored, throwable) -> pendingLoads.remove(playerId, pending));
 
-        AsyncYamlFiles asyncYamlFiles = asyncYamlFiles();
+        AsyncYamlAccess asyncYamlFiles = asyncYamlFiles();
         CompletableFuture<PlayerLevelData> physicalLoad;
         PlayerDomainRepository repository = databaseRepository;
         if (repository != null) {
@@ -458,7 +458,7 @@ public final class PlayerLevelDataStore {
                     });
         } else if (asyncYamlFiles == null) {
             physicalLoad = CompletableFuture.failedFuture(
-                    new IllegalStateException("AsyncYamlFiles 不可用"));
+                    new IllegalStateException("AsyncYamlAccess 不可用"));
         } else {
             physicalLoad = cache.waitForIdle(playerId)
                     .thenCompose(ignored -> asyncYamlFiles.load(file))
@@ -513,7 +513,7 @@ public final class PlayerLevelDataStore {
                         return null;
                     });
         }
-        AsyncYamlFiles asyncYamlFiles = asyncYamlFiles();
+        AsyncYamlAccess asyncYamlFiles = asyncYamlFiles();
         if (asyncYamlFiles == null) {
             try {
                 return CompletableFuture.completedFuture(readData(playerId, YamlFiles.load(file), types));
@@ -554,7 +554,7 @@ public final class PlayerLevelDataStore {
         }
         File file = playerFile(playerId);
         Map<String, Object> serialized = serialize(snapshot);
-        AsyncYamlFiles asyncYamlFiles = asyncYamlFiles();
+        AsyncYamlAccess asyncYamlFiles = asyncYamlFiles();
         if (asyncYamlFiles == null) {
             try {
                 YamlFiles.save(file, serialized);
@@ -677,7 +677,7 @@ public final class PlayerLevelDataStore {
         }
     }
 
-    private AsyncYamlFiles asyncYamlFiles() {
+    private AsyncYamlAccess asyncYamlFiles() {
         return asyncYamlFilesSupplier == null ? null : asyncYamlFilesSupplier.get();
     }
 

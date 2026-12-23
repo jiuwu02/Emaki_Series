@@ -9,15 +9,15 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
-import emaki.jiuwu.craft.corelib.gui.GuiClickContext;
-import emaki.jiuwu.craft.corelib.gui.GuiCloseContext;
-import emaki.jiuwu.craft.corelib.gui.GuiDragContext;
-import emaki.jiuwu.craft.corelib.gui.GuiDebugSupport;
-import emaki.jiuwu.craft.corelib.gui.GuiSession;
-import emaki.jiuwu.craft.corelib.gui.GuiSessionHandler;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiCloseContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiDragContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiDebugSupport;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSession;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSessionHandler;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.forge.EmakiForgePlugin;
@@ -27,9 +27,9 @@ import emaki.jiuwu.craft.forge.model.ForgeResult;
 import emaki.jiuwu.craft.forge.model.GuiItems;
 import emaki.jiuwu.craft.forge.model.Recipe;
 import emaki.jiuwu.craft.forge.model.RecipeMatch;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 final class ForgeGuiInteractionController {
@@ -38,20 +38,20 @@ final class ForgeGuiInteractionController {
     final GuiStateManager stateManager;
     final ForgeGuiStateSupport stateSupport;
     private final ForgeGuiRenderer renderer;
-    private final ExecutionDispatcher executionDispatcher;
+    private final EmakiScheduling scheduling;
     final ThreadOwnership threadOwnership;
 
     ForgeGuiInteractionController(EmakiForgePlugin plugin,
             GuiStateManager stateManager,
             ForgeGuiStateSupport stateSupport,
             ForgeGuiRenderer renderer,
-            ExecutionDispatcher executionDispatcher,
+            EmakiScheduling scheduling,
             ThreadOwnership threadOwnership) {
         this.plugin = plugin;
         this.stateManager = stateManager;
         this.stateSupport = stateSupport;
         this.renderer = renderer;
-        this.executionDispatcher = executionDispatcher;
+        this.scheduling = scheduling;
         this.threadOwnership = threadOwnership;
     }
 
@@ -315,7 +315,7 @@ final class ForgeGuiInteractionController {
             ForgeResult result,
             Throwable throwable,
             CompletableFuture<Void> ownerCompletion) {
-        if (state == null || state.player() == null || executionDispatcher == null) {
+        if (state == null || state.player() == null || scheduling == null) {
             cleanupRetiredAttempt(state, activeRecipe, result, "完成所有者不可用");
             ownerCompletion.complete(null);
             return;
@@ -336,8 +336,8 @@ final class ForgeGuiInteractionController {
             return;
         }
         try {
-            var scheduled = executionDispatcher.runEntity(
-                    plugin.coreLib(),
+            var scheduled = scheduling.runForEntity(
+                    plugin,
                     state.player(),
                     completion,
                     () -> {
@@ -346,7 +346,7 @@ final class ForgeGuiInteractionController {
                         ownerCompletion.completeExceptionally(new RejectedExecutionException(
                                 "Forge GUI 完成所有者在执行前已退役."));
                     });
-            if (scheduled == null) {
+            if (scheduled == null || scheduled.cancelled()) {
                 cleanupRetiredAttempt(state, activeRecipe, result,
                         "完成调度被拒绝");
                 ownerCompletion.completeExceptionally(new RejectedExecutionException(

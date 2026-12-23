@@ -8,20 +8,20 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 
 public final class AlertService implements AutoCloseable {
 
     private record Alert(long seq, String text) {
     }
 
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final BlockingQueue<Alert> queue = new LinkedBlockingQueue<>();
     private final AtomicBoolean running = new AtomicBoolean(true);
     private Thread worker;
 
-    public AlertService(MessageService messages) {
+    public AlertService(MessageAccess messages) {
         this.messages = messages;
     }
 

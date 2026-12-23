@@ -9,16 +9,16 @@ import java.util.function.Consumer;
 import org.bukkit.entity.Player;
 
 import emaki.jiuwu.craft.codex.EmakiCodexPlugin;
-import emaki.jiuwu.craft.corelib.event.EmakiEventBus;
-import emaki.jiuwu.craft.corelib.event.gameplay.BlockBreakGameplayEvent;
-import emaki.jiuwu.craft.corelib.event.gameplay.BrewGameplayEvent;
-import emaki.jiuwu.craft.corelib.event.gameplay.CraftGameplayEvent;
-import emaki.jiuwu.craft.corelib.event.gameplay.EntityKillEvent;
-import emaki.jiuwu.craft.corelib.event.gameplay.FishGameplayEvent;
-import emaki.jiuwu.craft.corelib.event.gameplay.FurnaceExtractGameplayEvent;
-import emaki.jiuwu.craft.corelib.event.gameplay.GameplayEvent;
-import emaki.jiuwu.craft.corelib.event.gameplay.MythicKillEvent;
-import emaki.jiuwu.craft.corelib.event.gameplay.TameGameplayEvent;
+import emaki.jiuwu.craft.corelib.api.event.EmakiEventBus;
+import emaki.jiuwu.craft.corelib.api.event.gameplay.BlockBreakGameplayEvent;
+import emaki.jiuwu.craft.corelib.api.event.gameplay.BrewGameplayEvent;
+import emaki.jiuwu.craft.corelib.api.event.gameplay.CraftGameplayEvent;
+import emaki.jiuwu.craft.corelib.api.event.gameplay.EntityKillEvent;
+import emaki.jiuwu.craft.corelib.api.event.gameplay.FishGameplayEvent;
+import emaki.jiuwu.craft.corelib.api.event.gameplay.FurnaceExtractGameplayEvent;
+import emaki.jiuwu.craft.corelib.api.event.gameplay.GameplayEvent;
+import emaki.jiuwu.craft.corelib.api.event.gameplay.MythicKillEvent;
+import emaki.jiuwu.craft.corelib.api.event.gameplay.TameGameplayEvent;
 
 public final class CodexGameplaySubscriber {
 

@@ -7,8 +7,8 @@ import java.util.Set;
 
 import org.bukkit.Bukkit;
 
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.text.LogMessages;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 
 public final class ChatBackendRegistry {
 
@@ -55,7 +55,7 @@ public final class ChatBackendRegistry {
         return pluginName != null && Bukkit.getPluginManager().isPluginEnabled(pluginName);
     }
 
-    public static ChatBackend create(String id, LogMessages messages) {
+    public static ChatBackend create(String id, MessageAccess messages) {
         if (ID_DEFAULT.equals(id)) {
             return new BuiltinChatBackend();
         }
@@ -76,7 +76,7 @@ public final class ChatBackendRegistry {
         }
     }
 
-    public static void warnFallback(LogMessages messages, String id) {
+    public static void warnFallback(MessageAccess messages, String id) {
         if (messages != null) {
             messages.warning(LogTag.INTEGRATION, "console.chat_plugin_fallback", Map.of("name", id));
         }

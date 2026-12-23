@@ -7,11 +7,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.pdc.PdcPartition;
-import emaki.jiuwu.craft.corelib.pdc.PdcService;
-import emaki.jiuwu.craft.corelib.variable.VariableContext;
+import emaki.jiuwu.craft.corelib.api.pdc.PdcPartition;
+import emaki.jiuwu.craft.corelib.api.pdc.PdcService;
+import emaki.jiuwu.craft.corelib.api.variable.VariableContext;
 import emaki.jiuwu.craft.forge.ForgePdcKeys;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public final class ForgeVariableProvider {
 

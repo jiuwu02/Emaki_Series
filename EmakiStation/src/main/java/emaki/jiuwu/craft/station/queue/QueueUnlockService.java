@@ -7,7 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.unlock.UnlockService;
+import emaki.jiuwu.craft.corelib.api.unlock.UnlockService;
 import emaki.jiuwu.craft.station.definition.StationDefinition;
 
 public final class QueueUnlockService {

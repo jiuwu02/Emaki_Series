@@ -12,9 +12,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
 import emaki.jiuwu.craft.corelib.api.item.ItemTextBridge;
-import emaki.jiuwu.craft.corelib.expression.ExpressionEngine;
+import emaki.jiuwu.craft.corelib.api.expression.ExpressionEngine;
 import emaki.jiuwu.craft.corelib.api.item.EquipmentSlotMatcher;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
@@ -32,11 +32,11 @@ public final class EmakiItemPdcWriter {
 
     private final EmakiItemIdentifier identifier;
     private final ItemAttributeBridge attributeGateway;
-    private final DebugLogger debugLogger;
+    private final DebugLoggerAccess debugLogger;
 
     public EmakiItemPdcWriter(EmakiItemIdentifier identifier,
             ItemAttributeBridge attributeGateway,
-            DebugLogger debugLogger) {
+            DebugLoggerAccess debugLogger) {
         this.identifier = identifier;
         this.attributeGateway = attributeGateway;
         this.debugLogger = debugLogger;

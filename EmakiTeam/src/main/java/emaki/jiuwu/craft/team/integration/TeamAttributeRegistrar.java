@@ -6,8 +6,8 @@ import java.util.Map;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
 
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.team.bonus.BonusService;
 
 public final class TeamAttributeRegistrar {
@@ -18,10 +18,10 @@ public final class TeamAttributeRegistrar {
 
     private final Plugin owner;
     private final BonusService bonuses;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private TeamOptionalAttributeIntegration integration;
 
-    public TeamAttributeRegistrar(Plugin owner, BonusService bonuses, MessageService messages) {
+    public TeamAttributeRegistrar(Plugin owner, BonusService bonuses, MessageAccess messages) {
         this.owner = owner;
         this.bonuses = bonuses;
         this.messages = messages;

@@ -22,15 +22,15 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.display.DisplayGeometry;
-import emaki.jiuwu.craft.corelib.display.DisplayKey;
-import emaki.jiuwu.craft.corelib.display.TextDisplayService;
-import emaki.jiuwu.craft.corelib.display.TextDisplaySpec;
-import emaki.jiuwu.craft.corelib.editor.YamlTextDocument;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.display.DisplayGeometry;
+import emaki.jiuwu.craft.corelib.api.display.DisplayKey;
+import emaki.jiuwu.craft.corelib.api.display.TextDisplayService;
+import emaki.jiuwu.craft.corelib.api.display.TextDisplaySpec;
+import emaki.jiuwu.craft.corelib.api.editor.YamlTextDocument;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class EditorModuleMarkers {
 
@@ -82,8 +82,8 @@ public final class EditorModuleMarkers {
     }
 
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
-    private final MessageService messages;
+    private final EmakiScheduling dispatcher;
+    private final MessageAccess messages;
     private final TextDisplayService labels;
     private volatile java.util.function.Function<String, emaki.jiuwu.craft.dungeon.random.template.TemplateStore> storeProvider;
 
@@ -92,7 +92,7 @@ public final class EditorModuleMarkers {
         this.storeProvider = storeProvider;
     }
 
-    public EditorModuleMarkers(Plugin plugin, ExecutionDispatcher dispatcher, MessageService messages,
+    public EditorModuleMarkers(Plugin plugin, EmakiScheduling dispatcher, MessageAccess messages,
             TextDisplayService labels) {
         this.plugin = plugin;
         this.dispatcher = dispatcher;
@@ -482,7 +482,7 @@ public final class EditorModuleMarkers {
                 }
                 return;
             }
-            dispatcher.runEntity(plugin, entity, () -> {
+            dispatcher.runForEntity(plugin, entity, () -> {
                 try {
                     if (entity.isValid()) {
                         entity.remove();

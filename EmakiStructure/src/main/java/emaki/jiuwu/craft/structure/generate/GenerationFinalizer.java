@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.structure.generate;
 
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.structure.EmakiStructurePlugin;
 import emaki.jiuwu.craft.structure.config.AppConfig;
 import emaki.jiuwu.craft.structure.furniture.FurnitureEntry;
@@ -37,7 +37,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 import java.util.logging.Level;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.structure.log.StructureLogTag;
 
 public final class GenerationFinalizer {
@@ -48,7 +48,7 @@ public final class GenerationFinalizer {
     }
 
     private final EmakiStructurePlugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final BlockEntityWriter blockEntityWriter;
     private final SpawnSidecarRepository spawnSidecars;
     private final SpawnExecutor spawnExecutor;
@@ -58,7 +58,7 @@ public final class GenerationFinalizer {
     private final Supplier<AppConfig> config;
 
     public GenerationFinalizer(EmakiStructurePlugin plugin,
-            ExecutionDispatcher dispatcher,
+            EmakiScheduling dispatcher,
             BlockEntityWriter blockEntityWriter,
             SpawnSidecarRepository spawnSidecars,
             SpawnExecutor spawnExecutor,
@@ -355,7 +355,11 @@ public final class GenerationFinalizer {
 
     private void dispatchAt(World world, int x, int y, int z, Runnable task) {
         try {
-            dispatcher.runAtLocation(plugin, new Location(world, x, y, z), task);
+            var scheduled = dispatcher.runAtLocation(plugin, new Location(world, x, y, z), task);
+            if (scheduled.cancelled()) {
+                LogTags.send(plugin, null, Level.WARNING, "generate.post_processing_task_submit_failed",
+                        Map.of("error", "调度 facade 不可用"));
+            }
         } catch (RuntimeException exception) {
             LogTags.send(plugin, null, Level.WARNING, "generate.post_processing_task_submit_failed", Map.of("error", exception.getMessage()));
         }

@@ -31,7 +31,7 @@ public final class PlayerConnectionListener implements Listener {
         if (!plugin.appConfig().advancementEnabled()) {
             return;
         }
-        plugin.executionDispatcher().runEntityLater(plugin, player, () -> {
+        plugin.scheduling().runEntityLater(plugin, player, () -> {
             if (player.isOnline()) {
                 plugin.advancementPacketGateway().resync(player);
             }

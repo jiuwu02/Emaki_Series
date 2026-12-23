@@ -5,7 +5,7 @@ import java.util.Map;
 
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public record RequirementConfig(RequirementGroup global, Map<String, RequirementGroup> groups) {
 

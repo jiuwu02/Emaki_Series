@@ -2,13 +2,13 @@ package emaki.jiuwu.craft.skills.gui;
 
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.gui.GuiClickContext;
-import emaki.jiuwu.craft.corelib.gui.GuiCloseContext;
-import emaki.jiuwu.craft.corelib.gui.GuiDragContext;
-import emaki.jiuwu.craft.corelib.gui.GuiSession;
-import emaki.jiuwu.craft.corelib.gui.GuiSessionHandler;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiCloseContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiDragContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSession;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSessionHandler;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.skills.EmakiSkillsPlugin;
 import emaki.jiuwu.craft.skills.service.SkillUpgradeService;
 
@@ -19,7 +19,7 @@ public final class UpgradeGuiHandler implements GuiSessionHandler {
     private final EmakiSkillsPlugin plugin;
     private final String targetSkillId;
     private final SkillUpgradeService upgradeService;
-    private final MessageService messageService;
+    private final MessageAccess messageService;
     private final SkillsGuiService skillsGuiService;
     private final Runnable onBack;
 
@@ -28,7 +28,7 @@ public final class UpgradeGuiHandler implements GuiSessionHandler {
     public UpgradeGuiHandler(EmakiSkillsPlugin plugin,
             String targetSkillId,
             SkillUpgradeService upgradeService,
-            MessageService messageService,
+            MessageAccess messageService,
             SkillsGuiService skillsGuiService,
             Runnable onBack) {
         this.plugin = plugin;

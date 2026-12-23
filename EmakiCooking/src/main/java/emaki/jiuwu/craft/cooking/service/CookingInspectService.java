@@ -9,22 +9,22 @@ import org.bukkit.inventory.ItemStack;
 
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.cooking.model.StationType;
 import emaki.jiuwu.craft.cooking.service.StationStateStore.StorageInspection;
 
 public final class CookingInspectService {
 
-    private final MessageService messageService;
-    private final ItemSourceService itemSourceService;
+    private final MessageAccess messageService;
+    private final ItemSourceAccess itemSourceService;
     private final StationStateStore stationStateStore;
     private final CookingBlockMatcher blockMatcher;
     private final CookingSettingsService settingsService;
 
-    public CookingInspectService(MessageService messageService,
-            ItemSourceService itemSourceService,
+    public CookingInspectService(MessageAccess messageService,
+            ItemSourceAccess itemSourceService,
             StationStateStore stationStateStore,
             CookingBlockMatcher blockMatcher,
             CookingSettingsService settingsService) {

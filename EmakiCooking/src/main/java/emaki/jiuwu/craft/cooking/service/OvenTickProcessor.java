@@ -13,8 +13,8 @@ import emaki.jiuwu.craft.cooking.model.RecipeDocument;
 import emaki.jiuwu.craft.cooking.model.StationCoordinates;
 import emaki.jiuwu.craft.cooking.model.StationType;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -29,7 +29,7 @@ final class OvenTickProcessor {
     private final CookingSettingsService settingsService;
     private final CookingRecipeService recipeService;
     private final CookingRewardService rewardService;
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
     private final OvenStateCodec codec;
     private final Map<String, RecipeCacheEntry> recipeCache = new ConcurrentHashMap<>();
     private CookingCompletionCoordinator completionCoordinator;
@@ -38,7 +38,7 @@ final class OvenTickProcessor {
             CookingSettingsService settingsService,
             CookingRecipeService recipeService,
             CookingRewardService rewardService,
-            ItemSourceService itemSourceService,
+            ItemSourceAccess itemSourceService,
             OvenStateCodec codec) {
         this.plugin = plugin;
         this.settingsService = settingsService;

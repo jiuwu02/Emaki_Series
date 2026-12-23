@@ -24,9 +24,9 @@ import emaki.jiuwu.craft.skills.model.SkillSlotBinding;
 import emaki.jiuwu.craft.skills.model.UnlockedSkillEntry;
 import emaki.jiuwu.craft.skills.service.SkillUpgradeService;
 import emaki.jiuwu.craft.corelib.api.command.CommandKeys;
-import emaki.jiuwu.craft.corelib.command.EditorCommandSupport;
-import emaki.jiuwu.craft.corelib.command.EditorCommandSupport.Guard;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.command.EditorCommandSupport;
+import emaki.jiuwu.craft.corelib.api.command.EditorCommandSupport.Guard;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 final class SkillsCommandRouter implements TabExecutor {
 

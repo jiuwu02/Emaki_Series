@@ -1,5 +1,6 @@
 package emaki.jiuwu.craft.gem.service;
 
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -8,9 +9,9 @@ import java.util.Map;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiSlot;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSlot;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.gem.EmakiGemPlugin;
 import emaki.jiuwu.craft.gem.model.GemItemDefinition;
@@ -42,7 +43,7 @@ final class GemOpenGuiRenderer {
             case "preview_display" -> renderPreview(state, slot);
             case "confirm" -> renderConfirm(state, slot);
             default -> GuiItemBuilder.build(slot.itemDefinition(), Map.of(),
-                    plugin.coreLib().configuredItemService());
+                    EmakiCoreLibApi.configuredItemService());
         };
     }
 
@@ -256,7 +257,7 @@ final class GemOpenGuiRenderer {
         return GuiItemBuilder.build(
                 GemGuiTemplates.configuredDefinition(slot, item, name, lore),
                 replacements,
-                plugin.coreLib().configuredItemService()
+                EmakiCoreLibApi.configuredItemService()
         );
     }
 

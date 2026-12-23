@@ -9,9 +9,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.chat.DungeonChatSessionSync;
 import emaki.jiuwu.craft.dungeon.script.ScriptRuntimeManager;
 import emaki.jiuwu.craft.dungeon.trigger.TriggerType;
@@ -60,9 +60,9 @@ public final class PartyService {
     private static final long CLEANUP_PERIOD_TICKS = 100L;
 
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
-    private final MessageService messages;
-    private final DebugLogger debug;
+    private final EmakiScheduling dispatcher;
+    private final MessageAccess messages;
+    private final DebugLoggerAccess debug;
     private final PartiesStore store;
     private final int maxSize;
     private volatile InviteMode inviteMode;
@@ -90,9 +90,9 @@ public final class PartyService {
     }
 
     public PartyService(Plugin plugin,
-            ExecutionDispatcher dispatcher,
-            MessageService messages,
-            DebugLogger debug,
+            EmakiScheduling dispatcher,
+            MessageAccess messages,
+            DebugLoggerAccess debug,
             PartiesStore store,
             int maxSize,
             String inviteMode,

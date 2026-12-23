@@ -7,7 +7,7 @@ import org.graalvm.polyglot.Value;
 import org.jetbrains.annotations.NotNull;
 
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.script.host.ScriptCallbackException;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptCallbackException;
 import emaki.jiuwu.craft.corelib.script.host.ScriptCallbackRunner;
 import net.objecthunter.exp4j.function.Function;
 import org.jetbrains.annotations.Nullable;

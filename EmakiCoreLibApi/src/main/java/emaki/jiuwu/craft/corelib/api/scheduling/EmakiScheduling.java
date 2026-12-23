@@ -90,6 +90,10 @@ public interface EmakiScheduling {
                            @NotNull Runnable task,
                            @Nullable Runnable retired);
 
+    default @NotNull TaskToken runForEntity(@NotNull Plugin owner, @NotNull Entity entity, @NotNull Runnable task) {
+        return runForEntity(owner, entity, task, null);
+    }
+
     /**
      * Runs a delayed task on the region that owns the given entity
      *
@@ -118,6 +122,19 @@ public interface EmakiScheduling {
      */
     @NotNull
     TaskToken runAtLocation(@NotNull Plugin owner, @NotNull Location location, @NotNull Runnable task);
+
+    /**
+     * Runs a task on the region that owns the given location after a tick delay
+     *
+     * @param owner      the plugin that owns the task lifecycle
+     * @param location   the location whose region should execute the task
+     * @param task       the work to perform
+     * @param delayTicks the delay in ticks before execution
+     * @return a cancellable token, or {@link TaskToken#UNAVAILABLE} when EmakiCoreLib is unusable
+     */
+    @NotNull
+    TaskToken runAtLocationLater(@NotNull Plugin owner, @NotNull Location location, @NotNull Runnable task,
+                                long delayTicks);
 
     /**
      * Runs a task off any region thread. Never touch Bukkit state from the task body

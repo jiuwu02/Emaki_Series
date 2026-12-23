@@ -8,8 +8,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.team.api.TeamMemberView;
 import emaki.jiuwu.craft.team.api.TeamSnapshot;
 import emaki.jiuwu.craft.team.chat.TeamChatBackend;
@@ -24,12 +24,12 @@ public final class TeamChatListener implements Listener {
 
     private final TeamService teams;
     private final TeamChatService chat;
-    private final MessageService messages;
-    private final DebugLogger debug;
+    private final MessageAccess messages;
+    private final DebugLoggerAccess debug;
     private final RenameInputService renameInputs;
     private final TeamChatBackend backend;
 
-    public TeamChatListener(TeamService teams, TeamChatService chat, MessageService messages, DebugLogger debug,
+    public TeamChatListener(TeamService teams, TeamChatService chat, MessageAccess messages, DebugLoggerAccess debug,
             RenameInputService renameInputs, TeamChatBackend backend) {
         this.teams = teams;
         this.chat = chat;

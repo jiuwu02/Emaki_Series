@@ -4,7 +4,7 @@ import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
-import emaki.jiuwu.craft.corelib.session.AbstractPlayerSessionCache;
+import emaki.jiuwu.craft.corelib.api.session.AbstractPlayerSessionCache;
 import emaki.jiuwu.craft.level.model.PlayerLevelData;
 
 final class PlayerLevelDataCache extends AbstractPlayerSessionCache<UUID, PlayerLevelData> {

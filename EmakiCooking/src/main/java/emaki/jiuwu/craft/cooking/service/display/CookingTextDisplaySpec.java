@@ -7,8 +7,8 @@ import org.bukkit.Location;
 import emaki.jiuwu.craft.cooking.model.StationCoordinates;
 import emaki.jiuwu.craft.cooking.model.StationType;
 import emaki.jiuwu.craft.cooking.service.CookingSettingsService;
-import emaki.jiuwu.craft.corelib.display.DisplayGeometry;
-import emaki.jiuwu.craft.corelib.display.TextDisplaySpec;
+import emaki.jiuwu.craft.corelib.api.display.DisplayGeometry;
+import emaki.jiuwu.craft.corelib.api.display.TextDisplaySpec;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 
 public record CookingTextDisplaySpec(StationType stationType,

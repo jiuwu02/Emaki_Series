@@ -1,4 +1,16 @@
 package emaki.jiuwu.craft.corelib.editor;
+import emaki.jiuwu.craft.corelib.api.editor.EditorInput;
+import emaki.jiuwu.craft.corelib.api.editor.EditorRenderer;
+import emaki.jiuwu.craft.corelib.api.editor.EditorSession;
+import emaki.jiuwu.craft.corelib.api.editor.EditorModule;
+import emaki.jiuwu.craft.corelib.api.editor.EditorDocument;
+
+import emaki.jiuwu.craft.corelib.api.editor.EditorFieldSpec;
+
+import emaki.jiuwu.craft.corelib.api.editor.EditorField;
+import emaki.jiuwu.craft.corelib.api.editor.YamlTextDocument;
+
+import emaki.jiuwu.craft.corelib.api.editor.EditorFeedback;
 
 import java.util.Arrays;
 import java.util.List;
@@ -8,12 +20,12 @@ import java.util.function.Function;
 
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
-import emaki.jiuwu.craft.corelib.editor.EditorSession.MenuRef;
-import emaki.jiuwu.craft.corelib.gui.GuiClickContext;
-import emaki.jiuwu.craft.corelib.gui.GuiSession;
-import emaki.jiuwu.craft.corelib.gui.GuiSessionHandler;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.service.AbstractMessageService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorSession.MenuRef;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSession;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSessionHandler;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 
 public final class EditorInteractionController implements GuiSessionHandler {
 
@@ -521,7 +533,7 @@ public final class EditorInteractionController implements GuiSessionHandler {
         return service.input();
     }
 
-    private AbstractMessageService messages() {
+    private MessageAccess messages() {
         return service.messages();
     }
 }

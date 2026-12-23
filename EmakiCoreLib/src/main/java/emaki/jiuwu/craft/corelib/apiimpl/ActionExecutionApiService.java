@@ -9,11 +9,11 @@ import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.async.AsyncFailures;
 import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
-import emaki.jiuwu.craft.corelib.action.pipeline.ActionEngine;
-import emaki.jiuwu.craft.corelib.action.pipeline.ActionLineRunner;
-import emaki.jiuwu.craft.corelib.action.pipeline.PipelineContext;
-import emaki.jiuwu.craft.corelib.action.pipeline.compile.CompileDiagnostic;
-import emaki.jiuwu.craft.corelib.action.pipeline.exec.PipelineOutcome;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.ActionEngine;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.ActionLineRunner;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.PipelineContext;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.compile.CompileDiagnostic;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.exec.PipelineOutcome;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionFailureKind;
 import emaki.jiuwu.craft.corelib.api.action.execution.CoreActionCompileDiagnostic;
 import emaki.jiuwu.craft.corelib.api.action.execution.CoreActionExecutionContext;
@@ -22,7 +22,7 @@ import emaki.jiuwu.craft.corelib.api.action.execution.CoreActionStageExecution;
 import emaki.jiuwu.craft.corelib.api.action.execution.CoreActionStageExecutionStatus;
 import emaki.jiuwu.craft.corelib.api.action.pipeline.compile.PhaseContract;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.cache.CacheManager;
+import emaki.jiuwu.craft.corelib.api.cache.CacheManager;
 
 final class ActionExecutionApiService {
 
@@ -30,7 +30,7 @@ final class ActionExecutionApiService {
 
     private final EmakiCoreLibPlugin plugin;
     private final CacheManager<CompileKey, ActionEngine.Result> compileCache =
-            new CacheManager<>(COMPILE_CACHE_SIZE, 0);
+            CacheManager.create(COMPILE_CACHE_SIZE, 0);
 
     ActionExecutionApiService(EmakiCoreLibPlugin plugin) {
         this.plugin = plugin;

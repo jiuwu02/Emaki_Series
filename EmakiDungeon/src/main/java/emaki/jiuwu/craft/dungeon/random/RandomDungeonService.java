@@ -1,5 +1,7 @@
 package emaki.jiuwu.craft.dungeon.random;
 
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -24,9 +26,9 @@ import org.bukkit.plugin.java.JavaPlugin;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.instance.InstanceState;
 import emaki.jiuwu.craft.dungeon.instance.WorldCommandQueue;
@@ -83,8 +85,8 @@ public final class RandomDungeonService {
     private static final int PREVIEW_SEED_RETRIES = 64;
 
     private final JavaPlugin plugin;
-    private final ExecutionDispatcher dispatcher;
-    private final MessageService messages;
+    private final EmakiScheduling dispatcher;
+    private final MessageAccess messages;
     private final File dataFolder;
     private final File worldContainer;
     private final WorldDisposer disposer;
@@ -136,10 +138,10 @@ public final class RandomDungeonService {
         return previewMaxCopies;
     }
 
-    private volatile emaki.jiuwu.craft.corelib.debug.DebugLogger debugLogger;
+    private volatile emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess debugLogger;
     private volatile java.util.function.Supplier<Boolean> debugEnabled;
 
-    public void bindDebug(emaki.jiuwu.craft.corelib.debug.DebugLogger logger,
+    public void bindDebug(emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess logger,
             java.util.function.Supplier<Boolean> enabled) {
         this.debugLogger = logger;
         this.debugEnabled = enabled;
@@ -149,7 +151,7 @@ public final class RandomDungeonService {
         this.domains = domains;
     }
 
-    public RandomDungeonService(JavaPlugin plugin, ExecutionDispatcher dispatcher, MessageService messages,
+    public RandomDungeonService(JavaPlugin plugin, EmakiScheduling dispatcher, MessageAccess messages,
             File dataFolder, File worldContainer, WorldDisposer disposer, InstanceRegistry registry,
             WorldNames worldNames,
             Function<DungeonInstance, emaki.jiuwu.craft.dungeon.flow.FlowRuntime> flowFactory,
@@ -411,7 +413,7 @@ public final class RandomDungeonService {
     }
 
     private ConstraintLayoutEngine.Trace traceFor(long seed) {
-        emaki.jiuwu.craft.corelib.debug.DebugLogger logger = debugLogger;
+        emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess logger = debugLogger;
         java.util.function.Supplier<Boolean> enabled = debugEnabled;
         if (logger == null || enabled == null || !Boolean.TRUE.equals(enabled.get())) {
             return null;
@@ -609,7 +611,7 @@ public final class RandomDungeonService {
             return;
         }
         Location target = new Location(world, x + 0.5D, y + 1.0D, z + 0.5D);
-        dispatcher.runEntity(plugin, player, () -> {
+        dispatcher.runForEntity(plugin, player, () -> {
             player.teleport(target);
             messages.send(player, "random.preview_entered", Map.of("world", worldName));
         }, () -> {
@@ -633,7 +635,7 @@ public final class RandomDungeonService {
         }
         final boolean wasEditing = domains != null && domains.previewingIn(playerId, worldName);
         final Location target = back;
-        dispatcher.runEntity(plugin, player, () -> {
+        dispatcher.runForEntity(plugin, player, () -> {
             if (target != null) {
                 player.teleport(target);
             }
@@ -853,7 +855,7 @@ public final class RandomDungeonService {
         if (dungeonInstance != null) {
             dungeonInstance.transition(InstanceState.IDLE, InstanceState.RUNNING);
         }
-        dispatcher.runEntity(plugin, player, () -> {
+        dispatcher.runForEntity(plugin, player, () -> {
             player.teleport(entry);
             giveMap(player, instance);
         }, () -> {

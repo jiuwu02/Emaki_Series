@@ -1,18 +1,23 @@
 package emaki.jiuwu.craft.corelib.display;
 
+import emaki.jiuwu.craft.corelib.api.display.TextDisplayService;
+import emaki.jiuwu.craft.corelib.api.display.ItemDisplayService;
+
+import emaki.jiuwu.craft.corelib.api.display.DisplayRuntimeSettings;
+
 import java.util.Locale;
 
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
 
-import emaki.jiuwu.craft.corelib.display.bukkit.BukkitItemDisplayService;
-import emaki.jiuwu.craft.corelib.display.bukkit.BukkitTextDisplayService;
+import emaki.jiuwu.craft.corelib.api.display.bukkit.BukkitItemDisplayService;
+import emaki.jiuwu.craft.corelib.api.display.bukkit.BukkitTextDisplayService;
 import emaki.jiuwu.craft.corelib.display.packet.PacketItemDisplayService;
 import emaki.jiuwu.craft.corelib.display.packet.PacketTextDisplayService;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.Map;
 import java.util.logging.Level;
 
@@ -41,7 +46,7 @@ public final class DisplayServiceFactory {
     public static TextDisplayService createTextService(Plugin owner,
             String backendName,
             DisplayRuntimeSettings settings,
-            ExecutionDispatcher dispatcher) {
+            EmakiScheduling dispatcher) {
         DisplayRuntimeSettings safeSettings = settings == null
                 ? DisplayRuntimeSettings.of(48D, 20)
                 : settings;
@@ -59,7 +64,7 @@ public final class DisplayServiceFactory {
     public static ItemDisplayService createItemService(Plugin owner,
             String backendName,
             DisplayRuntimeSettings settings,
-            ExecutionDispatcher dispatcher) {
+            EmakiScheduling dispatcher) {
         DisplayRuntimeSettings safeSettings = settings == null
                 ? DisplayRuntimeSettings.of(48D, 20)
                 : settings;

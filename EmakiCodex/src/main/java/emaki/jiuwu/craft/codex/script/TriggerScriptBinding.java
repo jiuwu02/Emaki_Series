@@ -2,7 +2,7 @@ package emaki.jiuwu.craft.codex.script;
 
 import org.graalvm.polyglot.Value;
 
-import emaki.jiuwu.craft.corelib.script.host.ScriptHost;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptHost;
 
 public final class TriggerScriptBinding {
 

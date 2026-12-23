@@ -51,7 +51,7 @@ public final class DefaultForgeOperations implements ForgeOperations {
             return completed(EmakiResult.invalidInput("forge.error.no_inputs"));
         }
         ForgeService service = plugin.forgeService();
-        if (service == null || plugin.executionDispatcher() == null || !plugin.isRuntimeReady()) {
+        if (service == null || plugin.scheduling() == null || !plugin.isRuntimeReady()) {
             return completed(EmakiResult.unavailable());
         }
         ForgeInputs snapshot = new ForgeInputs(
@@ -66,12 +66,12 @@ public final class DefaultForgeOperations implements ForgeOperations {
             return completion;
         }
         try {
-            var scheduled = plugin.executionDispatcher().runEntity(
+            var scheduled = plugin.scheduling().runForEntity(
                     plugin,
                     player,
                     begin,
                     () -> completion.complete(EmakiResult.targetOffline()));
-            if (scheduled == null) {
+            if (scheduled == null || scheduled.cancelled()) {
                 completion.complete(EmakiResult.failure(
                         FailureKind.UNAVAILABLE,
                         "forge.error.owner_schedule_rejected"));
@@ -308,12 +308,12 @@ public final class DefaultForgeOperations implements ForgeOperations {
             return;
         }
         try {
-            var scheduled = plugin.executionDispatcher().runEntity(
+            var scheduled = plugin.scheduling().runForEntity(
                     plugin,
                     player,
                     finish,
                     () -> finishWithoutEvent(recipe, result, throwable, completion));
-            if (scheduled == null) {
+            if (scheduled == null || scheduled.cancelled()) {
                 finishWithoutEvent(recipe, result, throwable, completion);
             }
         } catch (Throwable schedulingFailure) {

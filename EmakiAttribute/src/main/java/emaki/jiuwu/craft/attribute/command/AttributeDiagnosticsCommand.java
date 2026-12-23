@@ -21,7 +21,7 @@ import emaki.jiuwu.craft.attribute.model.AttributeSourceTraceReport;
 import emaki.jiuwu.craft.attribute.model.DamageTraceRecord;
 import emaki.jiuwu.craft.attribute.model.ResourceState;
 import emaki.jiuwu.craft.attribute.service.AttributeService;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
@@ -37,7 +37,7 @@ final class AttributeDiagnosticsCommand {
         this.attributeService = attributeService;
     }
 
-    private MessageService messages() {
+    private MessageAccess messages() {
         return plugin.messageService();
     }
 

@@ -11,7 +11,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.dungeon.instance.EventIngress.IngressEvent;
 
 public final class InstanceLoop implements AutoCloseable {
@@ -22,7 +22,7 @@ public final class InstanceLoop implements AutoCloseable {
 
     private final String instanceId;
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final EventIngress ingress;
     private final WorldCommandQueue commands;
     private final Consumer<IngressEvent> eventConsumer;
@@ -34,7 +34,7 @@ public final class InstanceLoop implements AutoCloseable {
 
     public InstanceLoop(String instanceId,
             Plugin plugin,
-            ExecutionDispatcher dispatcher,
+            EmakiScheduling dispatcher,
             EventIngress ingress,
             WorldCommandQueue commands,
             Consumer<IngressEvent> eventConsumer,
@@ -146,7 +146,7 @@ public final class InstanceLoop implements AutoCloseable {
                 return;
             }
             TaskToken token =
-                    dispatcher.runEntity(plugin, entity, () -> execute(command), command::retired);
+                    dispatcher.runForEntity(plugin, entity, () -> execute(command), command::retired);
             if (!accept(token)) {
                 command.retired();
             }

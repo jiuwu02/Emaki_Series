@@ -135,11 +135,6 @@ final class FermentationBarrelStateCodec {
     ItemStack deserializeItem(Map<String, Object> serializedItem) { return StoredItemCodec.deserialize(serializedItem); }
 
     Map<Integer, String> sortedSlots(Map<Integer, String> slots) {
-        Map<Integer, String> sorted = new LinkedHashMap<>();
-        if (slots == null || slots.isEmpty()) {
-            return sorted;
-        }
-        slots.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> sorted.put(entry.getKey(), entry.getValue()));
-        return sorted;
+        return CookingStateCodecSupport.sortedSlots(slots);
     }
 }

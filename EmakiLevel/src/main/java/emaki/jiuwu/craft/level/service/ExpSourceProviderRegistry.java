@@ -19,8 +19,8 @@ import emaki.jiuwu.craft.level.api.ExpSourceContext;
 import emaki.jiuwu.craft.level.api.ExpSourceGrant;
 import emaki.jiuwu.craft.level.api.ExpSourceProvider;
 import emaki.jiuwu.craft.level.api.ExpSourceRegistration;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class ExpSourceProviderRegistry implements Listener, AutoCloseable {

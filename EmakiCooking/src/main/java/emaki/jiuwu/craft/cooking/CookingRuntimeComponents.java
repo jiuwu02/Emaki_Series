@@ -2,20 +2,19 @@ package emaki.jiuwu.craft.cooking;
 
 import java.util.Map;
 
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
 import emaki.jiuwu.craft.corelib.api.integration.CraftEngineBlockBridge;
 import emaki.jiuwu.craft.corelib.api.integration.CustomBlockBridge;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.runtime.RuntimeComponents;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.runtime.RuntimeComponents;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.cooking.config.AppConfig;
 import emaki.jiuwu.craft.cooking.editor.CookingEditorModule;
 import emaki.jiuwu.craft.cooking.loader.ChoppingBoardRecipeLoader;
@@ -45,13 +44,12 @@ import emaki.jiuwu.craft.cooking.service.SteamerRuntimeService;
 import emaki.jiuwu.craft.cooking.service.WokRuntimeService;
 import emaki.jiuwu.craft.cooking.service.display.CookingDisplayService;
 import emaki.jiuwu.craft.cooking.service.display.CookingTextDisplayService;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
 
 record CookingRuntimeComponents(EmakiScheduling taskScheduler,
-        ExecutionDispatcher executionDispatcher,
         ThreadOwnership threadOwnership,
         YamlConfigLoader<AppConfig> appConfigLoader,
-        LanguageLoader languageLoader,
+        LanguageAccess languageLoader,
         ChoppingBoardRecipeLoader choppingBoardRecipeLoader,
         WokRecipeLoader wokRecipeLoader,
         GrinderRecipeLoader grinderRecipeLoader,
@@ -59,9 +57,9 @@ record CookingRuntimeComponents(EmakiScheduling taskScheduler,
         OvenRecipeLoader ovenRecipeLoader,
         JuicerRecipeLoader juicerRecipeLoader,
         FermentationBarrelRecipeLoader fermentationBarrelRecipeLoader,
-        MessageService messageService,
-        BootstrapService bootstrapService,
-        ItemSourceService coreItemSourceService,
+        MessageAccess messageService,
+        BootstrapAccess bootstrapService,
+        ItemSourceAccess coreItemSourceAccess,
         CraftEngineBlockBridge craftEngineBlockBridge,
         CustomBlockBridge itemsAdderBlockBridge,
         CustomBlockBridge nexoBlockBridge,
@@ -90,16 +88,15 @@ record CookingRuntimeComponents(EmakiScheduling taskScheduler,
         GuiTemplateLoader guiTemplateLoader,
         ChatInputService chatInputService,
         CookingEditorModule editorModule,
-        EditorService editorService) implements RuntimeComponents {
+        EditorHost editorService) implements RuntimeComponents {
 
     @Override
     public Map<Class<?>, Object> services() {
         return RuntimeComponents.services(
                 RuntimeComponents.component(EmakiScheduling.class, taskScheduler),
-                RuntimeComponents.component(ExecutionDispatcher.class, executionDispatcher),
                 RuntimeComponents.component(ThreadOwnership.class, threadOwnership),
                 RuntimeComponents.component(YamlConfigLoader.class, appConfigLoader),
-                RuntimeComponents.component(LanguageLoader.class, languageLoader),
+                RuntimeComponents.component(LanguageAccess.class, languageLoader),
                 RuntimeComponents.component(ChoppingBoardRecipeLoader.class, choppingBoardRecipeLoader),
                 RuntimeComponents.component(WokRecipeLoader.class, wokRecipeLoader),
                 RuntimeComponents.component(GrinderRecipeLoader.class, grinderRecipeLoader),
@@ -107,9 +104,9 @@ record CookingRuntimeComponents(EmakiScheduling taskScheduler,
                 RuntimeComponents.component(OvenRecipeLoader.class, ovenRecipeLoader),
                 RuntimeComponents.component(JuicerRecipeLoader.class, juicerRecipeLoader),
                 RuntimeComponents.component(FermentationBarrelRecipeLoader.class, fermentationBarrelRecipeLoader),
-                RuntimeComponents.component(MessageService.class, messageService),
-                RuntimeComponents.component(BootstrapService.class, bootstrapService),
-                RuntimeComponents.component(ItemSourceService.class, coreItemSourceService),
+                RuntimeComponents.component(MessageAccess.class, messageService),
+                RuntimeComponents.component(BootstrapAccess.class, bootstrapService),
+                RuntimeComponents.component(ItemSourceAccess.class, coreItemSourceAccess),
                 RuntimeComponents.component(CraftEngineBlockBridge.class, craftEngineBlockBridge),
                 RuntimeComponents.component(CustomBlockBridge.class, itemsAdderBlockBridge),
                 RuntimeComponents.component(CookingSettingsService.class, settingsService),

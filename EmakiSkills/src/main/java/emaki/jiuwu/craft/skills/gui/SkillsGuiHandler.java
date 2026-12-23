@@ -5,14 +5,14 @@ import java.util.Map;
 
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.gui.GuiClickContext;
-import emaki.jiuwu.craft.corelib.gui.GuiCloseContext;
-import emaki.jiuwu.craft.corelib.gui.GuiDragContext;
-import emaki.jiuwu.craft.corelib.gui.GuiPagination;
-import emaki.jiuwu.craft.corelib.gui.GuiSession;
-import emaki.jiuwu.craft.corelib.gui.GuiSessionHandler;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiCloseContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiDragContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiPagination;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSession;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSessionHandler;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.skills.EmakiSkillsPlugin;
 import emaki.jiuwu.craft.skills.model.PlayerSkillProfile;
 import emaki.jiuwu.craft.skills.model.SkillDefinition;
@@ -33,7 +33,7 @@ public final class SkillsGuiHandler implements GuiSessionHandler {
     private final PlayerSkillDataStore dataStore;
     private final SkillRegistryService registryService;
     private final CastModeService castModeService;
-    private final MessageService messageService;
+    private final MessageAccess messageService;
     private final SkillsGuiService skillsGuiService;
 
     public SkillsGuiHandler(EmakiSkillsPlugin plugin,
@@ -41,7 +41,7 @@ public final class SkillsGuiHandler implements GuiSessionHandler {
             PlayerSkillDataStore dataStore,
             SkillRegistryService registryService,
             CastModeService castModeService,
-            MessageService messageService,
+            MessageAccess messageService,
             SkillsGuiService skillsGuiService) {
         this.plugin = plugin;
         this.stateService = stateService;

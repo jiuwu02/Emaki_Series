@@ -11,8 +11,8 @@ import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import java.io.IOException;
 import org.bukkit.plugin.Plugin;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class EditorStateStore {
 
@@ -38,14 +38,14 @@ public final class EditorStateStore {
     private static final long RETURN_TTL_MILLIS = 24L * 60L * 60L * 1000L;
 
     private final Plugin plugin;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final File editorRoot;
     private final File templateRoot;
     private final File returnFile;
     private final Map<String, State> states = new ConcurrentHashMap<>();
     private final Map<UUID, ReturnPoint> returns = new ConcurrentHashMap<>();
 
-    public EditorStateStore(Plugin plugin, MessageService messages, File dataFolder) {
+    public EditorStateStore(Plugin plugin, MessageAccess messages, File dataFolder) {
         this.plugin = plugin;
         this.messages = messages;
         this.editorRoot = new File(dataFolder, "editor");

@@ -1,17 +1,16 @@
 package emaki.jiuwu.craft.structure;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
 import emaki.jiuwu.craft.corelib.api.text.ConsoleOutputs;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckLifecycleSupport;
-import emaki.jiuwu.craft.corelib.debug.DebugCommand;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.metrics.BStatsRegistration;
-import emaki.jiuwu.craft.corelib.plugin.AbstractConfigurableEmakiPlugin;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.text.LogMessagesProvider;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigPrecheckLifecycleSupport;
+import emaki.jiuwu.craft.corelib.api.debug.DebugCommand;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.metrics.MetricsRegistration;
+import emaki.jiuwu.craft.corelib.api.plugin.AbstractConfigurableEmakiPlugin;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccessProvider;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.structure.api.EmakiStructureApi;
 import emaki.jiuwu.craft.structure.command.StructureCommandAdapter;
 import emaki.jiuwu.craft.structure.command.StructureCommandRouter;
@@ -35,11 +34,11 @@ import org.bukkit.event.HandlerList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.structure.log.StructureLogTag;
 
-public class EmakiStructurePlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements LogMessagesProvider {
+public class EmakiStructurePlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements MessageAccessProvider {
 
     private static final String MODULE = "structure";
     private static final String ROOT_COMMAND = "estructure";
@@ -64,7 +63,7 @@ public class EmakiStructurePlugin extends AbstractConfigurableEmakiPlugin<AppCon
     private volatile boolean contentReady;
     private ServiceBackedStructureBridge bridge;
     private DebugCommand debugCommand;
-    private BStatsRegistration metrics;
+    private MetricsRegistration metrics;
 
     public EmakiStructurePlugin() {
         super(AppConfig::defaults);
@@ -77,8 +76,8 @@ public class EmakiStructurePlugin extends AbstractConfigurableEmakiPlugin<AppCon
         shutdownStarted.set(false);
         components = lifecycleCoordinator.initialize(this);
         runtimeInitialized = true;
-        setDebugLogger(new DebugLogger(this, components.languageLoader()));
-        debugLogger().setFallbackLoader(EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).languageLoader());
+        setDebugLogger(EmakiCoreLibApi.createModuleDebugLogger(this, components.languageLoader()));
+        debugLogger().setFallbackLoader(EmakiCoreLibApi.getService(LanguageAccess.class));
         debugCommand = new DebugCommand(debugLogger(), DEBUG_MODULES, getName());
         ConfigPrecheckLifecycleSupport.register(new StructureConfigPrecheckContributor(this));
         components.messageService().info(LogTag.STARTUP, "console.plugin_starting");
@@ -87,7 +86,7 @@ public class EmakiStructurePlugin extends AbstractConfigurableEmakiPlugin<AppCon
         registerCommandHandler();
         registerListeners();
         installPublicApi();
-        metrics = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).registerBStats(this, BSTATS_PLUGIN_ID);
+        metrics = EmakiCoreLibApi.registerMetrics(this, BSTATS_PLUGIN_ID);
         components.messageService().info(LogTag.STARTUP, "console.plugin_started");
     }
 
@@ -133,16 +132,16 @@ public class EmakiStructurePlugin extends AbstractConfigurableEmakiPlugin<AppCon
         return components;
     }
 
-    public MessageService messageService() {
+    public MessageAccess messageService() {
         return components == null ? null : components.messageService();
     }
 
-    public LanguageLoader languageLoader() {
+    public LanguageAccess languageLoader() {
         return components == null ? null : components.languageLoader();
     }
 
-    public ExecutionDispatcher executionDispatcher() {
-        return components == null ? null : components.executionDispatcher();
+    public EmakiScheduling scheduling() {
+        return components == null ? null : components.scheduling();
     }
 
     public DebugCommand debugCommand() {
@@ -204,7 +203,7 @@ public class EmakiStructurePlugin extends AbstractConfigurableEmakiPlugin<AppCon
         MultiblockService service = components.multiblockService();
         getServer().getPluginManager().registerEvents(new BlockChangeDetectListener(this, service), this);
         getServer().getPluginManager().registerEvents(new MultiblockInteractListener(this, service), this);
-        EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).furnitureEventRelay()
+        EmakiCoreLibApi.furnitureEventRelay()
                 .subscribe(this, new StructureFurnitureEventSubscriber(service));
     }
 

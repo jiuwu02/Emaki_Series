@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
 import emaki.jiuwu.craft.dungeon.config.AppConfig;
 import emaki.jiuwu.craft.dungeon.config.DungeonConfig;
 import emaki.jiuwu.craft.dungeon.config.DungeonConfig.DailyWindow;
@@ -45,13 +45,13 @@ public final class LimitService {
     private final PlayersDataStore store;
     private final Function<String, DungeonConfig> configOf;
     private final Supplier<AppConfig> appConfig;
-    private final DebugLogger debug;
+    private final DebugLoggerAccess debug;
     private final BiConsumer<String, String> resetListener;
 
     public LimitService(PlayersDataStore store,
             Function<String, DungeonConfig> configOf,
             Supplier<AppConfig> appConfig,
-            DebugLogger debug,
+            DebugLoggerAccess debug,
             BiConsumer<String, String> resetListener) {
         this.store = store;
         this.configOf = configOf;

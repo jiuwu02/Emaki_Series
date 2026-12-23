@@ -3,32 +3,31 @@ package emaki.jiuwu.craft.gem;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.Consumer;
 
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.ServicePriority;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
-import emaki.jiuwu.craft.corelib.action.pipeline.ActionLineRunner;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.ActionLineRunner;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.command.PaperCommandAdapter;
-import emaki.jiuwu.craft.corelib.metrics.BStatsRegistration;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckLifecycleSupport;
-import emaki.jiuwu.craft.corelib.debug.DebugCommand;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.command.PaperCommandAdapter;
+import emaki.jiuwu.craft.corelib.api.metrics.MetricsRegistration;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigPrecheckLifecycleSupport;
+import emaki.jiuwu.craft.corelib.api.debug.DebugCommand;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
 import emaki.jiuwu.craft.gem.integration.GemAttributeBridge;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.plugin.AbstractConfigurableEmakiPlugin;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.plugin.AbstractConfigurableEmakiPlugin;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.ConsoleOutputs;
-import emaki.jiuwu.craft.corelib.text.LogMessagesProvider;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccessProvider;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.gem.action.GemStageRegistrar;
 import emaki.jiuwu.craft.gem.api.EmakiGemApi;
 import emaki.jiuwu.craft.gem.config.AppConfig;
@@ -58,12 +57,13 @@ import emaki.jiuwu.craft.gem.service.GemResonanceService;
 import emaki.jiuwu.craft.gem.service.SocketOpenerService;
 import emaki.jiuwu.craft.gem.apiimpl.DefaultEmakiGemApi;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.readiness.ModuleReadinessPhase;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.Map;
 import java.util.logging.Level;
 
-public class EmakiGemPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements LogMessagesProvider {
+public class EmakiGemPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements MessageAccessProvider {
 
     private static final String ROOT_COMMAND = "egem";
 
@@ -80,7 +80,7 @@ public class EmakiGemPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> i
     private static final int STARTUP_ASCII_END_COLOR = 0xA855F7;
     private static final int BSTATS_PLUGIN_ID = 31767;
 
-    private BStatsRegistration metrics;
+    private MetricsRegistration metrics;
 
     private final GemLifecycleCoordinator lifecycleCoordinator = new GemLifecycleCoordinator();
     private final GemItemLayerPreviewLifecycle itemLayerPreviewLifecycle = new GemItemLayerPreviewLifecycle(this);
@@ -89,14 +89,14 @@ public class EmakiGemPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> i
 
     private EmakiScheduling scheduling;
     private YamlConfigLoader<AppConfig> appConfigLoader;
-    private LanguageLoader languageLoader;
+    private LanguageAccess languageLoader;
     private GemLoader gemLoader;
     private GemItemLoader gemItemLoader;
     private GuiTemplateLoader guiTemplateLoader;
-    private MessageService messageService;
-    private BootstrapService bootstrapService;
+    private MessageAccess messageService;
+    private BootstrapAccess bootstrapService;
     private GuiService guiService;
-    private ItemSourceService coreItemSourceService;
+    private ItemSourceAccess coreItemSourceAccess;
     private GemAttributeBridge pdcAttributeGateway;
     private GemItemMatcher itemMatcher;
     private GemItemFactory itemFactory;
@@ -112,7 +112,7 @@ public class EmakiGemPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> i
     private GemResonanceService resonanceService;
     private ChatInputService chatInputService;
     private GemEditorModule editorModule;
-    private EditorService editorService;
+    private EditorHost editorService;
     private GemPlaceholderExpansion placeholderExpansion;
     private DebugCommand debugCommand;
     private GemStageRegistrar stageRegistrar;
@@ -148,7 +148,7 @@ public class EmakiGemPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> i
         itemLayerPreviewLifecycle.initialize();
         strengthenIntegration.initialize();
         ensurePlaceholderExpansion();
-        metrics = coreLib().registerBStats(this, BSTATS_PLUGIN_ID);
+        metrics = EmakiCoreLibApi.registerMetrics(this, BSTATS_PLUGIN_ID);
         messageService.info(LogTag.STARTUP, "console.plugin_started");
     }
 
@@ -211,23 +211,15 @@ public class EmakiGemPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> i
     }
 
     private void publishReady() {
-        publishReadiness(coreLibPlugin -> coreLibPlugin.markModuleReady(getName()));
+        EmakiCoreLibApi.publishModuleReadiness(getName(), ModuleReadinessPhase.READY);
     }
 
     private void publishLoading() {
-        publishReadiness(coreLibPlugin -> coreLibPlugin.markModuleLoading(getName()));
+        EmakiCoreLibApi.publishModuleReadiness(getName(), ModuleReadinessPhase.LOADING);
     }
 
     private void publishAbsent() {
-        publishReadiness(coreLibPlugin -> coreLibPlugin.markModuleAbsent(getName()));
-    }
-
-    private void publishReadiness(Consumer<EmakiCoreLibPlugin> action) {
-        try {
-            action.accept(coreLib());
-        } catch (RuntimeException | LinkageError exception) {
-            LogTags.send(getLogger(), LogTag.STARTUP, Level.FINE, "startup.readiness_publish_skipped", Map.of("error", exception));
-        }
+        EmakiCoreLibApi.publishModuleReadiness(getName(), ModuleReadinessPhase.ABSENT);
     }
 
 
@@ -246,7 +238,7 @@ public class EmakiGemPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> i
         messageService = components.messageService();
         bootstrapService = components.bootstrapService();
         guiService = components.guiService();
-        coreItemSourceService = components.coreItemSourceService();
+        coreItemSourceAccess = components.coreItemSourceAccess();
         pdcAttributeGateway = components.pdcAttributeGateway();
         itemMatcher = components.itemMatcher();
         itemFactory = components.itemFactory();
@@ -261,7 +253,7 @@ public class EmakiGemPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> i
         chatInputService = components.chatInputService();
         editorModule = components.editorModule();
         editorService = components.editorService();
-        setDebugLogger(new DebugLogger(this, languageLoader));
+        setDebugLogger(EmakiCoreLibApi.createModuleDebugLogger(this, languageLoader));
         debugLogger().setFallbackLoader(coreLib().languageLoader());
         debugCommand = new DebugCommand(debugLogger(), DEBUG_MODULES, getName());
         registerServices(components);
@@ -312,7 +304,7 @@ public class EmakiGemPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> i
         return appConfigLoader;
     }
 
-    public LanguageLoader languageLoader() {
+    public LanguageAccess languageLoader() {
         return languageLoader;
     }
 
@@ -329,11 +321,11 @@ public class EmakiGemPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> i
     }
 
     @Override
-    public MessageService messageService() {
+    public MessageAccess messageService() {
         return messageService;
     }
 
-    public BootstrapService bootstrapService() {
+    public BootstrapAccess bootstrapService() {
         return bootstrapService;
     }
 
@@ -349,16 +341,16 @@ public class EmakiGemPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> i
         return guiService;
     }
 
-    public EmakiCoreLibPlugin coreLib() {
-        return EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
+    public CoreLibHost coreLib() {
+        return EmakiCoreLibApi.requireService(CoreLibHost.class);
     }
 
     public ActionLineRunner actionLines() {
         return coreLib().actionLineRunner(this);
     }
 
-    public ItemSourceService coreItemSourceService() {
-        return coreItemSourceService;
+    public ItemSourceAccess coreItemSourceAccess() {
+        return coreItemSourceAccess;
     }
 
     public GemAttributeBridge pdcAttributeGateway() {
@@ -425,7 +417,7 @@ public class EmakiGemPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> i
         return editorModule;
     }
 
-    public EditorService editorService() {
+    public EditorHost editorService() {
         return editorService;
     }
 

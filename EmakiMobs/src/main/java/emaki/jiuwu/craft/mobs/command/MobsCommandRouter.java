@@ -5,10 +5,10 @@ import emaki.jiuwu.craft.mobs.EmakiMobsPlugin;
 import emaki.jiuwu.craft.mobs.loader.MobSpec;
 import emaki.jiuwu.craft.mobs.service.MobFactory;
 import emaki.jiuwu.craft.corelib.api.command.CommandTabHelper;
-import emaki.jiuwu.craft.corelib.command.EditorCommandSupport;
-import emaki.jiuwu.craft.corelib.command.EditorCommandSupport.Guard;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.command.EditorCommandSupport;
+import emaki.jiuwu.craft.corelib.api.command.EditorCommandSupport.Guard;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
@@ -405,7 +405,7 @@ public final class MobsCommandRouter {
             return;
         }
         Location destination = living.getLocation();
-        TaskToken token = plugin.executionDispatcher().runEntity(plugin, player, () -> {
+        TaskToken token = plugin.scheduling().runForEntity(plugin, player, () -> {
             player.teleport(destination);
             plugin.messageService().send(player, "command.tp_success", Map.of("value", args[1]));
         }, () -> plugin.messageService().send(player, "command.tp_failed"));
@@ -470,10 +470,10 @@ public final class MobsCommandRouter {
         }
         TaskToken token;
         if (sender instanceof Player player) {
-            token = plugin.executionDispatcher().runEntity(plugin, player, delivery,
+            token = plugin.scheduling().runForEntity(plugin, player, delivery,
                     () -> plugin.messageService().warning(LogTag.COMMAND, "console.command_result_recipient_retired"));
         } else {
-            token = plugin.executionDispatcher().runGlobal(plugin, delivery);
+            token = plugin.scheduling().runGlobal(plugin, delivery);
         }
         if (token == null || token.cancelled()) {
             plugin.messageService().warning(LogTag.COMMAND, "console.command_result_schedule_failed");

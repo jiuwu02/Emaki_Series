@@ -11,8 +11,8 @@ import emaki.jiuwu.craft.cooking.model.RecipeDocument;
 import emaki.jiuwu.craft.cooking.model.StationCoordinates;
 import emaki.jiuwu.craft.cooking.model.StationType;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -33,7 +33,7 @@ final class SteamerTickProcessor {
     private final CookingBlockMatcher blockMatcher;
     private final CookingRecipeService recipeService;
     private final CookingRewardService rewardService;
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
     private final SteamerStateCodec codec;
     private CookingCompletionCoordinator completionCoordinator;
 
@@ -42,7 +42,7 @@ final class SteamerTickProcessor {
             CookingBlockMatcher blockMatcher,
             CookingRecipeService recipeService,
             CookingRewardService rewardService,
-            ItemSourceService itemSourceService,
+            ItemSourceAccess itemSourceService,
             SteamerStateCodec codec) {
         this.plugin = plugin;
         this.settingsService = settingsService;

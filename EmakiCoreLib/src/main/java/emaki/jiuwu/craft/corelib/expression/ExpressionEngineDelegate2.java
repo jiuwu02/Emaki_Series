@@ -1,4 +1,6 @@
 package emaki.jiuwu.craft.corelib.expression;
+import emaki.jiuwu.craft.corelib.expression.RandomExpressionEvaluator;
+import emaki.jiuwu.craft.corelib.api.expression.ExpressionRules;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -6,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
-import emaki.jiuwu.craft.corelib.math.Randoms;
+import emaki.jiuwu.craft.corelib.api.math.Randoms;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 
 final class ExpressionEngineDelegate2 {

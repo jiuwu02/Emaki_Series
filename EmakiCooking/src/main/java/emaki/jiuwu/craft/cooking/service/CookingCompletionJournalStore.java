@@ -28,13 +28,13 @@ import java.util.stream.Stream;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import emaki.jiuwu.craft.corelib.api.async.AsyncFailures;
-import emaki.jiuwu.craft.corelib.async.AsyncFileService;
-import emaki.jiuwu.craft.corelib.async.AsyncFileService.DrainResult;
-import emaki.jiuwu.craft.corelib.async.AsyncFileService.FileScope;
+import emaki.jiuwu.craft.corelib.api.async.AsyncFileAccess;
+import emaki.jiuwu.craft.corelib.api.async.AsyncFileAccess.DrainResult;
+import emaki.jiuwu.craft.corelib.api.async.AsyncFileAccess.FileScope;
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.log.EmakiLog;
+import emaki.jiuwu.craft.corelib.api.log.EmakiLog;
 import emaki.jiuwu.craft.cooking.model.StationCoordinates;
 import emaki.jiuwu.craft.cooking.model.StationType;
 import emaki.jiuwu.craft.cooking.service.CookingCompletionOperation.CommitMode;
@@ -43,8 +43,8 @@ import emaki.jiuwu.craft.cooking.service.CookingCompletionOperation.Status;
 import emaki.jiuwu.craft.cooking.service.CookingCompletionOperation.Unit;
 import emaki.jiuwu.craft.cooking.service.CookingCompletionOperation.UnitKind;
 import emaki.jiuwu.craft.cooking.service.CookingCompletionOperation.UnitState;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class CookingCompletionJournalStore {
@@ -77,7 +77,7 @@ public final class CookingCompletionJournalStore {
         );
     }
 
-    public CookingCompletionJournalStore(JavaPlugin plugin, AsyncFileService asyncFileService) {
+    public CookingCompletionJournalStore(JavaPlugin plugin, AsyncFileAccess asyncFileService) {
         this(plugin, asyncFileService == null ? null : asyncFileService.defaultScope());
     }
 
@@ -203,7 +203,7 @@ public final class CookingCompletionJournalStore {
         sealed.set(true);
         TimeUnit resolvedUnit = unit == null ? TimeUnit.SECONDS : unit;
         return fileScope == null
-                ? new DrainResult(true, 0, List.of())
+                ? DrainResult.of(true, 0, List.of())
                 : fileScope.sealAndDrain(Math.max(1L, timeout), resolvedUnit);
     }
 

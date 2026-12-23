@@ -38,7 +38,7 @@ final class CookingCompletionStateAccesses {
                     result.completeExceptionally(error);
                 }
             });
-            if (handle == null) {
+            if (handle == null || handle == TaskToken.UNAVAILABLE) {
                 result.completeExceptionally(new IllegalStateException("工位位置执行被拒绝"));
             }
         } catch (Throwable error) {

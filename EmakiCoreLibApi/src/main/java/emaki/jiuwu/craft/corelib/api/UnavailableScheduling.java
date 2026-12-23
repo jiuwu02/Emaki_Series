@@ -68,6 +68,11 @@ final class UnavailableScheduling implements EmakiScheduling {
     }
 
     @Override
+    public TaskToken runAtLocationLater(Plugin owner, Location location, Runnable task, long delayTicks) {
+        return TaskToken.UNAVAILABLE;
+    }
+
+    @Override
     public TaskToken runAsync(Plugin owner, Runnable task) {
         return TaskToken.UNAVAILABLE;
     }

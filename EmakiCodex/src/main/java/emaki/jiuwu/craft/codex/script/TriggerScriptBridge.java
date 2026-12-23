@@ -1,4 +1,5 @@
 package emaki.jiuwu.craft.codex.script;
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -13,11 +14,11 @@ import org.graalvm.polyglot.Value;
 import emaki.jiuwu.craft.codex.EmakiCodexPlugin;
 import emaki.jiuwu.craft.codex.api.AdvancementTriggerRegistration;
 import emaki.jiuwu.craft.codex.apiimpl.DefaultCodexExtensions;
-import emaki.jiuwu.craft.corelib.script.host.ScriptHost;
-import emaki.jiuwu.craft.corelib.script.host.ScriptHostSettings;
-import emaki.jiuwu.craft.corelib.script.host.ScriptLoadReport;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptHost;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptHostSettings;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptLoadReport;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class TriggerScriptBridge {
@@ -52,7 +53,7 @@ public final class TriggerScriptBridge {
         }
         releaseExampleScript();
         TriggerScriptBinding binding = new TriggerScriptBinding(this);
-        ScriptHost created = new ScriptHost(plugin, scriptsDirectory, settings, Map.of(BINDING_NAME, binding));
+        ScriptHost created = EmakiCoreLibApi.createScriptHost(plugin, scriptsDirectory, settings, Map.of(BINDING_NAME, binding));
         binding.bindHost(created);
         host = created;
         report(created.load());

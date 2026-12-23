@@ -6,7 +6,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.yaml.YamlDirectoryLoader;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlDirectoryLoader;
 
 public final class EnhancementRecipeLoader extends YamlDirectoryLoader<EnhancementRecipe> {
 

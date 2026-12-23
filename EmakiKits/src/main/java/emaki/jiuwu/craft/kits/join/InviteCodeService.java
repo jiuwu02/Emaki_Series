@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.kits.join;
 
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.kits.config.AppConfig;
 import emaki.jiuwu.craft.kits.model.ClaimResult;
 import emaki.jiuwu.craft.kits.model.KitDefinition;
@@ -19,12 +19,12 @@ import java.util.function.Supplier;
 
 public final class InviteCodeService {
 
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final KitService kits;
     private final KitStore store;
     private final Supplier<AppConfig> config;
 
-    public InviteCodeService(MessageService messages, KitService kits, KitStore store,
+    public InviteCodeService(MessageAccess messages, KitService kits, KitStore store,
                              Supplier<AppConfig> config) {
         this.messages = messages;
         this.kits = kits;

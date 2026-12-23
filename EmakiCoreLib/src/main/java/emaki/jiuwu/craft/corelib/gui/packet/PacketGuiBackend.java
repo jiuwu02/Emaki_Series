@@ -41,34 +41,35 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerWi
 
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.gui.GuiBackend;
-import emaki.jiuwu.craft.corelib.gui.GuiClickThrottle;
-import emaki.jiuwu.craft.corelib.gui.GuiClickType;
-import emaki.jiuwu.craft.corelib.gui.GuiDebugSupport;
-import emaki.jiuwu.craft.corelib.gui.GuiSession;
-import emaki.jiuwu.craft.corelib.gui.GuiSessionRegistry;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.gui.SoundParser;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
+import emaki.jiuwu.craft.corelib.api.gui.GuiBackend;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickThrottle;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickType;
+import emaki.jiuwu.craft.corelib.api.gui.GuiDebugSupport;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSession;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSessionRegistry;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.gui.SoundParser;
 
 public final class PacketGuiBackend implements GuiBackend, Listener {
 
     static final int PLAYER_INVENTORY_SLOTS = 36;
 
     final JavaPlugin plugin;
-    private final ExecutionDispatcher executionDispatcher;
+    private final EmakiScheduling scheduling;
     final AtomicInteger windowIdCounter = new AtomicInteger(1);
     final Map<UUID, PacketWindow> windows = new ConcurrentHashMap<>();
     final ClickListener clickListener = new ClickListener();
     private final AtomicBoolean registered = new AtomicBoolean();
     private final AtomicReference<CompletableFuture<Void>> shutdownFuture = new AtomicReference<>();
 
-    public PacketGuiBackend(JavaPlugin plugin, ExecutionDispatcher executionDispatcher) {
-        if (executionDispatcher == null) {
-            throw new IllegalArgumentException("executionDispatcher");
+    public PacketGuiBackend(JavaPlugin plugin, EmakiScheduling scheduling) {
+        if (scheduling == null) {
+            throw new IllegalArgumentException("scheduling");
         }
         this.plugin = plugin;
-        this.executionDispatcher = executionDispatcher;
+        this.scheduling = scheduling;
         PacketEvents.getAPI().getEventManager().registerListener(clickListener);
         Bukkit.getPluginManager().registerEvents(this, plugin);
         registered.set(true);
@@ -271,7 +272,7 @@ public final class PacketGuiBackend implements GuiBackend, Listener {
             return CompletableFuture.completedFuture(null);
         }
         try {
-            return executionDispatcher.submitGlobal(plugin, () -> {
+            return scheduling.submitGlobal(plugin, () -> {
                 HandlerList.unregisterAll(this);
                 return null;
             }).orTimeout(2L, TimeUnit.SECONDS).handle((ignored, throwable) -> {
@@ -304,7 +305,8 @@ public final class PacketGuiBackend implements GuiBackend, Listener {
         };
         if (viewer != null) {
             try {
-                if (executionDispatcher.runEntity(plugin, viewer, entityCleanup, retiredCleanup) != null) {
+                TaskToken token = scheduling.runForEntity(plugin, viewer, entityCleanup, retiredCleanup);
+                if (token != null && token != TaskToken.UNAVAILABLE) {
                     return completion;
                 }
                 debug(null, "common.gui.packet_shutdown_dispatch_rejected", windowFields(window));
@@ -394,7 +396,7 @@ public final class PacketGuiBackend implements GuiBackend, Listener {
                     expectedWindow,
                     GuiDebugSupport.replacements("phase", phase)
             ));
-            if (executionDispatcher.runEntity(plugin, viewer, () -> {
+            TaskToken token = scheduling.runForEntity(plugin, viewer, () -> {
                 try {
                     debug(viewer, "common.gui.packet_dispatch_execute", windowFields(
                             expectedWindow,
@@ -410,7 +412,8 @@ public final class PacketGuiBackend implements GuiBackend, Listener {
                         authoritativeResync(viewer, expectedWindow, phase + "-exception");
                     }
                 }
-            }, retired) != null) {
+            }, retired);
+            if (token != null && token != TaskToken.UNAVAILABLE) {
                 return;
             }
             if (retiredOnce.compareAndSet(false, true)) {

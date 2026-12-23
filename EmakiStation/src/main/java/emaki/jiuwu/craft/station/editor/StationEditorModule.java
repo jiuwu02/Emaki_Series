@@ -1,5 +1,6 @@
 package emaki.jiuwu.craft.station.editor;
 
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -17,18 +18,18 @@ import emaki.jiuwu.craft.corelib.api.item.ItemComponentPatch;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.editor.EditorBrowserRoot;
-import emaki.jiuwu.craft.corelib.editor.EditorFieldSpec;
-import emaki.jiuwu.craft.corelib.editor.EditorMenuMeta;
-import emaki.jiuwu.craft.corelib.editor.EditorModule;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.editor.EditorSession;
-import emaki.jiuwu.craft.corelib.editor.EditorValidator;
-import emaki.jiuwu.craft.corelib.editor.YamlTextDocument;
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
-import emaki.jiuwu.craft.corelib.yaml.YamlDirectoryLoader.LoadedYamlEntry;
+import emaki.jiuwu.craft.corelib.api.editor.EditorBrowserRoot;
+import emaki.jiuwu.craft.corelib.api.editor.EditorFieldSpec;
+import emaki.jiuwu.craft.corelib.api.editor.EditorMenuMeta;
+import emaki.jiuwu.craft.corelib.api.editor.EditorModule;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.editor.EditorSession;
+import emaki.jiuwu.craft.corelib.api.editor.EditorValidator;
+import emaki.jiuwu.craft.corelib.api.editor.YamlTextDocument;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlDirectoryLoader.LoadedYamlEntry;
 import emaki.jiuwu.craft.station.EmakiStationPlugin;
 import emaki.jiuwu.craft.station.config.PurchaseSettings;
 import emaki.jiuwu.craft.station.definition.StationLoader;
@@ -36,7 +37,7 @@ import emaki.jiuwu.craft.station.dismantle.DismantleRecipeLoader;
 import emaki.jiuwu.craft.station.dismantle.DismantleStationLoader;
 import emaki.jiuwu.craft.station.recipe.RecipeCost;
 import emaki.jiuwu.craft.station.recipe.RecipeLoader;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public final class StationEditorModule implements EditorModule {
 
@@ -49,17 +50,17 @@ public final class StationEditorModule implements EditorModule {
     public static final String TYPE_PREVIEW = "preview";
 
     private final EmakiStationPlugin plugin;
-    private EditorService service;
+    private EditorHost service;
 
     public StationEditorModule(EmakiStationPlugin plugin) {
         this.plugin = plugin;
     }
 
-    public void bind(EditorService service) {
+    public void bind(EditorHost service) {
         this.service = service;
     }
 
-    public EditorService service() {
+    public EditorHost service() {
         return service;
     }
 
@@ -480,7 +481,7 @@ public final class StationEditorModule implements EditorModule {
                 "minecraft:custom_name", ItemComponentPatch.set("<white>" + name + "</white>"),
                 "minecraft:lore", ItemComponentPatch.set(List.of("<dark_gray>" + file + "</dark_gray>"))));
         return GuiItemBuilder.build(definition, Map.of(),
-                plugin == null ? null : plugin.coreLib().configuredItemService());
+                plugin == null ? null : EmakiCoreLibApi.configuredItemService());
     }
 
     private static String previewToken(EditorSession session) {

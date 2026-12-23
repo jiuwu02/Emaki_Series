@@ -1,4 +1,5 @@
 package emaki.jiuwu.craft.dungeon.command;
+import emaki.jiuwu.craft.corelib.api.debug.DebugCommand;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -17,8 +18,8 @@ import emaki.jiuwu.craft.corelib.api.chat.ChatInputRequest;
 import emaki.jiuwu.craft.corelib.api.chat.ChatInputResult;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.audit.AuditService;
 import emaki.jiuwu.craft.dungeon.challenge.ChallengeService;
 import emaki.jiuwu.craft.dungeon.config.DungeonConfig;
@@ -60,7 +61,7 @@ public final class DungeonCommandRouter {
     );
 
     private final Plugin plugin;
-    final MessageService messages;
+    final MessageAccess messages;
     final ChallengeService challenge;
     private final RecoveryService recovery;
     final SnapshotManager snapshots;
@@ -110,9 +111,9 @@ public final class DungeonCommandRouter {
 
     private emaki.jiuwu.craft.dungeon.random.command.RandomCommands randomCommands;
 
-    volatile emaki.jiuwu.craft.corelib.debug.DebugCommand debugCommand;
+    volatile emaki.jiuwu.craft.corelib.api.debug.DebugCommand debugCommand;
 
-    public void bindDebug(emaki.jiuwu.craft.corelib.debug.DebugCommand debugCommand) {
+    public void bindDebug(emaki.jiuwu.craft.corelib.api.debug.DebugCommand debugCommand) {
         this.debugCommand = debugCommand;
     }
 
@@ -155,7 +156,7 @@ public final class DungeonCommandRouter {
             messages.send(sender, CommandKeys.NO_PERMISSION, Map.of());
             return;
         }
-        emaki.jiuwu.craft.corelib.debug.DebugCommand command = debugCommand;
+        emaki.jiuwu.craft.corelib.api.debug.DebugCommand command = debugCommand;
         if (command == null) {
             return;
         }
@@ -362,7 +363,7 @@ public final class DungeonCommandRouter {
     private void adminClearSlots(CommandSender sender) { new DungeonCommandRouterDelegate(this).adminClearSlots(sender); }
 
     public DungeonCommandRouter(Plugin plugin,
-            MessageService messages,
+            MessageAccess messages,
             ChallengeService challenge,
             RecoveryService recovery,
             SnapshotManager snapshots,
@@ -841,7 +842,7 @@ public final class DungeonCommandRouter {
         }
         if ("debug".equals(root) && (sender.hasPermission("emakidungeon.debug")
                 || sender.hasPermission("emakidungeon.admin"))) {
-            emaki.jiuwu.craft.corelib.debug.DebugCommand command = debugCommand;
+            emaki.jiuwu.craft.corelib.api.debug.DebugCommand command = debugCommand;
             return command == null ? List.of()
                     : command.tabComplete(Arrays.copyOfRange(args, 1, args.length));
         }

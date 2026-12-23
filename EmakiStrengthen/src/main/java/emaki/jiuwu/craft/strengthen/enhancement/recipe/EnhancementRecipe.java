@@ -10,9 +10,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.condition.ConditionBlock;
-import emaki.jiuwu.craft.corelib.matcher.Matcher;
-import emaki.jiuwu.craft.corelib.quantity.Quantity;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionBlock;
+import emaki.jiuwu.craft.corelib.api.matcher.Matcher;
+import emaki.jiuwu.craft.corelib.api.quantity.Quantity;
 import emaki.jiuwu.craft.strengthen.enhancement.cost.CurrencyConfig;
 import emaki.jiuwu.craft.strengthen.enhancement.cost.MaterialSlotConfig;
 import emaki.jiuwu.craft.strengthen.enhancement.pity.PityCounterConfig;

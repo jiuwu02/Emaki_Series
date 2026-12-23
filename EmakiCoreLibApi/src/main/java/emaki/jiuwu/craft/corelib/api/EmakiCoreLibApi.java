@@ -2,6 +2,8 @@ package emaki.jiuwu.craft.corelib.api;
 
 import emaki.jiuwu.craft.corelib.api.contract.BridgeState;
 import java.util.List;
+import emaki.jiuwu.craft.corelib.api.editor.YamlTextDocument;
+import emaki.jiuwu.craft.corelib.api.editor.EditorFieldSpec;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -10,8 +12,10 @@ import java.util.concurrent.CompletableFuture;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -38,6 +42,7 @@ import emaki.jiuwu.craft.corelib.api.animation.AnimationDefinition;
 import emaki.jiuwu.craft.corelib.api.animation.AnimationListener;
 import emaki.jiuwu.craft.corelib.api.animation.AnimationPlaybackHandle;
 import emaki.jiuwu.craft.corelib.api.animation.AnimationRegistration;
+import emaki.jiuwu.craft.corelib.api.cache.CacheManager;
 import emaki.jiuwu.craft.corelib.api.capability.ApiCapability;
 import emaki.jiuwu.craft.corelib.api.capability.CapabilityRegistration;
 import emaki.jiuwu.craft.corelib.api.command.CommandMapGuard;
@@ -47,12 +52,32 @@ import emaki.jiuwu.craft.corelib.api.diagnostics.CoreDiagnosticMessages;
 import emaki.jiuwu.craft.corelib.api.diagnostics.CoreDiagnosticRegistration;
 import emaki.jiuwu.craft.corelib.api.dialog.CoreLibDialogs;
 import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemDefinition;
+import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemAccess;
 import emaki.jiuwu.craft.corelib.api.item.ItemBuildResult;
 import emaki.jiuwu.craft.corelib.api.item.ItemComponentCapability;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.furniture.FurnitureEventAccess;
+import emaki.jiuwu.craft.corelib.api.placeholder.AbstractEmakiPlaceholderExpansion;
+import emaki.jiuwu.craft.corelib.api.expression.ExpressionAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.economy.EconomyManager;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapHooks;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import emaki.jiuwu.craft.corelib.api.async.AsyncFileAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.AsyncYamlAccess;
+import emaki.jiuwu.craft.corelib.api.assembly.NamespaceRegistry;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.metrics.MetricsRegistration;
 import emaki.jiuwu.craft.corelib.api.readiness.ModuleReadinessListener;
 import emaki.jiuwu.craft.corelib.api.readiness.ModuleReadinessPhase;
 import emaki.jiuwu.craft.corelib.api.readiness.ReadinessRegistration;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.display.TextDisplayService;
+import emaki.jiuwu.craft.corelib.api.display.ItemDisplayService;
+import emaki.jiuwu.craft.corelib.api.display.DisplayRuntimeSettings;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreCronSubscription;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreDeathContextProvider;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreDeathContextRegistration;
@@ -91,6 +116,147 @@ public final class EmakiCoreLibApi {
      */
     public static <T> T requireService(@NotNull Class<T> type) { return EmakiCoreLibApiDelegate.requireService(type); }
 
+    /** Resolves an optional runtime service, returning {@code null} when it is unavailable. */
+    public static <T> @Nullable T getService(@Nullable Class<T> type) { return EmakiCoreLibApiDelegate.getService(type); }
+
+    /** Resolves the shared item source access contract through the installed CoreLib bridge. */
+    public static @NotNull ItemSourceAccess itemSourceService() {
+        return EmakiCoreLibApiDelegate.itemSourceService();
+    }
+
+    /** Resolves the shared configured item access contract through the installed CoreLib bridge. */
+    public static @NotNull ConfiguredItemAccess configuredItemService() {
+        return EmakiCoreLibApiDelegate.configuredItemService();
+    }
+
+    /** Resolves the normalized furniture event relay through the installed CoreLib bridge. */
+    public static @NotNull FurnitureEventAccess furnitureEventRelay() {
+        return EmakiCoreLibApiDelegate.furnitureEventRelay();
+    }
+
+    public static @NotNull AsyncYamlAccess asyncYamlFiles() {
+        return EmakiCoreLibApiDelegate.asyncYamlFiles();
+    }
+
+    public static @NotNull AsyncYamlAccess asyncYamlFiles(@Nullable Plugin owner) {
+        return EmakiCoreLibApiDelegate.asyncYamlFiles(owner);
+    }
+
+    public static @NotNull AsyncFileAccess.FileScope asyncFileScope(@Nullable Plugin owner) {
+        return EmakiCoreLibApiDelegate.asyncFileScope(owner);
+    }
+
+    public static @NotNull MessageAccess createModuleMessageAccess(JavaPlugin plugin, LanguageAccess language, String defaultPrefix, boolean includePrefixInLogs) {
+        return EmakiCoreLibApiDelegate.createModuleMessageAccess(plugin, language, defaultPrefix, includePrefixInLogs);
+    }
+
+    public static @NotNull MessageAccess createModuleMessageAccess(JavaPlugin plugin, LanguageAccess language, String defaultPrefix) {
+        return createModuleMessageAccess(plugin, language, defaultPrefix, false);
+    }
+
+    public static @NotNull MessageAccess createModuleMessageAccess(JavaPlugin plugin, String defaultPrefix, Function<String, String> messageResolver, BiFunction<String, Map<String, ?>, String> replacementResolver, boolean includePrefixInLogs) {
+        return EmakiCoreLibApiDelegate.createModuleMessageAccess(plugin, defaultPrefix, messageResolver, replacementResolver, includePrefixInLogs);
+    }
+
+    public static @NotNull DebugLoggerAccess createModuleDebugLogger(JavaPlugin plugin, LanguageAccess language) {
+        return EmakiCoreLibApiDelegate.createModuleDebugLogger(plugin, language);
+    }
+
+    public static @NotNull BootstrapAccess createBootstrapService(JavaPlugin plugin, MessageAccess messages,
+            List<String> versionedFiles, List<String> staticFiles, List<String> defaultDataFiles,
+            List<String> extraDirectories, BootstrapHooks hooks) {
+        return EmakiCoreLibApiDelegate.createBootstrapService(plugin, messages, versionedFiles, staticFiles,
+                defaultDataFiles, extraDirectories, hooks);
+    }
+
+    public static @NotNull EconomyManager createEconomyManager(JavaPlugin plugin) {
+        return EmakiCoreLibApiDelegate.createEconomyManager(plugin);
+    }
+
+    /** Resolves the shared namespace registry through the installed CoreLib bridge. */
+    public static @NotNull NamespaceRegistry namespaceRegistry() {
+        return EmakiCoreLibApiDelegate.namespaceRegistry();
+    }
+
+    /** Creates a module-scoped language access facade through the installed CoreLib bridge. */
+    public static @NotNull LanguageAccess createModuleLanguageAccess(@NotNull JavaPlugin plugin) {
+        return EmakiCoreLibApiDelegate.createModuleLanguageAccess(plugin);
+    }
+
+    /** Creates a bounded cache manager through the installed CoreLib bridge. */
+    public static <K, V> @NotNull CacheManager<K, V> createCacheManager(int maxSize, long expireAfterAccessMillis) {
+        return EmakiCoreLibApiDelegate.createCacheManager(maxSize, expireAfterAccessMillis);
+    }
+
+    /** Applies PlaceholderAPI placeholders when available; null when unavailable or on failure. */
+    public static @Nullable String applyPlaceholderApi(@Nullable Player player, @NotNull String text) {
+        return EmakiCoreLibApiDelegate.applyPlaceholderApi(player, text);
+    }
+
+    /** Returns the current CoreLib config model, or null when unavailable. */
+    public static @Nullable CoreLibConfig configModel() {
+        return EmakiCoreLibApiDelegate.configModel();
+    }
+
+    /** Returns the owning core plugin instance, or null when unavailable. */
+    public static @Nullable Plugin ownerPlugin() {
+        return EmakiCoreLibApiDelegate.ownerPlugin();
+    }
+
+    public static @NotNull TextDisplayService createTextDisplayService(@NotNull Plugin owner, @Nullable String backendName,
+            @Nullable DisplayRuntimeSettings settings, @NotNull EmakiScheduling dispatcher) {
+        return EmakiCoreLibApiDelegate.createTextDisplayService(owner, backendName, settings, dispatcher);
+    }
+
+    public static @NotNull ItemDisplayService createItemDisplayService(@NotNull Plugin owner, @Nullable String backendName,
+            @Nullable DisplayRuntimeSettings settings, @NotNull EmakiScheduling dispatcher) {
+        return EmakiCoreLibApiDelegate.createItemDisplayService(owner, backendName, settings, dispatcher);
+    }
+
+    public static @NotNull List<EditorFieldSpec> structuralEditorSpecs(@Nullable YamlTextDocument draft,
+            @Nullable String[] base, @Nullable List<EditorFieldSpec> curated) {
+        return EmakiCoreLibApiDelegate.structuralEditorSpecs(draft, base, curated);
+    }
+
+    public static @NotNull String describeEditorValue(@Nullable Object value) {
+        return EmakiCoreLibApiDelegate.describeEditorValue(value);
+    }
+    public static @NotNull emaki.jiuwu.craft.corelib.api.editor.EditorHost createEditorService(org.bukkit.plugin.java.JavaPlugin plugin, emaki.jiuwu.craft.corelib.api.gui.GuiService gui, emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader templates, emaki.jiuwu.craft.corelib.api.text.MessageAccess messages, emaki.jiuwu.craft.corelib.api.chat.ChatInputService chatInput, emaki.jiuwu.craft.corelib.api.editor.EditorModule module) {
+        return EmakiCoreLibApiDelegate.createEditorService(plugin, gui, templates, messages, chatInput, module);
+    }
+    public static boolean isScriptEngineAvailable() {
+        return EmakiCoreLibApiDelegate.isScriptEngineAvailable();
+    }
+
+    public static @NotNull emaki.jiuwu.craft.corelib.api.script.host.ScriptHost createScriptHost(@Nullable org.bukkit.plugin.Plugin owner, @NotNull java.nio.file.Path scriptsDirectory, @NotNull emaki.jiuwu.craft.corelib.api.script.host.ScriptHostSettings settings, @NotNull java.util.Map<String, Object> bindings) {
+        return EmakiCoreLibApiDelegate.createScriptHost(owner, scriptsDirectory, settings, bindings);
+    }
+
+    /** Renders PlaceholderAPI placeholders with the same semantics as corelib PlaceholderRenderer.renderPapi. */
+    public static String renderPapi(Player player, String text, DebugLoggerAccess debugLogger, String source) {
+        return EmakiCoreLibApiDelegate.renderPapi(player, text, debugLogger, source);
+    }
+
+    /** Applies PlaceholderAPI placeholders (throws when the API or call fails, matching PlaceholderAPI.setPlaceholders). */
+    public static String setPlaceholders(@Nullable Player player, @NotNull String text) {
+        return EmakiCoreLibApiDelegate.setPlaceholders(player, text);
+    }
+
+    /** Expression evaluation backend exposed through the installed CoreLib bridge. */
+    public static ExpressionAccess expressionAccess() {
+        return EmakiCoreLibApiDelegate.expressionAccess();
+    }
+
+    /** Registers a placeholder expansion through the installed CoreLib bridge. */
+    public static boolean registerPlaceholderExpansion(@NotNull AbstractEmakiPlaceholderExpansion expansion) {
+        return EmakiCoreLibApiDelegate.registerPlaceholderExpansion(expansion);
+    }
+
+    /** Unregisters a placeholder expansion through the installed CoreLib bridge. */
+    public static void unregisterPlaceholderExpansion(@NotNull AbstractEmakiPlaceholderExpansion expansion) {
+        EmakiCoreLibApiDelegate.unregisterPlaceholderExpansion(expansion);
+    }
+
     /**
      * {@return availability and identity metadata; never {@code null}, and
      * {@link emaki.jiuwu.craft.corelib.api.contract.ApiStatus#notInstalled()} when no bridge is installed}
@@ -106,6 +272,11 @@ public final class EmakiCoreLibApi {
      * {@return the Folia-safe scheduling view; never {@code null}, and a no-op implementation whose tokens are already cancelled when EmakiCoreLib is unavailable}
      */
     public static @NotNull EmakiScheduling scheduling() { return EmakiCoreLibApiDelegate.scheduling(); }
+
+    /** Registers optional bStats metrics and returns a no-op handle when CoreLib is unavailable. */
+    public static @NotNull MetricsRegistration registerMetrics(@Nullable JavaPlugin plugin, int pluginId) {
+        return EmakiCoreLibApiDelegate.registerMetrics(plugin, pluginId);
+    }
 
     /** Resolves the shared world mount support used to create and unload worlds on Folia, where the vanilla world creation API is a stub.
      * <p>The implementation lives in the EmakiNms runtime library that EmakiCoreLib downloads and loads itself; it is created on first use and shared by every caller. On non-Folia servers the implementation delegates to the plain Bukkit world API.</p>
@@ -409,6 +580,11 @@ public final class EmakiCoreLibApi {
      */
     public static boolean isModuleReady(@Nullable String moduleName) { return EmakiCoreLibApiDelegate.isModuleReady(moduleName); }
 
+    /** Publishes a module readiness transition through the shared registry. No-ops when CoreLib is unavailable. */
+    public static void publishModuleReadiness(@Nullable String moduleName, @Nullable ModuleReadinessPhase phase) {
+        EmakiCoreLibApiDelegate.publishModuleReadiness(moduleName, phase);
+    }
+
     /** Registers a listener for every readiness transition. The same owner/module registration replaces the previous listener and does not emit the current state immediately; query {@link #isModuleReady} when needed. The listener runs on the publishing thread until the handle closes or owner disables
      */
     public static @NotNull ReadinessRegistration addModuleListener(@Nullable Plugin owner,
@@ -475,6 +651,11 @@ public final class EmakiCoreLibApi {
         /** {@return the Folia-safe scheduling view} */
         @NotNull
         EmakiScheduling scheduling();
+
+        /** Backs {@link EmakiCoreLibApi#registerMetrics(JavaPlugin, int)}. */
+        default @NotNull MetricsRegistration registerMetrics(@Nullable JavaPlugin plugin, int pluginId) {
+            return MetricsRegistration.unavailable(plugin, pluginId);
+        }
 
         /** Backs {@link EmakiCoreLibApi#worldMountSupport()}. A default {@code null} keeps a newer API facade safe when it encounters an older runtime bridge that does not implement it yet
          * @return the shared world mount support
@@ -777,6 +958,10 @@ public final class EmakiCoreLibApi {
          */
         boolean isModuleReady(@Nullable String moduleName);
 
+        /** Backs {@link EmakiCoreLibApi#publishModuleReadiness(String, ModuleReadinessPhase)}. */
+        default void publishModuleReadiness(@Nullable String moduleName, @Nullable ModuleReadinessPhase phase) {
+        }
+
         /** Backs {@link EmakiCoreLibApi#addModuleListener(Plugin, String, ModuleReadinessListener)} by delegating to the runtime readiness registry. Replaces that owner's previous listener for the same module and does not invoke it at registration time
          * @param owner      plugin that owns the listener lifecycle
          * @param moduleName the watched module's plugin name
@@ -835,6 +1020,134 @@ public final class EmakiCoreLibApi {
         }
 
         default <T> T requireService(Class<T> type) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default <T> T getService(@Nullable Class<T> type) {
+            return null;
+        }
+
+        default @NotNull ItemSourceAccess itemSourceService() {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default @NotNull ConfiguredItemAccess configuredItemService() {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default @NotNull FurnitureEventAccess furnitureEventRelay() {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default @NotNull AsyncYamlAccess asyncYamlFiles() {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default @NotNull AsyncYamlAccess asyncYamlFiles(@Nullable Plugin owner) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default @NotNull AsyncFileAccess.FileScope asyncFileScope(@Nullable Plugin owner) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default @NotNull MessageAccess createModuleMessageAccess(JavaPlugin plugin, LanguageAccess language, String defaultPrefix, boolean includePrefixInLogs) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default @NotNull MessageAccess createModuleMessageAccess(JavaPlugin plugin, LanguageAccess language, String defaultPrefix) {
+            return createModuleMessageAccess(plugin, language, defaultPrefix, false);
+        }
+
+        default @NotNull MessageAccess createModuleMessageAccess(JavaPlugin plugin, String defaultPrefix, Function<String, String> messageResolver, BiFunction<String, Map<String, ?>, String> replacementResolver, boolean includePrefixInLogs) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default @NotNull DebugLoggerAccess createModuleDebugLogger(JavaPlugin plugin, LanguageAccess language) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default @NotNull BootstrapAccess createBootstrapService(JavaPlugin plugin, MessageAccess messages,
+                List<String> versionedFiles, List<String> staticFiles, List<String> defaultDataFiles,
+                List<String> extraDirectories, BootstrapHooks hooks) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default @NotNull EconomyManager createEconomyManager(JavaPlugin plugin) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default @NotNull NamespaceRegistry namespaceRegistry() {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default @NotNull LanguageAccess createModuleLanguageAccess(@NotNull JavaPlugin plugin) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default <K, V> @NotNull CacheManager<K, V> createCacheManager(int maxSize, long expireAfterAccessMillis) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default @Nullable String applyPlaceholderApi(@Nullable Player player, @NotNull String text) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default boolean isScriptEngineAvailable() {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default @NotNull emaki.jiuwu.craft.corelib.api.script.host.ScriptHost createScriptHost(@Nullable org.bukkit.plugin.Plugin owner, @NotNull java.nio.file.Path scriptsDirectory, @NotNull emaki.jiuwu.craft.corelib.api.script.host.ScriptHostSettings settings, @NotNull java.util.Map<String, Object> bindings) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default @Nullable CoreLibConfig configModel() {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default @Nullable Plugin ownerPlugin() {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default @NotNull TextDisplayService createTextDisplayService(@NotNull Plugin owner, @Nullable String backendName,
+                @Nullable DisplayRuntimeSettings settings, @NotNull EmakiScheduling dispatcher) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default @NotNull ItemDisplayService createItemDisplayService(@NotNull Plugin owner, @Nullable String backendName,
+                @Nullable DisplayRuntimeSettings settings, @NotNull EmakiScheduling dispatcher) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default @NotNull List<EditorFieldSpec> structuralEditorSpecs(@Nullable YamlTextDocument draft,
+                @Nullable String[] base, @Nullable List<EditorFieldSpec> curated) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default @NotNull String describeEditorValue(@Nullable Object value) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+        default @NotNull emaki.jiuwu.craft.corelib.api.editor.EditorHost createEditorService(org.bukkit.plugin.java.JavaPlugin plugin, emaki.jiuwu.craft.corelib.api.gui.GuiService gui, emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader templates, emaki.jiuwu.craft.corelib.api.text.MessageAccess messages, emaki.jiuwu.craft.corelib.api.chat.ChatInputService chatInput, emaki.jiuwu.craft.corelib.api.editor.EditorModule module) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default String renderPapi(Player player, String text, DebugLoggerAccess debugLogger, String source) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default String setPlaceholders(Player player, String text) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default ExpressionAccess expressionAccess() {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default boolean registerPlaceholderExpansion(@NotNull AbstractEmakiPlaceholderExpansion expansion) {
+            throw new IllegalStateException("插件 EmakiCoreLib 未加载");
+        }
+
+        default void unregisterPlaceholderExpansion(@NotNull AbstractEmakiPlaceholderExpansion expansion) {
             throw new IllegalStateException("插件 EmakiCoreLib 未加载");
         }
     }

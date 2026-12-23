@@ -11,18 +11,18 @@ import org.bukkit.inventory.ItemStack;
 
 import emaki.jiuwu.craft.corelib.api.action.ActionErrorType;
 import emaki.jiuwu.craft.corelib.api.action.ActionResult;
-import emaki.jiuwu.craft.corelib.economy.EconomyManager;
-import emaki.jiuwu.craft.corelib.expression.ExpressionEngine;
-import emaki.jiuwu.craft.corelib.inventory.InventoryItemUtil;
+import emaki.jiuwu.craft.corelib.api.economy.EconomyManager;
+import emaki.jiuwu.craft.corelib.api.expression.ExpressionEngine;
+import emaki.jiuwu.craft.corelib.api.inventory.InventoryItemUtil;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.strengthen.EmakiStrengthenPlugin;
 import emaki.jiuwu.craft.strengthen.api.model.AttemptCost;
 import emaki.jiuwu.craft.strengthen.api.model.StrengthenRecipe;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class StrengthenEconomyService {
@@ -76,11 +76,11 @@ public final class StrengthenEconomyService {
 
     private final EmakiStrengthenPlugin plugin;
     private final Supplier<EconomyManager> economyManagerSupplier;
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
 
     public StrengthenEconomyService(EmakiStrengthenPlugin plugin,
             Supplier<EconomyManager> economyManagerSupplier,
-            ItemSourceService itemSourceService) {
+            ItemSourceAccess itemSourceService) {
         this.plugin = plugin;
         this.economyManagerSupplier = economyManagerSupplier;
         this.itemSourceService = itemSourceService;

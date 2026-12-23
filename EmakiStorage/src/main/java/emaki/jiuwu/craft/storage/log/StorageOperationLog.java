@@ -21,10 +21,10 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
 
-import emaki.jiuwu.craft.corelib.async.AsyncFileService;
+import emaki.jiuwu.craft.corelib.api.async.AsyncFileAccess;
 import emaki.jiuwu.craft.storage.config.AppConfig;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class StorageOperationLog {
 
@@ -33,7 +33,7 @@ public final class StorageOperationLog {
 
     private final Path logRoot;
     private final Logger logger;
-    private final AsyncFileService.FileScope fileScope;
+    private final AsyncFileAccess.FileScope fileScope;
     private final Map<UUID, List<StorageLogEntry>> pending = new ConcurrentHashMap<>();
     private final Map<UUID, AtomicBoolean> flushScheduled = new ConcurrentHashMap<>();
     private final AtomicBoolean sealed = new AtomicBoolean();
@@ -44,7 +44,7 @@ public final class StorageOperationLog {
 
     public StorageOperationLog(Path logRoot,
             Logger logger,
-            AsyncFileService.FileScope fileScope,
+            AsyncFileAccess.FileScope fileScope,
             AppConfig.LoggingConfig config) {
         this.logRoot = logRoot;
         this.logger = logger;

@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.gem.integration;
 
-import emaki.jiuwu.craft.corelib.integration.AbstractPluginIntegrationLifecycle;
+import emaki.jiuwu.craft.corelib.api.integration.AbstractPluginIntegrationLifecycle;
 import emaki.jiuwu.craft.gem.EmakiGemPlugin;
 
 public final class GemItemLayerPreviewLifecycle extends AbstractPluginIntegrationLifecycle<EmakiGemPlugin> {

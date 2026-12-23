@@ -10,28 +10,27 @@ import java.util.function.Consumer;
 
 import org.bukkit.Bukkit;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.async.AsyncTaskScheduler;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigCommitGate;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.async.AsyncTaskScheduler;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigCommitGate;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
 import emaki.jiuwu.craft.item.integration.ItemAttributeBridge;
 import emaki.jiuwu.craft.item.integration.ItemAttributeBridgeHolder;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRegistration;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.pdc.PdcService;
-import emaki.jiuwu.craft.corelib.placeholder.PlaceholderRegistry;
-import emaki.jiuwu.craft.corelib.runtime.AbstractLifecycleCoordinator;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.pdc.PdcService;
+import emaki.jiuwu.craft.corelib.api.placeholder.PlaceholderRegistry;
+import emaki.jiuwu.craft.corelib.api.runtime.AbstractLifecycleCoordinator;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
 import emaki.jiuwu.craft.item.config.AppConfig;
 import emaki.jiuwu.craft.item.config.ScriptSettings;
 import emaki.jiuwu.craft.item.editor.ItemEditorModule;
@@ -66,8 +65,8 @@ import emaki.jiuwu.craft.item.service.ItemBrowserGuiService;
 import emaki.jiuwu.craft.item.service.ItemRepairGuiService;
 import emaki.jiuwu.craft.item.service.ItemRepairService;
 import emaki.jiuwu.craft.item.service.ItemSetLoreRenderer;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 final class ItemLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiItemPlugin, ItemRuntimeComponents> {
@@ -100,8 +99,7 @@ final class ItemLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiI
 
     @Override
     public ItemRuntimeComponents initialize(EmakiItemPlugin plugin) {
-        EmakiCoreLibPlugin coreLibPlugin = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
-        ExecutionDispatcher executionDispatcher = EmakiCoreLibApi.requireService(ExecutionDispatcher.class);
+        CoreLibHost coreLibPlugin = EmakiCoreLibApi.requireService(CoreLibHost.class);
         EmakiScheduling scheduling = EmakiCoreLibApi.scheduling();
         YamlConfigLoader<AppConfig> appConfigLoader = new YamlConfigLoader<>(
                 plugin,
@@ -110,11 +108,11 @@ final class ItemLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiI
                 this::parseAppConfig,
                 "console.loader_config_load_error", "version");
         appConfigLoader.load();
-        LanguageLoader languageLoader = moduleLanguageLoader(plugin);
-        MessageService messageService = new MessageService(plugin, languageLoader, DEFAULT_PREFIX, true);
+        LanguageAccess languageLoader = moduleLanguageLoader(plugin);
+        MessageAccess messageService = EmakiCoreLibApi.createModuleMessageAccess(plugin, languageLoader, DEFAULT_PREFIX, true);
         languageLoader.load();
         languageLoader.setLanguage(appConfigLoader.current().language());
-        BootstrapService bootstrapService = new BootstrapService(
+        BootstrapAccess bootstrapService = EmakiCoreLibApi.createBootstrapService(
                 plugin,
                 messageService,
                 VERSIONED_FILES,
@@ -133,7 +131,7 @@ final class ItemLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiI
         EmakiItemSetLoader setLoader = new EmakiItemSetLoader(plugin, appConfigLoader::current);
         ItemPackLoader packLoader = new ItemPackLoader(plugin, appConfigLoader::current);
         GuiTemplateLoader guiTemplateLoader = new GuiTemplateLoader(plugin);
-        GuiService guiService = new GuiService(plugin, executionDispatcher, coreLibPlugin.asyncTaskScheduler(), coreLibPlugin.performanceMonitor(), coreLibPlugin.guiBackend());
+        GuiService guiService = new GuiService(plugin, EmakiCoreLibApi.scheduling(), coreLibPlugin.asyncTaskScheduler(), coreLibPlugin.performanceMonitor(), coreLibPlugin.guiBackend());
         EmakiItemIdResolver idResolver = new EmakiItemIdResolver(itemLoader);
         EmakiItemLayerPreviewRegistry layerPreviewRegistry = new EmakiItemLayerPreviewRegistry();
         EmakiItemLayerPreviewService layerPreviewService = new EmakiItemLayerPreviewService(plugin, layerPreviewRegistry);
@@ -208,17 +206,17 @@ final class ItemLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiI
         ItemRepairService repairService = new ItemRepairService(
                 plugin,
                 coreLibPlugin::economyManager,
-                coreLibPlugin.itemSourceService(),
+                EmakiCoreLibApi.itemSourceService(),
                 scheduling
         );
         ItemRepairGuiService repairGuiService = new ItemRepairGuiService(plugin, guiService, repairService);
         ItemBrowserGuiService browserGuiService = new ItemBrowserGuiService(plugin, guiService);
         ChatInputService chatInputService =
-                new emaki.jiuwu.craft.corelib.chat.ChatInputService(plugin, executionDispatcher);
+                new emaki.jiuwu.craft.corelib.api.chat.ChatInputService(plugin, EmakiCoreLibApi.scheduling());
         ItemEditorModule editorModule =
                 new emaki.jiuwu.craft.item.editor.ItemEditorModule(plugin);
-        EditorService editorService =
-                new emaki.jiuwu.craft.corelib.editor.EditorService(plugin, guiService, guiTemplateLoader,
+        EditorHost editorService =
+                EmakiCoreLibApi.createEditorService(plugin, guiService, guiTemplateLoader,
                         messageService, chatInputService, editorModule);
         editorModule.bind(editorService);
         return new ItemRuntimeComponents(
@@ -248,7 +246,7 @@ final class ItemLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiI
                 conditionChecker,
                 componentInspector,
                 componentPlaceholderResolver,
-                coreLibPlugin.itemSourceService(),
+                EmakiCoreLibApi.itemSourceService(),
                 pdcAttributeGateway,
                 pdcService,
                 repairService,
@@ -337,7 +335,7 @@ final class ItemLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiI
         if (!reloadAllowed(allowed)) {
             return CompletableFuture.completedFuture(null);
         }
-        AsyncTaskScheduler scheduler = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).asyncTaskScheduler();
+        AsyncTaskScheduler scheduler = EmakiCoreLibApi.requireService(CoreLibHost.class).asyncTaskScheduler();
         if (scheduler == null) {
             reload(plugin, allowed);
             return CompletableFuture.completedFuture(null);
@@ -463,7 +461,7 @@ final class ItemLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiI
             plugin.messageService().info(LogTag.SHUTDOWN, "console.plugin_stopping");
         }
         closeRepairInventories(plugin);
-        EmakiCoreLibPlugin coreLibPlugin = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
+        CoreLibHost coreLibPlugin = EmakiCoreLibApi.requireService(CoreLibHost.class);
         if (coreLibPlugin.placeholderRegistry() != null && plugin.componentPlaceholderResolver() != null) {
             coreLibPlugin.placeholderRegistry().unregister(plugin.componentPlaceholderResolver());
         }

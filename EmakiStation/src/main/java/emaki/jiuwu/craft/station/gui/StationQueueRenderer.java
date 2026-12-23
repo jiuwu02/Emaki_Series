@@ -7,22 +7,22 @@ import java.util.function.Supplier;
 
 import org.bukkit.inventory.ItemStack;
 
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiPagination;
-import emaki.jiuwu.craft.corelib.gui.GuiSlot;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.item.ConfiguredItemService;
-import emaki.jiuwu.craft.corelib.unlock.UnlockService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiPagination;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSlot;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemAccess;
+import emaki.jiuwu.craft.corelib.api.unlock.UnlockService;
 import emaki.jiuwu.craft.station.api.model.QueueEntryState;
 import emaki.jiuwu.craft.station.queue.CraftQueue;
 import emaki.jiuwu.craft.station.queue.QueueEntry;
 
 public final class StationQueueRenderer {
 
-    private final Supplier<ConfiguredItemService> itemServiceSupplier;
+    private final Supplier<ConfiguredItemAccess> itemServiceSupplier;
     private final ConfiguredGuiSupport guiSupport;
 
-    public StationQueueRenderer(Supplier<ConfiguredItemService> itemServiceSupplier,
+    public StationQueueRenderer(Supplier<ConfiguredItemAccess> itemServiceSupplier,
             ConfiguredGuiSupport guiSupport) {
         this.itemServiceSupplier = itemServiceSupplier;
         this.guiSupport = guiSupport;

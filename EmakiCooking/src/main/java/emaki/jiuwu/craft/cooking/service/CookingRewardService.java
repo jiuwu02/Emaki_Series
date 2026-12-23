@@ -15,20 +15,20 @@ import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import emaki.jiuwu.craft.cooking.EmakiCookingPlugin;
-import emaki.jiuwu.craft.corelib.action.pipeline.ActionLineRunner;
-import emaki.jiuwu.craft.corelib.action.pipeline.PipelineContext;
-import emaki.jiuwu.craft.corelib.assembly.EmakiItemAssemblyRequest;
-import emaki.jiuwu.craft.corelib.assembly.EmakiItemAssemblyService;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.ActionLineRunner;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.PipelineContext;
+import emaki.jiuwu.craft.corelib.api.assembly.EmakiItemAssemblyRequest;
+import emaki.jiuwu.craft.corelib.api.assembly.EmakiItemAssemblyService;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
-import emaki.jiuwu.craft.corelib.condition.ConditionResolution;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionResolution;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
-import emaki.jiuwu.craft.corelib.inventory.InventoryItemUtil;
+import emaki.jiuwu.craft.corelib.api.inventory.InventoryItemUtil;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.MapYamlSection;
 import emaki.jiuwu.craft.cooking.api.event.CookingRecipeCompleteEvent;
@@ -39,8 +39,8 @@ import emaki.jiuwu.craft.cooking.log.CookingLogTag;
 public final class CookingRewardService {
 
     private final EmakiCookingPlugin plugin;
-    private final MessageService messageService;
-    private final ItemSourceService itemSourceService;
+    private final MessageAccess messageService;
+    private final ItemSourceAccess itemSourceService;
     private final ActionLineRunner actionLines;
     private final EmakiItemAssemblyService itemAssemblyService;
     private final EmakiScheduling taskScheduler;
@@ -49,8 +49,8 @@ public final class CookingRewardService {
     private CookingRecipeService recipeService;
 
     public CookingRewardService(EmakiCookingPlugin plugin,
-            MessageService messageService,
-            ItemSourceService itemSourceService,
+            MessageAccess messageService,
+            ItemSourceAccess itemSourceService,
             ActionLineRunner actionLines,
             EmakiItemAssemblyService itemAssemblyService,
             EmakiScheduling taskScheduler,
@@ -255,7 +255,7 @@ public final class CookingRewardService {
                         future.completeExceptionally(error);
                     }
                 }, () -> future.complete(false));
-                if (handle == null) {
+                if (handle == null || handle == TaskToken.UNAVAILABLE) {
                     future.complete(false);
                 }
             } catch (Throwable error) {
@@ -282,7 +282,7 @@ public final class CookingRewardService {
                         future.completeExceptionally(error);
                     }
                 });
-                if (handle == null) {
+                if (handle == null || handle == TaskToken.UNAVAILABLE) {
                     future.complete(false);
                 }
         } catch (Throwable error) {

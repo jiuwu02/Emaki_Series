@@ -15,18 +15,18 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import emaki.jiuwu.craft.corelib.api.async.AsyncFailures;
-import emaki.jiuwu.craft.corelib.economy.EconomyManager;
+import emaki.jiuwu.craft.corelib.api.economy.EconomyManager;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
-import emaki.jiuwu.craft.corelib.inventory.InventoryItemUtil;
+import emaki.jiuwu.craft.corelib.api.inventory.InventoryItemUtil;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.cost.CostReceipt;
-import emaki.jiuwu.craft.corelib.cost.CostTransaction;
-import emaki.jiuwu.craft.corelib.craft.CraftOperationJournal;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.cost.CostReceipt;
+import emaki.jiuwu.craft.corelib.api.cost.CostTransaction;
+import emaki.jiuwu.craft.corelib.api.craft.CraftOperationJournal;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 final class LevelOperationJournal {
@@ -152,7 +152,7 @@ final class LevelOperationJournal {
         }
     }
 
-    void recover(EconomyManager economyManager, ItemSourceService itemSourceService) {
+    void recover(EconomyManager economyManager, ItemSourceAccess itemSourceService) {
         journal.loadActive().thenAccept(recovered -> {
             if (recovered.isEmpty()) {
                 return;
@@ -172,7 +172,7 @@ final class LevelOperationJournal {
 
     private void applyRecovery(List<Entry> entries,
             EconomyManager economyManager,
-            ItemSourceService itemSourceService) {
+            ItemSourceAccess itemSourceService) {
         for (Entry entry : entries) {
             switch (entry.phase()) {
                 case PREPARED, REWARDED -> advance(entry.operationId(), Phase.COMPLETED);
@@ -186,7 +186,7 @@ final class LevelOperationJournal {
         }
     }
 
-    private void recoverCompensation(Entry entry, EconomyManager economyManager, ItemSourceService itemSourceService) {
+    private void recoverCompensation(Entry entry, EconomyManager economyManager, ItemSourceAccess itemSourceService) {
         Player player = entry.playerId() == null ? null : Bukkit.getPlayer(entry.playerId());
         if (player == null || !player.isOnline()) {
             compensationPending(entry.operationId(), "player_offline");
@@ -215,7 +215,7 @@ final class LevelOperationJournal {
 
     private RefundResult refund(Player player,
             EconomyManager economyManager,
-            ItemSourceService itemSourceService,
+            ItemSourceAccess itemSourceService,
             Entry entry) {
         List<Map<String, Object>> remainingCurrencies = new ArrayList<>();
         for (Map<String, Object> currency : entry.payload().currencies()) {

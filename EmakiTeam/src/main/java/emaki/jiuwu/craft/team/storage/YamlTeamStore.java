@@ -10,8 +10,8 @@ import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.team.domain.TeamInvite;
 import emaki.jiuwu.craft.team.domain.TeamRecord;
 import emaki.jiuwu.craft.team.registry.TeamRegistry;
@@ -19,10 +19,10 @@ import emaki.jiuwu.craft.team.registry.TeamRegistry;
 public final class YamlTeamStore implements TeamStore {
 
     private final Plugin plugin;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final File file;
 
-    public YamlTeamStore(Plugin plugin, MessageService messages, File dataFolder) {
+    public YamlTeamStore(Plugin plugin, MessageAccess messages, File dataFolder) {
         this.plugin = plugin;
         this.messages = messages;
         this.file = new File(dataFolder, "teams.yml");

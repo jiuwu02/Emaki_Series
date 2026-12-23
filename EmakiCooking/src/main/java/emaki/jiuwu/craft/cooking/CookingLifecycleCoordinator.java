@@ -6,28 +6,27 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
-import emaki.jiuwu.craft.corelib.async.AsyncTaskScheduler;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
+import emaki.jiuwu.craft.corelib.api.async.AsyncTaskScheduler;
 import emaki.jiuwu.craft.corelib.api.assembly.EmakiNamespaceDefinition;
 import emaki.jiuwu.craft.corelib.api.async.AsyncFailures;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDataLease;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckReport;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigPrecheckReport;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
 import emaki.jiuwu.craft.corelib.api.integration.CraftEngineBlockBridge;
 import emaki.jiuwu.craft.corelib.api.integration.CustomBlockBridge;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.runtime.AbstractLifecycleCoordinator;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.runtime.AbstractLifecycleCoordinator;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.cooking.config.AppConfig;
@@ -61,8 +60,8 @@ import emaki.jiuwu.craft.cooking.service.display.CookingDisplayService;
 import emaki.jiuwu.craft.cooking.service.display.CookingDisplayServiceFactory;
 import emaki.jiuwu.craft.cooking.service.display.CookingTextDisplayService;
 import emaki.jiuwu.craft.cooking.service.display.CookingTextDisplayServiceFactory;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 final class CookingLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiCookingPlugin, CookingRuntimeComponents> {
@@ -88,9 +87,8 @@ final class CookingLifecycleCoordinator extends AbstractLifecycleCoordinator<Ema
 
     @Override
     public CookingRuntimeComponents initialize(EmakiCookingPlugin plugin) {
-        EmakiCoreLibPlugin coreLibPlugin = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
+        CoreLibHost coreLibPlugin = EmakiCoreLibApi.requireService(CoreLibHost.class);
         EmakiScheduling taskScheduler = EmakiCoreLibApi.scheduling();
-        ExecutionDispatcher executionDispatcher = EmakiCoreLibApi.requireService(ExecutionDispatcher.class);
         ThreadOwnership threadOwnership = EmakiCoreLibApi.requireService(ThreadOwnership.class);
         registerAssemblyLayer(coreLibPlugin);
         YamlConfigLoader<AppConfig> appConfigLoader = new YamlConfigLoader<>(
@@ -100,7 +98,7 @@ final class CookingLifecycleCoordinator extends AbstractLifecycleCoordinator<Ema
                 this::parseAppConfig,
                 "console.loader_config_load_error", "version");
         appConfigLoader.load();
-        LanguageLoader languageLoader = moduleLanguageLoader(plugin);
+        LanguageAccess languageLoader = moduleLanguageLoader(plugin);
         languageLoader.load();
         ChoppingBoardRecipeLoader choppingBoardRecipeLoader = new ChoppingBoardRecipeLoader(plugin);
         WokRecipeLoader wokRecipeLoader = new WokRecipeLoader(plugin);
@@ -109,8 +107,8 @@ final class CookingLifecycleCoordinator extends AbstractLifecycleCoordinator<Ema
         OvenRecipeLoader ovenRecipeLoader = new OvenRecipeLoader(plugin);
         JuicerRecipeLoader juicerRecipeLoader = new JuicerRecipeLoader(plugin);
         FermentationBarrelRecipeLoader fermentationBarrelRecipeLoader = new FermentationBarrelRecipeLoader(plugin);
-        MessageService messageService = new MessageService(plugin, languageLoader, DEFAULT_PREFIX, true);
-        BootstrapService bootstrapService = new BootstrapService(
+        MessageAccess messageService = EmakiCoreLibApi.createModuleMessageAccess(plugin, languageLoader, DEFAULT_PREFIX, true);
+        BootstrapAccess bootstrapService = EmakiCoreLibApi.createBootstrapService(
                 plugin,
                 messageService,
                 VERSIONED_FILES,
@@ -133,7 +131,7 @@ final class CookingLifecycleCoordinator extends AbstractLifecycleCoordinator<Ema
         CookingRewardService rewardService = new CookingRewardService(
                 plugin,
                 messageService,
-                coreLibPlugin.itemSourceService(),
+                EmakiCoreLibApi.itemSourceService(),
                 plugin.actionLines(),
                 coreLibPlugin.itemAssemblyService(),
                 taskScheduler,
@@ -142,11 +140,11 @@ final class CookingLifecycleCoordinator extends AbstractLifecycleCoordinator<Ema
         rewardService.setRecipeService(recipeService);
         CookingCompletionCoordinator completionCoordinator = new CookingCompletionCoordinator(
                 plugin, rewardService, cookingFileScope, taskScheduler);
-        CookingInspectService inspectService = new CookingInspectService(messageService, coreLibPlugin.itemSourceService(), stationStateStore, blockMatcher, settingsService);
+        CookingInspectService inspectService = new CookingInspectService(messageService, EmakiCoreLibApi.itemSourceService(), stationStateStore, blockMatcher, settingsService);
         CookingDisplayService displayService = CookingDisplayServiceFactory.create(
-                plugin, settingsService, executionDispatcher);
+                plugin, settingsService, taskScheduler);
         CookingTextDisplayService textDisplayService = CookingTextDisplayServiceFactory.create(
-                plugin, settingsService, executionDispatcher);
+                plugin, settingsService, taskScheduler);
         ChoppingBoardRuntimeService choppingBoardRuntimeService = new ChoppingBoardRuntimeService(
                 plugin,
                 messageService,
@@ -154,7 +152,7 @@ final class CookingLifecycleCoordinator extends AbstractLifecycleCoordinator<Ema
                 blockMatcher,
                 stationStateStore,
                 recipeService,
-                coreLibPlugin.itemSourceService(),
+                EmakiCoreLibApi.itemSourceService(),
                 displayService,
                 textDisplayService
         );
@@ -166,7 +164,7 @@ final class CookingLifecycleCoordinator extends AbstractLifecycleCoordinator<Ema
                 stationStateStore,
                 recipeService,
                 rewardService,
-                coreLibPlugin.itemSourceService(),
+                EmakiCoreLibApi.itemSourceService(),
                 displayService,
                 textDisplayService
         );
@@ -177,7 +175,7 @@ final class CookingLifecycleCoordinator extends AbstractLifecycleCoordinator<Ema
                 blockMatcher,
                 stationStateStore,
                 recipeService,
-                coreLibPlugin.itemSourceService(),
+                EmakiCoreLibApi.itemSourceService(),
                 textDisplayService,
                 taskScheduler
         );
@@ -189,7 +187,7 @@ final class CookingLifecycleCoordinator extends AbstractLifecycleCoordinator<Ema
                 stationStateStore,
                 recipeService,
                 rewardService,
-                coreLibPlugin.itemSourceService(),
+                EmakiCoreLibApi.itemSourceService(),
                 textDisplayService,
                 taskScheduler
         );
@@ -201,7 +199,7 @@ final class CookingLifecycleCoordinator extends AbstractLifecycleCoordinator<Ema
                 stationStateStore,
                 recipeService,
                 rewardService,
-                coreLibPlugin.itemSourceService(),
+                EmakiCoreLibApi.itemSourceService(),
                 textDisplayService,
                 taskScheduler
         );
@@ -213,7 +211,7 @@ final class CookingLifecycleCoordinator extends AbstractLifecycleCoordinator<Ema
                 stationStateStore,
                 recipeService,
                 rewardService,
-                coreLibPlugin.itemSourceService(),
+                EmakiCoreLibApi.itemSourceService(),
                 textDisplayService
         );
         FermentationBarrelRuntimeService fermentationBarrelRuntimeService = new FermentationBarrelRuntimeService(
@@ -224,7 +222,7 @@ final class CookingLifecycleCoordinator extends AbstractLifecycleCoordinator<Ema
                 stationStateStore,
                 recipeService,
                 completionCoordinator,
-                coreLibPlugin.itemSourceService(),
+                EmakiCoreLibApi.itemSourceService(),
                 textDisplayService,
                 taskScheduler
         );
@@ -251,25 +249,24 @@ final class CookingLifecycleCoordinator extends AbstractLifecycleCoordinator<Ema
         }
         NutritionService nutritionService = new NutritionService(
                 plugin,
-                coreLibPlugin.itemSourceService(),
+                EmakiCoreLibApi.itemSourceService(),
                 settingsService,
                 nutritionTypeRegistry,
                 nutritionDataStore,
                 taskScheduler,
                 threadOwnership
         );
-        GuiService guiService = new GuiService(plugin, executionDispatcher,
+        GuiService guiService = new GuiService(plugin, EmakiCoreLibApi.scheduling(),
                 coreLibPlugin.asyncTaskScheduler(), coreLibPlugin.performanceMonitor(),
                 coreLibPlugin.guiBackend());
         GuiTemplateLoader guiTemplateLoader = new GuiTemplateLoader(plugin);
-        ChatInputService chatInputService = new ChatInputService(plugin, executionDispatcher);
+        ChatInputService chatInputService = new ChatInputService(plugin, EmakiCoreLibApi.scheduling());
         CookingEditorModule editorModule = new CookingEditorModule(plugin);
-        EditorService editorService = new EditorService(plugin, guiService, guiTemplateLoader,
+        EditorHost editorService = EmakiCoreLibApi.createEditorService(plugin, guiService, guiTemplateLoader,
                 messageService, chatInputService, editorModule);
         editorModule.bind(editorService);
         return new CookingRuntimeComponents(
                 taskScheduler,
-                executionDispatcher,
                 threadOwnership,
                 appConfigLoader,
                 languageLoader,
@@ -282,7 +279,7 @@ final class CookingLifecycleCoordinator extends AbstractLifecycleCoordinator<Ema
                 fermentationBarrelRecipeLoader,
                 messageService,
                 bootstrapService,
-                coreLibPlugin.itemSourceService(),
+                EmakiCoreLibApi.itemSourceService(),
                 craftEngineBlockBridge,
                 itemsAdderBlockBridge,
                 nexoBlockBridge,
@@ -354,10 +351,10 @@ final class CookingLifecycleCoordinator extends AbstractLifecycleCoordinator<Ema
     }
 
     public CompletableFuture<Void> reloadAsync(EmakiCookingPlugin plugin, Consumer<String> progressListener) {
-        AsyncTaskScheduler scheduler = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).asyncTaskScheduler();
+        AsyncTaskScheduler scheduler = EmakiCoreLibApi.requireService(CoreLibHost.class).asyncTaskScheduler();
         AppConfig previousAppConfig = plugin.appConfigLoader().current();
         String previousLanguage = plugin.languageLoader().currentLanguage();
-        return runReloadPipelineAsync(scheduler, plugin.executionDispatcher(), plugin, new ReloadPipelineConfig<Void, Void>(
+        return runReloadPipelineAsync(scheduler, EmakiCoreLibApi.scheduling(), plugin, new ReloadPipelineConfig<Void, Void>(
                 "cooking",
                 "config-load",
                 plugin.messageService().message("console.reload_loading_configs"),
@@ -373,9 +370,9 @@ final class CookingLifecycleCoordinator extends AbstractLifecycleCoordinator<Ema
                     plugin.juicerRecipeLoader().load();
                     plugin.fermentationBarrelRecipeLoader().load();
                     plugin.nutritionTypeLoader().load();
-                    ConfigPrecheckReport report = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class)
+                    ConfigPrecheckReport report = EmakiCoreLibApi.requireService(CoreLibHost.class)
                             .configPrecheckService()
-                            .checkModule(EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).configModel(), "cooking");
+                            .checkModule(EmakiCoreLibApi.requireService(CoreLibHost.class).configModel(), "cooking");
                     if (!report.success()) {
                         throw new IllegalStateException("Cooking 配置预检失败: "
                                 + String.join("; ", report.formatLines(plugin.messageService(), "cooking")));
@@ -428,7 +425,7 @@ final class CookingLifecycleCoordinator extends AbstractLifecycleCoordinator<Ema
     }
 
     private void logStationRecipeCounts(EmakiCookingPlugin plugin) {
-        MessageService ms = plugin.messageService();
+        MessageAccess ms = plugin.messageService();
         logStationCount(ms, ms.message("console.station_name.chopping_board"), plugin.choppingBoardRecipeLoader().all().size());
         logStationCount(ms, ms.message("console.station_name.wok"), plugin.wokRecipeLoader().all().size());
         logStationCount(ms, ms.message("console.station_name.grinder"), plugin.grinderRecipeLoader().all().size());
@@ -438,7 +435,7 @@ final class CookingLifecycleCoordinator extends AbstractLifecycleCoordinator<Ema
         logStationCount(ms, ms.message("console.station_name.fermentation_barrel"), plugin.fermentationBarrelRecipeLoader().all().size());
     }
 
-    private void logStationCount(MessageService ms, String station, int count) {
+    private void logStationCount(MessageAccess ms, String station, int count) {
         ms.info(LogTag.LOADER, "console.station_recipes_loaded", Map.of("station", station, "count", String.valueOf(count)));
     }
 
@@ -468,8 +465,8 @@ final class CookingLifecycleCoordinator extends AbstractLifecycleCoordinator<Ema
         return List.copyOf(files);
     }
 
-    private void registerAssemblyLayer(EmakiCoreLibPlugin coreLibPlugin) {
-        coreLibPlugin.namespaceRegistry().register(new EmakiNamespaceDefinition("cooking", 10000, "Cooking"));
+    private void registerAssemblyLayer(CoreLibHost coreLibPlugin) {
+        EmakiCoreLibApi.namespaceRegistry().register(new EmakiNamespaceDefinition("cooking", 10000, "Cooking"));
     }
 
 }

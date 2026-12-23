@@ -6,15 +6,15 @@ import java.util.List;
 import org.bukkit.command.CommandSender;
 
 import emaki.jiuwu.craft.chat.msg.MsgService;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 
 public final class MsgCommandRouter {
 
     private final MsgService msgService;
-    private final MessageService messages;
+    private final MessageAccess messages;
 
-    public MsgCommandRouter(MsgService msgService, MessageService messages) {
+    public MsgCommandRouter(MsgService msgService, MessageAccess messages) {
         this.msgService = msgService;
         this.messages = messages;
     }

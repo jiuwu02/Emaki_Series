@@ -11,13 +11,13 @@ import java.util.function.Supplier;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
 
 import emaki.jiuwu.craft.corelib.api.action.CoreActionItemTarget;
 import emaki.jiuwu.craft.corelib.api.math.CraftRollEngine;
-import emaki.jiuwu.craft.corelib.assembly.EmakiItemAssemblyRequest;
-import emaki.jiuwu.craft.corelib.inventory.InventoryItemUtil;
+import emaki.jiuwu.craft.corelib.api.assembly.EmakiItemAssemblyRequest;
+import emaki.jiuwu.craft.corelib.api.inventory.InventoryItemUtil;
 import emaki.jiuwu.craft.forge.loader.PlayerDataStore.GuaranteeCounterUpdate;
 import emaki.jiuwu.craft.forge.model.ForgeResult;
 import emaki.jiuwu.craft.forge.model.GuiItems;
@@ -25,7 +25,7 @@ import emaki.jiuwu.craft.forge.model.Recipe;
 import emaki.jiuwu.craft.forge.model.ValidationResult;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.forge.EmakiForgePlugin;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.forge.log.ForgeLogTag;
 import java.util.logging.Level;
 
@@ -34,7 +34,7 @@ final class ForgeExecutionService {
     private static final String DEFAULT_ACTION_FAILURE_KEY = "forge.error.action_failed";
 
     private final EmakiForgePlugin plugin;
-    private final ExecutionDispatcher executionDispatcher;
+    private final EmakiScheduling scheduling;
     private final ThreadOwnership threadOwnership;
     private final SessionValidator sessionValidator;
     private final ForgeActionCoordinator actionCoordinator;
@@ -46,7 +46,7 @@ final class ForgeExecutionService {
     private final ForgeFailureResolver forgeFailureResolver;
 
     ForgeExecutionService(EmakiForgePlugin plugin,
-                          ExecutionDispatcher executionDispatcher,
+                          EmakiScheduling scheduling,
                           ThreadOwnership threadOwnership,
                           SessionValidator sessionValidator,
                           ForgeActionCoordinator actionCoordinator,
@@ -55,13 +55,13 @@ final class ForgeExecutionService {
                           ResultItemGiver resultItemGiver,
                           CraftRecorder craftRecorder,
                           ResultItemPostProcessor resultItemPostProcessor) {
-        this(plugin, executionDispatcher, threadOwnership, sessionValidator, actionCoordinator,
+        this(plugin, scheduling, threadOwnership, sessionValidator, actionCoordinator,
                 qualityCalculationService, forgePlanResolver, resultItemGiver,
                 craftRecorder, resultItemPostProcessor, new ForgeFailureResolver());
     }
 
     ForgeExecutionService(EmakiForgePlugin plugin,
-                          ExecutionDispatcher executionDispatcher,
+                          EmakiScheduling scheduling,
                           ThreadOwnership threadOwnership,
                           SessionValidator sessionValidator,
                           ForgeActionCoordinator actionCoordinator,
@@ -72,7 +72,7 @@ final class ForgeExecutionService {
                           ResultItemPostProcessor resultItemPostProcessor,
                           ForgeFailureResolver forgeFailureResolver) {
         this.plugin = plugin;
-        this.executionDispatcher = executionDispatcher;
+        this.scheduling = scheduling;
         this.threadOwnership = threadOwnership;
         this.sessionValidator = sessionValidator;
         this.actionCoordinator = actionCoordinator;
@@ -256,7 +256,7 @@ final class ForgeExecutionService {
     private CompletableFuture<ForgeResult> callPlayerOwnerAsync(Player player,
                                                                 long generation,
                                                                 Supplier<? extends CompletionStage<ForgeResult>> operation) {
-        if (player == null || plugin == null || operation == null || executionDispatcher == null) {
+        if (player == null || plugin == null || operation == null || scheduling == null) {
             return CompletableFuture.completedFuture(staleSessionResult());
         }
         CompletableFuture<ForgeResult> future = new CompletableFuture<>();
@@ -288,10 +288,10 @@ final class ForgeExecutionService {
             return future;
         }
         try {
-            var scheduled = executionDispatcher.runEntity(plugin, player, task,
+            var scheduled = scheduling.runForEntity(plugin, player, task,
                     () -> future.completeExceptionally(new RejectedExecutionException(
                             "Forge 玩家所有者操作在执行前已退役.")));
-            if (scheduled == null) {
+            if (scheduled == null || scheduled.cancelled()) {
                 future.completeExceptionally(new RejectedExecutionException("Forge 玩家所有者调度被拒绝."));
             }
         } catch (Throwable throwable) {
@@ -303,7 +303,7 @@ final class ForgeExecutionService {
     private CompletableFuture<ForgeResult> callPlayerOwner(Player player,
                                                            long generation,
                                                            Supplier<ForgeResult> operation) {
-        if (player == null || plugin == null || operation == null || executionDispatcher == null) {
+        if (player == null || plugin == null || operation == null || scheduling == null) {
             return CompletableFuture.completedFuture(staleSessionResult());
         }
         CompletableFuture<ForgeResult> future = new CompletableFuture<>();
@@ -323,10 +323,10 @@ final class ForgeExecutionService {
             return future;
         }
         try {
-            var scheduled = executionDispatcher.runEntity(plugin, player, task,
+            var scheduled = scheduling.runForEntity(plugin, player, task,
                     () -> future.completeExceptionally(new RejectedExecutionException(
                             "Forge 玩家所有者操作在执行前已退役.")));
-            if (scheduled == null) {
+            if (scheduled == null || scheduled.cancelled()) {
                 future.completeExceptionally(new RejectedExecutionException("Forge 玩家所有者调度被拒绝."));
             }
         } catch (Throwable throwable) {

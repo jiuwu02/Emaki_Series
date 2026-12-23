@@ -14,14 +14,14 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiOpenRequest;
-import emaki.jiuwu.craft.corelib.gui.GuiPagination;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiSession;
-import emaki.jiuwu.craft.corelib.gui.GuiSlot;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiOpenRequest;
+import emaki.jiuwu.craft.corelib.api.gui.GuiPagination;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSession;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSlot;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.storage.api.model.StorageCapacity;
@@ -43,7 +43,7 @@ public final class StorageGuiService {
     private final StorageSearchService searchService;
     private final StorageOverflowService overflowService;
     private final StorageAmountFormatter amountFormatter;
-    private final MessageService messageService;
+    private final MessageAccess messageService;
 
     private final Map<UUID, ViewState> viewStates = new ConcurrentHashMap<>();
 
@@ -121,7 +121,7 @@ public final class StorageGuiService {
             StorageSearchService searchService,
             StorageOverflowService overflowService,
             StorageAmountFormatter amountFormatter,
-            MessageService messageService,
+            MessageAccess messageService,
             AppConfig config) {
         this.guiService = guiService;
         this.capacityService = capacityService;

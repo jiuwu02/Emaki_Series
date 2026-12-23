@@ -7,7 +7,7 @@ import java.util.Map;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
-import emaki.jiuwu.craft.corelib.assembly.ItemOperationLedger;
+import emaki.jiuwu.craft.corelib.api.assembly.ItemOperationLedger;
 
 public final class ItemRefreshBatch {
 

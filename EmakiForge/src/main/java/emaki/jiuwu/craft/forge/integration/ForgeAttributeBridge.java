@@ -4,7 +4,7 @@ import java.util.Map;
 
 import org.bukkit.inventory.ItemStack;
 
-import emaki.jiuwu.craft.corelib.integration.PluginBridge;
+import emaki.jiuwu.craft.corelib.api.integration.PluginBridge;
 
 public interface ForgeAttributeBridge extends PluginBridge {
 

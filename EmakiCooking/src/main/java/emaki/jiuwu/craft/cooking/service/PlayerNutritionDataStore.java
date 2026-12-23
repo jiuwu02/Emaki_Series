@@ -29,14 +29,14 @@ import emaki.jiuwu.craft.corelib.api.data.DomainSaveResult;
 import emaki.jiuwu.craft.corelib.api.data.DomainSnapshot;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDataLease;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
-import emaki.jiuwu.craft.corelib.async.AsyncFileService;
-import emaki.jiuwu.craft.corelib.yaml.AsyncYamlFiles;
+import emaki.jiuwu.craft.corelib.api.async.AsyncFileAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.AsyncYamlAccess;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.cooking.model.NutritionTypeConfig;
 import emaki.jiuwu.craft.cooking.model.PlayerNutritionData;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class PlayerNutritionDataStore {
 
@@ -66,27 +66,27 @@ public final class PlayerNutritionDataStore {
 
     private final File dataFolder;
     private final Logger logger;
-    private final Supplier<AsyncYamlFiles> asyncYamlFilesSupplier;
+    private final Supplier<AsyncYamlAccess> asyncYamlFilesSupplier;
     private final PlayerNutritionDataCache cache;
     private final Map<UUID, Long> databaseRevisions = new ConcurrentHashMap<>();
     private volatile PlayerDomainRepository databaseRepository;
     private volatile PlayerDataLease databaseLease;
 
-    public PlayerNutritionDataStore(JavaPlugin plugin, Supplier<AsyncYamlFiles> asyncYamlFilesSupplier) {
+    public PlayerNutritionDataStore(JavaPlugin plugin, Supplier<AsyncYamlAccess> asyncYamlFilesSupplier) {
         this(plugin.getDataFolder(), plugin.getLogger(), asyncYamlFilesSupplier, new PlayerNutritionDataCache());
     }
 
     PlayerNutritionDataStore(
             File dataFolder,
             Logger logger,
-            Supplier<AsyncYamlFiles> asyncYamlFilesSupplier) {
+            Supplier<AsyncYamlAccess> asyncYamlFilesSupplier) {
         this(dataFolder, logger, asyncYamlFilesSupplier, new PlayerNutritionDataCache());
     }
 
     PlayerNutritionDataStore(
             File dataFolder,
             Logger logger,
-            Supplier<AsyncYamlFiles> asyncYamlFilesSupplier,
+            Supplier<AsyncYamlAccess> asyncYamlFilesSupplier,
             PlayerNutritionDataCache cache) {
         this.dataFolder = dataFolder;
         this.logger = logger;
@@ -299,8 +299,8 @@ public final class PlayerNutritionDataStore {
             failures.add(AsyncFailures.unwrap(throwable));
         }
 
-        AsyncFileService.DrainResult drainResult = new AsyncFileService.DrainResult(true, 0, List.of());
-        AsyncYamlFiles asyncFiles = asyncYamlFiles();
+        AsyncFileAccess.DrainResult drainResult = AsyncFileAccess.DrainResult.of(true, 0, List.of());
+        AsyncYamlAccess asyncFiles = asyncYamlFiles();
         if (asyncFiles != null) {
             long remaining = Math.max(1L, deadline - System.nanoTime());
             drainResult = asyncFiles.sealAndDrain(remaining, TimeUnit.NANOSECONDS);
@@ -391,7 +391,7 @@ public final class PlayerNutritionDataStore {
                     });
         }
         File file = file(uuid);
-        AsyncYamlFiles asyncFiles = asyncYamlFiles();
+        AsyncYamlAccess asyncFiles = asyncYamlFiles();
         if (asyncFiles == null) {
             return synchronousFuture(() -> loadFile(file, uuid, name, types));
         }
@@ -406,7 +406,7 @@ public final class PlayerNutritionDataStore {
         }
         Map<String, Object> serialized = serialize(ticket.snapshot());
         File file = file(ticket.uuid());
-        AsyncYamlFiles asyncFiles = asyncYamlFiles();
+        AsyncYamlAccess asyncFiles = asyncYamlFiles();
         if (asyncFiles == null) {
             try {
                 YamlFiles.save(file, serialized);
@@ -513,7 +513,7 @@ public final class PlayerNutritionDataStore {
         return new File(dataFolder, "data/nutrition");
     }
 
-    private AsyncYamlFiles asyncYamlFiles() {
+    private AsyncYamlAccess asyncYamlFiles() {
         if (asyncYamlFilesSupplier == null) {
             return null;
         }

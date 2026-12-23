@@ -8,8 +8,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.condition.ConditionBlock;
-import emaki.jiuwu.craft.corelib.yaml.YamlDirectoryLoader;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionBlock;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlDirectoryLoader;
 import emaki.jiuwu.craft.station.api.model.OutputRouting;
 
 public final class DismantleStationLoader extends YamlDirectoryLoader<DismantleStationDefinition> {

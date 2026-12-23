@@ -9,8 +9,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.instance.InstanceState;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
@@ -20,17 +20,17 @@ public final class BoundaryGuard {
     private static final long SWEEP_PERIOD_TICKS = 20L;
 
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final InstanceRegistry registry;
     private final TeleportGuard teleportGuard;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private TaskToken sweepTask = TaskToken.UNAVAILABLE;
 
     public BoundaryGuard(Plugin plugin,
-            ExecutionDispatcher dispatcher,
+            EmakiScheduling dispatcher,
             InstanceRegistry registry,
             TeleportGuard teleportGuard,
-            MessageService messages) {
+            MessageAccess messages) {
         this.plugin = plugin;
         this.dispatcher = dispatcher;
         this.registry = registry;

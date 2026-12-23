@@ -16,14 +16,14 @@ import org.bukkit.inventory.ItemStack;
 
 import emaki.jiuwu.craft.corelib.api.command.CommandTabHelper;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
 import emaki.jiuwu.craft.gem.model.GemItemDefinition;
 import emaki.jiuwu.craft.gem.model.GemState;
 import emaki.jiuwu.craft.gem.service.GemGuiMode;
 import emaki.jiuwu.craft.gem.service.GemRerollSessionService;
 import emaki.jiuwu.craft.corelib.api.command.CommandKeys;
-import emaki.jiuwu.craft.corelib.command.EditorCommandSupport;
-import emaki.jiuwu.craft.corelib.command.EditorCommandSupport.Guard;
+import emaki.jiuwu.craft.corelib.api.command.EditorCommandSupport;
+import emaki.jiuwu.craft.corelib.api.command.EditorCommandSupport.Guard;
 
 final class GemCommandRouter implements TabExecutor {
 

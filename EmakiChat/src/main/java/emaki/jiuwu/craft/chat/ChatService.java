@@ -19,15 +19,15 @@ import emaki.jiuwu.craft.chat.mute.MuteService;
 import emaki.jiuwu.craft.chat.notify.MentionService;
 import emaki.jiuwu.craft.chat.routing.RoutingEngine;
 import emaki.jiuwu.craft.chat.state.PlayerChannelStateStore;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 
 public final class ChatService {
 
     private final ChannelRegistry registry;
     private final PlayerChannelStateStore stateStore;
     private final RoutingEngine routing;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final java.util.function.Supplier<AppConfig> config;
     private final MuteService muteService;
     private final FilterService filterService;
@@ -36,7 +36,7 @@ public final class ChatService {
     private final Map<String, Long> cooldowns = new ConcurrentHashMap<>();
 
     public ChatService(ChannelRegistry registry, PlayerChannelStateStore stateStore, RoutingEngine routing,
-            MessageService messages, java.util.function.Supplier<AppConfig> config,
+            MessageAccess messages, java.util.function.Supplier<AppConfig> config,
             MuteService muteService, FilterService filterService, MentionService mentionService,
             AuditService audit) {
         this.registry = registry;

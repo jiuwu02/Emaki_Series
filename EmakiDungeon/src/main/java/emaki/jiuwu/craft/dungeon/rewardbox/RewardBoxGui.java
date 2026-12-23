@@ -21,7 +21,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import org.bukkit.persistence.PersistentDataType;
 
 public final class RewardBoxGui implements Listener {
@@ -54,9 +54,9 @@ public final class RewardBoxGui implements Listener {
     }
 
     private final RewardBoxService service;
-    private final MessageService messages;
+    private final MessageAccess messages;
 
-    public RewardBoxGui(RewardBoxService service, MessageService messages) {
+    public RewardBoxGui(RewardBoxService service, MessageAccess messages) {
         this.service = service;
         this.messages = messages;
     }

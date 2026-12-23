@@ -22,31 +22,31 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
-import emaki.jiuwu.craft.corelib.action.ActionContext;
-import emaki.jiuwu.craft.corelib.assembly.EmakiItemAssemblyRequest;
-import emaki.jiuwu.craft.corelib.assembly.EmakiItemAssemblyService;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.assembly.EmakiItemLayerSnapshot;
+import emaki.jiuwu.craft.corelib.api.action.ActionContext;
+import emaki.jiuwu.craft.corelib.api.assembly.EmakiItemAssemblyRequest;
+import emaki.jiuwu.craft.corelib.api.assembly.EmakiItemAssemblyService;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.assembly.EmakiItemLayerSnapshot;
 import emaki.jiuwu.craft.corelib.api.assembly.ItemOperationEntry;
-import emaki.jiuwu.craft.corelib.assembly.ItemOperationLedger;
-import emaki.jiuwu.craft.corelib.cache.CacheManager;
+import emaki.jiuwu.craft.corelib.api.assembly.ItemOperationLedger;
+import emaki.jiuwu.craft.corelib.api.cache.CacheManager;
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
 import emaki.jiuwu.craft.corelib.api.item.ItemTextBridge;
-import emaki.jiuwu.craft.corelib.item.PlayerItemRefreshService;
-import emaki.jiuwu.craft.corelib.pdc.PdcPartition;
-import emaki.jiuwu.craft.corelib.pdc.PdcService;
-import emaki.jiuwu.craft.corelib.placeholder.PlaceholderRegistry;
+import emaki.jiuwu.craft.corelib.api.item.PlayerItemRefreshService;
+import emaki.jiuwu.craft.corelib.api.pdc.PdcPartition;
+import emaki.jiuwu.craft.corelib.api.pdc.PdcService;
+import emaki.jiuwu.craft.corelib.api.placeholder.PlaceholderRegistry;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
 import emaki.jiuwu.craft.forge.EmakiForgePlugin;
 import emaki.jiuwu.craft.forge.model.ForgeMaterial;
 import emaki.jiuwu.craft.forge.model.QualitySettings;
 import emaki.jiuwu.craft.forge.model.Recipe;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class ForgeItemRefreshService implements PlayerItemRefreshService {
 
@@ -59,23 +59,23 @@ public final class ForgeItemRefreshService implements PlayerItemRefreshService {
 
     private final EmakiForgePlugin plugin;
     private final EmakiItemAssemblyService itemAssemblyService;
-    private final ExecutionDispatcher executionDispatcher;
+    private final EmakiScheduling scheduling;
     private final ForgeLayerSnapshotBuilder snapshotBuilder;
     private final ForgePdcAttributeWriter pdcAttributeWriter;
     private final ForgeQualityModifierResolver qualityModifierResolver = new ForgeQualityModifierResolver();
     private final ItemOperationLedger operationLedger;
     private final Set<String> warningCache = new LinkedHashSet<>();
-    private final CacheManager<String, CachedPlan> planCache = new CacheManager<>(PLAN_CACHE_SIZE, PLAN_CACHE_TTL_MILLIS);
+    private final CacheManager<String, CachedPlan> planCache = CacheManager.create(PLAN_CACHE_SIZE, PLAN_CACHE_TTL_MILLIS);
     private final PdcService pdcService;
     private final PdcPartition itemPartition;
 
     public ForgeItemRefreshService(EmakiForgePlugin plugin,
                                    EmakiItemAssemblyService itemAssemblyService,
-                                   ExecutionDispatcher executionDispatcher,
+                                   EmakiScheduling scheduling,
                                    PlaceholderRegistry placeholderRegistry) {
         this.plugin = plugin;
         this.itemAssemblyService = itemAssemblyService;
-        this.executionDispatcher = executionDispatcher;
+        this.scheduling = scheduling;
         this.snapshotBuilder = new ForgeLayerSnapshotBuilder(plugin);
         this.pdcAttributeWriter = new ForgePdcAttributeWriter(plugin);
         this.operationLedger = new ItemOperationLedger(plugin::debugLogger, placeholderRegistry);
@@ -120,7 +120,7 @@ public final class ForgeItemRefreshService implements PlayerItemRefreshService {
             CompletableFuture<Void> refresh = new CompletableFuture<>();
             refreshes.add(refresh);
             try {
-                var scheduled = executionDispatcher.runEntity(
+                var scheduled = scheduling.runForEntity(
                         plugin,
                         player,
                         () -> {
@@ -142,7 +142,7 @@ public final class ForgeItemRefreshService implements PlayerItemRefreshService {
                             skipped.incrementAndGet();
                             refresh.complete(null);
                         });
-                if (scheduled == null) {
+                if (scheduled == null || scheduled.cancelled()) {
                     failed.incrementAndGet();
                     refresh.completeExceptionally(new RejectedExecutionException(
                             "Forge 玩家刷新调度被拒绝."));
@@ -540,7 +540,7 @@ public final class ForgeItemRefreshService implements PlayerItemRefreshService {
     }
 
     private void debugForgeRefresh(Player player, String target, String phase, RefreshPlan plan, ItemStack itemStack) {
-        DebugLogger debugLogger = plugin.debugLogger();
+        DebugLoggerAccess debugLogger = plugin.debugLogger();
         if (debugLogger == null || !debugLogger.shouldLog("forge", player)) {
             return;
         }
@@ -585,7 +585,7 @@ public final class ForgeItemRefreshService implements PlayerItemRefreshService {
                                      StateLoss stateLoss,
                                      ItemStack original,
                                      ItemStack rebuilt) {
-        DebugLogger debugLogger = plugin.debugLogger();
+        DebugLoggerAccess debugLogger = plugin.debugLogger();
         if (debugLogger == null || !debugLogger.shouldLog("forge", player)) {
             return;
         }

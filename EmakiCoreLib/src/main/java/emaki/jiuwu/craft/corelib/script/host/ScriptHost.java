@@ -1,5 +1,9 @@
 package emaki.jiuwu.craft.corelib.script.host;
 
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptLoadReport;
+
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptHostSettings;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,11 +31,11 @@ import org.graalvm.polyglot.SourceSection;
 import org.graalvm.polyglot.Value;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
-public final class ScriptHost implements AutoCloseable {
+public final class ScriptHost implements emaki.jiuwu.craft.corelib.api.script.host.ScriptHost {
 
     private static final String LANGUAGE_ID = "js";
     private static final String LIB_DIRECTORY = "lib";

@@ -19,8 +19,8 @@ import java.util.stream.Stream;
 
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.editor.EditorValidator;
-import emaki.jiuwu.craft.corelib.editor.YamlTextDocument;
+import emaki.jiuwu.craft.corelib.api.editor.EditorValidator;
+import emaki.jiuwu.craft.corelib.api.editor.YamlTextDocument;
 import emaki.jiuwu.craft.kits.EmakiKitsPlugin;
 import emaki.jiuwu.craft.kits.config.KitIds;
 
@@ -416,7 +416,7 @@ public final class KitYamlValidator implements EditorValidator {
 
     private static boolean validCron(String raw) {
         try {
-            emaki.jiuwu.craft.corelib.schedule.cron.CronExpression.parse(raw);
+            emaki.jiuwu.craft.corelib.api.schedule.cron.CronExpression.parse(raw);
             return true;
         } catch (RuntimeException failure) {
             return false;

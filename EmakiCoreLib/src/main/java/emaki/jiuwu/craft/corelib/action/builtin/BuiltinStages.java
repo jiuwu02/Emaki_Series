@@ -1,5 +1,11 @@
 package emaki.jiuwu.craft.corelib.action.builtin;
 
+import emaki.jiuwu.craft.corelib.api.action.pipeline.registry.RegisteredStage;
+
+import emaki.jiuwu.craft.corelib.api.item.ItemSourceService;
+
+import emaki.jiuwu.craft.corelib.api.debug.ActionAuditLogger;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -8,152 +14,149 @@ import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import emaki.jiuwu.craft.corelib.action.builtin.gate.AfterGate;
-import emaki.jiuwu.craft.corelib.action.builtin.gate.ChanceGate;
-import emaki.jiuwu.craft.corelib.action.builtin.gate.CreateItemGate;
-import emaki.jiuwu.craft.corelib.action.builtin.gate.DistanceFilterGate;
-import emaki.jiuwu.craft.corelib.action.builtin.gate.EveryGate;
-import emaki.jiuwu.craft.corelib.action.builtin.gate.FilterGate;
-import emaki.jiuwu.craft.corelib.action.builtin.gate.KeepGate;
-import emaki.jiuwu.craft.corelib.action.builtin.gate.LimitGate;
-import emaki.jiuwu.craft.corelib.action.builtin.gate.SampleGate;
-import emaki.jiuwu.craft.corelib.action.builtin.gate.SetGate;
-import emaki.jiuwu.craft.corelib.action.builtin.gate.ShuffleGate;
-import emaki.jiuwu.craft.corelib.action.builtin.gate.SortByGate;
-import emaki.jiuwu.craft.corelib.action.builtin.gate.StopGate;
-import emaki.jiuwu.craft.corelib.action.builtin.gate.WhereAllGate;
-import emaki.jiuwu.craft.corelib.action.builtin.gate.WhereAnyGate;
-import emaki.jiuwu.craft.corelib.action.builtin.gate.WhereGate;
-import emaki.jiuwu.craft.corelib.action.builtin.source.AtSource;
-import emaki.jiuwu.craft.corelib.action.builtin.source.AllPlayersSource;
-import emaki.jiuwu.craft.corelib.action.builtin.source.DroppedItemsSource;
-import emaki.jiuwu.craft.corelib.action.builtin.source.FactionMembersSource;
-import emaki.jiuwu.craft.corelib.action.builtin.source.HighestBlockSource;
-import emaki.jiuwu.craft.corelib.action.builtin.source.InheritedSource;
-import emaki.jiuwu.craft.corelib.action.builtin.source.LookingAtSource;
-import emaki.jiuwu.craft.corelib.action.builtin.source.NearbyPlayersSource;
-import emaki.jiuwu.craft.corelib.action.builtin.source.NearbySource;
-import emaki.jiuwu.craft.corelib.action.builtin.source.OffsetSource;
-import emaki.jiuwu.craft.corelib.action.builtin.source.OpPlayersSource;
-import emaki.jiuwu.craft.corelib.action.builtin.source.OriginSource;
-import emaki.jiuwu.craft.corelib.action.builtin.source.PartySource;
-import emaki.jiuwu.craft.corelib.action.builtin.source.PlayerByNameSource;
-import emaki.jiuwu.craft.corelib.action.builtin.source.PlayersByGameModeSource;
-import emaki.jiuwu.craft.corelib.action.builtin.source.PlayersInRegionSource;
-import emaki.jiuwu.craft.corelib.action.builtin.source.PlayersWithMaterialSource;
-import emaki.jiuwu.craft.corelib.action.builtin.source.RandomSource;
-import emaki.jiuwu.craft.corelib.action.builtin.source.RegionSource;
-import emaki.jiuwu.craft.corelib.action.builtin.source.RingSource;
-import emaki.jiuwu.craft.corelib.action.builtin.source.SelectSource;
-import emaki.jiuwu.craft.corelib.action.builtin.source.SelfSource;
-import emaki.jiuwu.craft.corelib.action.builtin.source.TriggerSource;
-import emaki.jiuwu.craft.corelib.action.builtin.source.VerticalOffsetBlockSource;
-import emaki.jiuwu.craft.corelib.action.builtin.source.WorldPlayersSource;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.BossBarHideStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.BossBarShowStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.BossBarStages;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.BreakBlockStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.BroadcastMessageStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.ClearItemStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.ClearPotionEffectsStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.DamageItemStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.DamageStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.DropItemStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.ExplosionStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.ExtinguishStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.FeedStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.TakeFoodStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.GiveExpStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.GiveItemStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.GiveMoneyStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.GivePotionEffectStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.HealStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.IgniteStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.gate.AfterGate;
+import emaki.jiuwu.craft.corelib.api.action.builtin.gate.ChanceGate;
+import emaki.jiuwu.craft.corelib.api.action.builtin.gate.CreateItemGate;
+import emaki.jiuwu.craft.corelib.api.action.builtin.gate.DistanceFilterGate;
+import emaki.jiuwu.craft.corelib.api.action.builtin.gate.EveryGate;
+import emaki.jiuwu.craft.corelib.api.action.builtin.gate.FilterGate;
+import emaki.jiuwu.craft.corelib.api.action.builtin.gate.KeepGate;
+import emaki.jiuwu.craft.corelib.api.action.builtin.gate.LimitGate;
+import emaki.jiuwu.craft.corelib.api.action.builtin.gate.SampleGate;
+import emaki.jiuwu.craft.corelib.api.action.builtin.gate.SetGate;
+import emaki.jiuwu.craft.corelib.api.action.builtin.gate.ShuffleGate;
+import emaki.jiuwu.craft.corelib.api.action.builtin.gate.SortByGate;
+import emaki.jiuwu.craft.corelib.api.action.builtin.gate.StopGate;
+import emaki.jiuwu.craft.corelib.api.action.builtin.gate.WhereAllGate;
+import emaki.jiuwu.craft.corelib.api.action.builtin.gate.WhereAnyGate;
+import emaki.jiuwu.craft.corelib.api.action.builtin.gate.WhereGate;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.AtSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.AllPlayersSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.DroppedItemsSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.FactionMembersSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.HighestBlockSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.InheritedSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.LookingAtSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.NearbyPlayersSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.NearbySource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.OffsetSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.OpPlayersSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.OriginSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.PartySource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.PlayerByNameSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.PlayersByGameModeSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.PlayersInRegionSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.PlayersWithMaterialSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.RandomSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.RegionSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.RingSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.SelectSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.SelfSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.TriggerSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.VerticalOffsetBlockSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.source.WorldPlayersSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.BossBarHideStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.BossBarShowStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.BossBarStages;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.BreakBlockStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.BroadcastMessageStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.ClearItemStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.ClearPotionEffectsStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.DamageItemStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.DamageStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.DropItemStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.ExplosionStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.ExtinguishStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.FeedStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.TakeFoodStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.GiveExpStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.GiveItemStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.GiveMoneyStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.GivePotionEffectStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.HealStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.IgniteStage;
 import emaki.jiuwu.craft.corelib.action.builtin.stage.JsComputeStage;
 import emaki.jiuwu.craft.corelib.action.builtin.stage.JsEntityStage;
 import emaki.jiuwu.craft.corelib.action.builtin.stage.JsLocationStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.KillEntityStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.PlaceBlockStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.PlaySoundStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.ProjectileStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.RemovePotionEffectStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.RepairItemStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.RunCommandAsConsoleStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.RunCommandAsOpStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.RunCommandAsPlayerStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SendActionBarStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SendItemStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SendMessageStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SendTitleStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetBlockStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetExpStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetHealthStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetItemStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetMoneyStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SpawnEntityStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SpawnParticleStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.AddScoreboardTagStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.AddVelocityStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.ClearInventoryStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.KnockbackStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.RemoveScoreboardTagStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.ResetTitleStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetAbsorptionStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetAiStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetArrowsInBodyStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetBedSpawnStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetCanPickupItemsStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetCollidableStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetCompassTargetStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetDifficultyStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetExpToLevelStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetFireTicksStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetFlySpeedStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetGameModeStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetGameRuleStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetGlowingStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetGravityStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetInvulnerableStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SendTitleFadeStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetItemCooldownStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetLevelStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetMaximumNoDamageTicksStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetNameStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetNameVisibleStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetNoDamageTicksStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetPersistentStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetRemainingAirStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetRemoveWhenFarAwayStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetRotationStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetSaturationStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetSilentStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetVelocityStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetVisibleByDefaultStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetWalkSpeedStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetWeatherStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetWorldSpawnStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SetWorldTimeStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.SpawnParticleAtStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.StartTaskStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.StopTaskStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.TakeExpStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.TakeItemStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.TakeMoneyStage;
-import emaki.jiuwu.craft.corelib.action.builtin.stage.TeleportStage;
-import emaki.jiuwu.craft.corelib.action.pipeline.exec.PipelineTaskService;
-import emaki.jiuwu.craft.corelib.action.pipeline.registry.RegisteredStage;
-import emaki.jiuwu.craft.corelib.action.pipeline.registry.StageRegistry;
-import emaki.jiuwu.craft.corelib.action.select.TargetSelectorServices;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.KillEntityStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.PlaceBlockStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.PlaySoundStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.ProjectileStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.RemovePotionEffectStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.RepairItemStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.RunCommandAsConsoleStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.RunCommandAsOpStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.RunCommandAsPlayerStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SendActionBarStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SendItemStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SendMessageStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SendTitleStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetBlockStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetExpStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetHealthStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetItemStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetMoneyStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SpawnEntityStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SpawnParticleStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.AddScoreboardTagStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.AddVelocityStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.ClearInventoryStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.KnockbackStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.RemoveScoreboardTagStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.ResetTitleStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetAbsorptionStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetAiStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetArrowsInBodyStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetBedSpawnStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetCanPickupItemsStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetCollidableStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetCompassTargetStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetDifficultyStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetExpToLevelStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetFireTicksStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetFlySpeedStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetGameModeStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetGameRuleStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetGlowingStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetGravityStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetInvulnerableStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SendTitleFadeStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetItemCooldownStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetLevelStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetMaximumNoDamageTicksStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetNameStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetNameVisibleStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetNoDamageTicksStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetPersistentStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetRemainingAirStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetRemoveWhenFarAwayStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetRotationStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetSaturationStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetSilentStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetVelocityStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetVisibleByDefaultStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetWalkSpeedStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetWeatherStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetWorldSpawnStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SetWorldTimeStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.SpawnParticleAtStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.StartTaskStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.StopTaskStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.TakeExpStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.TakeItemStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.TakeMoneyStage;
+import emaki.jiuwu.craft.corelib.api.action.builtin.stage.TeleportStage;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.exec.PipelineTaskService;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.registry.StageRegistry;
+import emaki.jiuwu.craft.corelib.api.action.select.TargetSelectorServices;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionGate;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionSource;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionStage;
 import emaki.jiuwu.craft.corelib.api.action.CoreStageRegistration;
 import emaki.jiuwu.craft.corelib.api.integration.CraftEngineBlockBridge;
 import emaki.jiuwu.craft.corelib.api.integration.CustomBlockBridge;
-import emaki.jiuwu.craft.corelib.debug.ActionAuditLogger;
-import emaki.jiuwu.craft.corelib.economy.EconomyManager;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
+import emaki.jiuwu.craft.corelib.api.economy.EconomyManager;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 
 public final class BuiltinStages {
 
@@ -168,7 +171,7 @@ public final class BuiltinStages {
 
     public static @NotNull Report registerAll(@NotNull StageRegistry registry,
             @Nullable Plugin owner,
-            @Nullable ExecutionDispatcher executionDispatcher,
+            @Nullable EmakiScheduling scheduling,
             @Nullable EconomyManager economyManager,
             @Nullable ActionAuditLogger auditLogger,
             @Nullable ItemSourceService itemSourceService,
@@ -186,7 +189,7 @@ public final class BuiltinStages {
         ActionAuditLogger effectiveAuditLogger = auditLogger == null
                 ? new ActionAuditLogger(null)
                 : auditLogger;
-        registerActions(registry, owner, executionDispatcher, economyManager, effectiveAuditLogger,
+        registerActions(registry, owner, scheduling, economyManager, effectiveAuditLogger,
                 itemSourceService, craftEngineBlockBridge, itemsAdderBlockBridge, nexoBlockBridge,
                 oraxenBlockBridge, taskService, sequences, failures);
         return new Report(List.copyOf(failures));
@@ -260,7 +263,7 @@ public final class BuiltinStages {
 
     private static void registerActions(StageRegistry registry,
             Plugin owner,
-            ExecutionDispatcher executionDispatcher,
+            EmakiScheduling scheduling,
             EconomyManager economyManager,
             ActionAuditLogger auditLogger,
             ItemSourceService itemSourceService,
@@ -271,7 +274,7 @@ public final class BuiltinStages {
             PipelineTaskService taskService,
             StartTaskStage.SequenceSource sequences,
             List<String> failures) {
-        for (CoreActionStage stage : actions(owner, executionDispatcher, economyManager, auditLogger,
+        for (CoreActionStage stage : actions(owner, scheduling, economyManager, auditLogger,
                 itemSourceService, craftEngineBlockBridge, itemsAdderBlockBridge, nexoBlockBridge,
                 oraxenBlockBridge, taskService, sequences)) {
             record(failures, stage.id(), registry.registerAction(owner, stage));
@@ -279,7 +282,7 @@ public final class BuiltinStages {
     }
 
     private static List<CoreActionStage> actions(Plugin owner,
-            ExecutionDispatcher executionDispatcher,
+            EmakiScheduling scheduling,
             EconomyManager economyManager,
             ActionAuditLogger auditLogger,
             ItemSourceService itemSourceService,
@@ -309,7 +312,7 @@ public final class BuiltinStages {
         stages.add(new ExtinguishStage());
         stages.add(new KillEntityStage());
         stages.add(new ProjectileStage(
-                executionDispatcher, owner));
+                scheduling, owner));
 
         stages.add(new GivePotionEffectStage());
         stages.add(new RemovePotionEffectStage());

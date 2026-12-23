@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.Map;
 
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
-import emaki.jiuwu.craft.corelib.pdc.PdcPartition;
-import emaki.jiuwu.craft.corelib.pdc.PdcService;
+import emaki.jiuwu.craft.corelib.api.pdc.PdcPartition;
+import emaki.jiuwu.craft.corelib.api.pdc.PdcService;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 
 public final class EmakiItemIdentifier {

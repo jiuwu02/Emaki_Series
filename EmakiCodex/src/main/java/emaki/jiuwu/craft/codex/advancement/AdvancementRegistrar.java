@@ -26,7 +26,7 @@ import emaki.jiuwu.craft.codex.advancement.model.AdvancementPage;
 import emaki.jiuwu.craft.codex.api.AdvancementRegistration;
 import emaki.jiuwu.craft.codex.api.AdvancementSpec;
 import emaki.jiuwu.craft.codex.api.model.AdvancementFrameType;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.codex.log.CodexLogTag;
 import java.util.logging.Level;
 

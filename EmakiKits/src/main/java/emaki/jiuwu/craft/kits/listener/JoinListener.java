@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.kits.listener;
 
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.kits.config.AppConfig;
 import emaki.jiuwu.craft.kits.join.InviteCodeService;
 import emaki.jiuwu.craft.kits.model.KitDefinition;
@@ -17,11 +17,11 @@ public final class JoinListener implements Listener {
 
     private final KitService service;
     private final InviteCodeService inviteCodes;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final Supplier<AppConfig> config;
 
     public JoinListener(KitService service, InviteCodeService inviteCodes,
-                        MessageService messages, Supplier<AppConfig> config) {
+                        MessageAccess messages, Supplier<AppConfig> config) {
         this.service = service;
         this.inviteCodes = inviteCodes;
         this.messages = messages;

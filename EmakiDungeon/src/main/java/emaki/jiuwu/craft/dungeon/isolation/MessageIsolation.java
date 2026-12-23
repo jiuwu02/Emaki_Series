@@ -11,7 +11,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.server.BroadcastMessageEvent;
 
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
 import emaki.jiuwu.craft.dungeon.snapshot.PlayersDataStore;
 import io.papermc.paper.event.player.AsyncChatEvent;
@@ -20,10 +20,10 @@ public final class MessageIsolation implements Listener {
 
     private final InstanceRegistry registry;
     private final PlayersDataStore playersData;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final Map<UUID, Boolean> cache = new ConcurrentHashMap<>();
 
-    public MessageIsolation(InstanceRegistry registry, PlayersDataStore playersData, MessageService messages) {
+    public MessageIsolation(InstanceRegistry registry, PlayersDataStore playersData, MessageAccess messages) {
         this.registry = registry;
         this.playersData = playersData;
         this.messages = messages;

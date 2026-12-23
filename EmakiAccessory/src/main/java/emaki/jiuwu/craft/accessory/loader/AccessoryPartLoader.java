@@ -12,9 +12,9 @@ import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlLoadException;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class AccessoryPartLoader {
@@ -22,11 +22,11 @@ public final class AccessoryPartLoader {
     private static final String FILE_NAME = "parts.yml";
 
     private final JavaPlugin plugin;
-    private final MessageService messageService;
+    private final MessageAccess messageService;
     private final List<String> issues = new ArrayList<>();
     private List<AccessoryPart> parts = List.of();
 
-    public AccessoryPartLoader(JavaPlugin plugin, MessageService messageService) {
+    public AccessoryPartLoader(JavaPlugin plugin, MessageAccess messageService) {
         this.plugin = plugin;
         this.messageService = messageService;
     }

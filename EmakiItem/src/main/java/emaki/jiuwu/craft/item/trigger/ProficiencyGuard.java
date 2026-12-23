@@ -12,7 +12,7 @@ import java.util.function.Supplier;
 
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.item.model.ProficiencyGuardConfig;
 
@@ -52,12 +52,12 @@ public final class ProficiencyGuard {
     }
 
     private final Supplier<ProficiencyGuardConfig> configSupplier;
-    private final Supplier<DebugLogger> debugLoggerSupplier;
+    private final Supplier<DebugLoggerAccess> debugLoggerSupplier;
     private final ConcurrentHashMap<String, Long> targetCooldowns = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, DailyCounter> dailyCounters = new ConcurrentHashMap<>();
 
     public ProficiencyGuard(Supplier<ProficiencyGuardConfig> configSupplier,
-            Supplier<DebugLogger> debugLoggerSupplier) {
+            Supplier<DebugLoggerAccess> debugLoggerSupplier) {
         this.configSupplier = configSupplier;
         this.debugLoggerSupplier = debugLoggerSupplier;
     }
@@ -158,7 +158,7 @@ public final class ProficiencyGuard {
     }
 
     private void logRejection(Player actor, String trigger, String definitionId, String slotName, Verdict verdict) {
-        DebugLogger debugLogger = debugLoggerSupplier == null ? null : debugLoggerSupplier.get();
+        DebugLoggerAccess debugLogger = debugLoggerSupplier == null ? null : debugLoggerSupplier.get();
         if (debugLogger == null || !debugLogger.shouldLog("proficiency", actor)) {
             return;
         }

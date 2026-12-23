@@ -25,17 +25,17 @@ import emaki.jiuwu.craft.corelib.api.data.DomainSaveResult;
 import emaki.jiuwu.craft.corelib.api.data.DomainSnapshot;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDataLease;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
-import emaki.jiuwu.craft.corelib.async.AsyncFileService.DrainResult;
+import emaki.jiuwu.craft.corelib.api.async.AsyncFileAccess.DrainResult;
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
-import emaki.jiuwu.craft.corelib.yaml.AsyncYamlFiles;
+import emaki.jiuwu.craft.corelib.api.yaml.AsyncYamlAccess;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.forge.EmakiForgePlugin;
 import emaki.jiuwu.craft.forge.model.PlayerData;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class PlayerDataStore {
 
@@ -77,7 +77,7 @@ public final class PlayerDataStore {
     }
 
     private final EmakiForgePlugin plugin;
-    private final Supplier<AsyncYamlFiles> asyncYamlFilesSupplier;
+    private final Supplier<AsyncYamlAccess> asyncYamlFilesSupplier;
     private final PlayerDataCache cache = new PlayerDataCache();
     private final Map<String, PersistentVersion> persistentVersions = new ConcurrentHashMap<>();
     private final Map<String, Long> databaseRevisions = new ConcurrentHashMap<>();
@@ -89,7 +89,7 @@ public final class PlayerDataStore {
     private volatile PlayerDataLease databaseLease;
     private CompletableFuture<FlushResult> flushFuture;
 
-    public PlayerDataStore(EmakiForgePlugin plugin, Supplier<AsyncYamlFiles> asyncYamlFilesSupplier) {
+    public PlayerDataStore(EmakiForgePlugin plugin, Supplier<AsyncYamlAccess> asyncYamlFilesSupplier) {
         this.plugin = plugin;
         this.asyncYamlFilesSupplier = asyncYamlFilesSupplier;
     }
@@ -149,7 +149,7 @@ public final class PlayerDataStore {
             return CompletableFuture.completedFuture(created.copy());
         }
 
-        AsyncYamlFiles asyncYamlFiles = asyncYamlFiles();
+        AsyncYamlAccess asyncYamlFiles = asyncYamlFiles();
         if (asyncYamlFiles == null) {
             return CompletableFuture.completedFuture(loadSynchronously(ticket, file));
         }
@@ -298,7 +298,7 @@ public final class PlayerDataStore {
         CompletableFuture<Void> logicalIdle = cache.waitForIdle();
         CompletableFuture<Void> persistentIdle = persistenceIdle();
         return CompletableFuture.allOf(logicalIdle, persistentIdle).thenCompose(ignored -> {
-            AsyncYamlFiles asyncYamlFiles = asyncYamlFiles();
+            AsyncYamlAccess asyncYamlFiles = asyncYamlFiles();
             return asyncYamlFiles == null
                     ? CompletableFuture.completedFuture(null)
                     : asyncYamlFiles.waitForIdle();
@@ -320,7 +320,7 @@ public final class PlayerDataStore {
         CompletableFuture<Void> savesComplete = saveFutures.isEmpty()
                 ? CompletableFuture.completedFuture(null)
                 : CompletableFuture.allOf(saveFutures.toArray(CompletableFuture[]::new));
-        AsyncYamlFiles asyncYamlFiles = asyncYamlFiles();
+        AsyncYamlAccess asyncYamlFiles = asyncYamlFiles();
         CompletableFuture<Void> pending = CompletableFuture.allOf(savesComplete, persistenceIdle())
                 .handle((ignored, throwable) -> null)
                 .thenCompose(ignored -> asyncYamlFiles == null
@@ -344,7 +344,7 @@ public final class PlayerDataStore {
             List<Throwable> failures = throwable == null
                     ? List.of()
                     : List.of(AsyncFailures.unwrapOnce(throwable));
-            DrainResult drainResult = new DrainResult(
+            DrainResult drainResult = DrainResult.of(
                     throwable == null && pendingOperations == 0,
                     pendingOperations,
                     failures
@@ -539,7 +539,7 @@ public final class PlayerDataStore {
                     ? new PersistentVersion(0L, 0L, false)
                     : recovered);
         }
-        AsyncYamlFiles asyncYamlFiles = asyncYamlFiles();
+        AsyncYamlAccess asyncYamlFiles = asyncYamlFiles();
         if (asyncYamlFiles == null) {
             try {
                 PersistentVersion current = persistentVersion(YamlFiles.load(file));
@@ -572,7 +572,7 @@ public final class PlayerDataStore {
                 "tombstone", version.tombstone()
         ));
         File file = playerFile(uuid);
-        AsyncYamlFiles asyncYamlFiles = asyncYamlFiles();
+        AsyncYamlAccess asyncYamlFiles = asyncYamlFiles();
         if (asyncYamlFiles == null) {
             try {
                 YamlFiles.save(file, serialized);
@@ -748,7 +748,7 @@ public final class PlayerDataStore {
         return plugin.dataPath("data", uuid + ".yml").toFile();
     }
 
-    private AsyncYamlFiles asyncYamlFiles() {
+    private AsyncYamlAccess asyncYamlFiles() {
         return asyncYamlFilesSupplier == null ? null : asyncYamlFilesSupplier.get();
     }
 

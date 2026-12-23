@@ -17,29 +17,27 @@ import java.util.function.Supplier;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
 import emaki.jiuwu.craft.corelib.api.assembly.EmakiNamespaceDefinition;
 import emaki.jiuwu.craft.corelib.api.async.AsyncFailures;
-import emaki.jiuwu.craft.corelib.async.AsyncTaskScheduler;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.condition.ConditionBlock;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.async.AsyncTaskScheduler;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionBlock;
+
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
 import emaki.jiuwu.craft.forge.integration.ForgeAttributeBridge;
 import emaki.jiuwu.craft.forge.integration.ForgeAttributeBridgeHolder;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
-import emaki.jiuwu.craft.corelib.runtime.AbstractLifecycleCoordinator;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.AsyncYamlFiles;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
-import emaki.jiuwu.craft.corelib.yaml.YamlDirectoryLoader;
+import emaki.jiuwu.craft.corelib.api.runtime.AbstractLifecycleCoordinator;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlDirectoryLoader;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
 import emaki.jiuwu.craft.forge.config.AppConfig;
 import emaki.jiuwu.craft.forge.editor.ForgeEditorModule;
 import emaki.jiuwu.craft.forge.loader.PlayerDataStore;
@@ -55,9 +53,9 @@ import emaki.jiuwu.craft.forge.service.RecipeBookGuiService;
 import emaki.jiuwu.craft.forge.model.QualitySettings;
 import emaki.jiuwu.craft.forge.service.ForgeGuiSession;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 final class ForgeLifecycleCoordinatorDelegate {
@@ -199,7 +197,7 @@ final class ForgeLifecycleCoordinatorDelegate {
         }
     }
 
-    void scheduleShutdownSettlementFallback(EmakiForgePlugin plugin, EmakiCoreLibPlugin coreLibPlugin, Player player, ForgeGuiSession session, CompletableFuture<Void> quiesceFuture, CompletableFuture<Void> completion) {
+    void scheduleShutdownSettlementFallback(EmakiForgePlugin plugin, CoreLibHost coreLibPlugin, Player player, ForgeGuiSession session, CompletableFuture<Void> quiesceFuture, CompletableFuture<Void> completion) {
         Runnable settle = () -> {
             try {
                 plugin.forgeGuiService().settleShutdownSessionOnOwner(session);
@@ -218,17 +216,17 @@ final class ForgeLifecycleCoordinatorDelegate {
             completion.complete(null);
         };
         try {
-            if (plugin.executionDispatcher() == null || coreLibPlugin == null) {
+            if (plugin.scheduling() == null || coreLibPlugin == null) {
                 retired.run();
                 return;
             }
-            TaskToken scheduled = plugin.executionDispatcher().runEntityLater(
-                    coreLibPlugin,
+            TaskToken scheduled = plugin.scheduling().runEntityLater(
+                    EmakiCoreLibApi.ownerPlugin(),
                     player,
                     settle,
                     retired,
                     ForgeLifecycleCoordinator.SHUTDOWN_SETTLEMENT_DELAY_TICKS);
-            if (scheduled == null) {
+            if (scheduled == null || scheduled.cancelled()) {
                 retired.run();
                 return;
             }
@@ -258,18 +256,18 @@ final class ForgeLifecycleCoordinatorDelegate {
         }
     }
 
-    void scheduleShutdownEntityTask(EmakiForgePlugin plugin, EmakiCoreLibPlugin coreLibPlugin, Player player, Runnable operation, Runnable retired, CompletableFuture<Void> completion, String description) {
+    void scheduleShutdownEntityTask(EmakiForgePlugin plugin, CoreLibHost coreLibPlugin, Player player, Runnable operation, Runnable retired, CompletableFuture<Void> completion, String description) {
         try {
             if (plugin.threadOwnership() != null && plugin.threadOwnership().isEntityOwned(player)) {
                 operation.run();
                 return;
             }
-            if (plugin.executionDispatcher() == null || coreLibPlugin == null) {
+            if (plugin.scheduling() == null || coreLibPlugin == null) {
                 retired.run();
                 return;
             }
-            var scheduled = plugin.executionDispatcher().runEntity(coreLibPlugin, player, operation, retired);
-            if (scheduled == null && !completion.isDone()) {
+            var scheduled = plugin.scheduling().runForEntity(EmakiCoreLibApi.ownerPlugin(), player, operation, retired);
+            if ((scheduled == null || scheduled.cancelled()) && !completion.isDone()) {
                 retired.run();
             }
         } catch (Throwable throwable) {
@@ -303,9 +301,9 @@ final class ForgeLifecycleCoordinatorDelegate {
                 if (plugin.threadOwnership().isEntityOwned(player)) {
                     close.run();
                 } else {
-                    var scheduled = plugin.executionDispatcher().runEntity(plugin, player, close,
+                    var scheduled = plugin.scheduling().runForEntity(plugin, player, close,
                             () -> closure.complete(null));
-                    if (scheduled == null) {
+                    if (scheduled == null || scheduled.cancelled()) {
                         closure.completeExceptionally(new RejectedExecutionException(
                                 "Forge GUI 关闭调度被拒绝."));
                     }
@@ -346,8 +344,8 @@ final class ForgeLifecycleCoordinatorDelegate {
         return configuration.getBoolean("op_bypass", false);
     }
 
-    void registerAssemblyLayer(EmakiCoreLibPlugin coreLibPlugin) {
-        coreLibPlugin.namespaceRegistry().register(new EmakiNamespaceDefinition("forge", 100, "Forge"));
+    void registerAssemblyLayer(CoreLibHost coreLibPlugin) {
+        EmakiCoreLibApi.namespaceRegistry().register(new EmakiNamespaceDefinition("forge", 100, "Forge"));
     }
 
 }

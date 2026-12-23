@@ -1,4 +1,5 @@
 package emaki.jiuwu.craft.dungeon.listener;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionEvaluator;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -46,12 +47,12 @@ import emaki.jiuwu.craft.corelib.api.chat.ChatInputResult;
 import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemDefinition;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
-import emaki.jiuwu.craft.corelib.economy.EconomyManager;
-import emaki.jiuwu.craft.corelib.economy.EconomyProvider;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.economy.EconomyManager;
+import emaki.jiuwu.craft.corelib.api.economy.EconomyProvider;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.drop.RewardChestService;
 import emaki.jiuwu.craft.dungeon.flow.ConditionEvaluator.EvalContext;
 import emaki.jiuwu.craft.dungeon.flow.Facts;
@@ -74,23 +75,23 @@ public final class FlowModuleListener implements Listener {
     private static final long SHOP_TIMEOUT_SECONDS = 60L;
 
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final InstanceRegistry registry;
     private final PlayerStateService stateService;
     private final RewardChestService rewardChests;
     private final ChatInputService chatInput;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final Set<UUID> visible = ConcurrentHashMap.newKeySet();
 
     private TaskToken sweepTask = TaskToken.UNAVAILABLE;
 
     public FlowModuleListener(Plugin plugin,
-            ExecutionDispatcher dispatcher,
+            EmakiScheduling dispatcher,
             InstanceRegistry registry,
             PlayerStateService stateService,
             RewardChestService rewardChests,
             ChatInputService chatInput,
-            MessageService messages) {
+            MessageAccess messages) {
         this.plugin = plugin;
         this.dispatcher = dispatcher;
         this.registry = registry;
@@ -441,7 +442,7 @@ public final class FlowModuleListener implements Listener {
             }
             stateService.setRoaming(playerId, false);
             if (player != null) {
-                dispatcher.runEntity(plugin, player, () -> player.setInvulnerable(false));
+                dispatcher.runForEntity(plugin, player, () -> player.setInvulnerable(false));
             }
             return true;
         });
@@ -458,7 +459,7 @@ public final class FlowModuleListener implements Listener {
                     if (marked) {
                         visible.remove(playerId);
                         stateService.setRoaming(playerId, false);
-                        dispatcher.runEntity(plugin, player, () -> player.setInvulnerable(false));
+                        dispatcher.runForEntity(plugin, player, () -> player.setInvulnerable(false));
                     }
                     continue;
                 }
@@ -469,14 +470,14 @@ public final class FlowModuleListener implements Listener {
                 if (inside) {
                     visible.add(playerId);
                     stateService.setRoaming(playerId, true);
-                    dispatcher.runEntity(plugin, player, () -> {
+                    dispatcher.runForEntity(plugin, player, () -> {
                         player.setGameMode(GameMode.ADVENTURE);
                         player.setInvulnerable(true);
                     });
                 } else {
                     visible.remove(playerId);
                     stateService.setRoaming(playerId, false);
-                    dispatcher.runEntity(plugin, player, () -> {
+                    dispatcher.runForEntity(plugin, player, () -> {
                         player.setInvulnerable(false);
                         player.setGameMode(GameMode.SPECTATOR);
                     });
@@ -508,7 +509,7 @@ public final class FlowModuleListener implements Listener {
         }
         stateService.setRoaming(playerId, false);
         Player player = event.getPlayer();
-        dispatcher.runEntity(plugin, player, () -> player.setInvulnerable(false));
+        dispatcher.runForEntity(plugin, player, () -> player.setInvulnerable(false));
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

@@ -22,9 +22,9 @@ import emaki.jiuwu.craft.cooking.service.display.CookingTextDisplayService;
 import emaki.jiuwu.craft.cooking.service.display.CookingTextDisplaySpec;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import org.bukkit.Bukkit;
@@ -41,18 +41,18 @@ import org.bukkit.inventory.ItemStack;
 import emaki.jiuwu.craft.corelib.api.yaml.MapYamlSection;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.corelib.api.command.CommandKeys;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class JuicerRuntimeService implements Listener {
 
     private final EmakiCookingPlugin plugin;
-    private final MessageService messageService;
+    private final MessageAccess messageService;
     private final CookingSettingsService settingsService;
     private final CookingBlockMatcher blockMatcher;
     private final StationStateStore stateStore;
     private final CookingRecipeService recipeService;
     private final CookingRewardService rewardService;
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
     private final JuicerStateCodec codec = new JuicerStateCodec();
     private final JuicerGuiController guiController;
     private final CookingTextDisplayService textDisplayService;
@@ -60,13 +60,13 @@ public final class JuicerRuntimeService implements Listener {
     private CookingCompletionCoordinator completionCoordinator;
 
     public JuicerRuntimeService(EmakiCookingPlugin plugin,
-            MessageService messageService,
+            MessageAccess messageService,
             CookingSettingsService settingsService,
             CookingBlockMatcher blockMatcher,
             StationStateStore stateStore,
             CookingRecipeService recipeService,
             CookingRewardService rewardService,
-            ItemSourceService itemSourceService,
+            ItemSourceAccess itemSourceService,
             CookingTextDisplayService textDisplayService) {
         this.plugin = plugin;
         this.messageService = messageService;

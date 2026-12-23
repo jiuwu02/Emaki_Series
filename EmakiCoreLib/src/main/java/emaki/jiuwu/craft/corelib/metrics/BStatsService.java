@@ -1,5 +1,7 @@
 package emaki.jiuwu.craft.corelib.metrics;
 
+import emaki.jiuwu.craft.corelib.api.metrics.BStatsRegistration;
+
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -9,18 +11,18 @@ import java.util.logging.Logger;
 import org.bstats.bukkit.Metrics;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import emaki.jiuwu.craft.corelib.text.LogMessages;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class BStatsService {
 
     private final Logger logger;
-    private final LogMessages messages;
+    private final MessageAccess messages;
     private final Map<JavaPlugin, BStatsRegistration> registrations = new ConcurrentHashMap<>();
 
-    public BStatsService(JavaPlugin owner, LogMessages messages) {
+    public BStatsService(JavaPlugin owner, MessageAccess messages) {
         this.logger = owner.getLogger();
         this.messages = messages;
     }

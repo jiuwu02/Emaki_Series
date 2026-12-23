@@ -1,4 +1,5 @@
 package emaki.jiuwu.craft.corelib.script.bridge;
+import emaki.jiuwu.craft.corelib.api.script.bridge.ScriptExampleReleaser;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -9,21 +10,21 @@ import java.util.Map;
 import org.jetbrains.annotations.NotNull;
 
 import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
-import emaki.jiuwu.craft.corelib.CoreLibConfig;
-import emaki.jiuwu.craft.corelib.action.pipeline.registry.StageRegistry;
+import emaki.jiuwu.craft.corelib.api.CoreLibConfig;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.registry.StageRegistry;
 import emaki.jiuwu.craft.corelib.api.action.CoreStageRegistration;
 import emaki.jiuwu.craft.corelib.api.action.CoreTargetRegistration;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.expression.ExpressionEngine;
-import emaki.jiuwu.craft.corelib.placeholder.PlaceholderRegistry;
-import emaki.jiuwu.craft.corelib.placeholder.PlaceholderResolver;
+import emaki.jiuwu.craft.corelib.api.placeholder.PlaceholderRegistry;
+import emaki.jiuwu.craft.corelib.api.placeholder.PlaceholderResolver;
 import emaki.jiuwu.craft.corelib.script.host.ScriptCallbackRunner;
 import emaki.jiuwu.craft.corelib.script.host.ScriptHost;
-import emaki.jiuwu.craft.corelib.script.host.ScriptHostSettings;
-import emaki.jiuwu.craft.corelib.script.host.ScriptLoadReport;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptHostSettings;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptLoadReport;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class CoreLibScriptsCoordinator implements AutoCloseable {
@@ -33,7 +34,7 @@ public final class CoreLibScriptsCoordinator implements AutoCloseable {
 
     private final EmakiCoreLibPlugin plugin;
     private final Path scriptsDirectory;
-    private final MessageService messageService;
+    private final MessageAccess messageService;
 
     private final List<ScriptActionStage> scriptStages = new ArrayList<>();
     private final List<CoreStageRegistration> stageHandles = new ArrayList<>();

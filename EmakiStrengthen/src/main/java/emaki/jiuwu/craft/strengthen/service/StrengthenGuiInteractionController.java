@@ -11,18 +11,18 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import emaki.jiuwu.craft.corelib.api.action.CoreActionItemTarget;
-import emaki.jiuwu.craft.corelib.gui.GuiClickContext;
-import emaki.jiuwu.craft.corelib.gui.GuiCloseContext;
-import emaki.jiuwu.craft.corelib.gui.GuiSession;
-import emaki.jiuwu.craft.corelib.gui.GuiSessionHandler;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.inventory.InventoryItemUtil;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiCloseContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSession;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSessionHandler;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.inventory.InventoryItemUtil;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.strengthen.EmakiStrengthenPlugin;
 import emaki.jiuwu.craft.strengthen.api.model.AttemptMaterial;
 import emaki.jiuwu.craft.strengthen.api.model.AttemptPreview;
 import emaki.jiuwu.craft.strengthen.api.model.AttemptResult;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 final class StrengthenGuiInteractionController {
 
@@ -189,7 +189,7 @@ final class StrengthenGuiInteractionController {
             return pending != null;
         }
         try {
-            var scheduled = plugin.executionDispatcher().runEntityLater(
+            var scheduled = plugin.scheduling().runEntityLater(
                     plugin,
                     pending.player(),
                     () -> settlePendingOnOwner(pending),
@@ -200,7 +200,7 @@ final class StrengthenGuiInteractionController {
                     },
                     1L
             );
-            if (scheduled == null) {
+            if (scheduled == null || scheduled.cancelled()) {
                 pending.releaseSchedule();
                 plugin.messageService().severe(LogTag.GUI, "console.gui_schedule_rejected", Map.of(
                         "operation_id", pending.operationId()));

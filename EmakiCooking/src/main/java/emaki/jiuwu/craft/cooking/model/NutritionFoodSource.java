@@ -4,8 +4,8 @@ import java.util.List;
 import java.util.Map;
 
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.matcher.ItemRequirement;
-import emaki.jiuwu.craft.corelib.matcher.Matcher;
+import emaki.jiuwu.craft.corelib.api.matcher.ItemRequirement;
+import emaki.jiuwu.craft.corelib.api.matcher.Matcher;
 
 public record NutritionFoodSource(List<ItemSourceRef> itemSources,
         Map<String, Double> nutrition,

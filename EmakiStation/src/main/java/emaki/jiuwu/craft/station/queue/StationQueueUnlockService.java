@@ -6,9 +6,9 @@ import java.util.function.Supplier;
 
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.economy.EconomyManager;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.unlock.UnlockService;
+import emaki.jiuwu.craft.corelib.api.economy.EconomyManager;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.unlock.UnlockService;
 import emaki.jiuwu.craft.station.config.PurchaseSettings;
 import emaki.jiuwu.craft.station.config.QueueCostConfig;
 import emaki.jiuwu.craft.station.definition.StationDefinition;
@@ -22,7 +22,7 @@ public final class StationQueueUnlockService {
     private final Supplier<QueueCostConfig> costs;
 
     public StationQueueUnlockService(EconomyManager economyManager,
-            ItemSourceService itemSourceService,
+            ItemSourceAccess itemSourceService,
             Supplier<PurchaseSettings> settings,
             Supplier<QueueCostConfig> costs) {
         this.unlockService = new UnlockService(economyManager, itemSourceService);

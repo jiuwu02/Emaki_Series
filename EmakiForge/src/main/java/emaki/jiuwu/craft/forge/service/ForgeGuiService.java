@@ -5,11 +5,11 @@ import java.util.Locale;
 
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
-import emaki.jiuwu.craft.corelib.gui.GuiOpenRequest;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiSession;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.gui.GuiOpenRequest;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSession;
 import emaki.jiuwu.craft.forge.EmakiForgePlugin;
 import emaki.jiuwu.craft.forge.ForgeGuiState;
 import emaki.jiuwu.craft.forge.ForgeRuntimeSnapshot;
@@ -26,7 +26,7 @@ public final class ForgeGuiService {
 
     public ForgeGuiService(EmakiForgePlugin plugin,
             GuiService guiService,
-            ExecutionDispatcher executionDispatcher,
+            EmakiScheduling scheduling,
             ThreadOwnership threadOwnership) {
         this.plugin = plugin;
         this.guiService = guiService;
@@ -38,7 +38,7 @@ public final class ForgeGuiService {
                 stateManager,
                 stateSupport,
                 renderer,
-                executionDispatcher,
+                scheduling,
                 threadOwnership);
     }
 

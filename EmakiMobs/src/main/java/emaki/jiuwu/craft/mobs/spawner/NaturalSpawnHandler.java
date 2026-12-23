@@ -1,7 +1,7 @@
 package emaki.jiuwu.craft.mobs.spawner;
 
 import com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent;
-import emaki.jiuwu.craft.corelib.condition.ConditionEvaluator;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionEvaluator;
 import emaki.jiuwu.craft.mobs.service.MobFactory;
 import emaki.jiuwu.craft.mobs.service.MobIdentifier;
 import org.bukkit.Location;

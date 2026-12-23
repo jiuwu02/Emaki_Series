@@ -2,7 +2,7 @@
 # Messages use MiniMessage, placeholders are noted beside each group
 # version is maintained by the resource sync flow
 
-version: "1.0.12"
+version: "1.0.13"
 
 tags:
   config: '[ config ]'

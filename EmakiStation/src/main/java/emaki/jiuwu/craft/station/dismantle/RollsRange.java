@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.station.dismantle;
 
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public record RollsRange(int min, int max) {
 

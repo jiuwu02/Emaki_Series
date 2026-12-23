@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.mobs.action.source;
 
-import emaki.jiuwu.craft.corelib.action.builtin.BaseSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.BaseSource;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionExecutionDomain;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionSubject;
 import emaki.jiuwu.craft.corelib.api.action.CoreResolvedArguments;

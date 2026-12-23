@@ -6,13 +6,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import emaki.jiuwu.craft.corelib.editor.EditorField;
-import emaki.jiuwu.craft.corelib.editor.EditorFieldSpec;
-import emaki.jiuwu.craft.corelib.editor.EditorMenuMeta;
-import emaki.jiuwu.craft.corelib.editor.EditorRenderer;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.editor.EditorSession;
-import emaki.jiuwu.craft.corelib.editor.YamlTextDocument;
+import emaki.jiuwu.craft.corelib.api.editor.EditorField;
+import emaki.jiuwu.craft.corelib.api.editor.EditorFieldSpec;
+import emaki.jiuwu.craft.corelib.api.editor.EditorMenuMeta;
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.editor.EditorSession;
+import emaki.jiuwu.craft.corelib.api.editor.YamlTextDocument;
 
 public final class AccessoryEditorMenus {
 
@@ -49,7 +49,7 @@ public final class AccessoryEditorMenus {
         YamlTextDocument draft = session.draft();
         List<EditorFieldSpec> curated = homeFields(docType(session), draft);
         List<EditorFieldSpec> combined = new ArrayList<>(curated);
-        combined.addAll(EditorRenderer.structuralSpecs(draft, EMPTY_PATH, curated));
+        combined.addAll(EmakiCoreLibApi.structuralEditorSpecs(draft, EMPTY_PATH, curated));
         return combined;
     }
 
@@ -140,7 +140,7 @@ public final class AccessoryEditorMenus {
         specs.add(EditorFieldSpec.text("page_permission",
                 "editor.field.page_permission", "permission"));
         specs.add(EditorFieldSpec.list("page_parts", "editor.field.page_parts",
-                EditorService.MENU_LIST_ENTRIES, "parts"));
+                EditorHost.MENU_LIST_ENTRIES, "parts"));
         return specs;
     }
 

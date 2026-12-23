@@ -20,10 +20,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.gui.SoundParser;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.gui.SoundParser;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.flow.ConditionEvaluator.EvalContext;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.instance.EventIngress.IngressEvent;
@@ -33,7 +33,7 @@ import emaki.jiuwu.craft.dungeon.script.TriggerSink;
 import emaki.jiuwu.craft.dungeon.score.ScoreStats;
 import emaki.jiuwu.craft.dungeon.score.ScoreTracker;
 import emaki.jiuwu.craft.dungeon.trigger.TriggerType;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import net.kyori.adventure.bossbar.BossBar;
@@ -70,7 +70,7 @@ final class FlowRuntimeDelegate {
         ownerRef.scriptTakeover = scriptTakeover;
     }
 
-    void bindDebug(DebugLogger debug) {
+    void bindDebug(DebugLoggerAccess debug) {
         ownerRef.debug = debug;
     }
 
@@ -79,7 +79,7 @@ final class FlowRuntimeDelegate {
     }
 
     void anchor(String message) {
-        DebugLogger logger = ownerRef.debug;
+        DebugLoggerAccess logger = ownerRef.debug;
         if (logger != null) {
             logger.logRaw("dungeon", (UUID) null, message);
         }
@@ -134,7 +134,7 @@ final class FlowRuntimeDelegate {
         try {
             token = action.get();
         } catch (RuntimeException exception) {
-            DebugLogger logger = ownerRef.debug;
+            DebugLoggerAccess logger = ownerRef.debug;
             if (logger != null) {
                 logger.logRaw("dungeon", (UUID) null, "调度失败 | instance=" + ownerRef.instance.instanceId()
                         + " | task=" + description + " | error=" + exception.getMessage());
@@ -376,7 +376,7 @@ final class FlowRuntimeDelegate {
             if (player == null) {
                 continue;
             }
-            ownerRef.dispatcher.runEntity(ownerRef.plugin, player,
+            ownerRef.dispatcher.runForEntity(ownerRef.plugin, player,
                     () -> showHint(player, component, normalized), null);
         }
     }

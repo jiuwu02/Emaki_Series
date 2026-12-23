@@ -18,7 +18,7 @@ import emaki.jiuwu.craft.accessory.model.PlayerAccessories;
 import emaki.jiuwu.craft.attribute.api.EmakiAttributeApi;
 import emaki.jiuwu.craft.attribute.api.model.AttributeSnapshot;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
 
 public final class AccessoryContributionService {
 
@@ -27,14 +27,14 @@ public final class AccessoryContributionService {
     public static final String SOURCE_SET = "emakiaccessory:set";
 
     private final AccessorySetService setService;
-    private final Supplier<DebugLogger> debugLoggerSupplier;
+    private final Supplier<DebugLoggerAccess> debugLoggerSupplier;
     private final Map<UUID, AccessoryContributionSnapshot> snapshots = new ConcurrentHashMap<>();
     private volatile AccessoryPartRegistry registry = AccessoryPartRegistry.empty();
     private volatile AccessoryPageRegistry pageRegistry = AccessoryPageRegistry.empty();
     private volatile AccessorySlotSourceConfig slotSources = AccessorySlotSourceConfig.defaults();
 
     public AccessoryContributionService(AccessorySetService setService,
-            Supplier<DebugLogger> debugLoggerSupplier) {
+            Supplier<DebugLoggerAccess> debugLoggerSupplier) {
         this.setService = setService;
         this.debugLoggerSupplier = debugLoggerSupplier;
     }
@@ -101,7 +101,7 @@ public final class AccessoryContributionService {
         AccessoryContributionSnapshot snapshot =
                 new AccessoryContributionSnapshot(attributes, skills, setPieces);
         snapshots.put(accessories.playerId(), snapshot);
-        DebugLogger dl = debugLoggerSupplier == null ? null : debugLoggerSupplier.get();
+        DebugLoggerAccess dl = debugLoggerSupplier == null ? null : debugLoggerSupplier.get();
         if (dl != null) {
             dl.log("accessory", accessories.playerId(), "accessory.recompute", Map.of(
                     "player", accessories.playerId().toString(),
@@ -116,7 +116,7 @@ public final class AccessoryContributionService {
             String slotInstanceId,
             boolean conditionsMet,
             boolean durabilityIntact) {
-        DebugLogger dl = debugLoggerSupplier == null ? null : debugLoggerSupplier.get();
+        DebugLoggerAccess dl = debugLoggerSupplier == null ? null : debugLoggerSupplier.get();
         if (dl == null) {
             return;
         }

@@ -13,7 +13,7 @@ import emaki.jiuwu.craft.attribute.model.AttributeDefinition;
 import emaki.jiuwu.craft.attribute.model.ParentAttributeData;
 import emaki.jiuwu.craft.attribute.service.AttributeService;
 import emaki.jiuwu.craft.attribute.service.ParentAttributeService;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 
 final class AttributePointsCommand {
@@ -26,7 +26,7 @@ final class AttributePointsCommand {
         this.attributeService = attributeService;
     }
 
-    private MessageService messages() {
+    private MessageAccess messages() {
         return plugin.messageService();
     }
 

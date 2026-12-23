@@ -9,11 +9,11 @@ import org.bukkit.inventory.ItemStack;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceProbeResult;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceProbeState;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.forge.EmakiForgePlugin;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class ItemIdentifierService {
 
@@ -40,9 +40,9 @@ public final class ItemIdentifierService {
     }
 
     private final EmakiForgePlugin plugin;
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
 
-    public ItemIdentifierService(EmakiForgePlugin plugin, ItemSourceService itemSourceService) {
+    public ItemIdentifierService(EmakiForgePlugin plugin, ItemSourceAccess itemSourceService) {
         this.plugin = plugin;
         this.itemSourceService = itemSourceService;
     }
@@ -120,12 +120,12 @@ public final class ItemIdentifierService {
         }
         if (itemSourceService == null) {
             return new SourceProbe(source, ItemSourceProbeState.PROVIDER_MISSING, "EmakiCoreLib",
-                    "ItemSourceService 不可用");
+                    "ItemSourceAccess 不可用");
         }
         ItemSourceProbeResult probe = itemSourceService.probe(source);
         if (probe == null) {
             return new SourceProbe(source, ItemSourceProbeState.RESOLUTION_ERROR, "EmakiCoreLib",
-                    "ItemSourceService 未返回探测结果");
+                    "ItemSourceAccess 未返回探测结果");
         }
         String detail = probe.detail();
         if (!Texts.isBlank(location) && !probe.ready()) {

@@ -7,8 +7,8 @@ import java.util.List;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import emaki.jiuwu.craft.corelib.gui.GuiSession;
-import emaki.jiuwu.craft.corelib.inventory.InventoryItemUtil;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSession;
+import emaki.jiuwu.craft.corelib.api.inventory.InventoryItemUtil;
 import emaki.jiuwu.craft.strengthen.enhancement.EnhancementAttemptPreview;
 import emaki.jiuwu.craft.strengthen.enhancement.EnhancementPreviewSession;
 import emaki.jiuwu.craft.strengthen.enhancement.EnhancementTargetVariables;

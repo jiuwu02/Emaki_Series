@@ -1,4 +1,5 @@
 package emaki.jiuwu.craft.attribute.script;
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -10,13 +11,13 @@ import emaki.jiuwu.craft.attribute.config.ScriptsConfig;
 import emaki.jiuwu.craft.attribute.loader.AttributeRegistry;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
-import emaki.jiuwu.craft.corelib.script.host.ScriptHost;
-import emaki.jiuwu.craft.corelib.script.host.ScriptHostSettings;
-import emaki.jiuwu.craft.corelib.script.host.ScriptLoadReport;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptHost;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptHostSettings;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptLoadReport;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class AttributeScriptBridge {
@@ -32,7 +33,7 @@ public final class AttributeScriptBridge {
 
     private final EmakiAttributePlugin plugin;
     private final AttributeRegistry attributeRegistry;
-    private final MessageService messageService;
+    private final MessageAccess messageService;
     private final AttributeScriptBinding binding;
     private ScriptHost host;
     private boolean closed;
@@ -41,7 +42,7 @@ public final class AttributeScriptBridge {
 
     public AttributeScriptBridge(EmakiAttributePlugin plugin,
             AttributeRegistry attributeRegistry,
-            MessageService messageService) {
+            MessageAccess messageService) {
         this.plugin = plugin;
         this.attributeRegistry = attributeRegistry;
         this.messageService = messageService;
@@ -106,7 +107,7 @@ public final class AttributeScriptBridge {
                 reason = "未找到 GraalJS 引擎类";
             } else {
                 seedScriptsDirectory();
-                host = new ScriptHost(
+                host = EmakiCoreLibApi.createScriptHost(
                         plugin,
                         scriptsDirectory(),
                         new ScriptHostSettings(settings.enabled(), settings.timeoutMs()),

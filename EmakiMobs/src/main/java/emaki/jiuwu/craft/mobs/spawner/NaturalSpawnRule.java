@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.mobs.spawner;
 
-import emaki.jiuwu.craft.corelib.condition.ConditionBlock;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionBlock;
 import org.bukkit.block.Biome;
 
 import java.util.Set;

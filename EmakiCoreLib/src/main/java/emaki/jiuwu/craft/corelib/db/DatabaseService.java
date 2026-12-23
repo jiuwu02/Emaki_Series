@@ -1,4 +1,20 @@
 package emaki.jiuwu.craft.corelib.db;
+import emaki.jiuwu.craft.corelib.api.db.DatabaseMaintenance;
+import emaki.jiuwu.craft.corelib.api.db.JdbcPlayerDataLease;
+import emaki.jiuwu.craft.corelib.api.db.JdbcPlayerDomainRepository;
+import emaki.jiuwu.craft.corelib.api.db.JdbcSharedStateRepository;
+import emaki.jiuwu.craft.corelib.api.db.JdbcTableWriter;
+import emaki.jiuwu.craft.corelib.api.db.ModuleSchemaMigrator;
+import emaki.jiuwu.craft.corelib.api.db.SchemaDialectBridge;
+import emaki.jiuwu.craft.corelib.api.db.SchemaMigrator;
+import emaki.jiuwu.craft.corelib.api.db.DatabaseDialect;
+import emaki.jiuwu.craft.corelib.api.db.JdbcDrivers;
+import emaki.jiuwu.craft.corelib.api.db.SingleWriterGate;
+
+import emaki.jiuwu.craft.corelib.api.db.UuidBytes;
+import emaki.jiuwu.craft.corelib.api.db.DatabaseConfig;
+import emaki.jiuwu.craft.corelib.api.db.DbEngine;
+import emaki.jiuwu.craft.corelib.api.db.JdbcReadonlyQuery;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -25,9 +41,9 @@ import emaki.jiuwu.craft.corelib.api.data.SchemaDialect;
 import emaki.jiuwu.craft.corelib.api.data.SchemaMigrations;
 import emaki.jiuwu.craft.corelib.api.data.SharedStateRepository;
 import emaki.jiuwu.craft.corelib.api.data.TableWriter;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.text.LogMessages;
-import emaki.jiuwu.craft.corelib.text.LogMessagesProvider;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccessProvider;
 
 public final class DatabaseService {
 
@@ -41,7 +57,7 @@ public final class DatabaseService {
     private final DatabaseMaintenance maintenance;
     private final SingleWriterGate writeGate;
     private final Set<UUID> heldLeases;
-    private final LogMessages messages;
+    private final MessageAccess messages;
     private final SchemaDialect schemaDialect;
     private final ReadonlyQuery readonlyQuery;
     private final SchemaMigrations schemaMigrations;
@@ -50,7 +66,7 @@ public final class DatabaseService {
     private DatabaseService(DatabaseConfig config, HikariDataSource dataSource, ExecutorService executor,
             ScheduledExecutorService leaseScheduler, JdbcPlayerDomainRepository repository,
             JdbcPlayerDataLease lease, JdbcSharedStateRepository sharedState, DatabaseMaintenance maintenance,
-            SingleWriterGate writeGate, Set<UUID> heldLeases, LogMessages messages, DatabaseDialect dialect) {
+            SingleWriterGate writeGate, Set<UUID> heldLeases, MessageAccess messages, DatabaseDialect dialect) {
         this.config = config;
         this.dataSource = dataSource;
         this.executor = executor;
@@ -88,7 +104,7 @@ public final class DatabaseService {
             dataSource.close();
             throw exception;
         }
-        LogMessages messages = plugin instanceof LogMessagesProvider provider ? provider.messageService() : null;
+        MessageAccess messages = plugin instanceof MessageAccessProvider provider ? provider.messageService() : null;
         AtomicInteger threadIndex = new AtomicInteger();
         ExecutorService executor = Executors.newFixedThreadPool(Math.max(2, config.poolSize() / 4), task -> {
             Thread thread = new Thread(task, "emaki-db-" + threadIndex.incrementAndGet());

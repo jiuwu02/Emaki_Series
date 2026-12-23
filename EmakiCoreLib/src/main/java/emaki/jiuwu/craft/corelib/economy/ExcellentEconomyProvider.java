@@ -1,5 +1,7 @@
 package emaki.jiuwu.craft.corelib.economy;
 
+import emaki.jiuwu.craft.corelib.api.economy.EconomyProvider;
+
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.RegisteredServiceProvider;

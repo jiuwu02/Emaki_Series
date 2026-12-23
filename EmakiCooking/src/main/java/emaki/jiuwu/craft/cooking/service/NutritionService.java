@@ -14,10 +14,10 @@ import org.bukkit.inventory.ItemStack;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.cooking.EmakiCookingPlugin;
 import emaki.jiuwu.craft.cooking.api.event.NutritionThresholdChangeEvent;
@@ -28,7 +28,7 @@ import emaki.jiuwu.craft.cooking.model.NutritionOperationResult;
 import emaki.jiuwu.craft.cooking.model.NutritionSingleThreshold;
 import emaki.jiuwu.craft.cooking.model.NutritionTypeConfig;
 import emaki.jiuwu.craft.cooking.model.PlayerNutritionData;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class NutritionService {
 
@@ -54,7 +54,7 @@ public final class NutritionService {
     }
 
     private final EmakiCookingPlugin plugin;
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
     private final CookingSettingsService settingsService;
     private final NutritionTypeRegistry typeRegistry;
     private final PlayerNutritionDataStore dataStore;
@@ -71,7 +71,7 @@ public final class NutritionService {
     private TaskToken saveTask;
 
     public NutritionService(EmakiCookingPlugin plugin,
-            ItemSourceService itemSourceService,
+            ItemSourceAccess itemSourceService,
             CookingSettingsService settingsService,
             NutritionTypeRegistry typeRegistry,
             PlayerNutritionDataStore dataStore,
@@ -253,7 +253,8 @@ public final class NutritionService {
             plugin.messageService().warning(LogTag.SCHEDULER, "console.nutrition_threshold_skipped", Map.of("player", player.getName()));
             return;
         }
-        if (taskScheduler.runForEntity(plugin, player, () -> evaluateCachedThresholds(player), null) == null) {
+        TaskToken handle = taskScheduler.runForEntity(plugin, player, () -> evaluateCachedThresholds(player), null);
+        if (handle == null || handle == TaskToken.UNAVAILABLE) {
             plugin.messageService().warning(LogTag.SCHEDULER, "console.nutrition_threshold_reroute_failed", Map.of("player", player.getName()));
         }
     }

@@ -1,4 +1,5 @@
 package emaki.jiuwu.craft.dungeon.state;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionEvaluator;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -20,10 +21,10 @@ import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.action.ActionBridge;
 import emaki.jiuwu.craft.dungeon.api.event.DungeonFailEvent;
 import emaki.jiuwu.craft.dungeon.config.DungeonConfig;
@@ -46,7 +47,7 @@ import emaki.jiuwu.craft.dungeon.recovery.RecoveryService;
 import emaki.jiuwu.craft.dungeon.script.ScriptRuntimeManager;
 import emaki.jiuwu.craft.dungeon.settlement.SettlementService;
 import emaki.jiuwu.craft.dungeon.trigger.TriggerType;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public final class PlayerStateService {
 
@@ -58,14 +59,14 @@ public final class PlayerStateService {
     }
 
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final InstanceCoordinator coordinator;
     private final InstanceRegistry registry;
     private final RecoveryService recovery;
-    private final MessageService messages;
-    private final DebugLogger debug;
+    private final MessageAccess messages;
+    private final DebugLoggerAccess debug;
     private final Function<String, DungeonConfig> configOf;
-    private final LanguageLoader languageLoader;
+    private final LanguageAccess languageLoader;
     private volatile ActionBridge actionBridge;
     private volatile ScriptRuntimeManager scriptManager;
     private volatile SettlementService settlement;
@@ -94,14 +95,14 @@ public final class PlayerStateService {
     private TaskToken tickTask = TaskToken.UNAVAILABLE;
 
     public PlayerStateService(Plugin plugin,
-            ExecutionDispatcher dispatcher,
+            EmakiScheduling dispatcher,
             InstanceCoordinator coordinator,
             InstanceRegistry registry,
             RecoveryService recovery,
-            MessageService messages,
-            DebugLogger debug,
+            MessageAccess messages,
+            DebugLoggerAccess debug,
             Function<String, DungeonConfig> configOf,
-            LanguageLoader languageLoader) {
+            LanguageAccess languageLoader) {
         this.plugin = plugin;
         this.dispatcher = dispatcher;
         this.coordinator = coordinator;
@@ -330,7 +331,7 @@ public final class PlayerStateService {
     }
 
     public void switchSpectateTarget(UUID playerId, boolean next) {
-        dispatcher.runEntity(plugin, Bukkit.getPlayer(playerId), () -> {
+        dispatcher.runForEntity(plugin, Bukkit.getPlayer(playerId), () -> {
             Player spectator = Bukkit.getPlayer(playerId);
             if (spectator == null) {
                 return;

@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.kits.log;
 
-import emaki.jiuwu.craft.corelib.log.LogTagType;
+import emaki.jiuwu.craft.corelib.api.log.LogTagType;
 
 public enum KitsLogTag implements LogTagType {
 

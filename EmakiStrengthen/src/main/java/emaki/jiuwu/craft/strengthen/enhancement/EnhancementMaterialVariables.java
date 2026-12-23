@@ -12,7 +12,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.variable.VariableContext;
+import emaki.jiuwu.craft.corelib.api.variable.VariableContext;
 import emaki.jiuwu.craft.strengthen.api.target.EnhancementTargetProvider;
 import emaki.jiuwu.craft.strengthen.enhancement.affix.AffixLayer;
 import emaki.jiuwu.craft.strengthen.enhancement.affix.AffixLayerCodec;

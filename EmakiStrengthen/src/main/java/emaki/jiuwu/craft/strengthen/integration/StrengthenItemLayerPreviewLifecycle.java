@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.strengthen.integration;
 
-import emaki.jiuwu.craft.corelib.integration.AbstractPluginIntegrationLifecycle;
+import emaki.jiuwu.craft.corelib.api.integration.AbstractPluginIntegrationLifecycle;
 import emaki.jiuwu.craft.strengthen.EmakiStrengthenPlugin;
 
 public final class StrengthenItemLayerPreviewLifecycle

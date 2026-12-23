@@ -37,13 +37,13 @@ import emaki.jiuwu.craft.attribute.model.DamageTypeDefinition;
 import emaki.jiuwu.craft.attribute.model.ProjectileDamageSnapshot;
 import emaki.jiuwu.craft.attribute.model.RecoveryDefinition;
 import emaki.jiuwu.craft.attribute.model.ResolvedDamage;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.api.pdc.SignatureUtil;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 
 final class DamageCalculationServiceDelegate2 {
 
@@ -217,7 +217,7 @@ final class DamageCalculationServiceDelegate2 {
             return false;
         }
         Player subject = ownerRef.debugDamageSubject(damageContext);
-        if (subject == null && !DebugLogger.isGlobalAllEnabled()) {
+        if (subject == null && !DebugLoggerAccess.isGlobalAllEnabled()) {
             return false;
         }
         return ownerRef.service.plugin().debugLogger().shouldLog(DamageCalculationService.DEBUG_MODULE_COMBAT, subject);

@@ -11,14 +11,14 @@ import emaki.jiuwu.craft.attribute.EmakiAttributePlugin;
 import emaki.jiuwu.craft.attribute.model.AttributeDefinition;
 import emaki.jiuwu.craft.attribute.model.AttributeSemanticDefinition;
 import emaki.jiuwu.craft.attribute.model.AttributeValueKind;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.corelib.api.yaml.MapYamlSection;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class AttributeBalanceRegistry {
 
@@ -37,7 +37,7 @@ public final class AttributeBalanceRegistry {
         semantics.clear();
         scores.clear();
         File file = plugin.dataPath("attribute_balance.yml").toFile();
-        MessageService messages = plugin.messageService();
+        MessageAccess messages = plugin.messageService();
         try {
             if (plugin.configModel().releaseDefaultData()) {
                 YamlFiles.copyResourceIfMissing(plugin, "attribute_balance.yml", file);
@@ -165,7 +165,7 @@ public final class AttributeBalanceRegistry {
         if (raw == null || raw instanceof Map<?, ?> || raw instanceof YamlSection) {
             return;
         }
-        MessageService messages = plugin.messageService();
+        MessageAccess messages = plugin.messageService();
         messages.warning(LogTag.LOADER, "loader.schema_invalid_section", Map.of(
                 "type", typeName(),
                 "file", file.getName(),
@@ -205,7 +205,7 @@ public final class AttributeBalanceRegistry {
     }
 
     private String typeName() {
-        MessageService messages = plugin.messageService();
+        MessageAccess messages = plugin.messageService();
         if (messages == null) {
             return "属性战力分数";
         }

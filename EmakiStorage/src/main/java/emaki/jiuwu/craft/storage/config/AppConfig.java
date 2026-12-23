@@ -3,8 +3,8 @@ package emaki.jiuwu.craft.storage.config;
 import java.util.List;
 import java.util.Locale;
 
-import emaki.jiuwu.craft.corelib.config.BaseAppConfig;
-import emaki.jiuwu.craft.corelib.matcher.Matcher;
+import emaki.jiuwu.craft.corelib.api.config.BaseAppConfig;
+import emaki.jiuwu.craft.corelib.api.matcher.Matcher;
 import emaki.jiuwu.craft.storage.model.SearchQuery;
 import emaki.jiuwu.craft.storage.model.SortMode;
 

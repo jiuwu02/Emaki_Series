@@ -10,9 +10,9 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.action.ActionBridge;
 import emaki.jiuwu.craft.dungeon.audit.AuditService;
 import emaki.jiuwu.craft.dungeon.config.DungeonConfig;
@@ -42,7 +42,7 @@ import org.bukkit.inventory.ItemStack;
 public final class SettlementService {
 
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final InstanceRegistry registry;
     private final ScoreTracker scoreTracker;
     private final SnapshotManager snapshots;
@@ -52,8 +52,8 @@ public final class SettlementService {
     private final InstanceCoordinator coordinator;
     private final SettlementCommandRunner commandRunner;
     private final RewardBoxService rewardBox;
-    private final MessageService messages;
-    private final DebugLogger debug;
+    private final MessageAccess messages;
+    private final DebugLoggerAccess debug;
     private final Function<String, DungeonConfig> configOf;
     private final DungeonRecordStore records;
 
@@ -77,7 +77,7 @@ public final class SettlementService {
     }
 
     public SettlementService(Plugin plugin,
-            ExecutionDispatcher dispatcher,
+            EmakiScheduling dispatcher,
             InstanceRegistry registry,
             ScoreTracker scoreTracker,
             SnapshotManager snapshots,
@@ -87,8 +87,8 @@ public final class SettlementService {
             InstanceCoordinator coordinator,
             SettlementCommandRunner commandRunner,
             RewardBoxService rewardBox,
-            MessageService messages,
-            DebugLogger debug,
+            MessageAccess messages,
+            DebugLoggerAccess debug,
             Function<String, DungeonConfig> configOf,
             DungeonRecordStore records) {
         this.plugin = plugin;

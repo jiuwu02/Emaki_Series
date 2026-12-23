@@ -3,7 +3,7 @@ package emaki.jiuwu.craft.station.queue;
 import org.bukkit.entity.Player;
 
 import emaki.jiuwu.craft.station.definition.StationDefinition;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public final class QueueCapacity {
 

@@ -22,7 +22,7 @@ import emaki.jiuwu.craft.corelib.api.action.CoreStagePlanningContext;
 import emaki.jiuwu.craft.corelib.api.action.CoreTargetRequirement;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
 import emaki.jiuwu.craft.item.EmakiItemPlugin;
 
 public final class ItemHeldItemStage implements CoreActionStage {
@@ -114,7 +114,7 @@ public final class ItemHeldItemStage implements CoreActionStage {
         if (original == null || original.getType().isAir()) {
             return CoreActionOutcome.skipped("action.stage.item.empty_hand");
         }
-        DebugLogger debugLogger = actionDebug(target);
+        DebugLoggerAccess debugLogger = actionDebug(target);
         int damageBefore = debugLogger == null ? 0 : plugin.repairService().currentDamage(original);
         ItemStack updated = apply(original, arguments);
         if (updated == null || updated.getType().isAir()) {
@@ -177,12 +177,12 @@ public final class ItemHeldItemStage implements CoreActionStage {
         return itemStack;
     }
 
-    private DebugLogger actionDebug(Player target) {
-        DebugLogger debugLogger = plugin.debugLogger();
+    private DebugLoggerAccess actionDebug(Player target) {
+        DebugLoggerAccess debugLogger = plugin.debugLogger();
         return debugLogger != null && debugLogger.shouldLog("action", target) ? debugLogger : null;
     }
 
-    private void logDurability(DebugLogger debugLogger,
+    private void logDurability(DebugLoggerAccess debugLogger,
             Player target,
             CoreResolvedArguments arguments,
             int damageBefore,

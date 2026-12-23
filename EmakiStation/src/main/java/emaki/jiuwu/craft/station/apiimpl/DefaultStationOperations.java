@@ -60,7 +60,7 @@ final class DefaultStationOperations implements StationOperations {
             return CompletableFuture.completedFuture(EmakiResult.notFound("station.unknown_station"));
         }
         CompletableFuture<EmakiResult<Unit>> future = new CompletableFuture<>();
-        plugin.executionDispatcher().runEntity(plugin, player,
+        var scheduled = plugin.scheduling().runForEntity(plugin, player,
                 () -> plugin.craftService().cancelAsync(player, station, index)
                         .whenComplete((result, error) -> {
                             if (error != null) {
@@ -70,6 +70,9 @@ final class DefaultStationOperations implements StationOperations {
                             }
                         }),
                 () -> future.complete(EmakiResult.targetOffline()));
+        if (scheduled == null || scheduled.cancelled()) {
+            future.complete(EmakiResult.unavailable());
+        }
         return future;
     }
 
@@ -87,7 +90,7 @@ final class DefaultStationOperations implements StationOperations {
             return CompletableFuture.completedFuture(EmakiResult.unavailable());
         }
         CompletableFuture<EmakiResult<Integer>> future = new CompletableFuture<>();
-        plugin.executionDispatcher().runEntity(plugin, player,
+        var scheduled = plugin.scheduling().runForEntity(plugin, player,
                 () -> plugin.craftService().claimAsync(player).whenComplete((result, error) -> {
                     if (error != null) {
                         future.complete(EmakiResult.internalError("station.claim_failed"));
@@ -96,6 +99,9 @@ final class DefaultStationOperations implements StationOperations {
                     }
                 }),
                 () -> future.complete(EmakiResult.targetOffline()));
+        if (scheduled == null || scheduled.cancelled()) {
+            future.complete(EmakiResult.unavailable());
+        }
         return future;
     }
 

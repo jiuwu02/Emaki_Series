@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.dungeon.drop;
 
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -18,7 +18,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.inventory.ItemStack;
 
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.config.DungeonConfig;
 import emaki.jiuwu.craft.dungeon.flow.EventIngressKeys;
 import emaki.jiuwu.craft.dungeon.flow.MobIdentity;
@@ -42,21 +42,21 @@ import org.bukkit.plugin.Plugin;
 public final class DropRouter implements Listener {
 
     private final InstanceRegistry registry;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final RewardChestService rewardChests;
     private final RewardBoxService rewardBox;
     private final Function<String, DungeonConfig> configOf;
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final Random random = new Random();
 
     public DropRouter(InstanceRegistry registry,
-            MessageService messages,
+            MessageAccess messages,
             RewardChestService rewardChests,
             RewardBoxService rewardBox,
             Function<String, DungeonConfig> configOf,
             Plugin plugin,
-            ExecutionDispatcher dispatcher) {
+            EmakiScheduling dispatcher) {
         this.registry = registry;
         this.messages = messages;
         this.rewardChests = rewardChests;

@@ -5,7 +5,7 @@ import org.jetbrains.annotations.Nullable;
 
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.quantity.Quantity;
+import emaki.jiuwu.craft.corelib.api.quantity.Quantity;
 
 public record CurrencyConfig(
         @NotNull String provider,

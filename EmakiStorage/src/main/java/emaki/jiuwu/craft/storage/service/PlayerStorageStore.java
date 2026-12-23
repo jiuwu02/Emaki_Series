@@ -25,7 +25,7 @@ import emaki.jiuwu.craft.corelib.api.data.PlayerDataLease;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.async.AsyncFileService;
+import emaki.jiuwu.craft.corelib.api.async.AsyncFileAccess;
 import emaki.jiuwu.craft.storage.model.PlayerStorage;
 import emaki.jiuwu.craft.storage.model.SortMode;
 import emaki.jiuwu.craft.storage.model.StorageEntry;
@@ -33,15 +33,15 @@ import emaki.jiuwu.craft.storage.model.StorageKey;
 import emaki.jiuwu.craft.storage.model.StorageReservation;
 import emaki.jiuwu.craft.storage.persistence.StorageDataFile;
 import emaki.jiuwu.craft.storage.persistence.StorageMetaFile;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class PlayerStorageStore {
 
     public record FlushResult(int savedEntries,
             int failedEntries,
             int remainingDirtyEntries,
-            AsyncFileService.DrainResult drainResult) {
+            AsyncFileAccess.DrainResult drainResult) {
 
         public boolean clean() {
             return failedEntries == 0
@@ -59,7 +59,7 @@ public final class PlayerStorageStore {
     private static final int DATABASE_SCHEMA_VERSION = 1;
 
     private final Logger logger;
-    private final AsyncFileService.FileScope fileScope;
+    private final AsyncFileAccess.FileScope fileScope;
     private final StorageDataFile dataFile;
     private final StorageMetaFile metaFile;
     private final StorageTextIndexer textIndexer;
@@ -75,7 +75,7 @@ public final class PlayerStorageStore {
     private FlushResult flushResult;
 
     public PlayerStorageStore(Logger logger,
-            AsyncFileService.FileScope fileScope,
+            AsyncFileAccess.FileScope fileScope,
             Path dataRoot,
             Path corruptRoot,
             StorageTextIndexer textIndexer) {
@@ -418,7 +418,7 @@ public final class PlayerStorageStore {
             }
         }
         long remainingNanos = Math.max(0L, deadline - System.nanoTime());
-        AsyncFileService.DrainResult drain = fileScope.sealAndDrain(remainingNanos, TimeUnit.NANOSECONDS);
+        AsyncFileAccess.DrainResult drain = fileScope.sealAndDrain(remainingNanos, TimeUnit.NANOSECONDS);
         flushResult = new FlushResult(saved, tickets.size() - saved, cache.dirtyCount(), drain);
         cache.clear();
         return flushResult;

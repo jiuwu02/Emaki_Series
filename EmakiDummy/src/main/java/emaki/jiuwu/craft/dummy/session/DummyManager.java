@@ -25,7 +25,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import emaki.jiuwu.craft.corelib.api.async.AsyncFailures;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.dummy.config.AppConfig;
 import emaki.jiuwu.craft.dummy.log.DummyLogger;
 import emaki.jiuwu.craft.dummy.log.LogLevel;
@@ -64,12 +64,12 @@ public final class DummyManager {
     private final Supplier<AppConfig> config;
     private final DummyLogger logger;
     private final DummyTransport transport;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final Map<String, DummySession> sessions = new ConcurrentHashMap<>();
     private final Set<String> reconcileWarned = ConcurrentHashMap.newKeySet();
 
     public DummyManager(JavaPlugin plugin, Supplier<AppConfig> config, DummyLogger logger,
-            DummyTransport transport, ExecutionDispatcher dispatcher) {
+            DummyTransport transport, EmakiScheduling dispatcher) {
         this.plugin = plugin;
         this.config = config;
         this.logger = logger;
@@ -696,9 +696,15 @@ public final class DummyManager {
     }
 
     private void schedule(Runnable task, long delayTicks) {
+        if (dispatcher == null) {
+            logger.log(LogLevel.ERROR, "runtime", "schedule_failed reason=dispatcher_unavailable");
+            return;
+        }
         try {
-            Bukkit.getGlobalRegionScheduler().runDelayed(plugin,
-                    ignored -> task.run(), Math.max(1L, delayTicks));
+            TaskToken token = dispatcher.runGlobalLater(plugin, task, Math.max(1L, delayTicks));
+            if (token.cancelled()) {
+                logger.log(LogLevel.ERROR, "runtime", "schedule_failed reason=executor_rejected");
+            }
         } catch (RuntimeException exception) {
             logger.log(LogLevel.ERROR, "runtime",
                     "schedule_failed reason=" + singleLine(AsyncFailures.describe(exception)));
@@ -891,8 +897,19 @@ public final class DummyManager {
         int delay = Math.max(1, appConfig.reconnectDelayTicks());
         logger.log(LogLevel.ACTION, session.name(), "reconnect_scheduled attempt=" + attempt
                 + " delay=" + delay + "t");
-        Bukkit.getGlobalRegionScheduler().runDelayed(plugin,
-                task -> reconnect(session), delay);
+        if (dispatcher == null) {
+            logger.log(LogLevel.ERROR, session.name(), "reconnect_unscheduled reason=dispatcher_unavailable");
+            return;
+        }
+        try {
+            TaskToken token = dispatcher.runGlobalLater(plugin, () -> reconnect(session), delay);
+            if (token.cancelled()) {
+                logger.log(LogLevel.ERROR, session.name(), "reconnect_unscheduled reason=executor_rejected");
+            }
+        } catch (RuntimeException failure) {
+            logger.log(LogLevel.ERROR, session.name(), "reconnect_unscheduled reason="
+                    + singleLine(AsyncFailures.describe(failure)));
+        }
     }
 
     private void reconnect(DummySession session) {
@@ -908,7 +925,7 @@ public final class DummyManager {
     }
 
     private boolean openLink(DummySession session, TransportEndpoint endpoint, boolean reconnect) {
-        ExecutionDispatcher activeDispatcher = dispatcher;
+        EmakiScheduling activeDispatcher = dispatcher;
         if (activeDispatcher == null) {
             logger.log(LogLevel.ERROR, session.name(), "connect_unscheduled reason=dispatcher_unavailable"
                     + " endpoint=" + endpoint.host() + ":" + endpoint.port());
@@ -924,7 +941,7 @@ public final class DummyManager {
                     + singleLine(AsyncFailures.describe(failure)));
             return false;
         }
-        if (token == null) {
+        if (token == null || token.cancelled()) {
             logger.log(LogLevel.ERROR, session.name(), "connect_unscheduled reason=executor_rejected");
             return false;
         }
@@ -982,10 +999,11 @@ public final class DummyManager {
     }
 
     private void closeLinkAsync(DummySession session, TransportLink link) {
-        ExecutionDispatcher activeDispatcher = dispatcher;
+        EmakiScheduling activeDispatcher = dispatcher;
         if (activeDispatcher != null) {
             try {
-                if (activeDispatcher.runAsync(plugin, () -> discardLink(session, link)) != null) {
+                TaskToken token = activeDispatcher.runAsync(plugin, () -> discardLink(session, link));
+                if (!token.cancelled()) {
                     return;
                 }
             } catch (RuntimeException failure) {
@@ -1009,13 +1027,14 @@ public final class DummyManager {
     }
 
     private boolean runOnOwner(DummySession session, Runnable task) {
-        ExecutionDispatcher activeDispatcher = dispatcher;
+        EmakiScheduling activeDispatcher = dispatcher;
         if (activeDispatcher == null) {
             logger.log(LogLevel.ERROR, session.name(), "connect_apply_skipped reason=dispatcher_unavailable");
             return false;
         }
         try {
-            return activeDispatcher.runGlobal(plugin, task) != null;
+            TaskToken token = activeDispatcher.runGlobal(plugin, task);
+            return !token.cancelled();
         } catch (RuntimeException failure) {
             logger.log(LogLevel.ERROR, session.name(), "connect_apply_failed reason="
                     + singleLine(AsyncFailures.describe(failure)));

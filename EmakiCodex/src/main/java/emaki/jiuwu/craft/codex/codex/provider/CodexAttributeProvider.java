@@ -17,7 +17,7 @@ import emaki.jiuwu.craft.codex.codex.model.CodexEntry;
 import emaki.jiuwu.craft.codex.codex.model.PlayerCodex;
 import emaki.jiuwu.craft.codex.codex.service.PlayerCodexStore;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.codex.log.CodexLogTag;
 import java.util.logging.Level;
 

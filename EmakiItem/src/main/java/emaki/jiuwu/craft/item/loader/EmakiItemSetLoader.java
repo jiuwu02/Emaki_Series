@@ -23,8 +23,8 @@ import emaki.jiuwu.craft.item.model.ItemSetDefinition;
 import emaki.jiuwu.craft.item.model.ItemSetLoreConfig;
 import emaki.jiuwu.craft.item.model.ItemSetPieceDefinition;
 import emaki.jiuwu.craft.item.model.ItemSetThreshold;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class EmakiItemSetLoader {

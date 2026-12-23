@@ -2,7 +2,7 @@ package emaki.jiuwu.craft.station.definition;
 
 import java.util.List;
 
-import emaki.jiuwu.craft.corelib.condition.ConditionBlock;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionBlock;
 import emaki.jiuwu.craft.station.api.model.OutputRouting;
 import emaki.jiuwu.craft.station.api.model.ProgressMode;
 import emaki.jiuwu.craft.station.api.model.StationView;

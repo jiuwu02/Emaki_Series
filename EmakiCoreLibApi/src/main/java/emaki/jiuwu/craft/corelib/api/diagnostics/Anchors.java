@@ -1,5 +1,7 @@
 package emaki.jiuwu.craft.corelib.api.diagnostics;
 
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -11,7 +13,7 @@ import java.util.Map;
  *
  * <h2>为什么只做格式化, 不做输出</h2>
  *
- * 本类**不写日志, 不持状态, 不判断开关**. 是否输出由调用方的 {@code DebugLogger} 决定
+ * 本类**不写日志, 不持状态, 不判断开关**. 是否输出由调用方的 {@code DebugLoggerAccess} 决定
  * (模块级 + 玩家级开关, **默认关闭**). 这样锚点字段可以进 api 契约供各模块共享,
  * 而运行期的输出控制仍留在 CoreLib 实现侧 -- 与既有职责边界一致
  *

@@ -2,17 +2,17 @@ package emaki.jiuwu.craft.station;
 
 import java.util.Map;
 
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.runtime.RuntimeComponents;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.runtime.RuntimeComponents;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.station.config.AppConfig;
 import emaki.jiuwu.craft.station.definition.StationLoader;
 import emaki.jiuwu.craft.station.dismantle.DismantleRecipeLoader;
@@ -35,10 +35,10 @@ import emaki.jiuwu.craft.station.queue.StationQueueUnlockService;
 import emaki.jiuwu.craft.station.recipe.RecipeLoader;
 
 record StationRuntimeComponents(YamlConfigLoader<AppConfig> appConfigLoader,
-        LanguageLoader languageLoader,
-        MessageService messageService,
-        BootstrapService bootstrapService,
-        ExecutionDispatcher executionDispatcher,
+        LanguageAccess languageLoader,
+        MessageAccess messageService,
+        BootstrapAccess bootstrapService,
+        EmakiScheduling scheduling,
         ThreadOwnership threadOwnership,
         GuiService guiService,
         GuiTemplateLoader layoutLoader,
@@ -62,15 +62,15 @@ record StationRuntimeComponents(YamlConfigLoader<AppConfig> appConfigLoader,
         QueueTicker queueTicker,
         ChatInputService chatInputService,
         StationEditorModule editorModule,
-        EditorService editorService) implements RuntimeComponents {
+        EditorHost editorService) implements RuntimeComponents {
 
     @Override
     public Map<Class<?>, Object> services() {
         return RuntimeComponents.services(
-                RuntimeComponents.component(MessageService.class, messageService),
-                RuntimeComponents.component(LanguageLoader.class, languageLoader),
-                RuntimeComponents.component(BootstrapService.class, bootstrapService),
-                RuntimeComponents.component(ExecutionDispatcher.class, executionDispatcher),
+                RuntimeComponents.component(MessageAccess.class, messageService),
+                RuntimeComponents.component(LanguageAccess.class, languageLoader),
+                RuntimeComponents.component(BootstrapAccess.class, bootstrapService),
+                RuntimeComponents.component(EmakiScheduling.class, scheduling),
                 RuntimeComponents.component(GuiService.class, guiService),
                 RuntimeComponents.component(GuiTemplateLoader.class, layoutLoader),
                 RuntimeComponents.component(StationLoader.class, stationLoader),

@@ -9,14 +9,14 @@ import org.graalvm.polyglot.Value;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import emaki.jiuwu.craft.corelib.script.host.ScriptCallbackException;
-import emaki.jiuwu.craft.corelib.script.host.ScriptCallbackRunner;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptCallbackException;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptCallbackRunner;
 import emaki.jiuwu.craft.item.api.effect.ItemEffect;
 import emaki.jiuwu.craft.item.api.effect.ItemEffectApplyContext;
 import emaki.jiuwu.craft.item.api.effect.ItemEffectParseContext;
 import emaki.jiuwu.craft.item.api.effect.ItemEffectType;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 final class ScriptItemEffectType implements ItemEffectType {
@@ -48,7 +48,7 @@ final class ScriptItemEffectType implements ItemEffectType {
         export.put("definitionId", context.definitionId());
         export.put("config", context.effect());
         try {
-            Value effect = runner.run(parseFn, export);
+            Value effect = (Value) runner.run(parseFn, export);
             if (ItemScriptPayloads.isAbsent(effect)) {
                 return null;
             }

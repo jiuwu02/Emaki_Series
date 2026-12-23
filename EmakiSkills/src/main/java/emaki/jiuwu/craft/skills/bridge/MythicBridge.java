@@ -10,10 +10,10 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import emaki.jiuwu.craft.corelib.text.LogMessages;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 import io.lumine.mythic.api.skills.SkillMetadata;
 import io.lumine.mythic.bukkit.BukkitAPIHelper;
@@ -22,11 +22,11 @@ import io.lumine.mythic.bukkit.MythicBukkit;
 public final class MythicBridge {
 
     private final JavaPlugin plugin;
-    private final LogMessages messages;
+    private final MessageAccess messages;
     private boolean available;
     private BukkitAPIHelper apiHelper;
 
-    public MythicBridge(JavaPlugin plugin, LogMessages messages) {
+    public MythicBridge(JavaPlugin plugin, MessageAccess messages) {
         this.plugin = plugin;
         this.messages = messages;
     }

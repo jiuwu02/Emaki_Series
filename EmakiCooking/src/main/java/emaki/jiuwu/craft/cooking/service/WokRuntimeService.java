@@ -12,11 +12,11 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ThreadLocalRandom;
 
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
-import emaki.jiuwu.craft.corelib.inventory.InventoryItemUtil;
+import emaki.jiuwu.craft.corelib.api.inventory.InventoryItemUtil;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.MapYamlSection;
@@ -34,7 +34,6 @@ import emaki.jiuwu.craft.cooking.service.display.CookingDisplaySpec;
 import emaki.jiuwu.craft.cooking.service.display.CookingTextDisplayService;
 import emaki.jiuwu.craft.cooking.service.display.CookingTextDisplaySpec;
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
-import emaki.jiuwu.craft.corelib.api.yaml.MapYamlSection;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -56,25 +55,25 @@ public final class WokRuntimeService {
     static final ItemSourceRef BOWL_SOURCE = ItemSourceUtil.parse("minecraft-bowl");
 
     final EmakiCookingPlugin plugin;
-    final MessageService messageService;
+    final MessageAccess messageService;
     final CookingSettingsService settingsService;
     final CookingBlockMatcher blockMatcher;
     final StationStateStore stateStore;
     final CookingRecipeService recipeService;
     private final CookingRewardService rewardService;
-    final ItemSourceService itemSourceService;
+    final ItemSourceAccess itemSourceService;
     final CookingDisplayService displayService;
     final CookingTextDisplayService textDisplayService;
     CookingCompletionCoordinator completionCoordinator;
 
     public WokRuntimeService(EmakiCookingPlugin plugin,
-            MessageService messageService,
+            MessageAccess messageService,
             CookingSettingsService settingsService,
             CookingBlockMatcher blockMatcher,
             StationStateStore stateStore,
             CookingRecipeService recipeService,
             CookingRewardService rewardService,
-            ItemSourceService itemSourceService,
+            ItemSourceAccess itemSourceService,
             CookingDisplayService displayService,
             CookingTextDisplayService textDisplayService) {
         this.plugin = plugin;

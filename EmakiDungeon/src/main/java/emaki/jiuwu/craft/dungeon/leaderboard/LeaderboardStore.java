@@ -22,8 +22,8 @@ import emaki.jiuwu.craft.corelib.api.data.SharedEntry;
 import emaki.jiuwu.craft.corelib.api.data.SharedStateRepository;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 import java.util.UUID;
 
 public final class LeaderboardStore {
@@ -43,11 +43,11 @@ public final class LeaderboardStore {
     private static final String DATABASE_BEST_PREFIX = "dungeon.best.";
 
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final File root;
     private volatile SharedStateRepository sharedState;
 
-    public LeaderboardStore(Plugin plugin, ExecutionDispatcher dispatcher, File dataFolder) {
+    public LeaderboardStore(Plugin plugin, EmakiScheduling dispatcher, File dataFolder) {
         this.plugin = plugin;
         this.dispatcher = dispatcher;
         this.root = new File(dataFolder, "leaderboards");

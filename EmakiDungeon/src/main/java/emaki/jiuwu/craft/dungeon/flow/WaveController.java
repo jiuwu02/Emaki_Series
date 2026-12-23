@@ -17,8 +17,8 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.dungeon.config.DungeonConfig;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.instance.InstanceState;
@@ -43,10 +43,10 @@ public final class WaveController {
     }
 
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final DungeonInstance instance;
     private final MobSource mobSource;
-    private final DebugLogger debug;
+    private final DebugLoggerAccess debug;
     private final Function<String, DungeonConfig> configOf;
 
     private final Map<String, WaveRuntime> waves = new ConcurrentHashMap<>();
@@ -70,10 +70,10 @@ public final class WaveController {
     }
 
     public WaveController(Plugin plugin,
-            ExecutionDispatcher dispatcher,
+            EmakiScheduling dispatcher,
             DungeonInstance instance,
             MobSource mobSource,
-            DebugLogger debug,
+            DebugLoggerAccess debug,
             Function<String, DungeonConfig> configOf) {
         this.plugin = plugin;
         this.dispatcher = dispatcher;

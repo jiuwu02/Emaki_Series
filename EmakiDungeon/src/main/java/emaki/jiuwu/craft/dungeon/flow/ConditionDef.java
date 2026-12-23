@@ -4,8 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import emaki.jiuwu.craft.corelib.condition.ConditionGroup;
-import emaki.jiuwu.craft.corelib.condition.ConditionNode;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionGroup;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionNode;
 
 public record ConditionDef(
         String type,

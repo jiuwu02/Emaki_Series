@@ -5,10 +5,10 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.progression.CompositeProgression;
-import emaki.jiuwu.craft.corelib.progression.FormulaProgression;
-import emaki.jiuwu.craft.corelib.progression.Progression;
-import emaki.jiuwu.craft.corelib.progression.TableProgression;
+import emaki.jiuwu.craft.corelib.api.progression.CompositeProgression;
+import emaki.jiuwu.craft.corelib.api.progression.FormulaProgression;
+import emaki.jiuwu.craft.corelib.api.progression.Progression;
+import emaki.jiuwu.craft.corelib.api.progression.TableProgression;
 import emaki.jiuwu.craft.level.config.LevelTypeConfig;
 import emaki.jiuwu.craft.level.config.RequirementConfig;
 import emaki.jiuwu.craft.level.model.PlayerLevelEntry;

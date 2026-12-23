@@ -11,28 +11,28 @@ import java.util.function.Consumer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
-import emaki.jiuwu.craft.corelib.async.AsyncTaskScheduler;
+import emaki.jiuwu.craft.corelib.api.async.AsyncTaskScheduler;
 import emaki.jiuwu.craft.corelib.api.assembly.EmakiNamespaceDefinition;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.condition.ConditionBlock;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigCommitGate;
-import emaki.jiuwu.craft.corelib.condition.ConditionGroup;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionBlock;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigCommitGate;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionGroup;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
 import emaki.jiuwu.craft.gem.integration.GemAttributeBridge;
 import emaki.jiuwu.craft.gem.integration.GemAttributeBridgeHolder;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
-import emaki.jiuwu.craft.corelib.runtime.AbstractLifecycleCoordinator;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.runtime.AbstractLifecycleCoordinator;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
 import emaki.jiuwu.craft.gem.config.AppConfig;
 import emaki.jiuwu.craft.gem.editor.GemEditorModule;
 import emaki.jiuwu.craft.gem.listener.GemItemObtainListener;
@@ -55,9 +55,8 @@ import emaki.jiuwu.craft.gem.service.GemResonanceService;
 import emaki.jiuwu.craft.gem.service.GemSnapshotBuilder;
 import emaki.jiuwu.craft.gem.service.GemStateService;
 import emaki.jiuwu.craft.gem.service.SocketOpenerService;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 final class GemLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiGemPlugin, GemRuntimeComponents> {
@@ -69,9 +68,8 @@ final class GemLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiGe
 
     @Override
     public GemRuntimeComponents initialize(EmakiGemPlugin plugin) {
-        EmakiCoreLibPlugin coreLibPlugin = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
+        CoreLibHost coreLibPlugin = EmakiCoreLibApi.requireService(CoreLibHost.class);
         EmakiScheduling scheduling = EmakiCoreLibApi.scheduling();
-        var executionDispatcher = EmakiCoreLibApi.requireService(ExecutionDispatcher.class);
         registerAssemblyLayer(coreLibPlugin);
 
         YamlConfigLoader<AppConfig> appConfigLoader = new YamlConfigLoader<>(
@@ -81,12 +79,12 @@ final class GemLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiGe
                 this::parseAppConfig,
                 "console.loader_config_load_error", "version");
         appConfigLoader.load();
-        LanguageLoader languageLoader = moduleLanguageLoader(plugin);
+        LanguageAccess languageLoader = moduleLanguageLoader(plugin);
         GemLoader gemLoader = new GemLoader(plugin);
         GemItemLoader gemItemLoader = new GemItemLoader(plugin);
         GuiTemplateLoader guiTemplateLoader = new GuiTemplateLoader(plugin);
-        MessageService messageService = new MessageService(plugin, languageLoader, DEFAULT_PREFIX, true);
-        BootstrapService bootstrapService = new BootstrapService(
+        MessageAccess messageService = EmakiCoreLibApi.createModuleMessageAccess(plugin, languageLoader, DEFAULT_PREFIX, true);
+        BootstrapAccess bootstrapService = EmakiCoreLibApi.createBootstrapService(
                 plugin,
                 messageService,
                 VERSIONED_FILES,
@@ -97,11 +95,11 @@ final class GemLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiGe
                         null,
                         null)
         );
-        GuiService guiService = new GuiService(plugin, executionDispatcher, coreLibPlugin.asyncTaskScheduler(), coreLibPlugin.performanceMonitor(), coreLibPlugin.guiBackend());
+        GuiService guiService = new GuiService(plugin, EmakiCoreLibApi.scheduling(), coreLibPlugin.asyncTaskScheduler(), coreLibPlugin.performanceMonitor(), coreLibPlugin.guiBackend());
         GemAttributeBridge pdcAttributeGateway = new GemAttributeBridgeHolder(plugin.getLogger());
         pdcAttributeGateway.syncRegistration(PDC_ATTRIBUTE_SOURCE_ID);
-        GemItemMatcher itemMatcher = new GemItemMatcher(plugin, coreLibPlugin.itemSourceService());
-        GemItemFactory itemFactory = new GemItemFactory(plugin, coreLibPlugin.itemSourceService());
+        GemItemMatcher itemMatcher = new GemItemMatcher(plugin, EmakiCoreLibApi.itemSourceService());
+        GemItemFactory itemFactory = new GemItemFactory(plugin, EmakiCoreLibApi.itemSourceService());
         GemSnapshotBuilder snapshotBuilder = new GemSnapshotBuilder(plugin);
         GemPdcAttributeWriter pdcAttributeWriter = new GemPdcAttributeWriter(plugin, pdcAttributeGateway);
         GemStateService stateService = new GemStateService(
@@ -115,7 +113,7 @@ final class GemLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiGe
         GemEconomyService economyService = new GemEconomyService(
                 plugin,
                 coreLibPlugin::economyManager,
-                coreLibPlugin.itemSourceService()
+                EmakiCoreLibApi.itemSourceService()
         );
         GemRerollSessionService rerollSessionService = new GemRerollSessionService(plugin);
         GemActionCoordinator actionCoordinator = new GemActionCoordinator(plugin, plugin.actionLines());
@@ -148,11 +146,11 @@ final class GemLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiGe
         );
         GemGuiService gemGuiService = new GemGuiService(plugin, guiService, scheduling);
         ChatInputService chatInputService =
-                new emaki.jiuwu.craft.corelib.chat.ChatInputService(plugin, executionDispatcher);
+                new emaki.jiuwu.craft.corelib.api.chat.ChatInputService(plugin, EmakiCoreLibApi.scheduling());
         GemEditorModule editorModule =
                 new emaki.jiuwu.craft.gem.editor.GemEditorModule(plugin);
-        EditorService editorService =
-                new emaki.jiuwu.craft.corelib.editor.EditorService(plugin, guiService, guiTemplateLoader,
+        EditorHost editorService =
+                EmakiCoreLibApi.createEditorService(plugin, guiService, guiTemplateLoader,
                         messageService, chatInputService, editorModule);
         editorModule.bind(editorService);
         return new GemRuntimeComponents(
@@ -165,7 +163,7 @@ final class GemLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiGe
                 messageService,
                 bootstrapService,
                 guiService,
-                coreLibPlugin.itemSourceService(),
+                EmakiCoreLibApi.itemSourceService(),
                 pdcAttributeGateway,
                 itemMatcher,
                 itemFactory,
@@ -227,7 +225,7 @@ final class GemLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiGe
     }
 
     public CompletableFuture<Void> reloadAsync(EmakiGemPlugin plugin, boolean closeInventories, Consumer<String> progressListener) {
-        AsyncTaskScheduler scheduler = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).asyncTaskScheduler();
+        AsyncTaskScheduler scheduler = EmakiCoreLibApi.requireService(CoreLibHost.class).asyncTaskScheduler();
         CompletableFuture<Void> rerollsClosed = plugin.rerollSessionService() == null
                 ? CompletableFuture.completedFuture(null)
                 : plugin.rerollSessionService().clearAllAsync(GemRerollSessionService.TerminationReason.RELOAD);
@@ -320,8 +318,8 @@ final class GemLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiGe
     }
 
     public void shutdown(EmakiGemPlugin plugin) {
-        EmakiCoreLibPlugin coreLibPlugin = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
-        coreLibPlugin.namespaceRegistry().unregister("gem");
+        CoreLibHost coreLibPlugin = EmakiCoreLibApi.requireService(CoreLibHost.class);
+        EmakiCoreLibApi.namespaceRegistry().unregister("gem");
         if (plugin.rerollSessionService() != null) {
             plugin.rerollSessionService().clearAll(GemRerollSessionService.TerminationReason.DISABLE);
         }
@@ -475,8 +473,8 @@ final class GemLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiGe
         return List.copyOf(files);
     }
 
-    private void registerAssemblyLayer(EmakiCoreLibPlugin coreLibPlugin) {
-        coreLibPlugin.namespaceRegistry().register(new EmakiNamespaceDefinition("gem", 300, "Gem"));
+    private void registerAssemblyLayer(CoreLibHost coreLibPlugin) {
+        EmakiCoreLibApi.namespaceRegistry().register(new EmakiNamespaceDefinition("gem", 300, "Gem"));
     }
 
 }

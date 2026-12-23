@@ -13,12 +13,12 @@ import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
 import emaki.jiuwu.craft.corelib.api.command.CommandKeys;
 import emaki.jiuwu.craft.corelib.api.command.CommandTabHelper;
-import emaki.jiuwu.craft.corelib.command.EditorCommandSupport;
-import emaki.jiuwu.craft.corelib.command.EditorCommandSupport.Guard;
+import emaki.jiuwu.craft.corelib.api.command.EditorCommandSupport;
+import emaki.jiuwu.craft.corelib.api.command.EditorCommandSupport.Guard;
 
 final class ForgeCommandRouter implements TabExecutor {
 
@@ -30,14 +30,14 @@ final class ForgeCommandRouter implements TabExecutor {
     private static final String PERMISSION_EDIT = PERMISSION_ROOT + ".edit";
 
     private final EmakiForgePlugin plugin;
-    private final ExecutionDispatcher executionDispatcher;
+    private final EmakiScheduling scheduling;
     private final ThreadOwnership threadOwnership;
 
     ForgeCommandRouter(EmakiForgePlugin plugin,
-                       ExecutionDispatcher executionDispatcher,
+                       EmakiScheduling scheduling,
                        ThreadOwnership threadOwnership) {
         this.plugin = plugin;
-        this.executionDispatcher = executionDispatcher;
+        this.scheduling = scheduling;
         this.threadOwnership = threadOwnership;
     }
 
@@ -170,15 +170,20 @@ final class ForgeCommandRouter implements TabExecutor {
             if (threadOwnership.isEntityOwned(player)) {
                 task.run();
             } else {
-                executionDispatcher.runEntity(plugin, player, task, () -> {
-                });
+                var scheduled = scheduling.runForEntity(plugin, player, task, null);
+                if (scheduled == null || scheduled.cancelled()) {
+                    plugin.getLogger().warning("Forge 玩家命令调度不可用");
+                }
             }
             return;
         }
         if (threadOwnership.isGlobalOwned()) {
             task.run();
         } else {
-            executionDispatcher.runGlobal(plugin, task);
+            var scheduled = scheduling.runGlobal(plugin, task);
+            if (scheduled == null || scheduled.cancelled()) {
+                plugin.getLogger().warning("Forge 全局命令调度不可用");
+            }
         }
     }
 

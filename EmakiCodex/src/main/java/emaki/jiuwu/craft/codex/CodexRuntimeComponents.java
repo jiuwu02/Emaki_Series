@@ -17,22 +17,22 @@ import emaki.jiuwu.craft.codex.codex.service.CodexEntryService;
 import emaki.jiuwu.craft.codex.codex.service.PlayerCodexStore;
 import emaki.jiuwu.craft.codex.config.AppConfig;
 import emaki.jiuwu.craft.codex.editor.CodexEditorModule;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.runtime.RuntimeComponents;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.runtime.RuntimeComponents;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 
 record CodexRuntimeComponents(YamlConfigLoader<AppConfig> appConfigLoader,
-        LanguageLoader languageLoader,
-        MessageService messageService,
-        BootstrapService bootstrapService,
+        LanguageAccess languageLoader,
+        MessageAccess messageService,
+        BootstrapAccess bootstrapService,
         AdvancementPageLoader advancementPageLoader,
         AdvancementPlatform advancementPlatform,
         AdvancementJsonBuilder advancementJsonBuilder,
@@ -41,7 +41,7 @@ record CodexRuntimeComponents(YamlConfigLoader<AppConfig> appConfigLoader,
         AdvancementPacketGateway advancementPacketGateway,
         AdvancementTriggerRegistry advancementTriggerRegistry,
         CodexTriggerService triggerService,
-        ExecutionDispatcher executionDispatcher,
+        EmakiScheduling scheduling,
         ThreadOwnership threadOwnership,
         GuiService guiService,
         GuiTemplateLoader guiTemplateLoader,
@@ -52,15 +52,15 @@ record CodexRuntimeComponents(YamlConfigLoader<AppConfig> appConfigLoader,
         CodexGuiService codexGuiService,
         ChatInputService chatInputService,
         CodexEditorModule editorModule,
-        EditorService editorService) implements RuntimeComponents {
+        EditorHost editorService) implements RuntimeComponents {
 
     @Override
     public Map<Class<?>, Object> services() {
         return RuntimeComponents.services(
                 RuntimeComponents.component(YamlConfigLoader.class, appConfigLoader),
-                RuntimeComponents.component(LanguageLoader.class, languageLoader),
-                RuntimeComponents.component(MessageService.class, messageService),
-                RuntimeComponents.component(BootstrapService.class, bootstrapService),
+                RuntimeComponents.component(LanguageAccess.class, languageLoader),
+                RuntimeComponents.component(MessageAccess.class, messageService),
+                RuntimeComponents.component(BootstrapAccess.class, bootstrapService),
                 RuntimeComponents.component(AdvancementPageLoader.class, advancementPageLoader),
                 RuntimeComponents.component(AdvancementPlatform.class, advancementPlatform),
                 RuntimeComponents.component(AdvancementJsonBuilder.class, advancementJsonBuilder),
@@ -69,7 +69,7 @@ record CodexRuntimeComponents(YamlConfigLoader<AppConfig> appConfigLoader,
                 RuntimeComponents.component(AdvancementPacketGateway.class, advancementPacketGateway),
                 RuntimeComponents.component(AdvancementTriggerRegistry.class, advancementTriggerRegistry),
                 RuntimeComponents.component(CodexTriggerService.class, triggerService),
-                RuntimeComponents.component(ExecutionDispatcher.class, executionDispatcher),
+                RuntimeComponents.component(EmakiScheduling.class, scheduling),
                 RuntimeComponents.component(ThreadOwnership.class, threadOwnership),
                 RuntimeComponents.component(GuiService.class, guiService),
                 RuntimeComponents.component(GuiTemplateLoader.class, guiTemplateLoader),

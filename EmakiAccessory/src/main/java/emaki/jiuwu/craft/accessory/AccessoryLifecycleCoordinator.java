@@ -23,23 +23,23 @@ import emaki.jiuwu.craft.accessory.service.AccessorySetService;
 import emaki.jiuwu.craft.accessory.service.AccessoryUniqueService;
 import emaki.jiuwu.craft.accessory.service.AccessoryWriteSessionRegistry;
 import emaki.jiuwu.craft.accessory.service.PlayerAccessoryStore;
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.runtime.AbstractLifecycleCoordinator;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.AsyncYamlFiles;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.runtime.AbstractLifecycleCoordinator;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.AsyncYamlAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDataLease;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 
 final class AccessoryLifecycleCoordinator
@@ -58,7 +58,7 @@ final class AccessoryLifecycleCoordinator
 
     @Override
     public AccessoryRuntimeComponents initialize(EmakiAccessoryPlugin plugin) {
-        EmakiCoreLibPlugin coreLibPlugin = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
+        CoreLibHost coreLibPlugin = EmakiCoreLibApi.requireService(CoreLibHost.class);
 
         YamlConfigLoader<AppConfig> appConfigLoader = new YamlConfigLoader<>(
                 plugin, "config.yml", "config.yml", AppConfig::defaults, section -> parseAppConfig(plugin, section),
@@ -66,11 +66,11 @@ final class AccessoryLifecycleCoordinator
         appConfigLoader.load();
         AppConfig appConfig = appConfigLoader.current();
 
-        LanguageLoader languageLoader = moduleLanguageLoader(plugin);
-        MessageService messageService = new MessageService(plugin, languageLoader, DEFAULT_PREFIX, true);
+        LanguageAccess languageLoader = moduleLanguageLoader(plugin);
+        MessageAccess messageService = EmakiCoreLibApi.createModuleMessageAccess(plugin, languageLoader, DEFAULT_PREFIX, true);
         languageLoader.load();
 
-        BootstrapService bootstrapService = new BootstrapService(
+        BootstrapAccess bootstrapService = EmakiCoreLibApi.createBootstrapService(
                 plugin,
                 messageService,
                 VERSIONED_FILES,
@@ -79,10 +79,10 @@ final class AccessoryLifecycleCoordinator
                 EXTRA_DIRECTORIES,
                 bootstrapHooks(releaseDefaultData(appConfigLoader, AppConfig::releaseDefaultData), null, null));
 
-        ExecutionDispatcher executionDispatcher = EmakiCoreLibApi.requireService(ExecutionDispatcher.class);
+        EmakiScheduling scheduling = EmakiCoreLibApi.scheduling();
         ThreadOwnership threadOwnership = EmakiCoreLibApi.requireService(ThreadOwnership.class);
 
-        GuiService guiService = new GuiService(plugin, executionDispatcher,
+        GuiService guiService = new GuiService(plugin, scheduling,
                 coreLibPlugin.asyncTaskScheduler(), coreLibPlugin.performanceMonitor(),
                 coreLibPlugin.guiBackend());
         GuiTemplateLoader guiTemplateLoader = new GuiTemplateLoader(plugin);
@@ -91,7 +91,7 @@ final class AccessoryLifecycleCoordinator
         AccessorySetLoader setLoader = new AccessorySetLoader(plugin);
         AccessoryPageLoader pageLoader = new AccessoryPageLoader(plugin);
 
-        AsyncYamlFiles accessoryFiles = coreLibPlugin.asyncYamlFiles(plugin);
+        AsyncYamlAccess accessoryFiles = coreLibPlugin.asyncYamlFiles(plugin);
         AccessoryDataFile dataFile = new AccessoryDataFile(
                 plugin.getLogger(), plugin.dataPath("data"),
                 () -> plugin.pageRegistry().firstPageId());
@@ -117,9 +117,9 @@ final class AccessoryLifecycleCoordinator
         AccessoryProviderRegistrar providerRegistrar = new AccessoryProviderRegistrar(
                 plugin, contributionService, plugin.getLogger());
 
-        ChatInputService chatInputService = new ChatInputService(plugin, executionDispatcher);
+        ChatInputService chatInputService = new ChatInputService(plugin, scheduling);
         AccessoryEditorModule editorModule = new AccessoryEditorModule(plugin);
-        EditorService editorService = new EditorService(plugin, guiService, guiTemplateLoader,
+        EditorHost editorService = EmakiCoreLibApi.createEditorService(plugin, guiService, guiTemplateLoader,
                 messageService, chatInputService, editorModule);
         editorModule.bind(editorService);
 
@@ -128,7 +128,7 @@ final class AccessoryLifecycleCoordinator
                 languageLoader,
                 messageService,
                 bootstrapService,
-                executionDispatcher,
+                scheduling,
                 threadOwnership,
                 guiService,
                 guiTemplateLoader,

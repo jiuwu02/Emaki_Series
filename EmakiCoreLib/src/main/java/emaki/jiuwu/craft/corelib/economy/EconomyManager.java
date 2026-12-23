@@ -1,5 +1,7 @@
 package emaki.jiuwu.craft.corelib.economy;
 
+import emaki.jiuwu.craft.corelib.api.economy.EconomyProvider;
+
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -12,10 +14,10 @@ import org.bukkit.plugin.Plugin;
 import emaki.jiuwu.craft.corelib.api.action.ActionErrorType;
 import emaki.jiuwu.craft.corelib.api.action.ActionResult;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
-public final class EconomyManager {
+public final class EconomyManager implements emaki.jiuwu.craft.corelib.api.economy.EconomyManager {
 
     private final Map<String, EconomyProvider> providers = new LinkedHashMap<>();
 
@@ -24,7 +26,7 @@ public final class EconomyManager {
         registerOptionalProvider(plugin, "ExcellentEconomy", () -> new ExcellentEconomyProvider(plugin));
     }
 
-    public void register(EconomyProvider provider) {
+    public void register(emaki.jiuwu.craft.corelib.api.economy.EconomyProvider provider) {
         if (provider != null) {
             providers.put(Texts.lower(provider.id()), provider);
         }

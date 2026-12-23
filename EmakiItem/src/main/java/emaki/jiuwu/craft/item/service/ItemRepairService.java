@@ -18,15 +18,15 @@ import org.bukkit.persistence.PersistentDataType;
 import org.jetbrains.annotations.Nullable;
 
 import emaki.jiuwu.craft.corelib.api.action.ActionResult;
-import emaki.jiuwu.craft.corelib.cost.CostReceipt;
-import emaki.jiuwu.craft.corelib.cost.CostTransaction;
-import emaki.jiuwu.craft.corelib.economy.EconomyManager;
+import emaki.jiuwu.craft.corelib.api.cost.CostReceipt;
+import emaki.jiuwu.craft.corelib.api.cost.CostTransaction;
+import emaki.jiuwu.craft.corelib.api.economy.EconomyManager;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
-import emaki.jiuwu.craft.corelib.expression.ExpressionEngine;
-import emaki.jiuwu.craft.corelib.inventory.InventoryItemUtil;
+import emaki.jiuwu.craft.corelib.api.expression.ExpressionEngine;
+import emaki.jiuwu.craft.corelib.api.inventory.InventoryItemUtil;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.matcher.MatchContext;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.matcher.MatchContext;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.item.EmakiItemPlugin;
 import emaki.jiuwu.craft.item.ItemPdcKeys;
@@ -35,7 +35,7 @@ import emaki.jiuwu.craft.item.model.RepairCurrencyCost;
 import emaki.jiuwu.craft.item.model.RepairEconomyConfig;
 import emaki.jiuwu.craft.item.model.RepairMaterial;
 import emaki.jiuwu.craft.item.api.event.ItemRepairEvent;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.item.log.ItemLogTag;
 import java.util.logging.Level;
 
@@ -86,7 +86,7 @@ public final class ItemRepairService {
 
     private final EmakiItemPlugin plugin;
     private final Supplier<EconomyManager> economyManagerSupplier;
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
     private final EmakiScheduling scheduling;
 
     public ItemRepairService(EmakiItemPlugin plugin) {
@@ -99,13 +99,13 @@ public final class ItemRepairService {
 
     ItemRepairService(EmakiItemPlugin plugin,
             Supplier<EconomyManager> economyManagerSupplier,
-            ItemSourceService itemSourceService) {
+            ItemSourceAccess itemSourceService) {
         this(plugin, economyManagerSupplier, itemSourceService, null);
     }
 
     public ItemRepairService(EmakiItemPlugin plugin,
             Supplier<EconomyManager> economyManagerSupplier,
-            ItemSourceService itemSourceService,
+            ItemSourceAccess itemSourceService,
             EmakiScheduling scheduling) {
         this.plugin = plugin;
         this.economyManagerSupplier = economyManagerSupplier;
@@ -174,7 +174,7 @@ public final class ItemRepairService {
     }
 
     private MatchContext matchContext(ItemStack itemStack) {
-        ItemSourceService sourceService = itemSourceService;
+        ItemSourceAccess sourceService = itemSourceService;
         ItemSourceRef source = sourceService == null ? null : sourceService.identifyItem(itemStack);
         return MatchContext.of(itemStack, source, null);
     }

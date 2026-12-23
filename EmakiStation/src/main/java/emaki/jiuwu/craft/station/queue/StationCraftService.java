@@ -19,10 +19,10 @@ import emaki.jiuwu.craft.corelib.api.contract.EmakiResult;
 import emaki.jiuwu.craft.corelib.api.contract.FailureKind;
 import emaki.jiuwu.craft.corelib.api.contract.Unit;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.condition.ConditionResolution;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.economy.EconomyManager;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionResolution;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.economy.EconomyManager;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.station.api.event.StationCraftCancelEvent;
 import emaki.jiuwu.craft.station.api.event.StationCraftCompletedEvent;
 import emaki.jiuwu.craft.station.api.event.StationCraftSubmitEvent;
@@ -42,7 +42,7 @@ import emaki.jiuwu.craft.station.recipe.RecipeDefinition;
 public final class StationCraftService {
 
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling scheduling;
     private final QueueService queueService;
     private final BackpackChannel backpackChannel;
     private final StorageChannel storageChannel;
@@ -52,10 +52,10 @@ public final class StationCraftService {
     private final Supplier<StationRegistry> registrySupplier;
     private final Supplier<Integer> pendingClaimCeiling;
     private final Supplier<Boolean> saveOnSubmit;
-    private final Supplier<DebugLogger> debugLoggerSupplier;
+    private final Supplier<DebugLoggerAccess> debugLoggerSupplier;
 
     public StationCraftService(Plugin plugin,
-            ExecutionDispatcher dispatcher,
+            EmakiScheduling scheduling,
             QueueService queueService,
             BackpackChannel backpackChannel,
             StorageChannel storageChannel,
@@ -65,9 +65,9 @@ public final class StationCraftService {
             Supplier<StationRegistry> registrySupplier,
             Supplier<Integer> pendingClaimCeiling,
             Supplier<Boolean> saveOnSubmit,
-            Supplier<DebugLogger> debugLoggerSupplier) {
+            Supplier<DebugLoggerAccess> debugLoggerSupplier) {
         this.plugin = plugin;
-        this.dispatcher = dispatcher;
+        this.scheduling = scheduling;
         this.queueService = queueService;
         this.backpackChannel = backpackChannel;
         this.storageChannel = storageChannel;
@@ -244,7 +244,7 @@ public final class StationCraftService {
         if (Boolean.TRUE.equals(saveOnSubmit.get())) {
             queueService.saveAsync(player.getUniqueId());
         }
-        DebugLogger dl = debugLoggerSupplier == null ? null : debugLoggerSupplier.get();
+        DebugLoggerAccess dl = debugLoggerSupplier == null ? null : debugLoggerSupplier.get();
         if (dl != null) {
             dl.log("station", player.getUniqueId(), "station.submit", Map.of(
                     "player", player.getName(),
@@ -461,7 +461,7 @@ public final class StationCraftService {
     private <T> CompletableFuture<T> onOwnerThread(Player player,
             Supplier<CompletableFuture<T>> work) {
         CompletableFuture<T> future = new CompletableFuture<>();
-        dispatcher.runEntity(plugin, player, () -> {
+        var scheduled = scheduling.runForEntity(plugin, player, () -> {
             try {
                 work.get().whenComplete((value, error) -> {
                     if (error != null) {
@@ -475,6 +475,9 @@ public final class StationCraftService {
             }
         }, () -> future.completeExceptionally(
                 new IllegalStateException("玩家在站点作业执行前已退出")));
+        if (scheduled == null || scheduled.cancelled()) {
+            future.completeExceptionally(new IllegalStateException("站点作业实体调度不可用"));
+        }
         return future;
     }
 

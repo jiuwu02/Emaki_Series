@@ -4,11 +4,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-import emaki.jiuwu.craft.corelib.editor.EditorField;
-import emaki.jiuwu.craft.corelib.editor.EditorFieldSpec;
-import emaki.jiuwu.craft.corelib.editor.EditorMenuMeta;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.editor.EditorSession;
+import emaki.jiuwu.craft.corelib.api.editor.EditorField;
+import emaki.jiuwu.craft.corelib.api.editor.EditorFieldSpec;
+import emaki.jiuwu.craft.corelib.api.editor.EditorMenuMeta;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.editor.EditorSession;
 
 public final class SkillsEditorMenus {
 
@@ -20,7 +20,7 @@ public final class SkillsEditorMenus {
     public static final String SKILL_UPGRADE = "skill_upgrade";
     public static final String SKILL_UPGRADE_ECONOMY = "skill_upgrade_economy";
     public static final String SKILL_RESOURCE_COST_ENTRY = "skill_resource_cost_entry";
-    public static final String LIST_ENTRIES = EditorService.MENU_LIST_ENTRIES;
+    public static final String LIST_ENTRIES = EditorHost.MENU_LIST_ENTRIES;
 
     public static final String ENTRY_INDEX_KEY = "entry_index";
 

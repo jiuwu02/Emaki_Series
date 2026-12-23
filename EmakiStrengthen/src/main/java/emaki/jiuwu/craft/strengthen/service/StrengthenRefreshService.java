@@ -10,14 +10,14 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.persistence.PersistentDataType;
 
-import emaki.jiuwu.craft.corelib.cache.CacheManager;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.item.PlayerItemRefreshService;
-import emaki.jiuwu.craft.corelib.pdc.PdcPartition;
-import emaki.jiuwu.craft.corelib.pdc.PdcService;
+import emaki.jiuwu.craft.corelib.api.cache.CacheManager;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.item.PlayerItemRefreshService;
+import emaki.jiuwu.craft.corelib.api.pdc.PdcPartition;
+import emaki.jiuwu.craft.corelib.api.pdc.PdcService;
 import emaki.jiuwu.craft.strengthen.EmakiStrengthenPlugin;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.Map;
 import java.util.logging.Level;
 
@@ -31,18 +31,18 @@ public final class StrengthenRefreshService implements PlayerItemRefreshService 
 
     private final EmakiStrengthenPlugin plugin;
     private final StrengthenAttemptService attemptService;
-    private final ExecutionDispatcher executionDispatcher;
+    private final EmakiScheduling scheduling;
     private final CacheManager<String, Boolean> refreshedSignatures =
-            new CacheManager<>(REFRESH_GATE_SIZE, REFRESH_GATE_TTL_MILLIS);
+            CacheManager.create(REFRESH_GATE_SIZE, REFRESH_GATE_TTL_MILLIS);
     private final PdcService pdcService;
     private final PdcPartition itemPartition;
 
     public StrengthenRefreshService(EmakiStrengthenPlugin plugin,
             StrengthenAttemptService attemptService,
-            ExecutionDispatcher executionDispatcher) {
+            EmakiScheduling scheduling) {
         this.plugin = plugin;
         this.attemptService = attemptService;
-        this.executionDispatcher = executionDispatcher;
+        this.scheduling = scheduling;
         this.pdcService = new PdcService("emaki", "strengthen", plugin.debugLogger());
         this.itemPartition = pdcService.partition("item");
     }
@@ -51,8 +51,9 @@ public final class StrengthenRefreshService implements PlayerItemRefreshService 
         refreshedSignatures.clear();
         for (Player player : Bukkit.getOnlinePlayers()) {
             try {
-                if (executionDispatcher.runEntity(
-                        plugin, player, () -> refreshPlayerInventory(player)) == null) {
+                var scheduled = scheduling.runForEntity(
+                        plugin, player, () -> refreshPlayerInventory(player), null);
+                if (scheduled == null || scheduled.cancelled()) {
                     LogTags.send(plugin, LogTag.SCHEDULER, Level.WARNING, "scheduler.player_refresh_schedule_rejected", Map.of("player", player.getUniqueId()));
                 }
             } catch (Throwable throwable) {

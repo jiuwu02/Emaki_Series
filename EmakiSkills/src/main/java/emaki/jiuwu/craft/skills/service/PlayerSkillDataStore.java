@@ -28,8 +28,8 @@ import emaki.jiuwu.craft.corelib.api.data.DomainSaveResult;
 import emaki.jiuwu.craft.corelib.api.data.DomainSnapshot;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDataLease;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
-import emaki.jiuwu.craft.corelib.async.AsyncFileService.DrainResult;
-import emaki.jiuwu.craft.corelib.yaml.AsyncYamlFiles;
+import emaki.jiuwu.craft.corelib.api.async.AsyncFileAccess.DrainResult;
+import emaki.jiuwu.craft.corelib.api.yaml.AsyncYamlAccess;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.skills.model.PlayerCastTimingState;
@@ -37,8 +37,8 @@ import emaki.jiuwu.craft.skills.model.PlayerLocalResourceState;
 import emaki.jiuwu.craft.skills.model.PlayerSkillLevelState;
 import emaki.jiuwu.craft.skills.model.PlayerSkillProfile;
 import emaki.jiuwu.craft.skills.model.SkillSlotBinding;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class PlayerSkillDataStore {
 
@@ -66,7 +66,7 @@ public final class PlayerSkillDataStore {
 
     private final JavaPlugin plugin;
     private final int defaultSlotCount;
-    private final Supplier<AsyncYamlFiles> asyncYamlFilesSupplier;
+    private final Supplier<AsyncYamlAccess> asyncYamlFilesSupplier;
     private final PlayerSkillProfileCache cache = new PlayerSkillProfileCache();
     private final Map<UUID, Long> databaseRevisions = new ConcurrentHashMap<>();
     private volatile PlayerDomainRepository databaseRepository;
@@ -79,7 +79,7 @@ public final class PlayerSkillDataStore {
 
     public PlayerSkillDataStore(JavaPlugin plugin,
             int defaultSlotCount,
-            Supplier<AsyncYamlFiles> asyncYamlFilesSupplier) {
+            Supplier<AsyncYamlAccess> asyncYamlFilesSupplier) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         this.defaultSlotCount = Math.max(1, defaultSlotCount);
         this.asyncYamlFilesSupplier = asyncYamlFilesSupplier;
@@ -120,7 +120,7 @@ public final class PlayerSkillDataStore {
             return CompletableFuture.completedFuture(created);
         }
 
-        AsyncYamlFiles asyncYamlFiles = asyncYamlFiles();
+        AsyncYamlAccess asyncYamlFiles = asyncYamlFiles();
         if (asyncYamlFiles == null) {
             return CompletableFuture.completedFuture(loadSynchronously(ticket, file));
         }
@@ -252,7 +252,7 @@ public final class PlayerSkillDataStore {
 
     public CompletableFuture<Void> waitForPendingSaves() {
         CompletableFuture<Void> logicalIdle = cache.waitForIdle();
-        AsyncYamlFiles asyncYamlFiles = asyncYamlFiles();
+        AsyncYamlAccess asyncYamlFiles = asyncYamlFiles();
         return asyncYamlFiles == null
                 ? logicalIdle
                 : CompletableFuture.allOf(logicalIdle, asyncYamlFiles.waitForIdle());
@@ -283,11 +283,11 @@ public final class PlayerSkillDataStore {
         }
         int failedEntries = tickets.size() - savedEntries;
 
-        AsyncYamlFiles asyncYamlFiles = asyncYamlFiles();
+        AsyncYamlAccess asyncYamlFiles = asyncYamlFiles();
         DrainResult drainResult;
         if (asyncYamlFiles == null) {
             int pending = (int) saveFutures.stream().filter(future -> !future.isDone()).count();
-            drainResult = new DrainResult(pending == 0, pending, List.of());
+            drainResult = DrainResult.of(pending == 0, pending, List.of());
         } else {
             long remainingNanos = Math.max(0L, deadline - System.nanoTime());
             drainResult = asyncYamlFiles.sealAndDrain(remainingNanos, TimeUnit.NANOSECONDS);
@@ -377,7 +377,7 @@ public final class PlayerSkillDataStore {
             return writeDatabaseSnapshot(playerId, snapshot, repository);
         }
         File file = profileFile(playerId);
-        AsyncYamlFiles asyncYamlFiles = asyncYamlFiles();
+        AsyncYamlAccess asyncYamlFiles = asyncYamlFiles();
         if (asyncYamlFiles == null) {
             try {
                 YamlFiles.save(file, snapshot);
@@ -608,7 +608,7 @@ public final class PlayerSkillDataStore {
         return new File(dataDirectory, playerId + ".yml");
     }
 
-    private AsyncYamlFiles asyncYamlFiles() {
+    private AsyncYamlAccess asyncYamlFiles() {
         return asyncYamlFilesSupplier == null ? null : asyncYamlFilesSupplier.get();
     }
 

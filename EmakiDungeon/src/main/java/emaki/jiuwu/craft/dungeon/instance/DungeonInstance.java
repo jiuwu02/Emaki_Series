@@ -6,7 +6,7 @@ import java.util.function.Consumer;
 
 import org.bukkit.plugin.Plugin;
 
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.dungeon.flow.FlowRuntime;
 import emaki.jiuwu.craft.dungeon.instance.EventIngress.IngressEvent;
 import emaki.jiuwu.craft.dungeon.script.DungeonScriptSession;
@@ -126,7 +126,7 @@ public final class DungeonInstance {
     }
 
     public void startLoop(Plugin plugin,
-            ExecutionDispatcher dispatcher,
+            EmakiScheduling dispatcher,
             Consumer<IngressEvent> eventConsumer,
             Runnable reconcile,
             Consumer<Throwable> crashHandler) {

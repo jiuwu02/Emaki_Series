@@ -4,7 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
-import emaki.jiuwu.craft.corelib.session.SessionData;
+import emaki.jiuwu.craft.corelib.api.session.SessionData;
 
 public final class PlayerLevelData implements SessionData<PlayerLevelData> {
 

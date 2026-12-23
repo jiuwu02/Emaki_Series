@@ -1,5 +1,7 @@
 package emaki.jiuwu.craft.codex.advancement.trigger;
 
+import emaki.jiuwu.craft.corelib.api.action.pipeline.registry.RegisteredTrigger;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -21,8 +23,8 @@ import org.bukkit.plugin.Plugin;
 import emaki.jiuwu.craft.codex.api.AdvancementTrigger;
 import emaki.jiuwu.craft.codex.api.AdvancementTriggerContext;
 import emaki.jiuwu.craft.codex.api.AdvancementTriggerRegistration;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class AdvancementTriggerRegistry implements Listener, AutoCloseable {

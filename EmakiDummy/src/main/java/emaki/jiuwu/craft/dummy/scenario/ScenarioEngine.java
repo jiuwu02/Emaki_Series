@@ -22,7 +22,7 @@ import java.util.regex.Pattern;
 import org.bukkit.command.CommandSender;
 
 import emaki.jiuwu.craft.corelib.api.async.AsyncFailures;
-import emaki.jiuwu.craft.corelib.async.AsyncFileService;
+import emaki.jiuwu.craft.corelib.api.async.AsyncFileAccess;
 import emaki.jiuwu.craft.dummy.config.AppConfig;
 import emaki.jiuwu.craft.dummy.listener.ServerEventBridge;
 import emaki.jiuwu.craft.dummy.log.DummyLogger;
@@ -49,7 +49,7 @@ public final class ScenarioEngine
     private final DummyManager manager;
     private final DummyLogger logger;
     private final Path serverRoot;
-    private final AsyncFileService.FileScope fileScope;
+    private final AsyncFileAccess.FileScope fileScope;
 
     private record FileProbe(boolean matched, String failure) {
     }
@@ -72,7 +72,7 @@ public final class ScenarioEngine
     private volatile CompletedResult completedResult;
 
     public ScenarioEngine(Supplier<AppConfig> config, DummyManager manager,
-            DummyLogger logger, Path serverRoot, AsyncFileService.FileScope fileScope) {
+            DummyLogger logger, Path serverRoot, AsyncFileAccess.FileScope fileScope) {
         this.config = config;
         this.manager = manager;
         this.logger = logger;
@@ -297,7 +297,7 @@ public final class ScenarioEngine
     }
 
     private void submitProbe(String key, String glob, String contains) {
-        AsyncFileService.FileScope scope = fileScope;
+        AsyncFileAccess.FileScope scope = fileScope;
         if (scope == null || !scope.acceptingOperations() || !pendingProbes.add(key)) {
             return;
         }

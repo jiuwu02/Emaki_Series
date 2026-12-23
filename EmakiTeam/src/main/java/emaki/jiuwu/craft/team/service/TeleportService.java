@@ -17,8 +17,8 @@ import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.team.api.Result;
 import emaki.jiuwu.craft.team.audit.AuditService;
 import emaki.jiuwu.craft.team.api.TeamErrorCodes;
@@ -36,10 +36,10 @@ public final class TeleportService {
     private final Plugin plugin;
     private final TeamRegistry registry;
     private final Supplier<AppConfig> config;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final EmakiScheduling scheduling;
     private final AuditService audit;
-    private final DebugLogger debug;
+    private final DebugLoggerAccess debug;
 
     private final Map<UUID, Request> requests = new ConcurrentHashMap<>();
     private final Map<UUID, Set<UUID>> requestsByReceiver = new ConcurrentHashMap<>();
@@ -48,7 +48,7 @@ public final class TeleportService {
     private final Map<UUID, Warmup> warmups = new ConcurrentHashMap<>();
 
     public TeleportService(Plugin plugin, TeamRegistry registry, Supplier<AppConfig> config,
-            MessageService messages, EmakiScheduling scheduling, AuditService audit, DebugLogger debug) {
+            MessageAccess messages, EmakiScheduling scheduling, AuditService audit, DebugLoggerAccess debug) {
         this.plugin = plugin;
         this.registry = registry;
         this.config = config;

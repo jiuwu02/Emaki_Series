@@ -1,4 +1,17 @@
 package emaki.jiuwu.craft.corelib.editor;
+import emaki.jiuwu.craft.corelib.api.editor.EditorInput;
+import emaki.jiuwu.craft.corelib.api.editor.EditorRenderer;
+import emaki.jiuwu.craft.corelib.api.editor.EditorSession;
+import emaki.jiuwu.craft.corelib.api.editor.EditorModule;
+import emaki.jiuwu.craft.corelib.api.editor.EditorEditService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.editor.EditorBrowser;
+import emaki.jiuwu.craft.corelib.api.editor.EditorDocument;
+
+import emaki.jiuwu.craft.corelib.api.editor.EditorValidator;
+
+import emaki.jiuwu.craft.corelib.api.editor.EditorField;
+import emaki.jiuwu.craft.corelib.api.editor.YamlTextDocument;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -11,17 +24,17 @@ import java.util.function.Consumer;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.editor.EditorSession.MenuRef;
-import emaki.jiuwu.craft.corelib.gui.GuiOpenRequest;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiSession;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.service.AbstractMessageService;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorSession.MenuRef;
+import emaki.jiuwu.craft.corelib.api.gui.GuiOpenRequest;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSession;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
-public final class EditorService {
+public final class EditorService implements EditorHost {
 
     public static final String TEMPLATE_PAGE = "editor_page_gui";
     public static final String TEMPLATE_BROWSER = "editor_browser_gui";
@@ -48,7 +61,7 @@ public final class EditorService {
     private final JavaPlugin plugin;
     private final GuiService gui;
     private final GuiTemplateLoader templates;
-    private final AbstractMessageService messages;
+    private final MessageAccess messages;
     private final EditorModule module;
     private final EditorEditService editService;
     private final EditorRenderer renderer;
@@ -60,7 +73,7 @@ public final class EditorService {
     public EditorService(JavaPlugin plugin,
             GuiService gui,
             GuiTemplateLoader templates,
-            AbstractMessageService messages,
+            MessageAccess messages,
             ChatInputService chatInput,
             EditorModule module) {
         this.plugin = plugin;
@@ -87,7 +100,7 @@ public final class EditorService {
         return templates;
     }
 
-    public AbstractMessageService messages() {
+    public MessageAccess messages() {
         return messages;
     }
 

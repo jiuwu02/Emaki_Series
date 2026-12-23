@@ -13,7 +13,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.plugin.ServicePriority;
 
 import emaki.jiuwu.craft.attribute.service.DamageIndicatorService;
-import emaki.jiuwu.craft.corelib.metrics.BStatsRegistration;
+import emaki.jiuwu.craft.corelib.api.metrics.MetricsRegistration;
 
 import emaki.jiuwu.craft.attribute.action.AttributeStageRegistrar;
 import emaki.jiuwu.craft.attribute.bridge.BetterHudBridge;
@@ -28,7 +28,7 @@ import emaki.jiuwu.craft.attribute.loader.AttributePresetRegistry;
 import emaki.jiuwu.craft.attribute.loader.AttributeRegistry;
 import emaki.jiuwu.craft.attribute.loader.DamageTypeRegistry;
 import emaki.jiuwu.craft.attribute.loader.DefaultProfileRegistry;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
 import emaki.jiuwu.craft.attribute.loader.LoreFormatRegistry;
 import emaki.jiuwu.craft.attribute.loader.PdcReadRuleLoader;
 import emaki.jiuwu.craft.attribute.papi.AttributePlaceholderExpansion;
@@ -39,31 +39,32 @@ import emaki.jiuwu.craft.attribute.service.AttributeServiceFacade;
 import emaki.jiuwu.craft.attribute.service.ContributionProviderRegistrationRegistry;
 import emaki.jiuwu.craft.attribute.service.AttributeSlotRegistry;
 import emaki.jiuwu.craft.attribute.service.ItemContributionGateRegistry;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.attribute.service.ParentAttributeDataStore;
 import emaki.jiuwu.craft.attribute.service.ParentAttributeService;
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckLifecycleSupport;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigPrecheckLifecycleSupport;
 import emaki.jiuwu.craft.attribute.api.EmakiAttributeApi;
-import emaki.jiuwu.craft.corelib.debug.DebugCommand;
+import emaki.jiuwu.craft.corelib.api.debug.DebugCommand;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.plugin.AbstractEmakiPlugin;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.plugin.AbstractEmakiPlugin;
 import emaki.jiuwu.craft.corelib.api.text.ConsoleOutputs;
-import emaki.jiuwu.craft.corelib.text.LogMessagesProvider;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccessProvider;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.readiness.ModuleReadinessPhase;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import emaki.jiuwu.craft.attribute.log.AttributeLogTag;
 import java.util.Map;
 import java.util.logging.Level;
 
-public class EmakiAttributePlugin extends AbstractEmakiPlugin implements LogMessagesProvider {
+public class EmakiAttributePlugin extends AbstractEmakiPlugin implements MessageAccessProvider {
 
     private static final String STARTUP_ASCII = """
   ______  __    __  ______  __  __   __  ______  ______  ______  ______  __  ______  __  __  ______  ______
@@ -77,7 +78,7 @@ public class EmakiAttributePlugin extends AbstractEmakiPlugin implements LogMess
     private static final int STARTUP_ASCII_END_COLOR = 0xFB923C;
     private static final int BSTATS_PLUGIN_ID = 31764;
 
-    private BStatsRegistration metrics;
+    private MetricsRegistration metrics;
 
     private final AttributeLifecycleCoordinator lifecycleCoordinator = new AttributeLifecycleCoordinator();
 
@@ -98,8 +99,8 @@ public class EmakiAttributePlugin extends AbstractEmakiPlugin implements LogMess
     private AttributeScriptBridge attributeScriptBridge;
     private AttributeSlotRegistry attributeSlotRegistry;
     private ContributionProviderRegistrationRegistry contributionProviderRegistrationRegistry;
-    private LanguageLoader languageLoader;
-    private MessageService messageService;
+    private LanguageAccess languageLoader;
+    private MessageAccess messageService;
     private DamageIndicatorService damageIndicatorService;
     private EmakiAttributeApi.Bridge emakiAttributeBridge;
     private ParentAttributeService parentAttributeService;
@@ -109,7 +110,7 @@ public class EmakiAttributePlugin extends AbstractEmakiPlugin implements LogMess
     private AttributeService attributeService;
     private ChatInputService chatInputService;
     private AttributeEditorModule editorModule;
-    private EditorService editorService;
+    private EditorHost editorService;
     private List<Listener> listeners = List.of();
     private AttributeCommand command;
     private MythicBridge mythicBridge;
@@ -142,7 +143,7 @@ public class EmakiAttributePlugin extends AbstractEmakiPlugin implements LogMess
         lifecycleCoordinator.registerCommand(this);
         lifecycleCoordinator.registerListener(this);
         ensurePlaceholderExpansion();
-        metrics = coreLib().registerBStats(this, BSTATS_PLUGIN_ID);
+        metrics = EmakiCoreLibApi.registerMetrics(this, BSTATS_PLUGIN_ID);
         messageService.info(LogTag.STARTUP, "console.plugin_started");
     }
 
@@ -285,29 +286,16 @@ public class EmakiAttributePlugin extends AbstractEmakiPlugin implements LogMess
                 && attributeService.damageTypeRegistry().loaded()
                 && attributeService.defaultProfileRegistry() != null
                 && attributeService.defaultProfileRegistry().loaded();
-        publishReadiness(coreLibPlugin -> {
-            if (ready) {
-                coreLibPlugin.markModuleReady(getName());
-            } else {
-                coreLibPlugin.markModuleLoading(getName());
-            }
-        });
+        EmakiCoreLibApi.publishModuleReadiness(getName(),
+                ready ? ModuleReadinessPhase.READY : ModuleReadinessPhase.LOADING);
     }
 
     private void publishLoading() {
-        publishReadiness(coreLibPlugin -> coreLibPlugin.markModuleLoading(getName()));
+        EmakiCoreLibApi.publishModuleReadiness(getName(), ModuleReadinessPhase.LOADING);
     }
 
     private void publishAbsent() {
-        publishReadiness(coreLibPlugin -> coreLibPlugin.markModuleAbsent(getName()));
-    }
-
-    private void publishReadiness(Consumer<EmakiCoreLibPlugin> action) {
-        try {
-            action.accept(coreLib());
-        } catch (RuntimeException | LinkageError exception) {
-            LogTags.send(getLogger(), LogTag.STARTUP, Level.FINE, "startup.readiness_publish_skipped", Map.of("error", exception));
-        }
+        EmakiCoreLibApi.publishModuleReadiness(getName(), ModuleReadinessPhase.ABSENT);
     }
 
     private void registerConfigPrecheckContributor() {
@@ -332,8 +320,8 @@ public class EmakiAttributePlugin extends AbstractEmakiPlugin implements LogMess
 
         damageIndicatorService = new DamageIndicatorService(
                 () -> {
-                    EmakiCoreLibPlugin coreLib =
-                            EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
+                    CoreLibHost coreLib =
+                            EmakiCoreLibApi.requireService(CoreLibHost.class);
                     return coreLib == null ? null : coreLib.textDisplayService();
                 },
                 () -> configModel() == null ? null : configModel().damageIndicator(),
@@ -355,7 +343,7 @@ public class EmakiAttributePlugin extends AbstractEmakiPlugin implements LogMess
     }
 
     private void initDebugLogger() {
-        setDebugLogger(new DebugLogger(this, languageLoader));
+        setDebugLogger(EmakiCoreLibApi.createModuleDebugLogger(this, languageLoader));
         debugLogger().setFallbackLoader(coreLib().languageLoader());
         debugCommand = new DebugCommand(debugLogger(), DEBUG_MODULES, getName());
     }
@@ -435,7 +423,7 @@ public class EmakiAttributePlugin extends AbstractEmakiPlugin implements LogMess
         return contributionProviderRegistrationRegistry;
     }
 
-    public LanguageLoader languageLoader() {
+    public LanguageAccess languageLoader() {
         return languageLoader;
     }
 
@@ -443,7 +431,7 @@ public class EmakiAttributePlugin extends AbstractEmakiPlugin implements LogMess
         return damageIndicatorService;
     }
 
-    public MessageService messageService() {
+    public MessageAccess messageService() {
         return messageService;
     }
 
@@ -483,7 +471,7 @@ public class EmakiAttributePlugin extends AbstractEmakiPlugin implements LogMess
         return editorModule;
     }
 
-    public EditorService editorService() {
+    public EditorHost editorService() {
         return editorService;
     }
 
@@ -499,8 +487,8 @@ public class EmakiAttributePlugin extends AbstractEmakiPlugin implements LogMess
         return debugCommand;
     }
 
-    public EmakiCoreLibPlugin coreLib() {
-        return EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
+    public CoreLibHost coreLib() {
+        return EmakiCoreLibApi.requireService(CoreLibHost.class);
     }
 
     private void registerCoreLibActions() {

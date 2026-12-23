@@ -1,13 +1,14 @@
 package emaki.jiuwu.craft.corelib.script.bridge;
+import emaki.jiuwu.craft.corelib.api.script.bridge.ScriptPlaceholderContextExport;
 
 import org.graalvm.polyglot.Value;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import emaki.jiuwu.craft.corelib.action.ActionContext;
+import emaki.jiuwu.craft.corelib.api.action.ActionContext;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.placeholder.PlaceholderResolver;
-import emaki.jiuwu.craft.corelib.script.host.ScriptCallbackException;
+import emaki.jiuwu.craft.corelib.api.placeholder.PlaceholderResolver;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptCallbackException;
 import emaki.jiuwu.craft.corelib.script.host.ScriptCallbackRunner;
 import java.util.function.Consumer;
 

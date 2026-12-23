@@ -29,10 +29,10 @@ import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
-import emaki.jiuwu.craft.corelib.matcher.ItemRequirement;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.matcher.ItemRequirement;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.MapYamlSection;
@@ -49,19 +49,19 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.corelib.api.command.CommandKeys;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class FermentationBarrelRuntimeService implements Listener {
 
     private final EmakiCookingPlugin plugin;
-    private final MessageService messageService;
+    private final MessageAccess messageService;
     private final CookingSettingsService settingsService;
     private final CookingBlockMatcher blockMatcher;
     final StationStateStore stateStore;
     final CookingRecipeService recipeService;
     private final CookingCompletionCoordinator completionCoordinator;
     private final EmakiScheduling taskScheduler;
-    final ItemSourceService itemSourceService;
+    final ItemSourceAccess itemSourceService;
     final FermentationBarrelStateCodec codec = new FermentationBarrelStateCodec();
     private final FermentationBarrelTickProcessor tickProcessor = new FermentationBarrelTickProcessor();
     final FermentationBarrelGuiController guiController;
@@ -71,10 +71,10 @@ public final class FermentationBarrelRuntimeService implements Listener {
     final Set<StationCoordinates> tickingStations = ConcurrentHashMap.newKeySet();
     private TaskToken tickerTask;
 
-    public FermentationBarrelRuntimeService(EmakiCookingPlugin plugin, MessageService messageService, CookingSettingsService settingsService,
+    public FermentationBarrelRuntimeService(EmakiCookingPlugin plugin, MessageAccess messageService, CookingSettingsService settingsService,
             CookingBlockMatcher blockMatcher, StationStateStore stateStore, CookingRecipeService recipeService,
             CookingCompletionCoordinator completionCoordinator,
-            ItemSourceService itemSourceService, CookingTextDisplayService textDisplayService,
+            ItemSourceAccess itemSourceService, CookingTextDisplayService textDisplayService,
             EmakiScheduling taskScheduler) {
         this.plugin = plugin;
         this.messageService = messageService;
@@ -533,7 +533,7 @@ public final class FermentationBarrelRuntimeService implements Listener {
                     tickingStations.remove(coordinates);
                 }
             });
-            if (handle == null) {
+            if (handle == null || handle == TaskToken.UNAVAILABLE) {
                 tickingStations.remove(coordinates);
             }
         }

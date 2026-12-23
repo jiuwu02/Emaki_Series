@@ -8,7 +8,7 @@ import java.util.function.Supplier;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
 import emaki.jiuwu.craft.item.api.ItemStateKey;
 import emaki.jiuwu.craft.item.api.ItemStateMetadata;
 import emaki.jiuwu.craft.item.api.ItemStateSnapshot;
@@ -24,10 +24,10 @@ public final class ItemStatePreservationService {
     }
 
     private final EmakiItemStateService stateService;
-    private final Supplier<DebugLogger> debugLoggerSupplier;
+    private final Supplier<DebugLoggerAccess> debugLoggerSupplier;
 
     public ItemStatePreservationService(EmakiItemStateService stateService,
-            Supplier<DebugLogger> debugLoggerSupplier) {
+            Supplier<DebugLoggerAccess> debugLoggerSupplier) {
         this.stateService = stateService;
         this.debugLoggerSupplier = debugLoggerSupplier;
     }
@@ -90,7 +90,7 @@ public final class ItemStatePreservationService {
     }
 
     private void logOutcome(Player holder, String reason, Outcome outcome, int fieldCount) {
-        DebugLogger debugLogger = debugLoggerSupplier == null ? null : debugLoggerSupplier.get();
+        DebugLoggerAccess debugLogger = debugLoggerSupplier == null ? null : debugLoggerSupplier.get();
         if (debugLogger == null || !debugLogger.shouldLog("item_state", holder)) {
             return;
         }

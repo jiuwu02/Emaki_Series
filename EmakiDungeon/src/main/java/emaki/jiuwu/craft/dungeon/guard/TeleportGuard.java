@@ -11,16 +11,16 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerTeleportEvent;
 
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
 
 public final class TeleportGuard implements Listener {
 
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final InstanceRegistry registry;
     private final Map<UUID, AtomicInteger> permits = new ConcurrentHashMap<>();
 
-    public TeleportGuard(MessageService messages, InstanceRegistry registry) {
+    public TeleportGuard(MessageAccess messages, InstanceRegistry registry) {
         this.messages = messages;
         this.registry = registry;
     }

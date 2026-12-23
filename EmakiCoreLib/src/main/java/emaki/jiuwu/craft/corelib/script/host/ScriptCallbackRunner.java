@@ -1,5 +1,7 @@
 package emaki.jiuwu.craft.corelib.script.host;
 
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptCallbackException;
+
 import java.util.concurrent.ScheduledFuture;
 
 import org.graalvm.polyglot.Context;
@@ -7,7 +9,7 @@ import org.graalvm.polyglot.PolyglotException;
 import org.graalvm.polyglot.Value;
 import org.jetbrains.annotations.NotNull;
 
-public final class ScriptCallbackRunner {
+public final class ScriptCallbackRunner implements emaki.jiuwu.craft.corelib.api.script.host.ScriptCallbackRunner {
 
     private final ScriptHost host;
 
@@ -50,5 +52,8 @@ public final class ScriptCallbackRunner {
         } finally {
             host.unlockExclusive();
         }
+    }
+    @Override public Object run(Object function, Object... arguments) throws ScriptCallbackException {
+        return run((Value) function, arguments);
     }
 }

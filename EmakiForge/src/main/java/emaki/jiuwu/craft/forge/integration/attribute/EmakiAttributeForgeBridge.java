@@ -6,7 +6,7 @@ import org.bukkit.inventory.ItemStack;
 
 import emaki.jiuwu.craft.attribute.api.EmakiAttributeApi;
 import emaki.jiuwu.craft.attribute.api.PdcAttributeAccess;
-import emaki.jiuwu.craft.corelib.integration.attribute.AbstractAttributePdcBridge;
+import emaki.jiuwu.craft.corelib.api.integration.attribute.AbstractAttributePdcBridge;
 import emaki.jiuwu.craft.forge.integration.ForgeAttributeBridge;
 
 public final class EmakiAttributeForgeBridge extends AbstractAttributePdcBridge<PdcAttributeAccess>

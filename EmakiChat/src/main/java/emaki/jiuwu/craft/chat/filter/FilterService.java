@@ -16,8 +16,8 @@ import emaki.jiuwu.craft.chat.audit.AuditService;
 import emaki.jiuwu.craft.chat.config.AppConfig;
 import emaki.jiuwu.craft.chat.config.DurationParser;
 import emaki.jiuwu.craft.chat.mute.MuteService;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 
 public final class FilterService {
 
@@ -27,14 +27,14 @@ public final class FilterService {
     private final TextNormalizer normalizer;
     private final MuteService muteService;
     private final AuditService audit;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final Supplier<AppConfig> config;
     private final emaki.jiuwu.craft.chat.notify.AlertService alertService;
     private volatile Snapshot snapshot = Snapshot.empty();
     private volatile List<String> lastIssues = List.of();
 
     public FilterService(WordListStore store, TextNormalizer normalizer, MuteService muteService,
-            AuditService audit, MessageService messages, Supplier<AppConfig> config,
+            AuditService audit, MessageAccess messages, Supplier<AppConfig> config,
             emaki.jiuwu.craft.chat.notify.AlertService alertService) {
         this.store = store;
         this.normalizer = normalizer;

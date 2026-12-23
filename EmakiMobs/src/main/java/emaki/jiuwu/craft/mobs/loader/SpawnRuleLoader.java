@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.mobs.loader;
 
-import emaki.jiuwu.craft.corelib.condition.ConditionBlock;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionBlock;
 import emaki.jiuwu.craft.corelib.api.yaml.MapYamlSection;
 import emaki.jiuwu.craft.mobs.spawner.AutonomousSpawnRule;
 import emaki.jiuwu.craft.mobs.spawner.CountRange;
@@ -8,7 +8,7 @@ import emaki.jiuwu.craft.mobs.spawner.DistanceRange;
 import emaki.jiuwu.craft.mobs.spawner.NaturalSpawnRule;
 import emaki.jiuwu.craft.mobs.spawner.SpawnRule;
 import emaki.jiuwu.craft.mobs.spawner.SpawnTrigger;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import org.bukkit.NamespacedKey;
@@ -25,7 +25,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.logging.Level;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class SpawnRuleLoader {
 

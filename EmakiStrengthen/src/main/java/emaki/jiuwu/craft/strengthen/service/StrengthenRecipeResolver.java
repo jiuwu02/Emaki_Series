@@ -16,24 +16,24 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.jetbrains.annotations.Nullable;
 
-import emaki.jiuwu.craft.corelib.assembly.EmakiItemAssemblyService;
-import emaki.jiuwu.craft.corelib.assembly.EmakiItemLayerSnapshot;
+import emaki.jiuwu.craft.corelib.api.assembly.EmakiItemAssemblyService;
+import emaki.jiuwu.craft.corelib.api.assembly.EmakiItemLayerSnapshot;
 import emaki.jiuwu.craft.corelib.api.assembly.EmakiStatContribution;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.cache.CacheManager;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
+import emaki.jiuwu.craft.corelib.api.cache.CacheManager;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
 import emaki.jiuwu.craft.corelib.api.item.ItemTextBridge;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
-import emaki.jiuwu.craft.corelib.pdc.PdcPartition;
-import emaki.jiuwu.craft.corelib.pdc.PdcService;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.pdc.PdcPartition;
+import emaki.jiuwu.craft.corelib.api.pdc.PdcService;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.matcher.MatchContext;
-import emaki.jiuwu.craft.corelib.matcher.Matcher;
-import emaki.jiuwu.craft.corelib.log.EmakiLog;
+import emaki.jiuwu.craft.corelib.api.matcher.MatchContext;
+import emaki.jiuwu.craft.corelib.api.matcher.Matcher;
+import emaki.jiuwu.craft.corelib.api.log.EmakiLog;
 import emaki.jiuwu.craft.strengthen.EmakiStrengthenPlugin;
 import emaki.jiuwu.craft.strengthen.api.model.StrengthenRecipe;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class StrengthenRecipeResolver {
@@ -53,17 +53,17 @@ public final class StrengthenRecipeResolver {
     private static final Map<String, Pattern> PATTERN_CACHE = new ConcurrentHashMap<>();
 
     private static final CacheManager<String, ResolvedItem> RESOLVE_CACHE =
-            new CacheManager<>(RESOLVE_CACHE_SIZE, RESOLVE_CACHE_TTL_MILLIS);
+            CacheManager.create(RESOLVE_CACHE_SIZE, RESOLVE_CACHE_TTL_MILLIS);
 
     private final EmakiStrengthenPlugin plugin;
     private final EmakiItemAssemblyService itemAssemblyService;
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
     private final PdcService pdcService;
     private final PdcPartition itemPartition;
 
     public StrengthenRecipeResolver(EmakiStrengthenPlugin plugin,
             EmakiItemAssemblyService itemAssemblyService,
-            ItemSourceService itemSourceService) {
+            ItemSourceAccess itemSourceService) {
         this.plugin = plugin;
         this.itemAssemblyService = itemAssemblyService;
         this.itemSourceService = itemSourceService;

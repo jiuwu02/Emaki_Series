@@ -15,7 +15,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.gui.SoundParser;
+import emaki.jiuwu.craft.corelib.api.gui.SoundParser;
 import emaki.jiuwu.craft.item.EmakiItemPlugin;
 import emaki.jiuwu.craft.item.api.ItemStateKey;
 import emaki.jiuwu.craft.item.api.ItemStateMutation;
@@ -24,7 +24,7 @@ import emaki.jiuwu.craft.item.api.event.ItemStateThresholdEvent;
 import emaki.jiuwu.craft.item.model.EmakiItemDefinition;
 import emaki.jiuwu.craft.item.model.ItemStateConfig;
 import emaki.jiuwu.craft.item.service.ItemStateDerivationGuard;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class ItemStateDerivationListener implements Listener {
 

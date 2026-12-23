@@ -1,5 +1,6 @@
 package emaki.jiuwu.craft.codex.codex.gui;
 
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -17,16 +18,16 @@ import emaki.jiuwu.craft.codex.codex.service.CodexEntryService;
 import emaki.jiuwu.craft.codex.codex.service.CodexEntryService.EntryProgress;
 import emaki.jiuwu.craft.corelib.api.contract.EmakiResult;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiOpenRequest;
-import emaki.jiuwu.craft.corelib.gui.GuiPagination;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiSession;
-import emaki.jiuwu.craft.corelib.gui.GuiSlot;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiOpenRequest;
+import emaki.jiuwu.craft.corelib.api.gui.GuiPagination;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSession;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSlot;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class CodexGuiService {
 
@@ -40,14 +41,14 @@ public final class CodexGuiService {
     private final GuiTemplateLoader guiTemplateLoader;
     private final CodexCategoryLoader categoryLoader;
     private final CodexEntryService entryService;
-    private final MessageService messageService;
+    private final MessageAccess messageService;
 
     public CodexGuiService(EmakiCodexPlugin plugin,
             GuiService guiService,
             GuiTemplateLoader guiTemplateLoader,
             CodexCategoryLoader categoryLoader,
             CodexEntryService entryService,
-            MessageService messageService) {
+            MessageAccess messageService) {
         this.plugin = plugin;
         this.guiService = guiService;
         this.guiTemplateLoader = guiTemplateLoader;
@@ -245,6 +246,6 @@ public final class CodexGuiService {
                 fallbackName,
                 List.of(),
                 replacements,
-                plugin.coreLib().configuredItemService());
+                EmakiCoreLibApi.configuredItemService());
     }
 }

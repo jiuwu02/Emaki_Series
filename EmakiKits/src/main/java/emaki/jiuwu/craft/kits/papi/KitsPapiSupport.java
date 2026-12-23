@@ -2,7 +2,7 @@ package emaki.jiuwu.craft.kits.papi;
 
 import org.bukkit.Bukkit;
 
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import emaki.jiuwu.craft.kits.EmakiKitsPlugin;
 
 public final class KitsPapiSupport {

@@ -4,7 +4,7 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 import emaki.jiuwu.craft.corelib.api.dialog.DialogDefinition;
-import emaki.jiuwu.craft.corelib.dialog.DialogDefinitions;
+import emaki.jiuwu.craft.corelib.api.dialog.DialogDefinitions;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 
 public record InputModeConfig(Mode mode, DialogDefinition dialog, String inputKey) {

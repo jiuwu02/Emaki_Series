@@ -21,7 +21,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dummy.scenario.ScenarioDefinition;
 import emaki.jiuwu.craft.dummy.scenario.ScenarioEngine;
 import emaki.jiuwu.craft.dummy.scenario.ScenarioRunner;
@@ -30,7 +30,7 @@ import emaki.jiuwu.craft.dummy.session.DummySession;
 import emaki.jiuwu.craft.dummy.transport.TransportEndpoint;
 import emaki.jiuwu.craft.corelib.api.command.CommandKeys;
 import emaki.jiuwu.craft.corelib.api.command.CommandTabHelper;
-import emaki.jiuwu.craft.corelib.debug.DebugCommand;
+import emaki.jiuwu.craft.corelib.api.debug.DebugCommand;
 
 public final class DummyCommandRouter {
 
@@ -43,12 +43,12 @@ public final class DummyCommandRouter {
     private static final String PERMISSION_ADMIN = "emakidummy.admin";
     private static final String PERMISSION_DEBUG = "emakidummy.debug";
 
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final DummyManager manager;
     private final ScenarioEngine engine;
     private final DebugCommand debugCommand;
 
-    public DummyCommandRouter(MessageService messages, DummyManager manager, ScenarioEngine engine,
+    public DummyCommandRouter(MessageAccess messages, DummyManager manager, ScenarioEngine engine,
             DebugCommand debugCommand) {
         this.messages = messages;
         this.manager = manager;

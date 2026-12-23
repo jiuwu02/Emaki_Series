@@ -10,8 +10,8 @@ import java.util.function.Supplier;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.action.ActionBridge;
 import emaki.jiuwu.craft.dungeon.audit.AuditService;
 import emaki.jiuwu.craft.dungeon.config.AppConfig;
@@ -27,8 +27,8 @@ public final class RecoveryService {
 
     private final SnapshotManager snapshots;
     private final InstanceRegistry registry;
-    private final MessageService messages;
-    private final DebugLogger debug;
+    private final MessageAccess messages;
+    private final DebugLoggerAccess debug;
     private final Consumer<UUID> teleportPermit;
     private volatile ActionBridge actionBridge;
     private volatile TempItemManager tempItems;
@@ -67,8 +67,8 @@ public final class RecoveryService {
 
     public RecoveryService(SnapshotManager snapshots,
             InstanceRegistry registry,
-            MessageService messages,
-            DebugLogger debug,
+            MessageAccess messages,
+            DebugLoggerAccess debug,
             Consumer<UUID> teleportPermit,
             Supplier<AppConfig> appConfigSupplier) {
         this.snapshots = snapshots;

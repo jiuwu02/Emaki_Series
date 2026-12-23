@@ -7,12 +7,12 @@ import java.util.Map;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import emaki.jiuwu.craft.corelib.action.ActionContext;
-import emaki.jiuwu.craft.corelib.action.pipeline.PipelineContext;
+import emaki.jiuwu.craft.corelib.api.action.ActionContext;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.PipelineContext;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionKeys;
 import emaki.jiuwu.craft.corelib.api.item.ItemTextBridge;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
 import emaki.jiuwu.craft.item.EmakiItemPlugin;
 import emaki.jiuwu.craft.item.config.AppConfig;
 import emaki.jiuwu.craft.item.model.EmakiItemDefinition;
@@ -54,7 +54,7 @@ public final class EmakiItemActionService {
             List<String> lines,
             Map<String, ?> extraPlaceholders,
             ItemStack itemStack) {
-        DebugLogger debugLogger = actionDebug(player);
+        DebugLoggerAccess debugLogger = actionDebug(player);
         boolean runnable = player != null && definition != null && lines != null && !lines.isEmpty();
         logDispatch(debugLogger, player, definition, trigger, lines, runnable);
         if (!runnable) {
@@ -74,12 +74,12 @@ public final class EmakiItemActionService {
         return config != null && config.actionStopOnFailure();
     }
 
-    private DebugLogger actionDebug(Player player) {
-        DebugLogger debugLogger = plugin.debugLogger();
+    private DebugLoggerAccess actionDebug(Player player) {
+        DebugLoggerAccess debugLogger = plugin.debugLogger();
         return debugLogger != null && debugLogger.shouldLog("action", player) ? debugLogger : null;
     }
 
-    private void logDispatch(DebugLogger debugLogger,
+    private void logDispatch(DebugLoggerAccess debugLogger,
             Player player,
             EmakiItemDefinition definition,
             String trigger,
@@ -97,7 +97,7 @@ public final class EmakiItemActionService {
                         "first_line", lines == null || lines.isEmpty() ? "-" : Texts.toStringSafe(lines.get(0))));
     }
 
-    private void logResult(DebugLogger debugLogger, Player player, String trigger, Boolean success, Throwable error) {
+    private void logResult(DebugLoggerAccess debugLogger, Player player, String trigger, Boolean success, Throwable error) {
         if (debugLogger == null) {
             return;
         }

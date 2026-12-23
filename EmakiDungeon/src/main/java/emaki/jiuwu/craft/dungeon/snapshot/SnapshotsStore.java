@@ -13,16 +13,16 @@ import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public final class SnapshotsStore {
 
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final File root;
 
-    public SnapshotsStore(Plugin plugin, ExecutionDispatcher dispatcher, File dataFolder) {
+    public SnapshotsStore(Plugin plugin, EmakiScheduling dispatcher, File dataFolder) {
         this.plugin = plugin;
         this.dispatcher = dispatcher;
         this.root = new File(dataFolder, "snapshots");

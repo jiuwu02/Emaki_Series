@@ -10,13 +10,13 @@ import org.bukkit.inventory.ItemStack;
 
 import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemDefinition;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.economy.EconomyManager;
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiPagination;
-import emaki.jiuwu.craft.corelib.gui.GuiSlot;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.item.ConfiguredItemService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
+import emaki.jiuwu.craft.corelib.api.economy.EconomyManager;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiPagination;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSlot;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
 import emaki.jiuwu.craft.station.gui.AmountDisplay;
 import emaki.jiuwu.craft.station.gui.ConfiguredGuiSupport;
 import emaki.jiuwu.craft.station.gui.StationSlotType;
@@ -24,13 +24,13 @@ import emaki.jiuwu.craft.station.recipe.RecipeCost;
 
 public final class DismantleGuiRenderer {
 
-    private final ItemSourceService itemSourceService;
-    private final Supplier<ConfiguredItemService> itemServiceSupplier;
+    private final ItemSourceAccess itemSourceService;
+    private final Supplier<ConfiguredItemAccess> itemServiceSupplier;
     private final ConfiguredGuiSupport guiSupport;
     private final EconomyManager economyManager;
 
-    public DismantleGuiRenderer(ItemSourceService itemSourceService,
-            Supplier<ConfiguredItemService> itemServiceSupplier,
+    public DismantleGuiRenderer(ItemSourceAccess itemSourceService,
+            Supplier<ConfiguredItemAccess> itemServiceSupplier,
             ConfiguredGuiSupport guiSupport,
             EconomyManager economyManager) {
         this.itemSourceService = itemSourceService;

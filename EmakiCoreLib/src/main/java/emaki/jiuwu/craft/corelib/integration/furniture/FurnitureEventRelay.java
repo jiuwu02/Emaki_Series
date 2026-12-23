@@ -19,13 +19,14 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import emaki.jiuwu.craft.corelib.api.furniture.FurnitureEvent;
+import emaki.jiuwu.craft.corelib.api.furniture.FurnitureEventAccess;
 import emaki.jiuwu.craft.corelib.api.furniture.FurnitureEventListener;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import java.util.HashSet;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
-public final class FurnitureEventRelay implements Listener {
+public final class FurnitureEventRelay implements Listener, FurnitureEventAccess {
 
     private final JavaPlugin owner;
     private final Map<String, Listener> registeredSources = new LinkedHashMap<>();

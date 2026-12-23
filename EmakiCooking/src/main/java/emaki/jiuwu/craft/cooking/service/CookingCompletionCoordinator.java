@@ -25,10 +25,10 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import emaki.jiuwu.craft.corelib.api.async.AsyncFailures;
-import emaki.jiuwu.craft.corelib.async.AsyncFileService.DrainResult;
-import emaki.jiuwu.craft.corelib.async.AsyncFileService.FileScope;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.debug.DebugLoggerProvider;
+import emaki.jiuwu.craft.corelib.api.async.AsyncFileAccess.DrainResult;
+import emaki.jiuwu.craft.corelib.api.async.AsyncFileAccess.FileScope;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerProvider;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
@@ -42,7 +42,7 @@ import emaki.jiuwu.craft.cooking.service.CookingCompletionOperation.Unit;
 import emaki.jiuwu.craft.cooking.service.CookingCompletionOperation.UnitKind;
 import emaki.jiuwu.craft.cooking.service.CookingCompletionOperation.UnitState;
 import emaki.jiuwu.craft.cooking.service.CookingCompletionRecoveryPlanner.NextStep;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.cooking.log.CookingLogTag;
 import java.util.logging.Level;
 
@@ -278,8 +278,9 @@ public final class CookingCompletionCoordinator {
             return false;
         }
         try {
-            return taskScheduler.runAtLocation(
-                    plugin, location, () -> advanceOnOwnerThread(operationId)) != null;
+            TaskToken handle = taskScheduler.runAtLocation(
+                    plugin, location, () -> advanceOnOwnerThread(operationId));
+            return handle != null && handle != TaskToken.UNAVAILABLE;
         } catch (Throwable error) {
             LogTags.send(logger, CookingLogTag.COMPLETION, Level.WARNING, "completion.schedule_advance_failed", Map.of("operation", operationId, "error", rootCauseMessage(error)));
             return false;
@@ -550,7 +551,7 @@ public final class CookingCompletionCoordinator {
                     result.completeExceptionally(error);
                 }
             }, () -> result.complete(false));
-            if (handle == null) {
+            if (handle == null || handle == TaskToken.UNAVAILABLE) {
                 result.complete(false);
             }
         } catch (Throwable error) {
@@ -619,7 +620,7 @@ public final class CookingCompletionCoordinator {
     }
 
     private void debugCompletion(String langKey, Map<String, ?> replacements) {
-        DebugLogger debugLogger = plugin instanceof DebugLoggerProvider provider ? provider.debugLogger() : null;
+        DebugLoggerAccess debugLogger = plugin instanceof DebugLoggerProvider provider ? provider.debugLogger() : null;
         if (debugLogger == null) {
             return;
         }

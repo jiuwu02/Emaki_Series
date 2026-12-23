@@ -25,7 +25,7 @@ import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 abstract class TickingStationRuntimeService<S> {
 
@@ -332,7 +332,7 @@ abstract class TickingStationRuntimeService<S> {
                     tickingStations.remove(coordinates);
                 }
             });
-            if (handle == null) {
+            if (handle == null || handle == TaskToken.UNAVAILABLE) {
                 tickingStations.remove(coordinates);
             }
         }

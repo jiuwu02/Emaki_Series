@@ -9,8 +9,8 @@ import org.bukkit.util.Transformation;
 import emaki.jiuwu.craft.cooking.model.StationCoordinates;
 import emaki.jiuwu.craft.cooking.model.StationType;
 import emaki.jiuwu.craft.cooking.service.CookingSettingsService;
-import emaki.jiuwu.craft.corelib.display.DisplayGeometry;
-import emaki.jiuwu.craft.corelib.display.ItemDisplaySpec;
+import emaki.jiuwu.craft.corelib.api.display.DisplayGeometry;
+import emaki.jiuwu.craft.corelib.api.display.ItemDisplaySpec;
 
 public record CookingDisplaySpec(StationType stationType,
         StationCoordinates stationCoordinates,

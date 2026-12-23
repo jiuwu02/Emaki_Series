@@ -9,9 +9,9 @@ import java.util.function.IntFunction;
 
 import org.jetbrains.annotations.NotNull;
 
-import emaki.jiuwu.craft.corelib.progression.Progression;
-import emaki.jiuwu.craft.corelib.quantity.Quantity;
-import emaki.jiuwu.craft.corelib.variable.VariableContext;
+import emaki.jiuwu.craft.corelib.api.progression.Progression;
+import emaki.jiuwu.craft.corelib.api.quantity.Quantity;
+import emaki.jiuwu.craft.corelib.api.variable.VariableContext;
 import emaki.jiuwu.craft.strengthen.api.model.AttemptCost;
 import emaki.jiuwu.craft.strengthen.enhancement.cost.CurrencyConfig;
 import emaki.jiuwu.craft.strengthen.enhancement.cost.MaterialSlotConfig;

@@ -13,17 +13,17 @@ import org.bukkit.entity.Player;
 import emaki.jiuwu.craft.chat.audit.AuditService;
 import emaki.jiuwu.craft.chat.config.AppConfig;
 import emaki.jiuwu.craft.chat.config.DurationParser;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 
 public final class MuteService {
 
     private final MuteStore store;
     private final AuditService audit;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final Supplier<AppConfig> config;
 
-    public MuteService(MuteStore store, AuditService audit, MessageService messages, Supplier<AppConfig> config) {
+    public MuteService(MuteStore store, AuditService audit, MessageAccess messages, Supplier<AppConfig> config) {
         this.store = store;
         this.audit = audit;
         this.messages = messages;

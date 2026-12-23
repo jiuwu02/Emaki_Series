@@ -7,7 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.session.PlayerSessionMap;
+import emaki.jiuwu.craft.corelib.api.session.PlayerSessionMap;
 
 final class GemGuiStateManager {
 

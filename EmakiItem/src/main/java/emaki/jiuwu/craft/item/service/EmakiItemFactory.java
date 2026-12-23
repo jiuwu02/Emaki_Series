@@ -10,22 +10,22 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import emaki.jiuwu.craft.corelib.action.ActionContext;
+import emaki.jiuwu.craft.corelib.api.action.ActionContext;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemDefinition;
 import emaki.jiuwu.craft.corelib.api.item.ItemBuildResult;
 import emaki.jiuwu.craft.corelib.api.item.ItemComponentPatch;
 import emaki.jiuwu.craft.corelib.api.assembly.ItemOperationEntry;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
-import emaki.jiuwu.craft.corelib.assembly.ItemOperationLedger;
+import emaki.jiuwu.craft.corelib.api.assembly.ItemOperationLedger;
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
-import emaki.jiuwu.craft.corelib.expression.ExpressionEngine;
-import emaki.jiuwu.craft.corelib.placeholder.PlaceholderRegistry;
+import emaki.jiuwu.craft.corelib.api.expression.ExpressionEngine;
+import emaki.jiuwu.craft.corelib.api.placeholder.PlaceholderRegistry;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.item.api.event.EmakiItemCreateEvent;
 import emaki.jiuwu.craft.item.loader.EmakiItemLoader;
 import emaki.jiuwu.craft.item.model.EmakiItemDefinition;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
 
 public final class EmakiItemFactory {
 
@@ -75,7 +75,7 @@ public final class EmakiItemFactory {
             EmakiItemIdResolver idResolver,
             EmakiItemPdcWriter pdcWriter,
             EmakiScheduling scheduling,
-            DebugLogger debugLogger) {
+            DebugLoggerAccess debugLogger) {
         this(loader, idResolver, pdcWriter, scheduling, debugLogger, null);
     }
 
@@ -83,7 +83,7 @@ public final class EmakiItemFactory {
             EmakiItemIdResolver idResolver,
             EmakiItemPdcWriter pdcWriter,
             EmakiScheduling scheduling,
-            DebugLogger debugLogger,
+            DebugLoggerAccess debugLogger,
             EmakiItemEffectApplier effectApplier) {
         this(loader, idResolver, pdcWriter, scheduling, debugLogger, effectApplier, null);
     }
@@ -92,7 +92,7 @@ public final class EmakiItemFactory {
             EmakiItemIdResolver idResolver,
             EmakiItemPdcWriter pdcWriter,
             EmakiScheduling scheduling,
-            DebugLogger debugLogger,
+            DebugLoggerAccess debugLogger,
             EmakiItemEffectApplier effectApplier,
             PlaceholderRegistry placeholderRegistry) {
         this.loader = loader;

@@ -18,8 +18,8 @@ import emaki.jiuwu.craft.corelib.api.data.SharedEntry;
 import emaki.jiuwu.craft.corelib.api.data.SharedStateRepository;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.team.domain.TeamInvite;
 import emaki.jiuwu.craft.team.domain.TeamRecord;
 import emaki.jiuwu.craft.team.registry.TeamRegistry;
@@ -30,12 +30,12 @@ public final class SharedStateTeamStore implements TeamStore {
     private static final String INVITE_NAMESPACE = "emakiteam.invite";
 
     private final Plugin plugin;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final SharedStateRepository shared;
     private final Map<UUID, Long> knownTeamVersions = new ConcurrentHashMap<>();
     private final Set<UUID> knownInvites = ConcurrentHashMap.newKeySet();
 
-    public SharedStateTeamStore(Plugin plugin, MessageService messages, SharedStateRepository shared) {
+    public SharedStateTeamStore(Plugin plugin, MessageAccess messages, SharedStateRepository shared) {
         this.plugin = plugin;
         this.messages = messages;
         this.shared = shared;

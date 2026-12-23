@@ -15,7 +15,7 @@ import net.kyori.adventure.text.Component;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.skills.config.AppConfig;
@@ -34,7 +34,7 @@ public final class ActionBarService {
     private final Supplier<AppConfig> configSupplier;
     private final SkillTriggerView triggerView;
     private final Supplier<Map<String, SkillDefinition>> skillDefsSupplier;
-    private final MessageService messageService;
+    private final MessageAccess messageService;
     private final EmakiScheduling scheduling;
     private final AtomicLong refreshGeneration = new AtomicLong();
     private final Map<UUID, CachedActionBar> parsedActionBars = new ConcurrentHashMap<>();
@@ -46,7 +46,7 @@ public final class ActionBarService {
             Supplier<AppConfig> configSupplier,
             SkillTriggerView triggerView,
             Supplier<Map<String, SkillDefinition>> skillDefsSupplier,
-            MessageService messageService,
+            MessageAccess messageService,
             EmakiScheduling scheduling) {
         this.plugin = plugin;
         this.dataStore = dataStore;

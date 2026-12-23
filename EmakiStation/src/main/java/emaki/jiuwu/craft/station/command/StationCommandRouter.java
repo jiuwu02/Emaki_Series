@@ -26,8 +26,8 @@ import emaki.jiuwu.craft.station.queue.PlayerQueues;
 import emaki.jiuwu.craft.station.recipe.RecipeDefinition;
 import emaki.jiuwu.craft.corelib.api.command.CommandKeys;
 import emaki.jiuwu.craft.corelib.api.command.CommandTabHelper;
-import emaki.jiuwu.craft.corelib.command.EditorCommandSupport;
-import emaki.jiuwu.craft.corelib.command.EditorCommandSupport.Guard;
+import emaki.jiuwu.craft.corelib.api.command.EditorCommandSupport;
+import emaki.jiuwu.craft.corelib.api.command.EditorCommandSupport.Guard;
 
 public final class StationCommandRouter {
 
@@ -183,7 +183,7 @@ public final class StationCommandRouter {
             message(sender, CommandKeys.NO_PERMISSION);
             return true;
         }
-        plugin.executionDispatcher().runEntity(plugin, player, () -> {
+        plugin.scheduling().runForEntity(plugin, player, () -> {
             EmakiResult<Unit> result = plugin.stationGuiService().openDismantle(player, station.id());
             if (result.isFailure()) {
                 message(player, "command.dismantle_failed", Map.of("reason", result.reasonKey()));
@@ -217,7 +217,7 @@ public final class StationCommandRouter {
             message(sender, CommandKeys.NO_PERMISSION);
             return true;
         }
-        plugin.executionDispatcher().runEntity(plugin, player, () -> {
+        plugin.scheduling().runForEntity(plugin, player, () -> {
             EmakiResult<Unit> result = plugin.stationGuiService().open(player, station.id());
             if (result.isFailure()) {
                 message(player, "command.open_failed", Map.of("reason", result.reasonKey()));
@@ -273,7 +273,7 @@ public final class StationCommandRouter {
             message(sender, CommandKeys.NO_PERMISSION);
             return true;
         }
-        plugin.executionDispatcher().runEntity(plugin, player,
+        plugin.scheduling().runForEntity(plugin, player,
                 () -> plugin.craftService().claimAsync(player).thenAccept(result -> {
                     if (result.isFailure()) {
                         message(player, "command.claim_failed", Map.of("reason", result.reasonKey()));
@@ -313,7 +313,7 @@ public final class StationCommandRouter {
             return true;
         }
         int target = index;
-        plugin.executionDispatcher().runEntity(plugin, player,
+        plugin.scheduling().runForEntity(plugin, player,
                 () -> plugin.craftService().cancelAsync(player, station, target).thenAccept(result -> {
                     if (result.isFailure()) {
                         message(player, "command.cancel_failed", Map.of("reason", result.reasonKey()));

@@ -27,12 +27,12 @@ import emaki.jiuwu.craft.cooking.service.display.CookingTextDisplayService;
 import emaki.jiuwu.craft.cooking.service.display.CookingTextDisplaySpec;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
-import emaki.jiuwu.craft.corelib.inventory.InventoryItemUtil;
+import emaki.jiuwu.craft.corelib.api.inventory.InventoryItemUtil;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
 import emaki.jiuwu.craft.corelib.api.item.ItemTextBridge;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.MapYamlSection;
@@ -49,31 +49,31 @@ import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.corelib.api.command.CommandKeys;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class ChoppingBoardRuntimeService {
 
     static final double DISPLAY_SEARCH_RADIUS = 1.5D;
 
     final EmakiCookingPlugin plugin;
-    final MessageService messageService;
+    final MessageAccess messageService;
     final CookingSettingsService settingsService;
     private final CookingBlockMatcher blockMatcher;
     final StationStateStore stateStore;
     private final CookingRecipeService recipeService;
-    final ItemSourceService itemSourceService;
+    final ItemSourceAccess itemSourceService;
     final CookingDisplayService displayService;
     private final CookingTextDisplayService textDisplayService;
     private final Map<StationCoordinates, String> renderedProgress = new ConcurrentHashMap<>();
     CookingCompletionCoordinator completionCoordinator;
 
     public ChoppingBoardRuntimeService(EmakiCookingPlugin plugin,
-            MessageService messageService,
+            MessageAccess messageService,
             CookingSettingsService settingsService,
             CookingBlockMatcher blockMatcher,
             StationStateStore stateStore,
             CookingRecipeService recipeService,
-            ItemSourceService itemSourceService,
+            ItemSourceAccess itemSourceService,
             CookingDisplayService displayService,
             CookingTextDisplayService textDisplayService) {
         this.plugin = plugin;

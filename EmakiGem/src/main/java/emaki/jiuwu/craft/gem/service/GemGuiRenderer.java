@@ -1,5 +1,6 @@
 package emaki.jiuwu.craft.gem.service;
 
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -9,9 +10,9 @@ import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiSlot;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSlot;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
 import emaki.jiuwu.craft.corelib.api.item.ItemTextBridge;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.gem.EmakiGemPlugin;
@@ -61,7 +62,7 @@ final class GemGuiRenderer {
                     text("mode_reroll_value_desc", "将宝石拿在主手并重算词条数值"));
             case "confirm" -> renderConfirm(state, slot);
             default -> GuiItemBuilder.build(slot.itemDefinition(), Map.of(),
-                    plugin.coreLib().configuredItemService());
+                    EmakiCoreLibApi.configuredItemService());
         };
     }
 
@@ -679,7 +680,7 @@ final class GemGuiRenderer {
         return GuiItemBuilder.build(
                 GemGuiTemplates.configuredDefinition(slot, item, name, lore),
                 replacements,
-                plugin.coreLib().configuredItemService()
+                EmakiCoreLibApi.configuredItemService()
         );
     }
 

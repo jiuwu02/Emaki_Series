@@ -21,17 +21,17 @@ import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.Nullable;
 
 import emaki.jiuwu.craft.corelib.api.condition.ConditionContext;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.condition.ConditionEvaluator;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.placeholder.PlaceholderRenderer;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionEvaluator;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.placeholder.PlaceholderRenderer;
 
 public final class ScoreSnapshotService implements Listener, AutoCloseable {
 
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling scheduling;
     private final Supplier<TargetSelectorConfig> configSupplier;
     private final EquipmentScorer equipmentScorer;
     private final ExpressionScorer expressionScorer;
@@ -43,12 +43,12 @@ public final class ScoreSnapshotService implements Listener, AutoCloseable {
     private volatile TaskToken refreshTask;
 
     public ScoreSnapshotService(Plugin plugin,
-            ExecutionDispatcher dispatcher,
+            EmakiScheduling scheduling,
             Supplier<TargetSelectorConfig> configSupplier,
-            ItemSourceService itemSourceService,
-            Supplier<DebugLogger> debugLoggerSupplier) {
+            ItemSourceAccess itemSourceService,
+            Supplier<DebugLoggerAccess> debugLoggerSupplier) {
         this.plugin = plugin;
-        this.dispatcher = dispatcher;
+        this.scheduling = scheduling;
         this.configSupplier = configSupplier;
         this.equipmentScorer = new EquipmentScorer(itemSourceService);
         this.expressionScorer = new ExpressionScorer(debugLoggerSupplier);
@@ -81,7 +81,7 @@ public final class ScoreSnapshotService implements Listener, AutoCloseable {
             return;
         }
         long interval = config.snapshotIntervalTicks();
-        refreshTask = dispatcher.runGlobalTimer(plugin,
+        refreshTask = scheduling.runGlobalTimer(plugin,
                 () -> scheduleBatch(currentGeneration), interval, interval);
     }
 
@@ -90,7 +90,7 @@ public final class ScoreSnapshotService implements Listener, AutoCloseable {
         Player player = event.getPlayer();
         players.put(player.getUniqueId(), player);
         long currentGeneration = generation.get();
-        dispatcher.runEntity(plugin, player,
+        scheduling.runForEntity(plugin, player,
                 () -> recompute(player, currentGeneration),
                 () -> removeIfGeneration(player.getUniqueId(), currentGeneration));
     }
@@ -129,7 +129,7 @@ public final class ScoreSnapshotService implements Listener, AutoCloseable {
         int start = Math.floorMod(cursor.getAndAdd(count), online.size());
         for (int index = 0; index < count; index++) {
             Player player = online.get((start + index) % online.size());
-            dispatcher.runEntity(plugin, player,
+            scheduling.runForEntity(plugin, player,
                     () -> recompute(player, expectedGeneration),
                     () -> removeIfGeneration(player.getUniqueId(), expectedGeneration));
         }

@@ -1,4 +1,5 @@
 package emaki.jiuwu.craft.dungeon.random.template;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,8 +17,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.chat.ChatInputRequest;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.dungeon.editor.EditorModules;
@@ -108,13 +109,13 @@ public final class CaptureGui implements Listener {
 
     private final Plugin plugin;
     private final CaptureService captures;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final ChatInputService chatInput;
     private java.util.function.Function<String, RandomConfig> configSupplier;
     private volatile java.util.function.Consumer<java.util.UUID> editorRefresh;
-    private volatile emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader templates;
+    private volatile emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader templates;
 
-    public CaptureGui(Plugin plugin, CaptureService captures, MessageService messages, ChatInputService chatInput) {
+    public CaptureGui(Plugin plugin, CaptureService captures, MessageAccess messages, ChatInputService chatInput) {
         this.plugin = plugin;
         this.captures = captures;
         this.messages = messages;
@@ -138,7 +139,7 @@ public final class CaptureGui implements Listener {
         this.editorRefresh = editorRefresh;
     }
 
-    public void bindTemplates(emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader templates) {
+    public void bindTemplates(emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader templates) {
         this.templates = templates;
     }
 
@@ -155,14 +156,14 @@ public final class CaptureGui implements Listener {
         };
     }
 
-    emaki.jiuwu.craft.corelib.gui.GuiTemplate templateOf(Panel panel) {
-        emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader loader = templates;
+    emaki.jiuwu.craft.corelib.api.gui.GuiTemplate templateOf(Panel panel) {
+        emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader loader = templates;
         return loader == null ? null : loader.get(templateIdOf(panel));
     }
 
     int slotOf(Panel panel, String key, int fallback) {
-        emaki.jiuwu.craft.corelib.gui.GuiTemplate template = templateOf(panel);
-        emaki.jiuwu.craft.corelib.gui.GuiSlot slot = template == null ? null : template.slot(key);
+        emaki.jiuwu.craft.corelib.api.gui.GuiTemplate template = templateOf(panel);
+        emaki.jiuwu.craft.corelib.api.gui.GuiSlot slot = template == null ? null : template.slot(key);
         if (slot == null || slot.slots().isEmpty()) {
             return fallback;
         }
@@ -214,7 +215,7 @@ public final class CaptureGui implements Listener {
             return;
         }
         Map<String, String> args = titleArgs(session, holder);
-        emaki.jiuwu.craft.corelib.gui.GuiTemplate template = templateOf(holder.panel);
+        emaki.jiuwu.craft.corelib.api.gui.GuiTemplate template = templateOf(holder.panel);
         String title = template == null
                 ? messages.message(titleKey(holder.panel), args)
                 : template.title().replace("%region%", args.getOrDefault("region", ""))
@@ -244,7 +245,7 @@ public final class CaptureGui implements Listener {
     }
 
     private void renderMain(Inventory inventory, CaptureService.Session session) {
-        emaki.jiuwu.craft.corelib.gui.GuiTemplate template = templateOf(Panel.MAIN);
+        emaki.jiuwu.craft.corelib.api.gui.GuiTemplate template = templateOf(Panel.MAIN);
         inventory.setItem(slotOf(Panel.MAIN, "pos1", SLOT_POS1), item(Material.LIME_TERRACOTTA,
                 "random.gui.pos1", List.of(coordLine(session.pos1))));
         inventory.setItem(slotOf(Panel.MAIN, "pos2", SLOT_POS2), item(Material.LIME_TERRACOTTA,

@@ -17,7 +17,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerUp
 
 import emaki.jiuwu.craft.codex.advancement.AdvancementRegistrar;
 import emaki.jiuwu.craft.codex.advancement.model.AdvancementDefinition;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.codex.log.CodexLogTag;
 import java.util.Map;
 

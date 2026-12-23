@@ -1,4 +1,6 @@
 package emaki.jiuwu.craft.corelib.integration;
+import emaki.jiuwu.craft.corelib.api.integration.LazyPluginBridge;
+import emaki.jiuwu.craft.corelib.api.integration.NoopCustomBlockBridge;
 
 import org.bukkit.plugin.java.JavaPlugin;
 

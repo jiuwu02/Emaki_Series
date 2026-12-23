@@ -3,7 +3,7 @@ package emaki.jiuwu.craft.skills.config;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import emaki.jiuwu.craft.corelib.config.BaseAppConfig;
+import emaki.jiuwu.craft.corelib.api.config.BaseAppConfig;
 
 public final class AppConfig extends BaseAppConfig {
 

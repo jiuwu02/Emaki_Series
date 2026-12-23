@@ -14,13 +14,13 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 
 import emaki.jiuwu.craft.attribute.config.DamageIndicatorConfig;
-import emaki.jiuwu.craft.corelib.display.DisplayGeometry;
-import emaki.jiuwu.craft.corelib.display.DisplayKey;
-import emaki.jiuwu.craft.corelib.display.DisplayMotion;
-import emaki.jiuwu.craft.corelib.display.TextDisplayService;
-import emaki.jiuwu.craft.corelib.display.TextDisplaySpec;
+import emaki.jiuwu.craft.corelib.api.display.DisplayGeometry;
+import emaki.jiuwu.craft.corelib.api.display.DisplayKey;
+import emaki.jiuwu.craft.corelib.api.display.DisplayMotion;
+import emaki.jiuwu.craft.corelib.api.display.TextDisplayService;
+import emaki.jiuwu.craft.corelib.api.display.TextDisplaySpec;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 
 public final class DamageIndicatorService {
 
@@ -33,13 +33,13 @@ public final class DamageIndicatorService {
 
     private final Supplier<TextDisplayService> displayServiceSupplier;
     private final Supplier<DamageIndicatorConfig> configSupplier;
-    private final Supplier<MessageService> messageServiceSupplier;
+    private final Supplier<MessageAccess> messageServiceSupplier;
     private final Map<String, Pending> pending = new ConcurrentHashMap<>();
     private final Map<UUID, RateWindow> rates = new ConcurrentHashMap<>();
 
     public DamageIndicatorService(Supplier<TextDisplayService> displayServiceSupplier,
             Supplier<DamageIndicatorConfig> configSupplier,
-            Supplier<MessageService> messageServiceSupplier) {
+            Supplier<MessageAccess> messageServiceSupplier) {
         this.displayServiceSupplier = displayServiceSupplier;
         this.configSupplier = configSupplier;
         this.messageServiceSupplier = messageServiceSupplier;
@@ -238,7 +238,7 @@ public final class DamageIndicatorService {
     }
 
     private String render(String templateKey, double amount) {
-        MessageService messageService = messageServiceSupplier.get();
+        MessageAccess messageService = messageServiceSupplier.get();
         if (messageService == null) {
             return null;
         }

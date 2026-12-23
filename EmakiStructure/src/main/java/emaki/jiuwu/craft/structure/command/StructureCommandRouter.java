@@ -189,9 +189,9 @@ public final class StructureCommandRouter {
                 "world", anchor.getWorld() == null ? "null" : anchor.getWorld().getName(),
                 "facing", facing.configValue(),
                 "known", repository.templateIds().contains(templateName)));
-        plugin.executionDispatcher().runAsync(plugin, () -> {
+        plugin.scheduling().runAsync(plugin, () -> {
             Optional<StructureTemplate> loaded = repository.template(templateName);
-            plugin.executionDispatcher().runGlobal(plugin, () -> {
+            plugin.scheduling().runGlobal(plugin, () -> {
                 if (loaded.isEmpty()) {
                     debug("place_load_missing", Map.of("template", templateName));
                     plugin.messageService().send(sender, "error.template.not_found",
@@ -352,7 +352,7 @@ public final class StructureCommandRouter {
             Location sliceOrigin = new Location(world, region.minX(), region.minY(), region.minZ());
             boolean dispatched;
             try {
-                TaskToken token = plugin.executionDispatcher()
+                TaskToken token = plugin.scheduling()
                         .runAtLocation(plugin, sliceOrigin, () -> {
                             try {
                                 blocks.addAll(StructureExporter.captureBlocks(world, region, box));
@@ -390,7 +390,7 @@ public final class StructureCommandRouter {
             List<StructureExporter.CapturedFurniture> furniture,
             int furnitureSkipped,
             List<String> failures) {
-        plugin.executionDispatcher().runAsync(plugin, () -> {
+        plugin.scheduling().runAsync(plugin, () -> {
             if (!failures.isEmpty()) {
                 runGlobalMessage(sender, "error.export.write_failed", Map.of(
                         "file", name + ".nbt",
@@ -417,7 +417,7 @@ public final class StructureCommandRouter {
                 return;
             }
             int furnitureCount = writeFurnitureSidecar(sender, name, furniture);
-            plugin.executionDispatcher().runGlobal(plugin, () -> {
+            plugin.scheduling().runGlobal(plugin, () -> {
                 repository.reload();
                 plugin.spawnSidecars().reload();
                 plugin.furnitureSidecars().reload();
@@ -551,7 +551,7 @@ public final class StructureCommandRouter {
             Location sliceOrigin = new Location(world, region.minX(), region.minY(), region.minZ());
             boolean dispatched;
             try {
-                TaskToken token = plugin.executionDispatcher()
+                TaskToken token = plugin.scheduling()
                         .runAtLocation(plugin, sliceOrigin, () -> {
                             try {
                                 if (!world.isChunkLoaded(region.minX() >> 4, region.minZ() >> 4)) {
@@ -585,7 +585,7 @@ public final class StructureCommandRouter {
 
     private void finishExport(CommandSender sender, String id, World world, SelectionBox box,
             List<int[]> positions, List<String> specs, List<String> failures) {
-        plugin.executionDispatcher().runAsync(plugin, () -> {
+        plugin.scheduling().runAsync(plugin, () -> {
             if (!failures.isEmpty()) {
                 runGlobalMessage(sender, "error.multiblock.export_failed", Map.of(
                         "id", id, "detail", failures.get(0)));
@@ -609,7 +609,7 @@ public final class StructureCommandRouter {
                         "id", id, "detail", String.valueOf(exception.getMessage())));
                 return;
             }
-            plugin.executionDispatcher().runGlobal(plugin, () -> {
+            plugin.scheduling().runGlobal(plugin, () -> {
                 plugin.multiblockService().repository().reload();
                 reportMultiblockProblems(sender, plugin.multiblockService().repository());
                 plugin.messageService().send(sender, "command.multiblock_export_saved", Map.of(
@@ -677,7 +677,7 @@ public final class StructureCommandRouter {
             Location target = new Location(world, worldX, worldY, worldZ);
             boolean dispatched;
             try {
-                TaskToken token = plugin.executionDispatcher().runAtLocation(plugin, target, () -> {
+                TaskToken token = plugin.scheduling().runAtLocation(plugin, target, () -> {
                     try {
                         if (placeMember(world, member, facing, worldX, worldY, worldZ)) {
                             placed.incrementAndGet();
@@ -733,7 +733,7 @@ public final class StructureCommandRouter {
                 "anchor", anchorX + "," + anchorY + "," + anchorZ,
                 "first_failures", failures.stream().limit(3).toList()));
         try {
-            plugin.executionDispatcher().runAtLocation(plugin,
+            plugin.scheduling().runAtLocation(plugin,
                     new Location(world, anchorX, anchorY, anchorZ),
                     () -> plugin.multiblockService().onBlockPlaced(world, anchorX, anchorY,
                             anchorZ, player.getUniqueId()));
@@ -743,7 +743,7 @@ public final class StructureCommandRouter {
                     "detail", "type=" + exception.getClass().getSimpleName()
                             + " message=" + exception.getMessage()));
         }
-        plugin.executionDispatcher().runGlobal(plugin, () -> {
+        plugin.scheduling().runGlobal(plugin, () -> {
             plugin.messageService().send(sender, "command.multiblock_place_done", Map.of(
                     "id", id,
                     "placed", placed,

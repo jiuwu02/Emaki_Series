@@ -1,7 +1,7 @@
 package emaki.jiuwu.craft.structure.generate;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.structure.EmakiStructurePlugin;
 import emaki.jiuwu.craft.structure.config.AppConfig;
 import emaki.jiuwu.craft.structure.rollback.GenerationJournal;
@@ -24,7 +24,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import java.util.logging.Level;
 
 public final class GenerationService {
@@ -48,14 +48,14 @@ public final class GenerationService {
     }
 
     private final EmakiStructurePlugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final GenerationScheduler scheduler;
     private final GenerationFinalizer finalizer;
     private final RollbackService rollbackService;
     private final Supplier<AppConfig> config;
 
     public GenerationService(EmakiStructurePlugin plugin,
-            ExecutionDispatcher dispatcher,
+            EmakiScheduling dispatcher,
             GenerationScheduler scheduler,
             GenerationFinalizer finalizer,
             RollbackService rollbackService,
@@ -255,7 +255,7 @@ public final class GenerationService {
                         .filter(future -> !Boolean.TRUE.equals(future.getNow(Boolean.FALSE))).count(),
                 "failure", failure == null ? "none" : String.valueOf(failure.getMessage())));
         try {
-            dispatcher.runGlobal(plugin, () -> {
+            var scheduled = dispatcher.runGlobal(plugin, () -> {
                 if (supported) {
                     submit(request, writes, regions);
                     return;
@@ -269,6 +269,10 @@ public final class GenerationService {
                 finalizer.reportRejection(request, new Rejection(
                         "error.generate.ground_unsupported", Map.of()));
             });
+            if (scheduled == null || scheduled.cancelled()) {
+                debug("place_error", Map.of("step", "settleGround", "detail", "global dispatch unavailable"));
+                LogTags.send(plugin, null, Level.WARNING, "generate.precheck_callback_submit_failed", Map.of("error", "调度 facade 不可用"));
+            }
         } catch (RuntimeException exception) {
             debug("place_error", Map.of(
                     "step", "settleGround",
@@ -281,7 +285,7 @@ public final class GenerationService {
     private boolean dispatchAtLocation(Location location, Runnable task) {
         try {
             var token = dispatcher.runAtLocation(plugin, location, task);
-            boolean dispatched = token != null && token != TaskToken.UNAVAILABLE;
+            boolean dispatched = token != null && !token.cancelled();
             if (!dispatched) {
                 debug("place_error", Map.of(
                         "step", "ground_dispatch",

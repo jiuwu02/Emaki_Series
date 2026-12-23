@@ -1,4 +1,6 @@
 package emaki.jiuwu.craft.corelib.item;
+import emaki.jiuwu.craft.corelib.api.item.AbstractManagedItemSourceProvider;
+import emaki.jiuwu.craft.corelib.api.item.PluginAvailability;
 
 import java.util.Set;
 

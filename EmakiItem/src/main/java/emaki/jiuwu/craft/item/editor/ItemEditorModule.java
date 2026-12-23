@@ -22,29 +22,28 @@ import emaki.jiuwu.craft.corelib.api.action.descriptor.CoreActionStageDescriptor
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.editor.EditorBrowserRoot;
-import emaki.jiuwu.craft.corelib.editor.EditorField;
-import emaki.jiuwu.craft.corelib.editor.EditorFieldSpec;
-import emaki.jiuwu.craft.corelib.editor.EditorFeedback;
-import emaki.jiuwu.craft.corelib.editor.EditorMenuMeta;
-import emaki.jiuwu.craft.corelib.editor.EditorModule;
-import emaki.jiuwu.craft.corelib.editor.EditorRenderer;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.editor.EditorSession;
-import emaki.jiuwu.craft.corelib.editor.EditorValidator;
-import emaki.jiuwu.craft.corelib.editor.YamlTextDocument;
-import emaki.jiuwu.craft.corelib.gui.GuiClickContext;
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiSlot;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.item.MinecraftItemComponentCatalog;
-import emaki.jiuwu.craft.corelib.item.MinecraftServerVersions;
-import emaki.jiuwu.craft.corelib.item.ProfileComponentSupport;
+import emaki.jiuwu.craft.corelib.api.editor.EditorBrowserRoot;
+import emaki.jiuwu.craft.corelib.api.editor.EditorField;
+import emaki.jiuwu.craft.corelib.api.editor.EditorFieldSpec;
+import emaki.jiuwu.craft.corelib.api.editor.EditorFeedback;
+import emaki.jiuwu.craft.corelib.api.editor.EditorMenuMeta;
+import emaki.jiuwu.craft.corelib.api.editor.EditorModule;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.editor.EditorSession;
+import emaki.jiuwu.craft.corelib.api.editor.EditorValidator;
+import emaki.jiuwu.craft.corelib.api.editor.YamlTextDocument;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSlot;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.item.MinecraftItemComponentCatalog;
+import emaki.jiuwu.craft.corelib.api.item.MinecraftServerVersions;
+import emaki.jiuwu.craft.corelib.api.item.ProfileComponentSupport;
 import emaki.jiuwu.craft.item.EmakiItemPlugin;
 import emaki.jiuwu.craft.item.model.EmakiItemDefinition;
 import emaki.jiuwu.craft.item.model.EmakiItemDefinitionParser;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class ItemEditorModule implements EditorModule {
@@ -155,15 +154,15 @@ public final class ItemEditorModule implements EditorModule {
     private static final ActionLineValidator ACTION_VALIDATOR = ActionLineValidator.coreLib();
 
     final EmakiItemPlugin plugin;
-    EditorService service;
+    EditorHost service;
 
     public ItemEditorModule(EmakiItemPlugin plugin) {
         this.plugin = plugin;
     }
 
-    public void bind(EditorService service) { new ItemEditorModuleDelegate(this).bind(service); }
+    public void bind(EditorHost service) { new ItemEditorModuleDelegate(this).bind(service); }
 
-    public EditorService service() { return new ItemEditorModuleDelegate(this).service(); }
+    public EditorHost service() { return new ItemEditorModuleDelegate(this).service(); }
 
     @Override
     public String rootCommand() { return new ItemEditorModuleDelegate(this).rootCommand(); }
@@ -284,7 +283,7 @@ public final class ItemEditorModule implements EditorModule {
         if (TYPE_FILE_PATH.equals(type)) {
             return GuiItemBuilder.build(slot.definition().itemDefinition(),
                     Map.of("file_path", String.valueOf(session.document().path())),
-                    plugin.coreLib().configuredItemService());
+                    EmakiCoreLibApi.configuredItemService());
         }
         return null;
     }
@@ -293,7 +292,7 @@ public final class ItemEditorModule implements EditorModule {
     public boolean handleCustomSlot(EditorSession session, String menuId, GuiTemplate.ResolvedSlot slot,
             GuiClickContext click) {
         String type = Texts.lower(slot.definition().type());
-        if (EditorService.TYPE_BACK.equals(type)) {
+        if (EditorHost.TYPE_BACK.equals(type)) {
             returnToBrowser(session);
             return true;
         }
@@ -305,7 +304,7 @@ public final class ItemEditorModule implements EditorModule {
             handleDelete(session);
             return true;
         }
-        if (EditorService.TYPE_CONFIRM.equals(type) && ItemEditorMenus.COMPONENTS.equals(menuId)) {
+        if (EditorHost.TYPE_CONFIRM.equals(type) && ItemEditorMenus.COMPONENTS.equals(menuId)) {
             promptComponentSearch(session);
             return true;
         }
@@ -639,7 +638,7 @@ public final class ItemEditorModule implements EditorModule {
         YamlTextDocument draft = draft(session);
         Object current = draft.valueLenient(path);
         String label = componentLabel(field, componentId);
-        String hint = composeHint(componentHint(componentId), EditorRenderer.describeValue(current));
+        String hint = composeHint(componentHint(componentId), EmakiCoreLibApi.describeEditorValue(current));
         service.input().promptText(
                 session.player(),
                 label,
@@ -678,10 +677,10 @@ public final class ItemEditorModule implements EditorModule {
             service.appendListLine(session, field, label, listPath);
             return;
         }
-        session.putContext(EditorService.CONTEXT_LIST_PATH, listPath);
+        session.putContext(EditorHost.CONTEXT_LIST_PATH, listPath);
         session.putContext("list_label", field.displayName());
-        session.putContext("entry_target", EditorService.MENU_LIST_ENTRIES);
-        service.openMenu(session, EditorService.MENU_LIST_ENTRIES);
+        session.putContext("entry_target", EditorHost.MENU_LIST_ENTRIES);
+        service.openMenu(session, EditorHost.MENU_LIST_ENTRIES);
     }
 
     YamlTextDocument draft(EditorSession session) { return new ItemEditorModuleDelegate(this).draft(session); }

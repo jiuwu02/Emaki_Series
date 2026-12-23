@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 占位符语法为 %key%
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "1.0.13"
+version: "1.0.14"
 
 tags:
   action: "[ 动作 ]"

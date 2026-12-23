@@ -1,20 +1,22 @@
 package emaki.jiuwu.craft.kits.reward;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
+
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
 import emaki.jiuwu.craft.corelib.api.action.ActionResult;
-import emaki.jiuwu.craft.corelib.economy.EconomyManager;
+import emaki.jiuwu.craft.corelib.api.economy.EconomyManager;
 import emaki.jiuwu.craft.kits.config.AppConfig;
 import org.bukkit.entity.Player;
 
 import java.util.logging.Level;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import java.util.Map;
 
 public final class EconomyPort {
 
-    private final EmakiCoreLibPlugin coreLib;
+    private final CoreLibHost coreLib;
 
-    public EconomyPort(EmakiCoreLibPlugin coreLib) {
+    public EconomyPort(CoreLibHost coreLib) {
         this.coreLib = coreLib;
     }
 
@@ -42,7 +44,7 @@ public final class EconomyPort {
                     settings.currencyId(), amount);
             return result != null && result.success();
         } catch (RuntimeException | LinkageError exception) {
-            LogTags.send(coreLib, null, Level.WARNING, "console.debit_failed", Map.of("player", player.getUniqueId(), "amount", amount, "error", exception), exception);
+            LogTags.send(EmakiCoreLibApi.ownerPlugin(), null, Level.WARNING, "console.debit_failed", Map.of("player", player.getUniqueId(), "amount", amount, "error", exception), exception);
             return false;
         }
     }
@@ -55,7 +57,7 @@ public final class EconomyPort {
         try {
             manager.add(player, settings.provider(), settings.currencyId(), amount);
         } catch (RuntimeException | LinkageError exception) {
-            LogTags.send(coreLib, null, Level.SEVERE, "console.debit_refund_failed", Map.of("player", player.getUniqueId(), "amount", amount, "error", exception), exception);
+            LogTags.send(EmakiCoreLibApi.ownerPlugin(), null, Level.SEVERE, "console.debit_refund_failed", Map.of("player", player.getUniqueId(), "amount", amount, "error", exception), exception);
         }
     }
 }

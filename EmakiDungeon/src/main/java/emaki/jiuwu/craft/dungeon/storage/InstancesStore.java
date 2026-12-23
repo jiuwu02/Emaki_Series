@@ -14,8 +14,8 @@ import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.log.DungeonLogTag;
 
 public final class InstancesStore {
@@ -63,12 +63,12 @@ public final class InstancesStore {
     private static final String CURRENT_VERSION = "1.0.0";
 
     private final Plugin plugin;
-    private final MessageService messages;
-    private final ExecutionDispatcher dispatcher;
+    private final MessageAccess messages;
+    private final EmakiScheduling dispatcher;
     private final File file;
     private final Snapshot snapshot = new Snapshot();
 
-    public InstancesStore(Plugin plugin, MessageService messages, ExecutionDispatcher dispatcher, File dataFolder) {
+    public InstancesStore(Plugin plugin, MessageAccess messages, EmakiScheduling dispatcher, File dataFolder) {
         this.plugin = plugin;
         this.messages = messages;
         this.dispatcher = dispatcher;

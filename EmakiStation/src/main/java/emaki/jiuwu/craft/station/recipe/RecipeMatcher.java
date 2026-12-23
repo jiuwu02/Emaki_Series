@@ -9,10 +9,10 @@ import java.util.function.Function;
 import org.bukkit.inventory.ItemStack;
 
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.matcher.MatchContext;
-import emaki.jiuwu.craft.corelib.matcher.MaterialAllocation;
-import emaki.jiuwu.craft.corelib.matcher.MaterialAllocator;
-import emaki.jiuwu.craft.corelib.matcher.MaterialRequest;
+import emaki.jiuwu.craft.corelib.api.matcher.MatchContext;
+import emaki.jiuwu.craft.corelib.api.matcher.MaterialAllocation;
+import emaki.jiuwu.craft.corelib.api.matcher.MaterialAllocator;
+import emaki.jiuwu.craft.corelib.api.matcher.MaterialRequest;
 
 public final class RecipeMatcher {
 

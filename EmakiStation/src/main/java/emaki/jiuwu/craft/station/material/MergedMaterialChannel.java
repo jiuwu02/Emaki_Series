@@ -14,8 +14,8 @@ import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.contract.EmakiResult;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
 import emaki.jiuwu.craft.station.api.model.ConsumedMaterial;
 import emaki.jiuwu.craft.station.api.model.MaterialChannel;
 import emaki.jiuwu.craft.station.definition.StationDefinition;
@@ -141,18 +141,18 @@ public final class MergedMaterialChannel {
     }
 
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling scheduling;
     private final BackpackChannel backpackChannel;
     private final StorageChannel storageChannel;
     private final Supplier<Boolean> storageAllowed;
 
     public MergedMaterialChannel(Plugin plugin,
-            ExecutionDispatcher dispatcher,
+            EmakiScheduling scheduling,
             BackpackChannel backpackChannel,
             StorageChannel storageChannel,
             Supplier<Boolean> storageAllowed) {
         this.plugin = plugin;
-        this.dispatcher = dispatcher;
+        this.scheduling = scheduling;
         this.backpackChannel = backpackChannel;
         this.storageChannel = storageChannel;
         this.storageAllowed = storageAllowed == null ? () -> Boolean.TRUE : storageAllowed;
@@ -349,7 +349,7 @@ public final class MergedMaterialChannel {
         if (player == null || work == null) {
             return;
         }
-        dispatcher.runEntity(plugin, player, work);
+        scheduling.runForEntity(plugin, player, work, null);
     }
 
     public CompletableFuture<EmakiResult<List<ConsumedMaterial>>> debitAsync(Player player, DebitPlan plan) {
@@ -504,7 +504,7 @@ public final class MergedMaterialChannel {
     private <T> CompletableFuture<T> onOwnerThread(Player player,
             Supplier<CompletableFuture<T>> work) {
         CompletableFuture<T> future = new CompletableFuture<>();
-        dispatcher.runEntity(plugin, player, () -> {
+        var scheduled = scheduling.runForEntity(plugin, player, () -> {
             try {
                 work.get().whenComplete((value, error) -> {
                     if (error != null) {
@@ -518,6 +518,9 @@ public final class MergedMaterialChannel {
             }
         }, () -> future.completeExceptionally(
                 new IllegalStateException("玩家在站点扣费执行前已退出")));
+        if (scheduled == null || scheduled.cancelled()) {
+            future.completeExceptionally(new IllegalStateException("站点扣费实体调度不可用"));
+        }
         return future;
     }
 }

@@ -8,7 +8,7 @@ import java.util.UUID;
 import org.bukkit.inventory.ItemStack;
 
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.session.SessionData;
+import emaki.jiuwu.craft.corelib.api.session.SessionData;
 
 public final class PlayerAccessories implements SessionData<PlayerAccessories> {
 

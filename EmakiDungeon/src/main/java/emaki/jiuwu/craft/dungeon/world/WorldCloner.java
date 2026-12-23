@@ -13,8 +13,8 @@ import java.util.concurrent.CompletableFuture;
 
 import org.bukkit.plugin.Plugin;
 
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public final class WorldCloner {
 
@@ -23,10 +23,10 @@ public final class WorldCloner {
     private static final List<String> IDENTITY_BASENAMES = List.of("uid.dat", "session.lock");
 
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final File worldContainer;
 
-    public WorldCloner(Plugin plugin, ExecutionDispatcher dispatcher, File worldContainer) {
+    public WorldCloner(Plugin plugin, EmakiScheduling dispatcher, File worldContainer) {
         this.plugin = plugin;
         this.dispatcher = dispatcher;
         this.worldContainer = worldContainer;

@@ -2,7 +2,7 @@ package emaki.jiuwu.craft.mobs.selector;
 
 import java.util.List;
 
-import emaki.jiuwu.craft.corelib.condition.ConditionBlock;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionBlock;
 
 public record SelectorDefinition(
         String id,

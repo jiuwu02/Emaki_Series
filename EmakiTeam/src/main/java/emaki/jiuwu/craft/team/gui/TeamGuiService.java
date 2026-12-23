@@ -14,17 +14,16 @@ import java.util.function.Supplier;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.gui.GuiOpenRequest;
-import emaki.jiuwu.craft.corelib.gui.GuiPagination;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiSession;
-import emaki.jiuwu.craft.corelib.gui.GuiSlot;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiOpenRequest;
+import emaki.jiuwu.craft.corelib.api.gui.GuiPagination;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSession;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSlot;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.team.api.Result;
 import emaki.jiuwu.craft.team.api.TeamJoinMode;
 import emaki.jiuwu.craft.team.api.TeamMemberView;
@@ -80,7 +79,7 @@ public final class TeamGuiService {
     private final TeamService teams;
     private final TeleportService teleports;
     private final TeamChatService chat;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final Supplier<AppConfig> config;
     private final RenameInputService renameInputs;
     private final GuiService guiService;
@@ -92,7 +91,7 @@ public final class TeamGuiService {
     private final Map<UUID, TeleportView> teleportSnapshots = new ConcurrentHashMap<>();
 
     public TeamGuiService(JavaPlugin plugin, TeamService teams, TeleportService teleports,
-            TeamChatService chat, MessageService messages, Supplier<AppConfig> config,
+            TeamChatService chat, MessageAccess messages, Supplier<AppConfig> config,
             RenameInputService renameInputs) {
         this.plugin = plugin;
         this.teams = teams;
@@ -101,12 +100,11 @@ public final class TeamGuiService {
         this.messages = messages;
         this.config = config;
         this.renameInputs = renameInputs;
-        EmakiCoreLibPlugin coreLib = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
-        ExecutionDispatcher dispatcher = EmakiCoreLibApi.requireService(ExecutionDispatcher.class);
+        CoreLibHost coreLib = EmakiCoreLibApi.requireService(CoreLibHost.class);
         releaseTemplates();
         this.templates = new GuiTemplateLoader(plugin);
         this.templates.load();
-        this.guiService = new GuiService(plugin, dispatcher, coreLib.asyncTaskScheduler(),
+        this.guiService = new GuiService(plugin, EmakiCoreLibApi.scheduling(), coreLib.asyncTaskScheduler(),
                 coreLib.performanceMonitor(), coreLib.guiBackend());
         this.renderer = new TeamGuiRenderer(this);
         this.handler = new TeamGuiHandler(this);
@@ -568,7 +566,7 @@ public final class TeamGuiService {
         return renameInputs;
     }
 
-    MessageService messages() {
+    MessageAccess messages() {
         return messages;
     }
 

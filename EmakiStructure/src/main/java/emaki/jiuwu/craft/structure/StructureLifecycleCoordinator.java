@@ -1,11 +1,11 @@
 package emaki.jiuwu.craft.structure;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.runtime.AbstractLifecycleCoordinator;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.runtime.AbstractLifecycleCoordinator;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.structure.command.StructureCommandRouter;
 import emaki.jiuwu.craft.structure.config.AppConfig;
 import emaki.jiuwu.craft.structure.config.AppConfigParser;
@@ -35,11 +35,11 @@ import emaki.jiuwu.craft.structure.template.StructureTemplateCache;
 import emaki.jiuwu.craft.structure.template.TemplateLoadReport;
 import emaki.jiuwu.craft.structure.template.TemplateRepository;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+
 
 import java.util.List;
 import java.util.Map;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import emaki.jiuwu.craft.structure.log.StructureLogTag;
 
 final class StructureLifecycleCoordinator
@@ -55,7 +55,7 @@ final class StructureLifecycleCoordinator
 
     @Override
     public StructureRuntimeComponents initialize(EmakiStructurePlugin plugin) {
-        var coreLibPlugin = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
+        var coreLibPlugin = EmakiCoreLibApi.requireService(CoreLibHost.class);
         var appConfigLoader = new YamlConfigLoader<>(plugin,
                 "config.yml", "config.yml", AppConfig::defaults, AppConfigParser::parse,
                 "console.loader_config_load_error", "version");
@@ -63,12 +63,12 @@ final class StructureLifecycleCoordinator
         reportConfigIssues(plugin, appConfigLoader.current());
         appConfigLoader.overrideCurrent(appConfigLoader.current().withoutIssues());
         var languageLoader = moduleLanguageLoader(plugin);
-        var messageService = new MessageService(plugin, languageLoader, DEFAULT_PREFIX, true);
+        var messageService = EmakiCoreLibApi.createModuleMessageAccess(plugin, languageLoader, DEFAULT_PREFIX, true);
         languageLoader.load();
-        var bootstrapService = new BootstrapService(plugin, messageService,
+        var bootstrapService = EmakiCoreLibApi.createBootstrapService(plugin, messageService,
                 VERSIONED_FILES, STATIC_FILES, DEFAULT_DATA_FILES, EXTRA_DIRECTORIES,
                 bootstrapHooks(null, null, null));
-        var executionDispatcher = EmakiCoreLibApi.requireService(ExecutionDispatcher.class);
+        var scheduling = EmakiCoreLibApi.scheduling();
 
         AppConfig current = appConfigLoader.current();
         var importLimits = toImportLimits(current);
@@ -84,19 +84,19 @@ final class StructureLifecycleCoordinator
 
         var spawnSidecars = new SpawnSidecarRepository(plugin, plugin.getDataFolder().toPath(),
                 () -> appConfigLoader.current().spawn());
-        var spawnQueue = new SpawnQueue(plugin, executionDispatcher,
+        var spawnQueue = new SpawnQueue(plugin, scheduling,
                 () -> appConfigLoader.current().spawn().batchPerTick());
         var spawnExecutor = new SpawnExecutor(plugin, spawnQueue,
                 () -> appConfigLoader.current().generate().entityPolicy(),
                 () -> appConfigLoader.current().spawn().respectEntityPolicy());
         spawnQueue.start();
 
-        var highlighter = new DisplaySelectionHighlighter(plugin, executionDispatcher);
-        var selectionManager = new SelectionManager(plugin, executionDispatcher,
+        var highlighter = new DisplaySelectionHighlighter(plugin, scheduling);
+        var selectionManager = new SelectionManager(plugin, scheduling,
                 () -> appConfigLoader.current().selection().sessionTimeout(), highlighter);
         selectionManager.startSweep();
 
-        var generationScheduler = new GenerationScheduler(plugin, executionDispatcher,
+        var generationScheduler = new GenerationScheduler(plugin, scheduling,
                 () -> appConfigLoader.current().generate().maxBlocksPerTick(),
                 () -> appConfigLoader.current().generate().adaptiveThrottling(),
                 () -> appConfigLoader.current().generate().queueTimeout());
@@ -109,15 +109,15 @@ final class StructureLifecycleCoordinator
                 plugin.getDataFolder().toPath(),
                 () -> appConfigLoader.current().furniture());
         var blockEntityWriter = new BlockEntityWriter();
-        var rollbackService = new RollbackService(plugin, executionDispatcher,
+        var rollbackService = new RollbackService(plugin, scheduling,
                 appConfigLoader::current, blockEntityWriter, furniturePlacer,
                 plugin.dataPath("journal"));
         rollbackService.start();
         rollbackService.recoverStartup();
-        var generationFinalizer = new GenerationFinalizer(plugin, executionDispatcher,
+        var generationFinalizer = new GenerationFinalizer(plugin, scheduling,
                 blockEntityWriter, spawnSidecars, spawnExecutor, furnitureSidecars,
                 furniturePlacer, rollbackService, appConfigLoader::current);
-        var generationService = new GenerationService(plugin, executionDispatcher,
+        var generationService = new GenerationService(plugin, scheduling,
                 generationScheduler, generationFinalizer, rollbackService, appConfigLoader::current);
         var replaceMarkers = new ReplaceMarkerStore(plugin.dataPath("replaced"));
         var replaceListener = new StructureReplaceListener(plugin, generationService,
@@ -137,15 +137,15 @@ final class StructureLifecycleCoordinator
                 appConfigLoader::current);
         multiblockRepository.reload();
         reportMultiblockProblems(plugin, multiblockRepository);
-        var instanceRegistry = new InstanceRegistry(plugin, executionDispatcher,
+        var instanceRegistry = new InstanceRegistry(plugin, scheduling,
                 () -> appConfigLoader.current().detection());
         var triggerCooldown = new TriggerCooldown();
-        var multiblockService = new MultiblockService(plugin, multiblockRepository,
+        var multiblockService = new MultiblockService(plugin, scheduling, multiblockRepository,
                 instanceRegistry, customBlockAdapter, furnitureAdapter, triggerCooldown,
                 appConfigLoader::current);
         multiblockService.startSweep();
 
-        return new StructureRuntimeComponents(messageService, languageLoader, executionDispatcher,
+        return new StructureRuntimeComponents(messageService, languageLoader, scheduling,
                 appConfigLoader, bootstrapService, templateRepository, templateCache,
                 spawnSidecars, spawnQueue, spawnExecutor, selectionManager,
                 generationScheduler, blockEntityWriter, rollbackService, generationFinalizer,

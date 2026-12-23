@@ -14,7 +14,7 @@ import org.bukkit.World;
 import org.bukkit.block.BlockState;
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.cache.CacheManager;
+import emaki.jiuwu.craft.corelib.api.cache.CacheManager;
 import emaki.jiuwu.craft.level.config.AppConfig;
 import emaki.jiuwu.craft.level.config.SourceRuleConfig;
 
@@ -29,7 +29,7 @@ public final class LevelAntiAbuseService {
     private final Map<String, Long> placedBlocks = new ConcurrentHashMap<>();
     private final Map<String, Long> cooldowns = new ConcurrentHashMap<>();
     private final CacheManager<ChunkKey, List<long[]>> spawnerChunks =
-            new CacheManager<>(SPAWNER_CACHE_MAX_CHUNKS, SPAWNER_CACHE_TTL_MILLIS);
+            CacheManager.create(SPAWNER_CACHE_MAX_CHUNKS, SPAWNER_CACHE_TTL_MILLIS);
     private AppConfig config;
 
     public LevelAntiAbuseService(AppConfig config) {

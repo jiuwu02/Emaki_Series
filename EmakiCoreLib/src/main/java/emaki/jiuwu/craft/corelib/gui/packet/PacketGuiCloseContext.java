@@ -3,7 +3,7 @@ package emaki.jiuwu.craft.corelib.gui.packet;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import emaki.jiuwu.craft.corelib.gui.GuiCloseContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiCloseContext;
 
 final class PacketGuiCloseContext implements GuiCloseContext {
 

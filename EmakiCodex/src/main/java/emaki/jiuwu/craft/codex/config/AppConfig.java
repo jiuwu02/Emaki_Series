@@ -1,7 +1,7 @@
 package emaki.jiuwu.craft.codex.config;
 
-import emaki.jiuwu.craft.corelib.config.BaseAppConfig;
-import emaki.jiuwu.craft.corelib.script.host.ScriptHostSettings;
+import emaki.jiuwu.craft.corelib.api.config.BaseAppConfig;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptHostSettings;
 
 public final class AppConfig extends BaseAppConfig {
 

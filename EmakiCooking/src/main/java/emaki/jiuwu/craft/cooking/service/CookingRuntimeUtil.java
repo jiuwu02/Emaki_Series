@@ -7,17 +7,15 @@ import java.util.UUID;
 import java.util.logging.Level;
 
 import emaki.jiuwu.craft.cooking.EmakiCookingPlugin;
-import emaki.jiuwu.craft.cooking.EmakiCookingPlugin;
-import emaki.jiuwu.craft.cooking.EmakiCookingPlugin;
 import emaki.jiuwu.craft.cooking.model.StationCoordinates;
 import emaki.jiuwu.craft.cooking.model.StationType;
 import emaki.jiuwu.craft.corelib.api.integration.CustomBlockBridge;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import org.bukkit.Material;
@@ -50,7 +48,7 @@ public final class CookingRuntimeUtil {
         return consumed;
     }
 
-    static void sendActionBar(Plugin plugin, Player player, MessageService messageService, String key, Map<String, ?> replacements) {
+    static void sendActionBar(Plugin plugin, Player player, MessageAccess messageService, String key, Map<String, ?> replacements) {
         if (player == null) {
             return;
         }

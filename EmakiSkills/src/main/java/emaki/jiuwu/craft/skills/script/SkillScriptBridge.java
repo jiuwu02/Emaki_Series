@@ -1,4 +1,5 @@
 package emaki.jiuwu.craft.skills.script;
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -10,15 +11,15 @@ import java.util.logging.Level;
 
 import org.graalvm.polyglot.Value;
 
-import emaki.jiuwu.craft.corelib.script.host.ScriptHost;
-import emaki.jiuwu.craft.corelib.script.host.ScriptHostSettings;
-import emaki.jiuwu.craft.corelib.script.host.ScriptLoadReport;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptHost;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptHostSettings;
+import emaki.jiuwu.craft.corelib.api.script.host.ScriptLoadReport;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.skills.EmakiSkillsPlugin;
 import emaki.jiuwu.craft.skills.api.SkillDefinitionRegistration;
 import emaki.jiuwu.craft.skills.config.AppConfig;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class SkillScriptBridge implements AutoCloseable {
 
@@ -52,7 +53,7 @@ public final class SkillScriptBridge implements AutoCloseable {
         registerErrors.clear();
         seedExampleScript();
         if (host == null) {
-            host = new ScriptHost(plugin, scriptsDirectory(),
+            host = EmakiCoreLibApi.createScriptHost(plugin, scriptsDirectory(),
                     new ScriptHostSettings(true, settings.timeoutMs()),
                     Map.of(BINDING_NAME, binding));
         }
@@ -111,7 +112,7 @@ public final class SkillScriptBridge implements AutoCloseable {
     }
 
     private void report(ScriptLoadReport report) {
-        MessageService messages = plugin.messageService();
+        MessageAccess messages = plugin.messageService();
         messages.info(LogTag.SCRIPT, "console.scripts.loaded", Map.of(
                 "files", String.valueOf(report.filesLoaded()),
                 "errors", String.valueOf(report.filesSkipped() + registerErrors.size())));

@@ -1,10 +1,10 @@
 package emaki.jiuwu.craft.mobs.command;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.mobs.EmakiMobsPlugin;
 import emaki.jiuwu.craft.mobs.service.MobIdentifier;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.attribute.Attribute;
@@ -25,18 +25,18 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.logging.Level;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.Map;
 
 final class ManagedMobCommandService {
 
     private final EmakiMobsPlugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling scheduling;
     private final MobIdentifier mobIdentifier;
 
     ManagedMobCommandService(EmakiMobsPlugin plugin) {
         this.plugin = plugin;
-        this.dispatcher = plugin.executionDispatcher();
+        this.scheduling = plugin.scheduling();
         this.mobIdentifier = plugin.mobIdentifier();
     }
 
@@ -132,7 +132,7 @@ final class ManagedMobCommandService {
                     result.completeExceptionally(finalFailure);
                 }
             };
-            TaskToken token = schedule(() -> dispatcher.runAtLocation(plugin, worldAnchor(world), () -> {
+            TaskToken token = schedule(() -> scheduling.runAtLocation(plugin, worldAnchor(world), () -> {
                 try {
                     if (!plugin.isEnabled() || plugin.isShutdownStarted()) {
                         throw new IllegalStateException("EmakiMobs 正在关闭");
@@ -175,7 +175,7 @@ final class ManagedMobCommandService {
                     mobIdentifier.forget(entity);
                     completeCandidate(completed, remaining, failure, result, collected, null, null);
                 };
-                TaskToken token = schedule(() -> dispatcher.runEntity(plugin, entity, () -> {
+                TaskToken token = schedule(() -> scheduling.runForEntity(plugin, entity, () -> {
                     Throwable throwable = null;
                     T value = null;
                     try {

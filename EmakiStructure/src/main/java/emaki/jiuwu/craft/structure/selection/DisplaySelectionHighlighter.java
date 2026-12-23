@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.structure.selection;
 
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.structure.EmakiStructurePlugin;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.bukkit.World;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import java.util.logging.Level;
 
 public final class DisplaySelectionHighlighter implements SelectionHighlighter {
@@ -61,10 +61,10 @@ public final class DisplaySelectionHighlighter implements SelectionHighlighter {
     }
 
     private final EmakiStructurePlugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final Map<UUID, Frame> frames = new HashMap<>();
 
-    public DisplaySelectionHighlighter(EmakiStructurePlugin plugin, ExecutionDispatcher dispatcher) {
+    public DisplaySelectionHighlighter(EmakiStructurePlugin plugin, EmakiScheduling dispatcher) {
         this.plugin = plugin;
         this.dispatcher = dispatcher;
     }
@@ -167,7 +167,7 @@ public final class DisplaySelectionHighlighter implements SelectionHighlighter {
                                 + player.getLocation().getBlockZ(),
                         "view_distance", plugin.getServer().getViewDistance()));
             });
-            return token != null;
+            return token != null && !token.cancelled();
         } catch (RuntimeException exception) {
             debug(player, "highlight_degraded", Map.of(
                     "reason", "type=" + exception.getClass().getSimpleName()

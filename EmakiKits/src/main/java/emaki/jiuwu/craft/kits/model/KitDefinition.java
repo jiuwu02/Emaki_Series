@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.kits.model;
 
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
 
 import java.util.List;
 

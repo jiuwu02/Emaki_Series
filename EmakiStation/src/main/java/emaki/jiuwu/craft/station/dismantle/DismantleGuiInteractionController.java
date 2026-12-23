@@ -9,11 +9,11 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
 import emaki.jiuwu.craft.corelib.api.action.ActionResult;
-import emaki.jiuwu.craft.corelib.economy.EconomyManager;
-import emaki.jiuwu.craft.corelib.gui.GuiPagination;
-import emaki.jiuwu.craft.corelib.gui.GuiSession;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.economy.EconomyManager;
+import emaki.jiuwu.craft.corelib.api.gui.GuiPagination;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSession;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.station.api.model.OutputRouting;
 import emaki.jiuwu.craft.station.api.model.PendingOutput;
 import emaki.jiuwu.craft.station.gui.AmountDisplay;
@@ -26,12 +26,12 @@ public final class DismantleGuiInteractionController {
     private final DismantleService dismantleService;
     private final OutputDelivery outputDelivery;
     private final EconomyManager economyManager;
-    private final MessageService messageService;
+    private final MessageAccess messageService;
 
     public DismantleGuiInteractionController(DismantleService dismantleService,
             OutputDelivery outputDelivery,
             EconomyManager economyManager,
-            MessageService messageService) {
+            MessageAccess messageService) {
         this.dismantleService = dismantleService;
         this.outputDelivery = outputDelivery;
         this.economyManager = economyManager;

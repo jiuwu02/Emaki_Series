@@ -7,35 +7,34 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Consumer;
 
 import org.bukkit.Bukkit;
 import org.bukkit.event.HandlerList;
 import org.bukkit.plugin.ServicePriority;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
-import emaki.jiuwu.craft.corelib.action.pipeline.ActionLineRunner;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.ActionLineRunner;
 import emaki.jiuwu.craft.corelib.api.async.AsyncFailures;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.command.PaperCommandAdapter;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.command.PaperCommandAdapter;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
-import emaki.jiuwu.craft.corelib.metrics.BStatsRegistration;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckLifecycleSupport;
-import emaki.jiuwu.craft.corelib.debug.DebugCommand;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.metrics.MetricsRegistration;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigPrecheckLifecycleSupport;
+import emaki.jiuwu.craft.corelib.api.debug.DebugCommand;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
 import emaki.jiuwu.craft.forge.integration.ForgeAttributeBridge;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.plugin.AbstractConfigurableEmakiPlugin;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.plugin.AbstractConfigurableEmakiPlugin;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.ConsoleOutputs;
-import emaki.jiuwu.craft.corelib.text.LogMessagesProvider;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccessProvider;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.forge.action.ForgeStageRegistrar;
 import emaki.jiuwu.craft.forge.api.EmakiForgeApi;
 import emaki.jiuwu.craft.forge.config.AppConfig;
@@ -51,12 +50,13 @@ import emaki.jiuwu.craft.forge.service.ItemIdentifierService;
 import emaki.jiuwu.craft.forge.service.RecipeBookGuiService;
 import emaki.jiuwu.craft.forge.apiimpl.DefaultEmakiForgeApi;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.readiness.ModuleReadinessPhase;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import emaki.jiuwu.craft.forge.log.ForgeLogTag;
 import java.util.logging.Level;
 
-public class EmakiForgePlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements LogMessagesProvider {
+public class EmakiForgePlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements MessageAccessProvider {
 
     private static final String ROOT_COMMAND = "eforge";
 
@@ -71,7 +71,7 @@ public class EmakiForgePlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
     private static final int STARTUP_ASCII_END_COLOR = 0xEF4444;
     private static final int BSTATS_PLUGIN_ID = 31766;
 
-    private BStatsRegistration metrics;
+    private MetricsRegistration metrics;
     private volatile boolean runtimeInitialized;
     private final AtomicBoolean shutdownStarted = new AtomicBoolean();
     private final AtomicReference<ForgeRuntimeSnapshot> runtimeSnapshot = new AtomicReference<>(
@@ -85,14 +85,14 @@ public class EmakiForgePlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
     private ForgeItemRefreshListener itemRefreshListener;
 
     private YamlConfigLoader<AppConfig> appConfigLoader;
-    private ExecutionDispatcher executionDispatcher;
+    private EmakiScheduling scheduling;
     private ThreadOwnership threadOwnership;
-    private LanguageLoader languageLoader;
+    private LanguageAccess languageLoader;
     private RecipeLoader recipeLoader;
     private GuiTemplateLoader guiTemplateLoader;
     private PlayerDataStore playerDataStore;
-    private MessageService messageService;
-    private BootstrapService bootstrapService;
+    private MessageAccess messageService;
+    private BootstrapAccess bootstrapService;
     private GuiService guiService;
     private ItemIdentifierService itemIdentifierService;
     private ForgeAttributeBridge pdcAttributeGateway;
@@ -102,7 +102,7 @@ public class EmakiForgePlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
     private RecipeBookGuiService recipeBookGuiService;
     ChatInputService chatInputService;
     ForgeEditorModule editorModule;
-    EditorService editorService;
+    EditorHost editorService;
     private ForgePlaceholderExpansion placeholderExpansion;
     private TaskToken autoSaveTask;
     DebugCommand debugCommand;
@@ -137,7 +137,7 @@ public class EmakiForgePlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         registerEventHandlers();
         registerPublicApiService();
         ensurePlaceholderExpansion();
-        metrics = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).registerBStats(this, BSTATS_PLUGIN_ID);
+        metrics = EmakiCoreLibApi.registerMetrics(this, BSTATS_PLUGIN_ID);
         messageService.info(LogTag.STARTUP, "console.plugin_started");
     }
 
@@ -148,7 +148,7 @@ public class EmakiForgePlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         }
         publishAbsent();
         CompletableFuture<Void> shutdownFuture = new CompletableFuture<>();
-        EmakiCoreLibPlugin coreLibPlugin = resolveCoreLibForShutdown();
+        CoreLibHost coreLibPlugin = resolveCoreLibForShutdown();
         registerCoreShutdownBarrier(coreLibPlugin, shutdownFuture);
         if (!runtimeInitialized) {
             try {
@@ -226,7 +226,7 @@ public class EmakiForgePlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         });
     }
 
-    private EmakiCoreLibPlugin resolveCoreLibForShutdown() {
+    private CoreLibHost resolveCoreLibForShutdown() {
         try {
             return coreLib();
         } catch (Throwable throwable) {
@@ -235,7 +235,7 @@ public class EmakiForgePlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         }
     }
 
-    private void registerCoreShutdownBarrier(EmakiCoreLibPlugin coreLibPlugin,
+    private void registerCoreShutdownBarrier(CoreLibHost coreLibPlugin,
             CompletableFuture<Void> shutdownFuture) { new EmakiForgePluginDelegate(this).registerCoreShutdownBarrier(coreLibPlugin, shutdownFuture); }
 
     private void clearRuntimeRegistrationsForShutdown() {
@@ -284,7 +284,7 @@ public class EmakiForgePlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
 
     private void applyRuntimeComponents(ForgeRuntimeComponents components) {
         appConfigLoader = components.appConfigLoader();
-        executionDispatcher = components.executionDispatcher();
+        scheduling = components.scheduling();
         threadOwnership = components.threadOwnership();
         languageLoader = components.languageLoader();
         recipeLoader = components.recipeLoader();
@@ -302,8 +302,8 @@ public class EmakiForgePlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         chatInputService = components.chatInputService();
         editorModule = components.editorModule();
         editorService = components.editorService();
-        commandRouter = new ForgeCommandRouter(this, executionDispatcher, threadOwnership);
-        itemRefreshListener = new ForgeItemRefreshListener(this, executionDispatcher);
+        commandRouter = new ForgeCommandRouter(this, scheduling, threadOwnership);
+        itemRefreshListener = new ForgeItemRefreshListener(this, EmakiCoreLibApi.scheduling());
         setDebugLogger(buildDebugLogger(languageLoader));
         debugCommand = new DebugCommand(debugLogger(), DEBUG_MODULES, getName());
         registerServices(components);
@@ -361,15 +361,15 @@ public class EmakiForgePlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         Object service = components == null ? null : components.services().get(type);
         if (service == null && type == YamlConfigLoader.class) {
             service = snapshot.appConfigLoader() == null ? appConfigLoader : snapshot.appConfigLoader();
-        } else if (service == null && type == LanguageLoader.class) {
+        } else if (service == null && type == LanguageAccess.class) {
             service = snapshot.languageLoader() == null ? languageLoader : snapshot.languageLoader();
         } else if (service == null && type == RecipeLoader.class) {
             service = snapshot.recipeLoader() == null ? recipeLoader : snapshot.recipeLoader();
         } else if (service == null && type == GuiTemplateLoader.class) {
             service = snapshot.guiTemplateLoader() == null ? guiTemplateLoader : snapshot.guiTemplateLoader();
-        } else if (service == null && type == MessageService.class) {
+        } else if (service == null && type == MessageAccess.class) {
             service = snapshot.messageService() == null ? messageService : snapshot.messageService();
-        } else if (service == null && type == BootstrapService.class) {
+        } else if (service == null && type == BootstrapAccess.class) {
             service = snapshot.bootstrapService() == null ? bootstrapService : snapshot.bootstrapService();
         }
         if (type.isInstance(service)) {
@@ -383,7 +383,7 @@ public class EmakiForgePlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         return snapshot.appConfigLoader() == null ? appConfigLoader : snapshot.appConfigLoader();
     }
 
-    public LanguageLoader languageLoader() {
+    public LanguageAccess languageLoader() {
         ForgeRuntimeSnapshot snapshot = runtimeSnapshot.get();
         return snapshot.languageLoader() == null ? languageLoader : snapshot.languageLoader();
     }
@@ -403,25 +403,25 @@ public class EmakiForgePlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         return components == null ? playerDataStore : components.playerDataStore();
     }
 
-    public MessageService messageService() {
+    public MessageAccess messageService() {
         ForgeRuntimeSnapshot snapshot = runtimeSnapshot.get();
         return snapshot.messageService() == null ? messageService : snapshot.messageService();
     }
 
-    public BootstrapService bootstrapService() {
+    public BootstrapAccess bootstrapService() {
         ForgeRuntimeSnapshot snapshot = runtimeSnapshot.get();
         return snapshot.bootstrapService() == null ? bootstrapService : snapshot.bootstrapService();
     }
 
-    public EmakiCoreLibPlugin coreLib() { return new EmakiForgePluginDelegate(this).coreLib(); }
+    public CoreLibHost coreLib() { return new EmakiForgePluginDelegate(this).coreLib(); }
 
     public ActionLineRunner actionLines() {
         return coreLib().actionLineRunner(this);
     }
 
-    public ExecutionDispatcher executionDispatcher() {
+    public EmakiScheduling scheduling() {
         ForgeRuntimeComponents components = runtimeSnapshot.get().components();
-        return components == null ? executionDispatcher : components.executionDispatcher();
+        return components == null ? scheduling : components.scheduling();
     }
 
     public ThreadOwnership threadOwnership() {
@@ -468,7 +468,7 @@ public class EmakiForgePlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
 
     public ForgeEditorModule editorModule() { return new EmakiForgePluginDelegate(this).editorModule(); }
 
-    public EditorService editorService() { return new EmakiForgePluginDelegate(this).editorService(); }
+    public EditorHost editorService() { return new EmakiForgePluginDelegate(this).editorService(); }
 
     public DebugCommand debugCommand() { return new EmakiForgePluginDelegate(this).debugCommand(); }
 
@@ -543,27 +543,27 @@ public class EmakiForgePlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         if (previousComponents == null) {
             throw new IllegalStateException("安装候选时 Forge 运行时组件不可用.");
         }
-        EmakiCoreLibPlugin coreLibPlugin = coreLib();
+        CoreLibHost coreLibPlugin = coreLib();
         ForgeService nextForgeService = new ForgeService(
                 this,
                 coreLibPlugin.asyncTaskScheduler(),
                 coreLibPlugin.performanceMonitor(),
                 coreLibPlugin.itemAssemblyService(),
                 actionLines(),
-                previousComponents.executionDispatcher(),
+                previousComponents.scheduling(),
                 previousComponents.threadOwnership(),
                 coreLibPlugin.placeholderRegistry()
         );
         ForgeItemRefreshService nextItemRefreshService = new ForgeItemRefreshService(
                 this,
                 coreLibPlugin.itemAssemblyService(),
-                previousComponents.executionDispatcher(),
+                previousComponents.scheduling(),
                 coreLibPlugin.placeholderRegistry()
         );
         ForgeGuiService nextForgeGuiService = new ForgeGuiService(
                 this,
                 previousComponents.guiService(),
-                previousComponents.executionDispatcher(),
+                previousComponents.scheduling(),
                 previousComponents.threadOwnership()
         );
         RecipeBookGuiService nextRecipeBookGuiService = new RecipeBookGuiService(
@@ -572,7 +572,7 @@ public class EmakiForgePlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         );
         ForgeRuntimeComponents activeComponents = new ForgeRuntimeComponents(
                 candidate.appConfigLoader(),
-                previousComponents.executionDispatcher(),
+                previousComponents.scheduling(),
                 previousComponents.threadOwnership(),
                 candidate.languageLoader(),
                 candidate.recipeLoader(),
@@ -593,9 +593,9 @@ public class EmakiForgePlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         );
         ForgeRuntimeSnapshot next = ForgeRuntimeSnapshot.active(candidate, activeComponents)
                 .withStatus(ForgeRuntimeStatus.RELOADING);
-        DebugLogger previousLogger = debugLogger();
+        DebugLoggerAccess previousLogger = debugLogger();
         DebugCommand previousCommand = debugCommand;
-        DebugLogger nextLogger = replacementDebugLogger(previousLogger, candidate.languageLoader());
+        DebugLoggerAccess nextLogger = replacementDebugLogger(previousLogger, candidate.languageLoader());
         DebugCommand nextCommand = new DebugCommand(nextLogger, DEBUG_MODULES, getName());
         boolean committed = false;
         try {
@@ -674,13 +674,13 @@ public class EmakiForgePlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         }
     }
 
-    DebugLogger buildDebugLogger(LanguageLoader loader) {
-        DebugLogger debugLogger = new DebugLogger(this, loader);
+    DebugLoggerAccess buildDebugLogger(LanguageAccess loader) {
+        DebugLoggerAccess debugLogger = EmakiCoreLibApi.createModuleDebugLogger(this, loader);
         debugLogger.setFallbackLoader(coreLib().languageLoader());
         return debugLogger;
     }
 
-    private DebugLogger replacementDebugLogger(DebugLogger previous, LanguageLoader nextLanguageLoader) { return new EmakiForgePluginDelegate(this).replacementDebugLogger(previous, nextLanguageLoader); }
+    private DebugLoggerAccess replacementDebugLogger(DebugLoggerAccess previous, LanguageAccess nextLanguageAccess) { return new EmakiForgePluginDelegate(this).replacementDebugLogger(previous, nextLanguageAccess); }
 
     private void applyRuntimeFields(ForgeRuntimeSnapshot snapshot) {
         if (snapshot == null) {
@@ -689,7 +689,7 @@ public class EmakiForgePlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         ForgeRuntimeComponents components = snapshot.components();
         if (components != null) {
             appConfigLoader = components.appConfigLoader();
-            executionDispatcher = components.executionDispatcher();
+            scheduling = components.scheduling();
             threadOwnership = components.threadOwnership();
             languageLoader = components.languageLoader();
             recipeLoader = components.recipeLoader();
@@ -763,24 +763,12 @@ public class EmakiForgePlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
 
     private void syncReadiness() {
         boolean ready = runtimeSnapshot.get().available();
-        publishReadiness(coreLibPlugin -> {
-            if (ready) {
-                coreLibPlugin.markModuleReady(getName());
-            } else {
-                coreLibPlugin.markModuleLoading(getName());
-            }
-        });
+        EmakiCoreLibApi.publishModuleReadiness(getName(),
+                ready ? ModuleReadinessPhase.READY : ModuleReadinessPhase.LOADING);
     }
 
     private void publishAbsent() {
-        publishReadiness(coreLibPlugin -> coreLibPlugin.markModuleAbsent(getName()));
+        EmakiCoreLibApi.publishModuleReadiness(getName(), ModuleReadinessPhase.ABSENT);
     }
 
-    private void publishReadiness(Consumer<EmakiCoreLibPlugin> action) {
-        try {
-            action.accept(coreLib());
-        } catch (RuntimeException | LinkageError exception) {
-            LogTags.send(getLogger(), LogTag.STARTUP, Level.FINE, "startup.readiness_publish_skipped", Map.of("error", exception));
-        }
-    }
 }

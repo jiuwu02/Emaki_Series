@@ -6,7 +6,7 @@ import java.util.Set;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import emaki.jiuwu.craft.corelib.integration.PluginBridge;
+import emaki.jiuwu.craft.corelib.api.integration.PluginBridge;
 
 public interface ItemAttributeBridge extends PluginBridge {
 

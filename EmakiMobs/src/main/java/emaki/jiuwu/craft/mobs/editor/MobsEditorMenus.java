@@ -12,13 +12,13 @@ import org.bukkit.boss.BarStyle;
 import org.bukkit.entity.EntityType;
 
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.editor.EditorField;
-import emaki.jiuwu.craft.corelib.editor.EditorFieldSpec;
-import emaki.jiuwu.craft.corelib.editor.EditorMenuMeta;
-import emaki.jiuwu.craft.corelib.editor.EditorRenderer;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.editor.EditorSession;
-import emaki.jiuwu.craft.corelib.editor.YamlTextDocument;
+import emaki.jiuwu.craft.corelib.api.editor.EditorField;
+import emaki.jiuwu.craft.corelib.api.editor.EditorFieldSpec;
+import emaki.jiuwu.craft.corelib.api.editor.EditorMenuMeta;
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.editor.EditorSession;
+import emaki.jiuwu.craft.corelib.api.editor.YamlTextDocument;
 
 final class MobsEditorMenus {
 
@@ -32,7 +32,7 @@ final class MobsEditorMenus {
     static final String SELECTORS = "selectors";
     static final String SELECTOR_PREFIX = "selector:";
     static final String SCORE_ENTRY = "score_entry";
-    static final String LIST_ENTRIES = EditorService.MENU_LIST_ENTRIES;
+    static final String LIST_ENTRIES = EditorHost.MENU_LIST_ENTRIES;
     static final String SELECTOR_OPEN_PREFIX = "selector_open:";
     static final String CONTEXT_SELECTOR = "selector_name";
     static final String FIELD_RULES = "rules";
@@ -356,7 +356,7 @@ final class MobsEditorMenus {
             List<EditorFieldSpec> curated) {
         String[] segments = base == null || base.isEmpty() ? new String[0] : base.split("\\.");
         List<EditorFieldSpec> combined = new ArrayList<>(curated);
-        combined.addAll(EditorRenderer.structuralSpecs(session.draft(), segments, curated));
+        combined.addAll(EmakiCoreLibApi.structuralEditorSpecs(session.draft(), segments, curated));
         return combined;
     }
 

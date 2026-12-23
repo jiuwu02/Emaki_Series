@@ -11,26 +11,26 @@ import java.util.function.Consumer;
 
 import org.bukkit.Bukkit;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
-import emaki.jiuwu.craft.corelib.async.AsyncTaskScheduler;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
+import emaki.jiuwu.craft.corelib.api.async.AsyncTaskScheduler;
 import emaki.jiuwu.craft.corelib.api.assembly.EmakiNamespaceDefinition;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDataLease;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigCommitGate;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigCommitGate;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
 import emaki.jiuwu.craft.strengthen.integration.StrengthenAttributeBridge;
 import emaki.jiuwu.craft.strengthen.integration.StrengthenAttributeBridgeHolder;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.pdc.PdcService;
-import emaki.jiuwu.craft.corelib.runtime.AbstractLifecycleCoordinator;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.pdc.PdcService;
+import emaki.jiuwu.craft.corelib.api.runtime.AbstractLifecycleCoordinator;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.strengthen.config.AppConfig;
@@ -58,8 +58,8 @@ import emaki.jiuwu.craft.strengthen.service.StrengthenRecipeResolver;
 import emaki.jiuwu.craft.strengthen.service.StrengthenSnapshotBuilder;
 import emaki.jiuwu.craft.strengthen.service.StrengthenTransferService;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import emaki.jiuwu.craft.strengthen.log.StrengthenLogTag;
 import java.util.logging.Level;
 
@@ -80,8 +80,8 @@ final class StrengthenLifecycleCoordinator extends AbstractLifecycleCoordinator<
 
     @Override
     public StrengthenRuntimeComponents initialize(EmakiStrengthenPlugin plugin) {
-        EmakiCoreLibPlugin coreLibPlugin = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
-        ExecutionDispatcher executionDispatcher = EmakiCoreLibApi.requireService(ExecutionDispatcher.class);
+        CoreLibHost coreLibPlugin = EmakiCoreLibApi.requireService(CoreLibHost.class);
+        EmakiScheduling scheduling = EmakiCoreLibApi.scheduling();
         ThreadOwnership threadOwnership = EmakiCoreLibApi.requireService(ThreadOwnership.class);
         registerAssemblyLayer(coreLibPlugin);
         YamlConfigLoader<AppConfig> appConfigLoader = new YamlConfigLoader<>(
@@ -91,11 +91,11 @@ final class StrengthenLifecycleCoordinator extends AbstractLifecycleCoordinator<
                 this::parseAppConfig,
                 "console.loader_config_load_error", "version");
         appConfigLoader.load();
-        LanguageLoader languageLoader = moduleLanguageLoader(plugin);
+        LanguageAccess languageLoader = moduleLanguageLoader(plugin);
         StrengthenRecipeLoader recipeLoader = new StrengthenRecipeLoader(plugin);
         GuiTemplateLoader guiTemplateLoader = new GuiTemplateLoader(plugin);
-        MessageService messageService = new MessageService(plugin, languageLoader, DEFAULT_PREFIX, true);
-        BootstrapService bootstrapService = new BootstrapService(
+        MessageAccess messageService = EmakiCoreLibApi.createModuleMessageAccess(plugin, languageLoader, DEFAULT_PREFIX, true);
+        BootstrapAccess bootstrapService = EmakiCoreLibApi.createBootstrapService(
                 plugin,
                 messageService,
                 VERSIONED_FILES,
@@ -105,7 +105,7 @@ final class StrengthenLifecycleCoordinator extends AbstractLifecycleCoordinator<
                 bootstrapHooks(() -> plugin.appConfig().releaseDefaultData(), null,
                         null)
         );
-        GuiService guiService = new GuiService(plugin, executionDispatcher, coreLibPlugin.asyncTaskScheduler(), coreLibPlugin.performanceMonitor(), coreLibPlugin.guiBackend());
+        GuiService guiService = new GuiService(plugin, scheduling, coreLibPlugin.asyncTaskScheduler(), coreLibPlugin.performanceMonitor(), coreLibPlugin.guiBackend());
         StrengthenAttributeBridge pdcAttributeGateway = new StrengthenAttributeBridgeHolder(plugin.getLogger());
         pdcAttributeGateway.syncRegistration(PDC_ATTRIBUTE_SOURCE_ID);
         StrengthenAttributeBridge affixAttributeGateway = new StrengthenAttributeBridgeHolder(plugin.getLogger());
@@ -113,13 +113,13 @@ final class StrengthenLifecycleCoordinator extends AbstractLifecycleCoordinator<
         StrengthenRecipeResolver recipeResolver = new StrengthenRecipeResolver(
                 plugin,
                 coreLibPlugin.itemAssemblyService(),
-                coreLibPlugin.itemSourceService()
+                EmakiCoreLibApi.itemSourceService()
         );
         ChanceCalculator chanceCalculator = new ChanceCalculator();
         StrengthenEconomyService economyService = new StrengthenEconomyService(
                 plugin,
                 coreLibPlugin::economyManager,
-                coreLibPlugin.itemSourceService()
+                EmakiCoreLibApi.itemSourceService()
         );
         StrengthenSnapshotBuilder snapshotBuilder = new StrengthenSnapshotBuilder();
         StrengthenActionCoordinator actionCoordinator = new StrengthenActionCoordinator(plugin);
@@ -135,7 +135,7 @@ final class StrengthenLifecycleCoordinator extends AbstractLifecycleCoordinator<
                 coreLibPlugin.placeholderRegistry()
         );
         StrengthenTransferService transferService = new StrengthenTransferService(plugin, attemptService);
-        StrengthenRefreshService refreshService = new StrengthenRefreshService(plugin, attemptService, executionDispatcher);
+        StrengthenRefreshService refreshService = new StrengthenRefreshService(plugin, attemptService, scheduling);
         StrengthenGuiService strengthenGuiService = new StrengthenGuiService(plugin, guiService, attemptService, threadOwnership);
         EnhancementRecipeLoader enhancementRecipeLoader = new EnhancementRecipeLoader(plugin);
         EnhancementTargetRegistry enhancementTargetRegistry = new EnhancementTargetRegistry();
@@ -180,13 +180,13 @@ final class StrengthenLifecycleCoordinator extends AbstractLifecycleCoordinator<
                 affixSelectionService,
                 affixLayerCodec
         );
-        ChatInputService chatInputService = new ChatInputService(plugin, executionDispatcher);
+        ChatInputService chatInputService = new ChatInputService(plugin, scheduling);
         StrengthenEditorModule editorModule = new StrengthenEditorModule(plugin);
-        EditorService editorService = new EditorService(plugin, guiService, guiTemplateLoader,
+        EditorHost editorService = EmakiCoreLibApi.createEditorService(plugin, guiService, guiTemplateLoader,
                 messageService, chatInputService, editorModule);
         editorModule.bind(editorService);
         return new StrengthenRuntimeComponents(
-                executionDispatcher,
+                scheduling,
                 threadOwnership,
                 appConfigLoader,
                 languageLoader,
@@ -195,7 +195,7 @@ final class StrengthenLifecycleCoordinator extends AbstractLifecycleCoordinator<
                 messageService,
                 bootstrapService,
                 guiService,
-                coreLibPlugin.itemSourceService(),
+                EmakiCoreLibApi.itemSourceService(),
                 pdcAttributeGateway,
                 affixAttributeGateway,
                 recipeResolver,
@@ -263,7 +263,7 @@ final class StrengthenLifecycleCoordinator extends AbstractLifecycleCoordinator<
     }
 
     public CompletableFuture<Void> reloadAsync(EmakiStrengthenPlugin plugin, boolean closeInventories, Consumer<String> progressListener) {
-        AsyncTaskScheduler scheduler = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).asyncTaskScheduler();
+        AsyncTaskScheduler scheduler = EmakiCoreLibApi.requireService(CoreLibHost.class).asyncTaskScheduler();
         if (scheduler == null) {
             reload(plugin, closeInventories);
             return CompletableFuture.completedFuture(null);
@@ -325,7 +325,7 @@ final class StrengthenLifecycleCoordinator extends AbstractLifecycleCoordinator<
 
     private CompletableFuture<Void> submitGlobalStage(EmakiStrengthenPlugin plugin, Runnable stage) {
         try {
-            return plugin.executionDispatcher().submitGlobal(plugin, () -> {
+            return plugin.scheduling().submitGlobal(plugin, () -> {
                 stage.run();
                 return null;
             });
@@ -341,8 +341,8 @@ final class StrengthenLifecycleCoordinator extends AbstractLifecycleCoordinator<
         if (plugin.pityStateStore() != null) {
             plugin.pityStateStore().saveToDisk();
         }
-        EmakiCoreLibPlugin coreLibPlugin = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
-        coreLibPlugin.namespaceRegistry().unregister("strengthen");
+        CoreLibHost coreLibPlugin = EmakiCoreLibApi.requireService(CoreLibHost.class);
+        EmakiCoreLibApi.namespaceRegistry().unregister("strengthen");
         if (plugin.pdcAttributeGateway() != null) {
             plugin.pdcAttributeGateway().shutdown();
         }
@@ -480,8 +480,8 @@ final class StrengthenLifecycleCoordinator extends AbstractLifecycleCoordinator<
     }
 
 
-    private void registerAssemblyLayer(EmakiCoreLibPlugin coreLibPlugin) {
-        coreLibPlugin.namespaceRegistry().register(new EmakiNamespaceDefinition("strengthen", 200, "Strengthen"));
+    private void registerAssemblyLayer(CoreLibHost coreLibPlugin) {
+        EmakiCoreLibApi.namespaceRegistry().register(new EmakiNamespaceDefinition("strengthen", 200, "Strengthen"));
     }
 
 }

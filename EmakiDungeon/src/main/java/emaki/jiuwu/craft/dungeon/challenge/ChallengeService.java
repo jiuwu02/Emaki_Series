@@ -28,11 +28,11 @@ import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.condition.ConditionContext;
-import emaki.jiuwu.craft.corelib.condition.ConditionEvaluator;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionEvaluator;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.action.ActionBridge;
 import emaki.jiuwu.craft.dungeon.api.ErrorCodes;
 import emaki.jiuwu.craft.dungeon.api.Result;
@@ -57,7 +57,7 @@ import emaki.jiuwu.craft.dungeon.tempitem.TempItemManager;
 import emaki.jiuwu.craft.dungeon.ticket.TicketService;
 import emaki.jiuwu.craft.dungeon.trigger.TriggerType;
 import emaki.jiuwu.craft.dungeon.world.WorldPool;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 import emaki.jiuwu.craft.dungeon.log.DungeonLogTag;
 import java.util.Locale;
 import org.bukkit.Location;
@@ -73,10 +73,10 @@ public final class ChallengeService {
             "ticket_insufficient", "ticket_invalid", "unlock_denied");
 
     final Plugin plugin;
-    final ExecutionDispatcher dispatcher;
-    final MessageService messages;
-    final LanguageLoader lang;
-    final DebugLogger debug;
+    final EmakiScheduling dispatcher;
+    final MessageAccess messages;
+    final LanguageAccess lang;
+    final DebugLoggerAccess debug;
     final InstanceSlotAllocator allocator;
     private final WorldPool pool;
     private final InstanceRegistry registry;
@@ -102,10 +102,10 @@ public final class ChallengeService {
     public void bindAudit(AuditService audit) { new ChallengeServiceDelegate(this).bindAudit(audit); }
 
     public ChallengeService(Plugin plugin,
-            ExecutionDispatcher dispatcher,
-            MessageService messages,
-            LanguageLoader lang,
-            DebugLogger debug,
+            EmakiScheduling dispatcher,
+            MessageAccess messages,
+            LanguageAccess lang,
+            DebugLoggerAccess debug,
             InstanceSlotAllocator allocator,
             WorldPool pool,
             InstanceRegistry registry,
@@ -644,7 +644,7 @@ public final class ChallengeService {
                 continue;
             }
             List<FlowModules.TempItemDef> memberItems = entryItemsOf(instance, memberId);
-            TaskToken token = dispatcher.runEntity(plugin, member,
+            TaskToken token = dispatcher.runForEntity(plugin, member,
                     () -> enterMember(session, instanceId, entryLocation, partyKey, dungeonId, test,
                             memberItems, memberId, member, remaining, settled),
                     () -> {

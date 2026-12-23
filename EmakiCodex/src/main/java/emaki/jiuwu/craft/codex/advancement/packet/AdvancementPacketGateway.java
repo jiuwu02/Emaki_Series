@@ -11,11 +11,11 @@ import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.event.PacketListenerCommon;
 
 import emaki.jiuwu.craft.codex.advancement.AdvancementRegistrar;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.codex.log.CodexLogTag;
 import java.util.Map;
 import java.util.logging.Level;
@@ -24,9 +24,9 @@ public final class AdvancementPacketGateway {
 
     private final JavaPlugin plugin;
     private final AdvancementRegistrar registrar;
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
     private final boolean enabled;
-    private final ExecutionDispatcher executionDispatcher;
+    private final EmakiScheduling scheduling;
     private final ThreadOwnership threadOwnership;
 
     private PacketListenerCommon registeredListener;
@@ -35,15 +35,15 @@ public final class AdvancementPacketGateway {
 
     public AdvancementPacketGateway(JavaPlugin plugin,
             AdvancementRegistrar registrar,
-            ItemSourceService itemSourceService,
+            ItemSourceAccess itemSourceService,
             boolean enabled,
-            ExecutionDispatcher executionDispatcher,
+            EmakiScheduling scheduling,
             ThreadOwnership threadOwnership) {
         this.plugin = plugin;
         this.registrar = registrar;
         this.itemSourceService = itemSourceService;
         this.enabled = enabled;
-        this.executionDispatcher = executionDispatcher;
+        this.scheduling = scheduling;
         this.threadOwnership = threadOwnership;
     }
 
@@ -113,7 +113,7 @@ public final class AdvancementPacketGateway {
     private AdvancementResyncService resyncService() {
         if (resyncService == null) {
             resyncService = new AdvancementResyncService(
-                    plugin, registrar, itemSourceService, executionDispatcher, threadOwnership);
+                    plugin, registrar, itemSourceService, scheduling, threadOwnership);
         }
         return resyncService;
     }

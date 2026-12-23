@@ -1,5 +1,7 @@
 package emaki.jiuwu.craft.corelib.animation;
 
+import emaki.jiuwu.craft.corelib.api.animation.AnimationRegistry;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -20,12 +22,13 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
-import emaki.jiuwu.craft.corelib.action.pipeline.ActionEngine;
-import emaki.jiuwu.craft.corelib.action.pipeline.PipelineContext;
-import emaki.jiuwu.craft.corelib.action.pipeline.RegistryPlaceholderBridge;
-import emaki.jiuwu.craft.corelib.action.pipeline.compile.CompiledPipeline;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.ActionEngine;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.PipelineContext;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.RegistryPlaceholderBridge;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.compile.CompiledPipeline;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionSubject;
 import emaki.jiuwu.craft.corelib.api.action.execution.CoreActionExecutionContext;
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.action.pipeline.compile.PhaseContract;
 import emaki.jiuwu.craft.corelib.api.animation.AnimationConflictPolicy;
 import emaki.jiuwu.craft.corelib.api.animation.AnimationDefinition;
@@ -36,9 +39,9 @@ import emaki.jiuwu.craft.corelib.api.animation.AnimationPriority;
 import emaki.jiuwu.craft.corelib.api.contract.EmakiResult;
 import emaki.jiuwu.craft.corelib.api.contract.FailureKind;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class AnimationPlaybackService {
 
@@ -81,17 +84,20 @@ public final class AnimationPlaybackService {
                 ? CoreActionExecutionContext.builder().build()
                 : context;
         CompletableFuture<EmakiResult<AnimationPlaybackHandle>> future = new CompletableFuture<>();
-        ExecutionDispatcher dispatcher = plugin.executionDispatcher();
-        if (dispatcher == null) {
+        EmakiScheduling scheduling = EmakiCoreLibApi.scheduling();
+        if (scheduling == null) {
             return completed(EmakiResult.unavailable());
         }
-        dispatcher.runEntity(owner, entity, () -> {
+        TaskToken scheduled = scheduling.runForEntity(owner, entity, () -> {
             if (!entity.isValid()) {
                 future.complete(EmakiResult.rejected("animation.entity_invalid"));
                 return;
             }
             future.complete(startOnEntityThread(owner, entity, definition, resolved));
         }, () -> future.complete(EmakiResult.rejected("animation.entity_retired")));
+        if (scheduled == null || scheduled.cancelled()) {
+            future.complete(EmakiResult.unavailable());
+        }
         return future;
     }
 
@@ -272,12 +278,12 @@ public final class AnimationPlaybackService {
             }
             long delay = Math.max(1L, nextTick - elapsed);
             int targetElapsed = nextTick;
-            ExecutionDispatcher dispatcher = plugin.executionDispatcher();
-            if (dispatcher == null) {
+            EmakiScheduling scheduling = EmakiCoreLibApi.scheduling();
+            if (scheduling == null) {
                 terminate(State.CANCELLED);
                 return;
             }
-            token.set(dispatcher.runEntityLater(owner, entity, () -> {
+            TaskToken scheduled = scheduling.runEntityLater(owner, entity, () -> {
                 if (wrap) {
                     elapsed = 0;
                     frameIndex = 0;
@@ -285,7 +291,11 @@ public final class AnimationPlaybackService {
                 } else {
                     advance(targetElapsed);
                 }
-            }, () -> terminate(State.CANCELLED), delay));
+            }, () -> terminate(State.CANCELLED), delay);
+            token.set(scheduled);
+            if (scheduled == null || scheduled.cancelled()) {
+                terminate(State.CANCELLED);
+            }
         }
 
         private void runFrame(AnimationKeyframe frame) {

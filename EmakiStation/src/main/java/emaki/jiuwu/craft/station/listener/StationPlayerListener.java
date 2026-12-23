@@ -32,7 +32,7 @@ public final class StationPlayerListener implements Listener {
             if (queues == null) {
                 return;
             }
-            plugin.executionDispatcher().runEntity(plugin, player,
+            plugin.scheduling().runForEntity(plugin, player,
                     () -> resumeOnlineQueues(queues), () -> {
 
                     });

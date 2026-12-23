@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.structure.multiblock;
 
-import emaki.jiuwu.craft.corelib.event.EmakiEvent;
+import emaki.jiuwu.craft.corelib.api.event.EmakiEvent;
 
 import java.util.UUID;
 

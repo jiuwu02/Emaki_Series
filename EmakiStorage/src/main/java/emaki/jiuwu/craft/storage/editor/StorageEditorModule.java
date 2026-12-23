@@ -1,5 +1,6 @@
 package emaki.jiuwu.craft.storage.editor;
 
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -15,20 +16,19 @@ import org.bukkit.inventory.ItemStack;
 import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemDefinition;
 import emaki.jiuwu.craft.corelib.api.item.ItemComponentPatch;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.editor.EditorBrowserRoot;
-import emaki.jiuwu.craft.corelib.editor.EditorDocument;
-import emaki.jiuwu.craft.corelib.editor.EditorField;
-import emaki.jiuwu.craft.corelib.editor.EditorFieldSpec;
-import emaki.jiuwu.craft.corelib.editor.EditorFeedback;
-import emaki.jiuwu.craft.corelib.editor.EditorMenuMeta;
-import emaki.jiuwu.craft.corelib.editor.EditorModule;
-import emaki.jiuwu.craft.corelib.editor.EditorRenderer;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.editor.EditorSession;
-import emaki.jiuwu.craft.corelib.editor.EditorValidator;
-import emaki.jiuwu.craft.corelib.gui.GuiClickContext;
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.editor.EditorBrowserRoot;
+import emaki.jiuwu.craft.corelib.api.editor.EditorDocument;
+import emaki.jiuwu.craft.corelib.api.editor.EditorField;
+import emaki.jiuwu.craft.corelib.api.editor.EditorFieldSpec;
+import emaki.jiuwu.craft.corelib.api.editor.EditorFeedback;
+import emaki.jiuwu.craft.corelib.api.editor.EditorMenuMeta;
+import emaki.jiuwu.craft.corelib.api.editor.EditorModule;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.editor.EditorSession;
+import emaki.jiuwu.craft.corelib.api.editor.EditorValidator;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
 import emaki.jiuwu.craft.storage.EmakiStoragePlugin;
 import emaki.jiuwu.craft.storage.config.AppConfig;
 
@@ -42,7 +42,7 @@ public final class StorageEditorModule implements EditorModule {
     private static final String MENU_FALLBACK = "fallback";
     private static final String MENU_BATCH = "batch";
     private static final String MENU_OPTION_EDIT = "option_edit";
-    private static final String MENU_LIST_ENTRIES = EditorService.MENU_LIST_ENTRIES;
+    private static final String MENU_LIST_ENTRIES = EditorHost.MENU_LIST_ENTRIES;
 
     private static final String FIELD_TIERS_LIST = "tiers";
     private static final String FIELD_OPTIONS_LIST = "batch_options";
@@ -56,17 +56,17 @@ public final class StorageEditorModule implements EditorModule {
     private static final Map<String, EditorMenuMeta> MENUS = buildMenus();
 
     private final EmakiStoragePlugin plugin;
-    private EditorService service;
+    private EditorHost service;
 
     public StorageEditorModule(EmakiStoragePlugin plugin) {
         this.plugin = plugin;
     }
 
-    public void bind(EditorService service) {
+    public void bind(EditorHost service) {
         this.service = service;
     }
 
-    public EditorService service() {
+    public EditorHost service() {
         return service;
     }
 
@@ -149,15 +149,15 @@ public final class StorageEditorModule implements EditorModule {
                 "minecraft:custom_name", ItemComponentPatch.set("<white>" + fileName + "</white>"),
                 "minecraft:lore", ItemComponentPatch.set(List.of(
                         "<dark_gray>" + file + "</dark_gray>"))));
-        return GuiItemBuilder.build(definition, Map.of(), plugin.coreLib().configuredItemService());
+        return GuiItemBuilder.build(definition, Map.of(), EmakiCoreLibApi.configuredItemService());
     }
 
     @Override
     public boolean handleCustomSlot(EditorSession session, String menuId, GuiTemplate.ResolvedSlot slot,
             GuiClickContext click) {
         String type = Texts.lower(slot.definition().type());
-        if (EditorService.TYPE_CONFIRM.equals(type) && MENU_LIST_ENTRIES.equals(menuId)) {
-            String listPath = session.context(EditorService.CONTEXT_LIST_PATH);
+        if (EditorHost.TYPE_CONFIRM.equals(type) && MENU_LIST_ENTRIES.equals(menuId)) {
+            String listPath = session.context(EditorHost.CONTEXT_LIST_PATH);
             if (LIST_PATH_TIERS.equals(listPath)) {
                 promptTierCreate(session, null);
                 return true;
@@ -230,7 +230,7 @@ public final class StorageEditorModule implements EditorModule {
         curated.add(EditorFieldSpec.number("tier_item_amount", "editor.field.item_amount",
                 LIST_PATH_TIERS, index, "item", "amount"));
         List<EditorFieldSpec> combined = new ArrayList<>(curated);
-        combined.addAll(EditorRenderer.structuralSpecs(session.draft(),
+        combined.addAll(EmakiCoreLibApi.structuralEditorSpecs(session.draft(),
                 new String[] { LIST_PATH_TIERS, index }, curated));
         return combined;
     }

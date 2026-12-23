@@ -1,14 +1,14 @@
 package emaki.jiuwu.craft.forge;
 
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
 import emaki.jiuwu.craft.forge.integration.ForgeAttributeBridge;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.forge.config.AppConfig;
 import emaki.jiuwu.craft.forge.loader.PlayerDataStore;
 import emaki.jiuwu.craft.forge.loader.RecipeLoader;
@@ -23,9 +23,9 @@ public record ForgeRuntimeSnapshot(long generation,
         ForgeRuntimeStatus status,
         ForgeRuntimeComponents components,
         YamlConfigLoader<AppConfig> appConfigLoader,
-        LanguageLoader languageLoader,
-        MessageService messageService,
-        BootstrapService bootstrapService,
+        LanguageAccess languageLoader,
+        MessageAccess messageService,
+        BootstrapAccess bootstrapService,
         RecipeLoader recipeLoader,
         GuiTemplateLoader guiTemplateLoader,
         RecipeLoader.RecipeLoadReport recipeReport,
@@ -41,9 +41,9 @@ public record ForgeRuntimeSnapshot(long generation,
 
     public static ForgeRuntimeSnapshot starting(ForgeRuntimeComponents components,
             YamlConfigLoader<AppConfig> appConfigLoader,
-            LanguageLoader languageLoader,
-            MessageService messageService,
-            BootstrapService bootstrapService,
+            LanguageAccess languageLoader,
+            MessageAccess messageService,
+            BootstrapAccess bootstrapService,
             RecipeLoader recipeLoader,
             GuiTemplateLoader guiTemplateLoader) {
         return new ForgeRuntimeSnapshot(0L, ForgeRuntimeStatus.STARTING, components, appConfigLoader, languageLoader,
@@ -135,8 +135,8 @@ public record ForgeRuntimeSnapshot(long generation,
         return ForgeGuiState.READY;
     }
 
-    public ExecutionDispatcher executionDispatcher() {
-        return components == null ? null : components.executionDispatcher();
+    public EmakiScheduling scheduling() {
+        return components == null ? null : components.scheduling();
     }
 
     public ThreadOwnership threadOwnership() {

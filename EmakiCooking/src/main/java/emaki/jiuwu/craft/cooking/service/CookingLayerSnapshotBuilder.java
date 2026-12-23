@@ -6,12 +6,12 @@ import java.util.List;
 import java.util.Map;
 
 import emaki.jiuwu.craft.cooking.EmakiCookingPlugin;
-import emaki.jiuwu.craft.corelib.assembly.EmakiItemLayerSnapshot;
+import emaki.jiuwu.craft.corelib.api.assembly.EmakiItemLayerSnapshot;
 import emaki.jiuwu.craft.corelib.api.assembly.EmakiStructuredPresentation;
-import emaki.jiuwu.craft.corelib.assembly.StructuredPresentationTemplateResolver;
-import emaki.jiuwu.craft.corelib.assembly.StructuredPresentationValidator;
+import emaki.jiuwu.craft.corelib.api.assembly.StructuredPresentationTemplateResolver;
+import emaki.jiuwu.craft.corelib.api.assembly.StructuredPresentationValidator;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.MapYamlSection;
 import emaki.jiuwu.craft.cooking.model.RecipeDocument;

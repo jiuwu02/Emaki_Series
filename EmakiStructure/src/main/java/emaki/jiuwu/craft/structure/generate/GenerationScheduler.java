@@ -1,7 +1,7 @@
 package emaki.jiuwu.craft.structure.generate;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.structure.EmakiStructurePlugin;
 import org.bukkit.Bukkit;
 
@@ -12,7 +12,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import java.util.Map;
 import java.util.logging.Level;
 
@@ -30,7 +30,7 @@ public final class GenerationScheduler implements Runnable {
     }
 
     private final EmakiStructurePlugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final Supplier<Integer> baseBudget;
     private final Supplier<Boolean> adaptive;
     private final Supplier<Duration> queueTimeout;
@@ -42,7 +42,7 @@ public final class GenerationScheduler implements Runnable {
     private volatile boolean throttledWarnActive;
 
     public GenerationScheduler(EmakiStructurePlugin plugin,
-            ExecutionDispatcher dispatcher,
+            EmakiScheduling dispatcher,
             Supplier<Integer> baseBudget,
             Supplier<Boolean> adaptive,
             Supplier<Duration> queueTimeout) {
@@ -54,10 +54,11 @@ public final class GenerationScheduler implements Runnable {
     }
 
     public void start() {
-        if (pumpToken != null) {
+        if (pumpToken != null && !pumpToken.cancelled()) {
             return;
         }
-        pumpToken = dispatcher.runGlobalTimer(plugin, this, PUMP_PERIOD_TICKS, PUMP_PERIOD_TICKS);
+        TaskToken scheduled = dispatcher.runGlobalTimer(plugin, this, PUMP_PERIOD_TICKS, PUMP_PERIOD_TICKS);
+        pumpToken = scheduled.cancelled() ? null : scheduled;
     }
 
     public void submit(GenerationJob job, List<ChunkBatch> batches) {

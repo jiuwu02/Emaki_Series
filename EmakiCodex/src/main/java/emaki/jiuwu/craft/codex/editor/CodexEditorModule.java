@@ -1,5 +1,6 @@
 package emaki.jiuwu.craft.codex.editor;
 
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -18,19 +19,19 @@ import emaki.jiuwu.craft.codex.codex.loader.CodexCategoryLoader;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.editor.EditorBrowserRoot;
-import emaki.jiuwu.craft.corelib.editor.EditorField;
-import emaki.jiuwu.craft.corelib.editor.EditorFieldSpec;
-import emaki.jiuwu.craft.corelib.editor.EditorMenuMeta;
-import emaki.jiuwu.craft.corelib.editor.EditorModule;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.editor.EditorSession;
-import emaki.jiuwu.craft.corelib.editor.EditorValidator;
-import emaki.jiuwu.craft.corelib.editor.YamlTextDocument;
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.yaml.YamlDirectoryLoader.LoadedYamlEntry;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.editor.EditorBrowserRoot;
+import emaki.jiuwu.craft.corelib.api.editor.EditorField;
+import emaki.jiuwu.craft.corelib.api.editor.EditorFieldSpec;
+import emaki.jiuwu.craft.corelib.api.editor.EditorMenuMeta;
+import emaki.jiuwu.craft.corelib.api.editor.EditorModule;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.editor.EditorSession;
+import emaki.jiuwu.craft.corelib.api.editor.EditorValidator;
+import emaki.jiuwu.craft.corelib.api.editor.YamlTextDocument;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlDirectoryLoader.LoadedYamlEntry;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public final class CodexEditorModule implements EditorModule {
 
@@ -40,7 +41,7 @@ public final class CodexEditorModule implements EditorModule {
     public static final String MENU_HOME = "home";
     public static final String MENU_CATEGORY_ENTRIES = "category_entries";
     public static final String MENU_PAGE_ADVANCEMENTS = "page_advancements";
-    public static final String MENU_LIST_ENTRIES = EditorService.MENU_LIST_ENTRIES;
+    public static final String MENU_LIST_ENTRIES = EditorHost.MENU_LIST_ENTRIES;
 
     private static final String TYPE_PREVIEW = "preview";
     private static final String FALLBACK_ICON = "minecraft-paper";
@@ -48,17 +49,17 @@ public final class CodexEditorModule implements EditorModule {
             "minecraft:textures/gui/advancements/backgrounds/stone.png";
 
     private final EmakiCodexPlugin plugin;
-    private EditorService service;
+    private EditorHost service;
 
     public CodexEditorModule(EmakiCodexPlugin plugin) {
         this.plugin = plugin;
     }
 
-    public void bind(EditorService service) {
+    public void bind(EditorHost service) {
         this.service = service;
     }
 
-    public EditorService service() {
+    public EditorHost service() {
         return service;
     }
 
@@ -320,7 +321,7 @@ public final class CodexEditorModule implements EditorModule {
     private ItemStack buildPreview(GuiTemplate.ResolvedSlot slot, String source, String name,
             List<String> lore) {
         return GuiItemBuilder.build(slot.definition(), source, name, lore, Map.of(),
-                plugin.coreLib().configuredItemService());
+                EmakiCoreLibApi.configuredItemService());
     }
 
     private static String pageIcon(YamlTextDocument draft) {

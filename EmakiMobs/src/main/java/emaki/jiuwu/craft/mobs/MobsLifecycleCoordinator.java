@@ -1,19 +1,19 @@
 package emaki.jiuwu.craft.mobs;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionSource;
 import emaki.jiuwu.craft.corelib.api.action.CoreStageRegistration;
 import emaki.jiuwu.craft.corelib.api.action.CoreTargetRegistration;
 import emaki.jiuwu.craft.corelib.api.diagnostics.CoreDiagnosticRegistration;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.runtime.AbstractLifecycleCoordinator;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.runtime.AbstractLifecycleCoordinator;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.mobs.action.source.AttackerSource;
 import emaki.jiuwu.craft.mobs.action.source.KillerSource;
 import emaki.jiuwu.craft.mobs.action.source.TargetSource;
@@ -22,7 +22,7 @@ import emaki.jiuwu.craft.mobs.action.stage.MobPlayAnimationStage;
 import emaki.jiuwu.craft.mobs.action.stage.MobSetModelStage;
 import emaki.jiuwu.craft.mobs.action.stage.MobStopAnimationStage;
 import emaki.jiuwu.craft.mobs.action.stage.SummonMobStage;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigCommitGate;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigCommitGate;
 import emaki.jiuwu.craft.mobs.config.AppConfig;
 import emaki.jiuwu.craft.mobs.config.AppConfigParser;
 import emaki.jiuwu.craft.mobs.config.MobsConfigPrecheckContributor;
@@ -55,13 +55,13 @@ import emaki.jiuwu.craft.mobs.spawner.SpawnRuleDispatcher;
 import emaki.jiuwu.craft.mobs.spawner.TypeOverrideApplicator;
 import emaki.jiuwu.craft.mobs.apiimpl.DefaultMobExtensions;
 import emaki.jiuwu.craft.mobs.threat.ThreatTableManager;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 final class MobsLifecycleCoordinator
         extends AbstractLifecycleCoordinator<EmakiMobsPlugin, MobsRuntimeComponents> {
@@ -93,38 +93,38 @@ final class MobsLifecycleCoordinator
 
     @Override
     public MobsRuntimeComponents initialize(EmakiMobsPlugin plugin) {
-        var coreLibPlugin = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
+        var coreLibPlugin = EmakiCoreLibApi.requireService(CoreLibHost.class);
         var appConfigLoader = new YamlConfigLoader<>(plugin,
                 "config.yml", "config.yml", AppConfig::defaults, AppConfigParser::parse,
                 "console.loader_config_load_error", "version");
         appConfigLoader.load();
         var languageLoader = moduleLanguageLoader(plugin);
-        var messageService = new MessageService(plugin, languageLoader, DEFAULT_PREFIX, true);
+        var messageService = EmakiCoreLibApi.createModuleMessageAccess(plugin, languageLoader, DEFAULT_PREFIX, true);
         languageLoader.load();
-        var bootstrapService = new BootstrapService(plugin, messageService,
+        var bootstrapService = EmakiCoreLibApi.createBootstrapService(plugin, messageService,
                 VERSIONED_FILES, STATIC_FILES, DEFAULT_DATA_FILES, EXTRA_DIRECTORIES,
                 bootstrapHooks(releaseDefaultData(appConfigLoader, AppConfig::releaseDefaultData), null, null));
-        var executionDispatcher = EmakiCoreLibApi.requireService(ExecutionDispatcher.class);
+        EmakiScheduling scheduling = EmakiCoreLibApi.scheduling();
         var mobIdentifier = new MobIdentifier(plugin);
         var componentMapper = new ComponentMapper(mobIdentifier);
         var definitionLoader = new MobDefinitionYamlLoader(plugin);
         var lootTableLoader = new LootTableYamlLoader(plugin);
         var targetSelectorLoader = new TargetSelectorLoader(
-                plugin, messageService, coreLibPlugin.itemSourceService());
+                plugin, messageService, EmakiCoreLibApi.itemSourceService());
         var targetSelectorRegistry = new AtomicReference<>(TargetSelectorConfig.empty());
         var scoreSnapshotService = new ScoreSnapshotService(
-                plugin, executionDispatcher, targetSelectorRegistry::get,
-                coreLibPlugin.itemSourceService(), plugin::debugLogger);
+                plugin, scheduling, targetSelectorRegistry::get,
+                EmakiCoreLibApi.itemSourceService(), plugin::debugLogger);
         Map<String, MobSpec> initialMobs = Map.of();
         var mobRegistry = new AtomicReference<>(initialMobs);
         Map<String, LootTableDefinition> initialLoot = Map.of();
         var lootRegistry = new AtomicReference<>(initialLoot);
         var mobFactory = new MobFactory(mobRegistry::get, componentMapper, mobIdentifier,
-                plugin, executionDispatcher);
+                plugin, scheduling);
         var mobDropHandler = new MobDropHandler(mobIdentifier, mobRegistry::get, lootRegistry::get, plugin.getLogger());
         var naturalSpawnHandler = new NaturalSpawnHandler(mobIdentifier, mobFactory);
         var autonomousSpawnHandler = new AutonomousSpawnHandler(
-                plugin, mobIdentifier, mobFactory, executionDispatcher);
+                plugin, mobIdentifier, mobFactory, scheduling);
         var spawnRuleDispatcher = new SpawnRuleDispatcher(naturalSpawnHandler, autonomousSpawnHandler);
         var spawnRuleLoader = new SpawnRuleLoader(plugin);
         var spawnRegistry = new AtomicReference<>(List.<SpawnRule>of());
@@ -136,34 +136,34 @@ final class MobsLifecycleCoordinator
         var mobRefreshService = new MobRefreshService(
                 mobIdentifier, componentMapper, mobRegistry::get);
         var threatTableManager = new ThreatTableManager(
-                plugin, executionDispatcher, mobIdentifier, mobRegistry::get, scoreSnapshotService);
+                plugin, scheduling, mobIdentifier, mobRegistry::get, scoreSnapshotService);
         var targetSelectorService = new TargetSelectorService(
                 mobIdentifier, mobRegistry::get, targetSelectorRegistry::get,
                 scoreSnapshotService, threatTableManager::threat,
                 threatTableManager::firstDamager, threatTableManager::lastDamager);
         threatTableManager.setTargetSelectorService(targetSelectorService);
         var bossBarManager = new BossBarManager(
-                plugin, executionDispatcher, mobIdentifier, mobRegistry::get);
+                plugin, scheduling, mobIdentifier, mobRegistry::get);
         var mobExtensions = new DefaultMobExtensions(plugin);
         var mobAttributeRegistrar = new MobAttributeRegistrar(plugin, mobIdentifier, mobRegistry::get);
         var mobModelManager = new MobModelManager(
-                plugin, executionDispatcher, mobRegistry::get, appConfigLoader::current, messageService);
+                plugin, scheduling, mobRegistry::get, appConfigLoader::current, messageService);
         mobFactory.setSkillExecutor(mobSkillExecutor);
         mobFactory.setBossBarManager(bossBarManager);
         mobFactory.setModelManager(mobModelManager);
         mobTriggerListener.setModelManager(mobModelManager);
 
         GuiTemplateLoader guiTemplateLoader = new GuiTemplateLoader(plugin);
-        GuiService guiService = new GuiService(plugin, executionDispatcher,
+        GuiService guiService = new GuiService(plugin, scheduling,
                 coreLibPlugin.asyncTaskScheduler(), coreLibPlugin.performanceMonitor(),
                 coreLibPlugin.guiBackend());
-        ChatInputService chatInputService = new ChatInputService(plugin, executionDispatcher);
+        ChatInputService chatInputService = new ChatInputService(plugin, scheduling);
         MobsEditorModule editorModule = new MobsEditorModule(plugin);
-        EditorService editorService = new EditorService(plugin, guiService, guiTemplateLoader,
+        EditorHost editorService = EmakiCoreLibApi.createEditorService(plugin, guiService, guiTemplateLoader,
                 messageService, chatInputService, editorModule);
         editorModule.bind(editorService);
 
-        return new MobsRuntimeComponents(messageService, languageLoader, executionDispatcher,
+        return new MobsRuntimeComponents(messageService, languageLoader, scheduling,
                 definitionLoader, targetSelectorLoader, targetSelectorRegistry,
                 scoreSnapshotService, targetSelectorService,
                 componentMapper, mobIdentifier, mobFactory,

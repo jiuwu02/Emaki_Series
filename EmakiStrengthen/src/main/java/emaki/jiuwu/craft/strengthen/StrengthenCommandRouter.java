@@ -16,8 +16,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import emaki.jiuwu.craft.corelib.api.command.CommandTabHelper;
-import emaki.jiuwu.craft.corelib.inventory.InventoryItemUtil;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.inventory.InventoryItemUtil;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.contract.EmakiResult;
@@ -32,8 +32,8 @@ import emaki.jiuwu.craft.strengthen.enhancement.pity.InMemoryPityStateStore;
 import emaki.jiuwu.craft.strengthen.enhancement.pity.PityPersistenceRetryScheduler;
 import emaki.jiuwu.craft.strengthen.service.StrengthenAttemptService;
 import emaki.jiuwu.craft.corelib.api.command.CommandKeys;
-import emaki.jiuwu.craft.corelib.command.EditorCommandSupport;
-import emaki.jiuwu.craft.corelib.command.EditorCommandSupport.Guard;
+import emaki.jiuwu.craft.corelib.api.command.EditorCommandSupport;
+import emaki.jiuwu.craft.corelib.api.command.EditorCommandSupport.Guard;
 
 final class StrengthenCommandRouter implements TabExecutor {
 
@@ -319,10 +319,10 @@ final class StrengthenCommandRouter implements TabExecutor {
 
     private void runForSender(CommandSender sender, Runnable task) {
         if (sender instanceof Player player) {
-            plugin.executionDispatcher().runEntity(plugin, player, task);
+            plugin.scheduling().runForEntity(plugin, player, task, null);
             return;
         }
-        plugin.executionDispatcher().runGlobal(plugin, task);
+        plugin.scheduling().runGlobal(plugin, task);
     }
 
     private boolean handleInspect(CommandSender sender, String[] args) {

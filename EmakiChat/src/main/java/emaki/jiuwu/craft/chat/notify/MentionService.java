@@ -12,17 +12,17 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import emaki.jiuwu.craft.chat.config.AppConfig;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 
 public final class MentionService {
 
     private static final Pattern MENTION = Pattern.compile("(?<![A-Za-z0-9_])@([A-Za-z0-9_]{1,16})");
 
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final Supplier<AppConfig> config;
 
-    public MentionService(MessageService messages, Supplier<AppConfig> config) {
+    public MentionService(MessageAccess messages, Supplier<AppConfig> config) {
         this.messages = messages;
         this.config = config;
     }

@@ -13,8 +13,8 @@ import emaki.jiuwu.craft.codex.advancement.model.AdvancementDefinition;
 import emaki.jiuwu.craft.codex.api.AdvancementSpec;
 import emaki.jiuwu.craft.codex.advancement.model.AdvancementPage;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 
@@ -23,9 +23,9 @@ import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 
 public final class AdvancementJsonBuilder {
 
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
 
-    public AdvancementJsonBuilder(ItemSourceService itemSourceService) {
+    public AdvancementJsonBuilder(ItemSourceAccess itemSourceService) {
         this.itemSourceService = itemSourceService;
     }
 

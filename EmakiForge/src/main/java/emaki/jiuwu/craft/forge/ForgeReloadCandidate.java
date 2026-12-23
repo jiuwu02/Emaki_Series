@@ -2,20 +2,20 @@ package emaki.jiuwu.craft.forge;
 
 import java.util.Objects;
 
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.forge.config.AppConfig;
 import emaki.jiuwu.craft.forge.loader.RecipeLoader;
 import emaki.jiuwu.craft.forge.service.ForgeLookupIndex;
 
 record ForgeReloadCandidate(long generation,
                             YamlConfigLoader<AppConfig> appConfigLoader,
-                            LanguageLoader languageLoader,
-                            MessageService messageService,
-                            BootstrapService bootstrapService,
+                            LanguageAccess languageLoader,
+                            MessageAccess messageService,
+                            BootstrapAccess bootstrapService,
                             RecipeLoader recipeLoader,
                             GuiTemplateLoader guiTemplateLoader,
                             RecipeLoader.RecipeLoadReport recipeReport,

@@ -2,7 +2,7 @@ package emaki.jiuwu.craft.mobs.provider;
 
 import emaki.jiuwu.craft.mobs.loader.MobSpec;
 import emaki.jiuwu.craft.mobs.service.MobIdentifier;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
 
@@ -10,7 +10,7 @@ import java.lang.reflect.Constructor;
 import java.util.Map;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class MobAttributeRegistrar {

@@ -13,8 +13,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.audit.AuditService;
 import emaki.jiuwu.craft.dungeon.config.AppConfig;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
@@ -35,7 +35,7 @@ public final class PerformanceMonitor implements AutoCloseable {
 
     private final Plugin plugin;
     private final InstanceRegistry registry;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final AuditService audit;
     private final Supplier<AppConfig> config;
 
@@ -51,9 +51,9 @@ public final class PerformanceMonitor implements AutoCloseable {
     private long lastMemoryAlert;
 
     public PerformanceMonitor(Plugin plugin,
-            ExecutionDispatcher dispatcher,
+            EmakiScheduling dispatcher,
             InstanceRegistry registry,
-            MessageService messages,
+            MessageAccess messages,
             AuditService audit,
             Supplier<AppConfig> config) {
         this.plugin = plugin;

@@ -4,9 +4,9 @@ import java.util.List;
 
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.economy.EconomyManager;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.unlock.UnlockService;
+import emaki.jiuwu.craft.corelib.api.economy.EconomyManager;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.unlock.UnlockService;
 import emaki.jiuwu.craft.storage.api.model.StorageCapacity;
 import emaki.jiuwu.craft.storage.config.AppConfig;
 import emaki.jiuwu.craft.storage.config.UnlockCostConfig;
@@ -26,7 +26,7 @@ public final class StorageUnlockService {
     private volatile UnlockCostConfig costConfig;
 
     public StorageUnlockService(EconomyManager economyManager,
-            ItemSourceService itemSourceService,
+            ItemSourceAccess itemSourceService,
             StorageCapacityService capacityService,
             StorageOperationLog operationLog,
             AppConfig config,

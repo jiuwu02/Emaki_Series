@@ -1,5 +1,14 @@
 package emaki.jiuwu.craft.corelib.apiimpl;
 
+import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorRenderer;
+import emaki.jiuwu.craft.corelib.api.loader.LanguageLoader;
+import emaki.jiuwu.craft.corelib.api.placeholder.PlaceholderRenderer;
+import org.jetbrains.annotations.Nullable;
+import emaki.jiuwu.craft.corelib.api.apiimpl.DefaultEmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapService;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLogger;
+
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -12,6 +21,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.java.JavaPlugin;
 
 import emaki.jiuwu.craft.corelib.api.async.AsyncFailures;
 import emaki.jiuwu.craft.corelib.api.condition.CoreCondition;
@@ -19,11 +29,13 @@ import emaki.jiuwu.craft.corelib.api.condition.CoreConditionRegistration;
 import emaki.jiuwu.craft.corelib.api.diagnostics.CoreDiagnosticMessages;
 import emaki.jiuwu.craft.corelib.api.diagnostics.CoreDiagnosticRegistration;
 import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
-import emaki.jiuwu.craft.corelib.action.pipeline.registry.RegisteredTrigger;
-import emaki.jiuwu.craft.corelib.action.pipeline.registry.StageRegistry;
-import emaki.jiuwu.craft.corelib.service.DiagnosticMessageRegistry;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.registry.RegisteredTrigger;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.registry.StageRegistry;
+import emaki.jiuwu.craft.corelib.api.service.DiagnosticMessageRegistry;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionFailureKind;
+import emaki.jiuwu.craft.corelib.api.assembly.NamespaceRegistry;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionGate;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionKeys;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionSource;
@@ -64,24 +76,40 @@ import emaki.jiuwu.craft.corelib.api.contract.FailureKind;
 import emaki.jiuwu.craft.corelib.api.contract.Unit;
 import emaki.jiuwu.craft.corelib.api.dialog.CoreLibDialogs;
 import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemDefinition;
+import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemAccess;
+import emaki.jiuwu.craft.corelib.api.furniture.FurnitureEventAccess;
+import emaki.jiuwu.craft.corelib.api.async.AsyncFileAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.AsyncYamlAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.economy.EconomyManager;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapHooks;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
 import emaki.jiuwu.craft.corelib.api.item.ItemBuildResult;
 import emaki.jiuwu.craft.corelib.api.item.ItemComponentCapability;
 import emaki.jiuwu.craft.corelib.api.readiness.ModuleReadinessListener;
 import emaki.jiuwu.craft.corelib.api.readiness.ReadinessRegistration;
+import emaki.jiuwu.craft.corelib.api.readiness.ModuleReadinessPhase;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.metrics.MetricsRegistration;
 import emaki.jiuwu.craft.corelib.api.command.CommandMapGuard;
 import emaki.jiuwu.craft.corelib.api.world.WorldMountSupport;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ConfiguredItemService;
-import emaki.jiuwu.craft.corelib.library.NmsBridge;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemService;
+import emaki.jiuwu.craft.corelib.api.library.NmsBridge;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
 import emaki.jiuwu.craft.corelib.api.item.ItemTextBridge;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class DefaultEmakiCoreLibApi implements EmakiCoreLibApi.Bridge {
+
+    private final java.util.Map<emaki.jiuwu.craft.corelib.api.placeholder.AbstractEmakiPlaceholderExpansion, emaki.jiuwu.craft.corelib.placeholder.ApiPlaceholderExpansion> placeholderExpansions = new java.util.IdentityHashMap<>();
 
     private static final CoreLibDialogs UNAVAILABLE_DIALOGS = new UnavailableDialogs();
 
@@ -100,6 +128,195 @@ public final class DefaultEmakiCoreLibApi implements EmakiCoreLibApi.Bridge {
     @Override
     public <T> T requireService(Class<T> type) {
         return plugin.requireService(type);
+    }
+
+    @Override
+    public <T> T getService(Class<T> type) {
+        return plugin.getService(type);
+    }
+
+    @Override
+    public LanguageAccess createModuleLanguageAccess(org.bukkit.plugin.java.JavaPlugin plugin) {
+        return new emaki.jiuwu.craft.corelib.api.loader.LanguageLoader(plugin, "lang", "lang", "zh_CN", "zh_CN");
+    }
+
+    @Override
+    public <K, V> emaki.jiuwu.craft.corelib.api.cache.CacheManager<K, V> createCacheManager(int maxSize, long expireAfterAccessMillis) {
+        return new emaki.jiuwu.craft.corelib.cache.CacheManager<>(maxSize, expireAfterAccessMillis);
+    }
+
+    @Override
+    public @Nullable String applyPlaceholderApi(org.bukkit.entity.Player player, String text) {
+        if (player == null || !org.bukkit.Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            return null;
+        }
+        try {
+            return me.clip.placeholderapi.PlaceholderAPI.setPlaceholders(player, text);
+        } catch (Exception _) {
+            return null;
+        }
+    }
+
+    @Override
+    public @Nullable emaki.jiuwu.craft.corelib.api.CoreLibConfig configModel() {
+        return plugin.configModel();
+    }
+
+    @Override
+    public @Nullable org.bukkit.plugin.Plugin ownerPlugin() {
+        return plugin;
+    }
+
+    @Override
+    public @org.jetbrains.annotations.NotNull emaki.jiuwu.craft.corelib.api.display.TextDisplayService createTextDisplayService(org.bukkit.plugin.Plugin owner, String backendName,
+            emaki.jiuwu.craft.corelib.api.display.DisplayRuntimeSettings settings, emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling dispatcher) {
+        return emaki.jiuwu.craft.corelib.display.DisplayServiceFactory.createTextService(owner, backendName, settings, dispatcher);
+    }
+
+    @Override
+    public @org.jetbrains.annotations.NotNull emaki.jiuwu.craft.corelib.api.display.ItemDisplayService createItemDisplayService(org.bukkit.plugin.Plugin owner, String backendName,
+            emaki.jiuwu.craft.corelib.api.display.DisplayRuntimeSettings settings, emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling dispatcher) {
+        return emaki.jiuwu.craft.corelib.display.DisplayServiceFactory.createItemService(owner, backendName, settings, dispatcher);
+    }
+
+    @Override
+    public @org.jetbrains.annotations.NotNull java.util.List<emaki.jiuwu.craft.corelib.api.editor.EditorFieldSpec> structuralEditorSpecs(emaki.jiuwu.craft.corelib.api.editor.YamlTextDocument draft, String[] base,
+            java.util.List<emaki.jiuwu.craft.corelib.api.editor.EditorFieldSpec> curated) {
+        return emaki.jiuwu.craft.corelib.api.editor.EditorRenderer.structuralSpecs(draft, base, curated);
+    }
+
+    @Override
+    public @org.jetbrains.annotations.NotNull String describeEditorValue(Object value) {
+        return emaki.jiuwu.craft.corelib.api.editor.EditorRenderer.describeValue(value);
+    }
+
+    @Override
+    public @org.jetbrains.annotations.NotNull emaki.jiuwu.craft.corelib.api.editor.EditorHost createEditorService(org.bukkit.plugin.java.JavaPlugin plugin, emaki.jiuwu.craft.corelib.api.gui.GuiService gui, emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader templates, emaki.jiuwu.craft.corelib.api.text.MessageAccess messages, emaki.jiuwu.craft.corelib.api.chat.ChatInputService chatInput, emaki.jiuwu.craft.corelib.api.editor.EditorModule module) {
+        return new emaki.jiuwu.craft.corelib.editor.EditorService(plugin, gui, templates, messages, chatInput, module);
+    }
+
+    @Override
+    public boolean isScriptEngineAvailable() {
+        return emaki.jiuwu.craft.corelib.script.host.ScriptHost.isEngineAvailable();
+    }
+
+    @Override
+    public @org.jetbrains.annotations.NotNull emaki.jiuwu.craft.corelib.api.script.host.ScriptHost createScriptHost(@org.jetbrains.annotations.Nullable org.bukkit.plugin.Plugin owner, @org.jetbrains.annotations.NotNull java.nio.file.Path scriptsDirectory, @org.jetbrains.annotations.NotNull emaki.jiuwu.craft.corelib.api.script.host.ScriptHostSettings settings, @org.jetbrains.annotations.NotNull java.util.Map<String, Object> bindings) {
+        return new emaki.jiuwu.craft.corelib.script.host.ScriptHost(owner, scriptsDirectory, settings, bindings);
+    }
+
+    @Override
+    public String renderPapi(org.bukkit.entity.Player player, String text, emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess debugLogger, String source) {
+        return emaki.jiuwu.craft.corelib.api.placeholder.PlaceholderRenderer.renderPapi(player, text, debugLogger, source);
+    }
+
+    @Override
+    public String setPlaceholders(org.bukkit.entity.Player player, String text) {
+        return me.clip.placeholderapi.PlaceholderAPI.setPlaceholders(player, text);
+    }
+
+    @Override
+    public emaki.jiuwu.craft.corelib.api.expression.ExpressionAccess expressionAccess() {
+        return new emaki.jiuwu.craft.corelib.expression.CoreExpressionAccess();
+    }
+
+    @Override
+    public boolean registerPlaceholderExpansion(emaki.jiuwu.craft.corelib.api.placeholder.AbstractEmakiPlaceholderExpansion expansion) {
+        if (expansion == null) {
+            return false;
+        }
+        if (placeholderExpansions.containsKey(expansion)) {
+            return true;
+        }
+        if (!org.bukkit.Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            return false;
+        }
+        emaki.jiuwu.craft.corelib.placeholder.ApiPlaceholderExpansion adapter =
+                new emaki.jiuwu.craft.corelib.placeholder.ApiPlaceholderExpansion(expansion);
+        boolean registered = adapter.register();
+        if (registered) {
+            placeholderExpansions.put(expansion, adapter);
+        }
+        return registered;
+    }
+
+    @Override
+    public void unregisterPlaceholderExpansion(emaki.jiuwu.craft.corelib.api.placeholder.AbstractEmakiPlaceholderExpansion expansion) {
+        if (expansion == null) {
+            return;
+        }
+        emaki.jiuwu.craft.corelib.placeholder.ApiPlaceholderExpansion adapter = placeholderExpansions.remove(expansion);
+        if (adapter != null) {
+            adapter.unregister();
+        }
+    }
+
+    @Override
+    public NamespaceRegistry namespaceRegistry() {
+        return plugin.namespaceRegistry();
+    }
+
+    @Override
+    public ItemSourceAccess itemSourceService() {
+        return plugin.itemSourceService();
+    }
+
+    @Override
+    public ConfiguredItemAccess configuredItemService() {
+        return plugin.configuredItemService();
+    }
+
+    @Override
+    public FurnitureEventAccess furnitureEventRelay() {
+        return plugin.furnitureEventRelay();
+    }
+
+    @Override
+    public AsyncYamlAccess asyncYamlFiles() {
+        return plugin.asyncYamlFiles();
+    }
+
+    @Override
+    public AsyncYamlAccess asyncYamlFiles(Plugin owner) {
+        return plugin.asyncYamlFiles(owner);
+    }
+
+    @Override
+    public AsyncFileAccess.FileScope asyncFileScope(Plugin owner) {
+        return plugin.asyncFileScope(owner);
+    }
+
+    @Override
+    public MessageAccess createModuleMessageAccess(JavaPlugin owner, LanguageAccess language, String defaultPrefix, boolean includePrefixInLogs) {
+        return new MessageService(owner, language, defaultPrefix, includePrefixInLogs);
+    }
+
+    @Override
+    public MessageAccess createModuleMessageAccess(JavaPlugin owner, LanguageAccess language, String defaultPrefix) {
+        return new MessageService(owner, language, defaultPrefix);
+    }
+
+    @Override
+    public MessageAccess createModuleMessageAccess(JavaPlugin owner, String defaultPrefix, Function<String, String> messageResolver, BiFunction<String, Map<String, ?>, String> replacementResolver, boolean includePrefixInLogs) {
+        return new MessageService(owner, defaultPrefix, messageResolver, replacementResolver, includePrefixInLogs);
+    }
+
+    @Override
+    public DebugLoggerAccess createModuleDebugLogger(JavaPlugin owner, LanguageAccess language) {
+        return new emaki.jiuwu.craft.corelib.api.debug.DebugLogger(owner, language);
+    }
+
+    @Override
+    public BootstrapAccess createBootstrapService(JavaPlugin owner, MessageAccess messages,
+            java.util.List<String> versionedFiles, java.util.List<String> staticFiles,
+            java.util.List<String> defaultDataFiles, java.util.List<String> extraDirectories, BootstrapHooks hooks) {
+        return new emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapService(owner, messages, versionedFiles,
+                staticFiles, defaultDataFiles, extraDirectories, hooks);
+    }
+
+    @Override
+    public EconomyManager createEconomyManager(JavaPlugin owner) {
+        return new emaki.jiuwu.craft.corelib.economy.EconomyManager(owner);
     }
 
     @Override
@@ -129,6 +346,11 @@ public final class DefaultEmakiCoreLibApi implements EmakiCoreLibApi.Bridge {
     public CoreLibDialogs dialogs() {
         CoreLibDialogs resolved = dialogBridge;
         return resolved == null ? UNAVAILABLE_DIALOGS : resolved;
+    }
+
+    @Override
+    public MetricsRegistration registerMetrics(org.bukkit.plugin.java.JavaPlugin plugin, int pluginId) {
+        return this.plugin.registerBStats(plugin, pluginId);
     }
 
     @Override
@@ -176,7 +398,7 @@ public final class DefaultEmakiCoreLibApi implements EmakiCoreLibApi.Bridge {
 
     @Override
     public ItemBuildResult createConfiguredItem(ConfiguredItemDefinition definition, Map<String, ?> replacements) {
-        ConfiguredItemService service = plugin.configuredItemService();
+        ConfiguredItemAccess service = plugin.configuredItemService();
         return service == null
                 ? ItemBuildResult.unavailable("CoreLib 配置物品服务不可用")
                 : service.create(definition, replacements);
@@ -186,7 +408,7 @@ public final class DefaultEmakiCoreLibApi implements EmakiCoreLibApi.Bridge {
     public ItemBuildResult applyConfiguredItem(ItemStack itemStack,
             ConfiguredItemDefinition definition,
             Map<String, ?> replacements) {
-        ConfiguredItemService service = plugin.configuredItemService();
+        ConfiguredItemAccess service = plugin.configuredItemService();
         return service == null
                 ? ItemBuildResult.unavailable("CoreLib 配置物品服务不可用")
                 : service.apply(itemStack, definition, replacements);
@@ -194,7 +416,7 @@ public final class DefaultEmakiCoreLibApi implements EmakiCoreLibApi.Bridge {
 
     @Override
     public List<ItemComponentCapability> itemComponentCapabilities() {
-        ConfiguredItemService service = plugin.configuredItemService();
+        ConfiguredItemAccess service = plugin.configuredItemService();
         return service == null ? List.of() : service.capabilities();
     }
 
@@ -420,6 +642,18 @@ public final class DefaultEmakiCoreLibApi implements EmakiCoreLibApi.Bridge {
     @Override
     public boolean isModuleReady(String moduleName) {
         return plugin.moduleReadinessRegistry().isReady(moduleName);
+    }
+
+    @Override
+    public void publishModuleReadiness(String moduleName, ModuleReadinessPhase phase) {
+        if (phase == null) {
+            return;
+        }
+        switch (phase) {
+            case READY -> plugin.markModuleReady(moduleName);
+            case LOADING -> plugin.markModuleLoading(moduleName);
+            case ABSENT -> plugin.markModuleAbsent(moduleName);
+        }
     }
 
     @Override

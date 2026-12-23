@@ -13,15 +13,15 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.gui.GuiClickContext;
-import emaki.jiuwu.craft.corelib.gui.GuiOpenRequest;
-import emaki.jiuwu.craft.corelib.gui.GuiRenderer;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiSession;
-import emaki.jiuwu.craft.corelib.gui.GuiSessionHandler;
-import emaki.jiuwu.craft.corelib.gui.GuiSlot;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiOpenRequest;
+import emaki.jiuwu.craft.corelib.api.gui.GuiRenderer;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSession;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSessionHandler;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSlot;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
 import net.kyori.adventure.text.Component;
 import org.bukkit.plugin.Plugin;
 
@@ -32,10 +32,10 @@ public final class ChallengeGuiService {
     private static final String KEY_CANCEL_WAIT = "cancel-wait";
 
     private final GuiService gui;
-    private final LanguageLoader lang;
+    private final LanguageAccess lang;
     private final Plugin plugin;
 
-    public ChallengeGuiService(Plugin plugin, GuiService gui, LanguageLoader lang) {
+    public ChallengeGuiService(Plugin plugin, GuiService gui, LanguageAccess lang) {
         this.plugin = plugin;
         this.gui = gui;
         this.lang = lang;

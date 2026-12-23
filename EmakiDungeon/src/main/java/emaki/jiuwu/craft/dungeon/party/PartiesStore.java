@@ -20,9 +20,9 @@ import emaki.jiuwu.craft.corelib.api.data.SharedEntry;
 import emaki.jiuwu.craft.corelib.api.data.SharedStateRepository;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.log.DungeonLogTag;
 
 public final class PartiesStore {
@@ -31,13 +31,13 @@ public final class PartiesStore {
     private static final String DATABASE_NAMESPACE = "dungeon.party";
 
     private final Plugin plugin;
-    private final MessageService messages;
-    private final ExecutionDispatcher dispatcher;
+    private final MessageAccess messages;
+    private final EmakiScheduling dispatcher;
     private final File file;
     private final Map<UUID, Party> parties = new ConcurrentHashMap<>();
     private volatile SharedStateRepository sharedState;
 
-    public PartiesStore(Plugin plugin, MessageService messages, ExecutionDispatcher dispatcher, File dataFolder) {
+    public PartiesStore(Plugin plugin, MessageAccess messages, EmakiScheduling dispatcher, File dataFolder) {
         this.plugin = plugin;
         this.messages = messages;
         this.dispatcher = dispatcher;

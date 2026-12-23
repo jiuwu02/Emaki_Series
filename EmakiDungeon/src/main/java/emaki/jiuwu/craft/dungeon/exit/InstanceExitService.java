@@ -8,9 +8,9 @@ import org.bukkit.entity.Player;
 
 import emaki.jiuwu.craft.corelib.api.chat.ChatInputRequest;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceCoordinator;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
@@ -25,8 +25,8 @@ public final class InstanceExitService {
     private static final List<String> CANCEL_KEYWORDS = List.of("取消", "cancel");
 
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
-    private final MessageService messages;
+    private final EmakiScheduling dispatcher;
+    private final MessageAccess messages;
     private final ChatInputService chatInput;
     private final RecoveryService recovery;
     private final SnapshotManager snapshots;
@@ -34,8 +34,8 @@ public final class InstanceExitService {
     private final InstanceRegistry registry;
 
     public InstanceExitService(Plugin plugin,
-            ExecutionDispatcher dispatcher,
-            MessageService messages,
+            EmakiScheduling dispatcher,
+            MessageAccess messages,
             ChatInputService chatInput,
             RecoveryService recovery,
             SnapshotManager snapshots,

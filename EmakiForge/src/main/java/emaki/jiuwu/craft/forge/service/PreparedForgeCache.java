@@ -2,8 +2,8 @@ package emaki.jiuwu.craft.forge.service;
 
 import org.bukkit.inventory.ItemStack;
 
-import emaki.jiuwu.craft.corelib.assembly.EmakiItemAssemblyRequest;
-import emaki.jiuwu.craft.corelib.cache.CacheManager;
+import emaki.jiuwu.craft.corelib.api.assembly.EmakiItemAssemblyRequest;
+import emaki.jiuwu.craft.corelib.api.cache.CacheManager;
 
 final class PreparedForgeCache {
 
@@ -11,7 +11,7 @@ final class PreparedForgeCache {
     private static final long CACHE_TTL_MILLIS = 30_000L;
 
     private final CacheManager<String, ForgeService.PreparedForge> cache =
-            new CacheManager<>(CACHE_SIZE, CACHE_TTL_MILLIS);
+            CacheManager.create(CACHE_SIZE, CACHE_TTL_MILLIS);
 
     ForgeService.PreparedForge get(String key) {
         return copy(cache.get(key));

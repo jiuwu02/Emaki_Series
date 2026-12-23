@@ -10,14 +10,14 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.gui.GuiOpenRequest;
-import emaki.jiuwu.craft.corelib.gui.GuiPagination;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiSession;
-import emaki.jiuwu.craft.corelib.gui.GuiSlot;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiOpenRequest;
+import emaki.jiuwu.craft.corelib.api.gui.GuiPagination;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSession;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSlot;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.kits.EmakiKitsPlugin;
 import emaki.jiuwu.craft.kits.service.KitService;
 
@@ -29,14 +29,14 @@ public final class InviteTopService {
     private final EmakiKitsPlugin plugin;
     private final GuiService guiService;
     private final GuiTemplateLoader templates;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final KitService service;
     private final Map<UUID, List<InviteEntry>> snapshots = new ConcurrentHashMap<>();
     private final InviteTopGuiRenderer renderer;
     private final InviteTopGuiInteractionController interactionController;
 
     public InviteTopService(EmakiKitsPlugin plugin, GuiService guiService, GuiTemplateLoader templates,
-                            MessageService messages, KitService service) {
+                            MessageAccess messages, KitService service) {
         this.plugin = plugin;
         this.guiService = guiService;
         this.templates = templates;
@@ -156,7 +156,7 @@ public final class InviteTopService {
         }
     }
 
-    MessageService messages() {
+    MessageAccess messages() {
         return messages;
     }
 

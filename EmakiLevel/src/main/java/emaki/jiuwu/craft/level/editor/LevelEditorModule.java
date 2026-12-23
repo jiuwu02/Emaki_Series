@@ -1,5 +1,6 @@
 package emaki.jiuwu.craft.level.editor;
 
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -20,23 +21,23 @@ import emaki.jiuwu.craft.corelib.api.item.ItemComponentPatch;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.editor.EditorBrowserRoot;
-import emaki.jiuwu.craft.corelib.editor.EditorField;
-import emaki.jiuwu.craft.corelib.editor.EditorFieldSpec;
-import emaki.jiuwu.craft.corelib.editor.EditorMenuMeta;
-import emaki.jiuwu.craft.corelib.editor.EditorModule;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.editor.EditorSession;
-import emaki.jiuwu.craft.corelib.editor.EditorValidator;
-import emaki.jiuwu.craft.corelib.editor.YamlTextDocument;
-import emaki.jiuwu.craft.corelib.gui.GuiClickContext;
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.editor.EditorBrowserRoot;
+import emaki.jiuwu.craft.corelib.api.editor.EditorField;
+import emaki.jiuwu.craft.corelib.api.editor.EditorFieldSpec;
+import emaki.jiuwu.craft.corelib.api.editor.EditorMenuMeta;
+import emaki.jiuwu.craft.corelib.api.editor.EditorModule;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.editor.EditorSession;
+import emaki.jiuwu.craft.corelib.api.editor.EditorValidator;
+import emaki.jiuwu.craft.corelib.api.editor.YamlTextDocument;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
 import emaki.jiuwu.craft.level.EmakiLevelPlugin;
 import emaki.jiuwu.craft.level.config.LevelTypeConfig;
 import emaki.jiuwu.craft.level.config.RequirementConfig;
 import emaki.jiuwu.craft.level.config.SourceRuleConfig;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public final class LevelEditorModule implements EditorModule {
 
@@ -134,17 +135,17 @@ public final class LevelEditorModule implements EditorModule {
             });
 
     private final EmakiLevelPlugin plugin;
-    private EditorService service;
+    private EditorHost service;
 
     public LevelEditorModule(EmakiLevelPlugin plugin) {
         this.plugin = plugin;
     }
 
-    public void bind(EditorService service) {
+    public void bind(EditorHost service) {
         this.service = service;
     }
 
-    public EditorService service() {
+    public EditorHost service() {
         return service;
     }
 
@@ -170,7 +171,7 @@ public final class LevelEditorModule implements EditorModule {
                 "minecraft:custom_name", ItemComponentPatch.set("<white>" + name + "</white>"),
                 "minecraft:lore", ItemComponentPatch.set(List.of(
                         "<dark_gray>" + session.document().path() + "</dark_gray>"))));
-        return GuiItemBuilder.build(definition, Map.of(), plugin.coreLib().configuredItemService());
+        return GuiItemBuilder.build(definition, Map.of(), EmakiCoreLibApi.configuredItemService());
     }
 
     @Override

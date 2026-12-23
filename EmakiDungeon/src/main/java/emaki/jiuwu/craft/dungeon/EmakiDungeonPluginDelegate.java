@@ -18,19 +18,16 @@ import java.util.function.Supplier;
 import java.util.logging.Level;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
 import emaki.jiuwu.craft.corelib.api.contract.ApiStatus;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.debug.DebugCommand;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.metrics.BStatsRegistration;
-import emaki.jiuwu.craft.corelib.plugin.AbstractConfigurableEmakiPlugin;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.debug.DebugCommand;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.plugin.AbstractConfigurableEmakiPlugin;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.dungeon.action.ActionBridge;
 import emaki.jiuwu.craft.dungeon.api.EmakiDungeonApi;
 import emaki.jiuwu.craft.dungeon.apiimpl.ServiceBackedDungeonBridge;
@@ -119,11 +116,11 @@ final class EmakiDungeonPluginDelegate {
         return ownerRef.appConfigLoader;
     }
 
-    MessageService messageService() {
+    MessageAccess messageService() {
         return ownerRef.messageService;
     }
 
-    LanguageLoader languageLoader() {
+    LanguageAccess languageLoader() {
         return ownerRef.languageLoader;
     }
 
@@ -148,7 +145,7 @@ final class EmakiDungeonPluginDelegate {
     }
 
     void dispatchTempItemGrant(DungeonInstance instance, String itemId, int amount, TempItemManager tempItemManager) {
-        EmakiCoreLibApi.requireService(ExecutionDispatcher.class).runGlobal(ownerRef, () -> {
+        EmakiCoreLibApi.scheduling().runGlobal(ownerRef, () -> {
             var world = Bukkit.getWorld(instance.instanceId());
             if (world == null) {
                 return;

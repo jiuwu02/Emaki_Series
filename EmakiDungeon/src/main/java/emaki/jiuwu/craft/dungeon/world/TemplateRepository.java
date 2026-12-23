@@ -13,16 +13,16 @@ import emaki.jiuwu.craft.dungeon.config.DungeonConfig;
 import java.io.IOException;
 import org.bukkit.plugin.java.JavaPlugin;
 import java.util.Map;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class TemplateRepository {
 
     private final JavaPlugin plugin;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final File templateRoot;
 
-    public TemplateRepository(JavaPlugin plugin, MessageService messages, File dataFolder) {
+    public TemplateRepository(JavaPlugin plugin, MessageAccess messages, File dataFolder) {
         this.plugin = plugin;
         this.messages = messages;
         this.templateRoot = new File(dataFolder, "world");

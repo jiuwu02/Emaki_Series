@@ -2,8 +2,8 @@ package emaki.jiuwu.craft.mobs.threat;
 
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.collection.UuidDoubleMap;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.collection.UuidDoubleMap;
 import emaki.jiuwu.craft.mobs.loader.MobSpec;
 import emaki.jiuwu.craft.mobs.loader.ThreatConfig;
 import emaki.jiuwu.craft.mobs.selector.PlayerScoreSnapshot;
@@ -40,7 +40,7 @@ public final class ThreatTableManager implements Listener {
     private final AtomicLong generation = new AtomicLong();
 
     private final Plugin plugin;
-    private final ExecutionDispatcher executionDispatcher;
+    private final EmakiScheduling scheduling;
     private final MobIdentifier mobIdentifier;
     private final Supplier<Map<String, MobSpec>> registry;
     private final ScoreSnapshotService snapshots;
@@ -53,12 +53,12 @@ public final class ThreatTableManager implements Listener {
     private volatile TargetSelectorService targetSelectorService;
 
     public ThreatTableManager(Plugin plugin,
-                               ExecutionDispatcher executionDispatcher,
+                               EmakiScheduling scheduling,
                                MobIdentifier mobIdentifier,
                                Supplier<Map<String, MobSpec>> registry,
                                ScoreSnapshotService snapshots) {
         this.plugin = plugin;
-        this.executionDispatcher = executionDispatcher;
+        this.scheduling = scheduling;
         this.mobIdentifier = mobIdentifier;
         this.registry = registry;
         this.snapshots = snapshots;
@@ -171,14 +171,14 @@ public final class ThreatTableManager implements Listener {
         double amount = event.getAmount();
         player.getNearbyEntities(radius, radius, radius).forEach(nearby -> {
             if (!(nearby instanceof LivingEntity mob)) return;
-            executionDispatcher.runEntity(plugin, mob, () -> {
+            scheduling.runForEntity(plugin, mob, () -> {
                 String mobId = mobIdentifier.readId(mob);
                 if (mobId == null) return;
                 MobSpec spec = registry.get().get(mobId);
                 if (spec == null || spec.threatConfig() == null || !spec.threatConfig().enabled()) return;
                 double weight = spec.threatConfig().weights().healing();
                 addThreat(mob.getUniqueId(), playerUid, amount * weight);
-            });
+            }, null);
         });
     }
 
@@ -200,7 +200,7 @@ public final class ThreatTableManager implements Listener {
     }
 
     private TaskToken scheduleDecay() {
-        return executionDispatcher.runGlobalTimer(plugin, () -> {
+        return scheduling.runGlobalTimer(plugin, () -> {
             if (closed) return;
             long cycle = decayCycles.incrementAndGet();
             long expectedGeneration = generation.get();
@@ -210,13 +210,13 @@ public final class ThreatTableManager implements Listener {
                     removeEntityState(entityUid);
                     return;
                 }
-                executionDispatcher.runEntity(plugin, entity,
+                scheduling.runForEntity(plugin, entity,
                         () -> processThreatTable(entity, table, expectedGeneration),
                         () -> removeEntityState(entityUid));
             });
             lockingEntities.forEach((entityUid, entry) -> {
                 if (cycle % entry.intervalCycles() != 0L) return;
-                executionDispatcher.runEntity(plugin, entry.entity(),
+                scheduling.runForEntity(plugin, entry.entity(),
                         () -> lockTarget(entityUid, entry, expectedGeneration),
                         () -> lockingEntities.remove(entityUid, entry));
             });

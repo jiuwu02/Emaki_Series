@@ -22,17 +22,17 @@ import emaki.jiuwu.craft.attribute.service.ContributionProviderRegistrationRegis
 import emaki.jiuwu.craft.attribute.service.AttributeSlotRegistry;
 import emaki.jiuwu.craft.attribute.service.ItemContributionGateRegistry;
 import emaki.jiuwu.craft.attribute.script.AttributeScriptBridge;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.attribute.service.ParentAttributeDataStore;
 import emaki.jiuwu.craft.attribute.service.ParentAttributeService;
 import emaki.jiuwu.craft.attribute.service.PdcAttributeService;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.runtime.RuntimeComponents;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.runtime.RuntimeComponents;
 
 record AttributeRuntimeComponents(EmakiScheduling scheduling,
         AttributeRegistry attributeRegistry,
@@ -46,8 +46,8 @@ record AttributeRuntimeComponents(EmakiScheduling scheduling,
         AttributeSlotRegistry attributeSlotRegistry,
         ContributionProviderRegistrationRegistry contributionProviderRegistrationRegistry,
         AttributeScriptBridge attributeScriptBridge,
-        LanguageLoader languageLoader,
-        MessageService messageService,
+        LanguageAccess languageLoader,
+        MessageAccess messageService,
         EmakiAttributeApi.Bridge emakiAttributeBridge,
         PdcAttributeService pdcAttributeService,
         ParentAttributeDataStore parentAttributeDataStore,
@@ -61,7 +61,7 @@ record AttributeRuntimeComponents(EmakiScheduling scheduling,
         MythicBridge mythicBridge,
         ChatInputService chatInputService,
         AttributeEditorModule editorModule,
-        EditorService editorService) implements RuntimeComponents {
+        EditorHost editorService) implements RuntimeComponents {
 
     @Override
     public Map<Class<?>, Object> services() {
@@ -78,8 +78,8 @@ record AttributeRuntimeComponents(EmakiScheduling scheduling,
                 RuntimeComponents.component(AttributeSlotRegistry.class, attributeSlotRegistry),
                 RuntimeComponents.component(ContributionProviderRegistrationRegistry.class, contributionProviderRegistrationRegistry),
                 RuntimeComponents.component(AttributeScriptBridge.class, attributeScriptBridge),
-                RuntimeComponents.component(LanguageLoader.class, languageLoader),
-                RuntimeComponents.component(MessageService.class, messageService),
+                RuntimeComponents.component(LanguageAccess.class, languageLoader),
+                RuntimeComponents.component(MessageAccess.class, messageService),
                 RuntimeComponents.component(EmakiAttributeApi.Bridge.class, emakiAttributeBridge),
                 RuntimeComponents.component(PdcAttributeService.class, pdcAttributeService),
                 RuntimeComponents.component(ParentAttributeDataStore.class, parentAttributeDataStore),

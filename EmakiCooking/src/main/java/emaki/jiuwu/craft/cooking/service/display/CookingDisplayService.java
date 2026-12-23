@@ -2,7 +2,7 @@ package emaki.jiuwu.craft.cooking.service.display;
 
 import emaki.jiuwu.craft.cooking.model.StationCoordinates;
 import emaki.jiuwu.craft.cooking.model.StationType;
-import emaki.jiuwu.craft.corelib.display.ItemDisplayService;
+import emaki.jiuwu.craft.corelib.api.display.ItemDisplayService;
 
 public final class CookingDisplayService {
 

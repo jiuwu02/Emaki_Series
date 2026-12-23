@@ -1,4 +1,6 @@
 package emaki.jiuwu.craft.dungeon;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionEvaluator;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -22,7 +24,7 @@ import java.util.logging.Level;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
 import emaki.jiuwu.craft.corelib.api.condition.CoreCondition;
 import emaki.jiuwu.craft.dungeon.flow.DungeonConditions;
 import emaki.jiuwu.craft.corelib.api.condition.CoreConditionRegistration;
@@ -32,17 +34,17 @@ import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
 import emaki.jiuwu.craft.corelib.api.data.SharedStateRepository;
 import emaki.jiuwu.craft.corelib.api.text.ConsoleOutputs;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.debug.DebugCommand;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.metrics.BStatsRegistration;
-import emaki.jiuwu.craft.corelib.plugin.AbstractConfigurableEmakiPlugin;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.text.LogMessagesProvider;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.debug.DebugCommand;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.metrics.MetricsRegistration;
+import emaki.jiuwu.craft.corelib.api.plugin.AbstractConfigurableEmakiPlugin;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccessProvider;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.dungeon.action.ActionBridge;
 import emaki.jiuwu.craft.dungeon.api.EmakiDungeonApi;
 import emaki.jiuwu.craft.dungeon.apiimpl.ServiceBackedDungeonBridge;
@@ -131,11 +133,11 @@ import java.util.UUID;
 import org.bukkit.permissions.Permission;
 import org.bukkit.permissions.PermissionDefault;
 import org.bukkit.plugin.PluginManager;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.dungeon.log.DungeonLogTag;
 
-public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements LogMessagesProvider {
+public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements MessageAccessProvider {
 
     private static final String MODULE = "dungeon";
     private static final String ROOT_COMMAND = "edungeon";
@@ -160,8 +162,8 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
     private final List<CoreConditionRegistration> conditionRegistrations = new CopyOnWriteArrayList<>();
 
     YamlConfigLoader<AppConfig> appConfigLoader;
-    MessageService messageService;
-    LanguageLoader languageLoader;
+    MessageAccess messageService;
+    LanguageAccess languageLoader;
     private ServiceBackedDungeonBridge bridge;
     DebugCommand debugCommand;
     InstanceCoordinator coordinator;
@@ -175,7 +177,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
     private TeleportGuard teleportGuard;
     private ChatInputService chatInputService;
     private GuiService guiService;
-    private emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader guiTemplates;
+    private emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader guiTemplates;
     private DungeonCommandRouter router;
     private RegionTracker regionTracker;
     private PlayerStateService stateService;
@@ -201,7 +203,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
     private InstanceHudService hud;
     private MatchmakingService matchmaking;
     private DungeonBetterHudBridge betterHudBridge;
-    private BStatsRegistration metrics;
+    private MetricsRegistration metrics;
     boolean runtimeInitialized;
     private final Set<String> registeredDungeonPermissions =
             ConcurrentHashMap.newKeySet();
@@ -216,9 +218,9 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
                 STARTUP_ASCII_START_COLOR, STARTUP_ASCII_END_COLOR);
         LogTags.registerTags(this, DungeonLogTag.values());
         shutdownStarted.set(false);
-        languageLoader = new LanguageLoader(this);
+        languageLoader = EmakiCoreLibApi.createModuleLanguageAccess(this);
         languageLoader.load();
-        messageService = new MessageService(this, DEFAULT_PREFIX,
+        messageService = EmakiCoreLibApi.createModuleMessageAccess(this, DEFAULT_PREFIX,
                 languageLoader::getMessage,
                 (key, replacements) -> {
                     String template = languageLoader.getMessage(key);
@@ -237,8 +239,8 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         appConfigLoader = new YamlConfigLoader<>(this, "config.yml", "config.yml",
                 AppConfig::defaults, AppConfig::parse, "console.loader_config_load_error", "version");
         appConfigLoader.load();
-        setDebugLogger(new DebugLogger(this, languageLoader));
-        debugLogger().setFallbackLoader(EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).languageLoader());
+        setDebugLogger(EmakiCoreLibApi.createModuleDebugLogger(this, languageLoader));
+        debugLogger().setFallbackLoader(EmakiCoreLibApi.getService(LanguageAccess.class));
         debugCommand = new DebugCommand(debugLogger(), DEBUG_MODULES, getName());
         ensureDataDirectories();
         bootstrapInstanceRuntime();
@@ -246,7 +248,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         installPublicApi();
         registerDungeonConditions();
         ensureBetterHudBridge();
-        metrics = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).registerBStats(this, BSTATS_PLUGIN_ID);
+        metrics = EmakiCoreLibApi.registerMetrics(this, BSTATS_PLUGIN_ID);
         runtimeInitialized = true;
         messageService.info(LogTag.STARTUP, "console.plugin_starting");
         messageService.info(LogTag.STARTUP, "console.plugin_started");
@@ -428,9 +430,9 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
     @Override
     public YamlConfigLoader<AppConfig> appConfigLoader() { return new EmakiDungeonPluginDelegate(this).appConfigLoader(); }
 
-    public MessageService messageService() { return new EmakiDungeonPluginDelegate(this).messageService(); }
+    public MessageAccess messageService() { return new EmakiDungeonPluginDelegate(this).messageService(); }
 
-    public LanguageLoader languageLoader() { return new EmakiDungeonPluginDelegate(this).languageLoader(); }
+    public LanguageAccess languageLoader() { return new EmakiDungeonPluginDelegate(this).languageLoader(); }
 
     public DebugCommand debugCommand() { return new EmakiDungeonPluginDelegate(this).debugCommand(); }
 
@@ -489,7 +491,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
             try {
                 Files.createDirectories(getDataFolder().toPath().resolve(relative));
             } catch (java.io.IOException ignored) {
-                emaki.jiuwu.craft.corelib.debug.FailureRecorder.recordIgnoredFailure(getName(), "EmakiDungeonPlugin.java#ensure", ignored);
+                emaki.jiuwu.craft.corelib.api.debug.FailureRecorder.recordIgnoredFailure(getName(), "EmakiDungeonPlugin.java#ensure", ignored);
             }
         }
     }
@@ -500,8 +502,8 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         if (appConfig.debugEnabled()) {
             debugLogger().enableAll();
         }
-        EmakiCoreLibPlugin coreLib = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
-        ExecutionDispatcher dispatcher = coreLib.executionDispatcher();
+        CoreLibHost coreLib = EmakiCoreLibApi.requireService(CoreLibHost.class);
+        EmakiScheduling dispatcher = EmakiCoreLibApi.scheduling();
         File worldContainer = Bukkit.getWorldContainer();
         TemplateRepository templates = new TemplateRepository(this, messageService, getDataFolder());
 
@@ -673,12 +675,12 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
                 templates, appConfigSupplier);
         matchmaking.start();
 
-        guiService = new GuiService(this, dispatcher, coreLib.asyncTaskScheduler(),
+        guiService = new GuiService(this, EmakiCoreLibApi.scheduling(), coreLib.asyncTaskScheduler(),
                 coreLib.performanceMonitor(), coreLib.guiBackend());
         emaki.jiuwu.craft.dungeon.editor.GuiResourceReleaser.release(this);
-        guiTemplates = new emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader(this);
+        guiTemplates = new emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader(this);
         guiTemplates.load();
-        chatInputService = new ChatInputService(this, dispatcher);
+        chatInputService = new ChatInputService(this, EmakiCoreLibApi.scheduling());
         editorService = new emaki.jiuwu.craft.dungeon.editor.EditorService(this, dispatcher, messageService,
                 chatInputService, cloner, disposer, templates, editorStates, worldContainer, getDataFolder());
         editorService.bindPool(pool);
@@ -691,7 +693,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         editorService.bindGui(editorGui);
         var moduleMarkers = new emaki.jiuwu.craft.dungeon.editor.EditorModuleMarkers(
                 this, dispatcher, messageService,
-                EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).textDisplayService());
+                EmakiCoreLibApi.requireService(CoreLibHost.class).textDisplayService());
         editorService.bindMarkers(moduleMarkers);
         if (randomService != null) {
             randomService.bindDomains(editorService.domains());
@@ -980,10 +982,10 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
                 new emaki.jiuwu.craft.dungeon.flow.TriggerCounter());
         var runtime = new emaki.jiuwu.craft.dungeon.flow.FlowRuntime(
                 instance, definition, adjudicator, messageService, teleportGuard::permit,
-                this, EmakiCoreLibApi.requireService(ExecutionDispatcher.class));
+                this, EmakiCoreLibApi.scheduling());
         var gateController = new emaki.jiuwu.craft.dungeon.flow.GateController(this, instance, debugLogger());
         var waveController = new emaki.jiuwu.craft.dungeon.flow.WaveController(
-                this, EmakiCoreLibApi.requireService(ExecutionDispatcher.class), instance,
+                this, EmakiCoreLibApi.scheduling(), instance,
                 new emaki.jiuwu.craft.dungeon.flow.MobSource(debugLogger()), debugLogger(), configOf);
         gateController.bindWaveController(waveController);
         var controllers = new emaki.jiuwu.craft.dungeon.flow.GameplayControllers(

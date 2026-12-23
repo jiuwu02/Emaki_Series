@@ -13,7 +13,7 @@ import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerHandler;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerSubscription;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.skills.log.SkillsLogTag;
 import emaki.jiuwu.craft.skills.model.CastAttemptResult;
 import emaki.jiuwu.craft.skills.model.SkillDefinition;
@@ -26,12 +26,12 @@ public final class PassiveTriggerDispatcher {
     private final Plugin plugin;
     private final PlayerSkillStateService stateService;
     private final CastAttemptService castAttemptService;
-    private final MessageService messageService;
+    private final MessageAccess messageService;
 
     public PassiveTriggerDispatcher(Plugin plugin,
             PlayerSkillStateService stateService,
             CastAttemptService castAttemptService,
-            MessageService messageService) {
+            MessageAccess messageService) {
         this.plugin = plugin;
         this.stateService = stateService;
         this.castAttemptService = castAttemptService;

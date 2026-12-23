@@ -2,8 +2,8 @@ package emaki.jiuwu.craft.item.model;
 
 import java.util.List;
 
-import emaki.jiuwu.craft.corelib.condition.ConditionBlock;
-import emaki.jiuwu.craft.corelib.condition.ConditionGroup;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionBlock;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionGroup;
 
 public record ItemConditions(ConditionBlock block) {
 

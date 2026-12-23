@@ -6,9 +6,9 @@ import java.util.Optional;
 import java.util.Set;
 
 import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
-import emaki.jiuwu.craft.corelib.action.pipeline.registry.RegisteredStage;
-import emaki.jiuwu.craft.corelib.action.pipeline.registry.RegisteredTrigger;
-import emaki.jiuwu.craft.corelib.action.pipeline.registry.StageRegistry;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.registry.RegisteredStage;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.registry.RegisteredTrigger;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.registry.StageRegistry;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionGate;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionSource;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionStage;
@@ -17,8 +17,8 @@ import emaki.jiuwu.craft.corelib.api.action.CoreTargetRequirement;
 import emaki.jiuwu.craft.corelib.api.action.descriptor.CoreActionStageDescriptor;
 import emaki.jiuwu.craft.corelib.api.action.descriptor.CoreActionTriggerDescriptor;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.Map;
 import java.util.logging.Level;
 

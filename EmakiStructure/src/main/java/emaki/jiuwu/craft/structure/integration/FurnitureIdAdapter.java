@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.structure.integration;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
 import emaki.jiuwu.craft.corelib.api.furniture.FurnitureBridge;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import org.bukkit.block.Block;
@@ -25,7 +25,7 @@ public final class FurnitureIdAdapter {
     private final List<String> presentSources;
 
     public FurnitureIdAdapter() {
-        EmakiCoreLibPlugin coreLib = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
+        CoreLibHost coreLib = EmakiCoreLibApi.requireService(CoreLibHost.class);
         this.itemsAdder = coreLib.itemsAdderFurnitureBridge();
         this.oraxen = coreLib.oraxenFurnitureBridge();
         this.nexo = coreLib.nexoFurnitureBridge();

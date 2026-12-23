@@ -2,32 +2,35 @@ package emaki.jiuwu.craft.corelib;
 
 import java.util.Map;
 
-import emaki.jiuwu.craft.corelib.action.pipeline.exec.StageDispatcher;
-import emaki.jiuwu.craft.corelib.assembly.EmakiItemAssemblyService;
-import emaki.jiuwu.craft.corelib.async.AsyncFileService;
-import emaki.jiuwu.craft.corelib.async.AsyncTaskScheduler;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigPrecheckService;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.dialog.DialogService;
-import emaki.jiuwu.craft.corelib.display.ItemDisplayService;
-import emaki.jiuwu.craft.corelib.display.TextDisplayService;
-import emaki.jiuwu.craft.corelib.event.gameplay.GameplayEventPublisher;
-import emaki.jiuwu.craft.corelib.gui.GuiBackend;
-import emaki.jiuwu.craft.corelib.gui.GuiBackendRegistry;
-import emaki.jiuwu.craft.corelib.item.ConfiguredItemService;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.exec.StageDispatcher;
+import emaki.jiuwu.craft.corelib.api.assembly.EmakiItemAssemblyService;
+import emaki.jiuwu.craft.corelib.api.async.AsyncFileService;
+import emaki.jiuwu.craft.corelib.api.async.AsyncTaskScheduler;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigPrecheckService;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.dialog.DialogService;
+import emaki.jiuwu.craft.corelib.api.display.ItemDisplayService;
+import emaki.jiuwu.craft.corelib.api.display.TextDisplayService;
+import emaki.jiuwu.craft.corelib.api.event.gameplay.GameplayEventPublisher;
+import emaki.jiuwu.craft.corelib.api.gui.GuiBackend;
+import emaki.jiuwu.craft.corelib.api.gui.GuiBackendRegistry;
+import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemService;
+import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemAccess;
 import emaki.jiuwu.craft.corelib.item.ItemSourceIntegrationCoordinator;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.loader.LanguageLoader;
 import emaki.jiuwu.craft.corelib.metrics.BStatsService;
-import emaki.jiuwu.craft.corelib.monitor.PerformanceMonitor;
-import emaki.jiuwu.craft.corelib.runtime.CorePluginLifecycle;
-import emaki.jiuwu.craft.corelib.runtime.RuntimeComponents;
+import emaki.jiuwu.craft.corelib.api.monitor.PerformanceMonitor;
+import emaki.jiuwu.craft.corelib.api.runtime.CorePluginLifecycle;
+import emaki.jiuwu.craft.corelib.api.runtime.RuntimeComponents;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.AsyncYamlFiles;
+import emaki.jiuwu.craft.corelib.api.yaml.AsyncYamlFiles;
 
 record CoreLibRuntimeComponents(LanguageLoader languageLoader,
         MessageService messageService,
         BStatsService bStatsService,
-        DebugLogger debugLogger,
+        DebugLoggerAccess debugLogger,
         ItemSourceIntegrationCoordinator itemSourceIntegrationCoordinator,
         ConfiguredItemService configuredItemService,
         ConfigPrecheckService configPrecheckService,
@@ -48,7 +51,9 @@ record CoreLibRuntimeComponents(LanguageLoader languageLoader,
     @Override
     public Map<Class<?>, Object> services() {
         return RuntimeComponents.services(
+                RuntimeComponents.component(LanguageAccess.class, languageLoader),
                 RuntimeComponents.component(LanguageLoader.class, languageLoader),
+                RuntimeComponents.component(MessageAccess.class, messageService),
                 RuntimeComponents.component(MessageService.class, messageService),
                 RuntimeComponents.component(BStatsService.class, bStatsService),
                 RuntimeComponents.component(PerformanceMonitor.class, performanceMonitor),
@@ -58,6 +63,7 @@ record CoreLibRuntimeComponents(LanguageLoader languageLoader,
                 RuntimeComponents.component(CorePluginLifecycle.class, corePluginLifecycle),
                 RuntimeComponents.component(ConfigPrecheckService.class, configPrecheckService),
                 RuntimeComponents.component(ConfiguredItemService.class, configuredItemService),
+                RuntimeComponents.component(ConfiguredItemAccess.class, configuredItemService),
                 RuntimeComponents.component(EmakiItemAssemblyService.class, itemAssemblyService));
     }
 }

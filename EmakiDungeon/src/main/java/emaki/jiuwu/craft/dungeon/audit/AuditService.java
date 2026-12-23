@@ -14,9 +14,9 @@ import java.util.Map;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.config.AppConfig;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public final class AuditService implements AutoCloseable {
 
@@ -27,7 +27,7 @@ public final class AuditService implements AutoCloseable {
 
     private final File logsDirectory;
     private final Supplier<AppConfig> config;
-    private final MessageService messages;
+    private final MessageAccess messages;
 
     private final Object lock = new Object();
     private LocalDate currentDay;
@@ -35,7 +35,7 @@ public final class AuditService implements AutoCloseable {
     private String currentFile = "";
     private boolean writeFailed;
 
-    public AuditService(File dataFolder, Supplier<AppConfig> config, MessageService messages) {
+    public AuditService(File dataFolder, Supplier<AppConfig> config, MessageAccess messages) {
         this.logsDirectory = new File(dataFolder, "logs");
         this.config = config;
         this.messages = messages;

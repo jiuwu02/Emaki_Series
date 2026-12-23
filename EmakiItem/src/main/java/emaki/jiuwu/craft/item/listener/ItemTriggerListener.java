@@ -35,7 +35,7 @@ import org.bukkit.persistence.PersistentDataType;
 import emaki.jiuwu.craft.corelib.api.item.EquipmentSlotMatcher;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.trigger.TriggerIds;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
 import emaki.jiuwu.craft.item.EmakiItemPlugin;
 import emaki.jiuwu.craft.item.trigger.EquipmentSourceResolver;
 import emaki.jiuwu.craft.item.trigger.ProficiencyGuard;
@@ -72,7 +72,7 @@ public final class ItemTriggerListener implements Listener {
         }
         Player player = event.getPlayer();
         EmakiItemDefinition definition = held(player);
-        DebugLogger debugLogger = interactDebug(player);
+        DebugLoggerAccess debugLogger = interactDebug(player);
         if (event.getHand() == EquipmentSlot.OFF_HAND) {
             logInteract(debugLogger, player, event, definition, false);
             return;
@@ -373,12 +373,12 @@ public final class ItemTriggerListener implements Listener {
         ), consumed);
     }
 
-    private DebugLogger interactDebug(Player player) {
-        DebugLogger debugLogger = plugin.debugLogger();
+    private DebugLoggerAccess interactDebug(Player player) {
+        DebugLoggerAccess debugLogger = plugin.debugLogger();
         return debugLogger != null && debugLogger.shouldLog("action", player) ? debugLogger : null;
     }
 
-    private void logInteract(DebugLogger debugLogger,
+    private void logInteract(DebugLoggerAccess debugLogger,
             Player player,
             PlayerInteractEvent event,
             EmakiItemDefinition definition,

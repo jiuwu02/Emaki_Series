@@ -18,8 +18,8 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.item.api.ItemState;
 import emaki.jiuwu.craft.item.api.ItemStateKey;
 import emaki.jiuwu.craft.item.api.ItemStateMetadata;
@@ -30,7 +30,7 @@ import emaki.jiuwu.craft.item.api.ItemStateType;
 import emaki.jiuwu.craft.item.api.event.ItemStateChangeEvent;
 import emaki.jiuwu.craft.item.api.event.ItemStateThresholdEvent;
 import emaki.jiuwu.craft.item.model.ItemStateConfig;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public final class EmakiItemStateService implements ItemState {
 
@@ -38,22 +38,22 @@ public final class EmakiItemStateService implements ItemState {
     private static final String THRESHOLD_LAYOUT_PREFIX = ItemStateSchema.METADATA_PREFIX + "threshold_layout_";
 
     private final Supplier<ItemStateConfig> configSupplier;
-    private final Supplier<DebugLogger> debugLoggerSupplier;
-    private final Supplier<MessageService> messageServiceSupplier;
+    private final Supplier<DebugLoggerAccess> debugLoggerSupplier;
+    private final Supplier<MessageAccess> messageServiceSupplier;
 
     public EmakiItemStateService() {
         this(null, null, null);
     }
 
     public EmakiItemStateService(Supplier<ItemStateConfig> configSupplier,
-            Supplier<DebugLogger> debugLoggerSupplier,
-            Supplier<MessageService> messageServiceSupplier) {
+            Supplier<DebugLoggerAccess> debugLoggerSupplier,
+            Supplier<MessageAccess> messageServiceSupplier) {
         this.configSupplier = configSupplier;
         this.debugLoggerSupplier = debugLoggerSupplier;
         this.messageServiceSupplier = messageServiceSupplier;
     }
 
-    private DebugLogger debugLogger() {
+    private DebugLoggerAccess debugLogger() {
         return debugLoggerSupplier == null ? null : debugLoggerSupplier.get();
     }
 
@@ -506,7 +506,7 @@ public final class EmakiItemStateService implements ItemState {
     }
 
     private void logClamp(ItemStateKey<?> key, Object requested, Object stored, Player holder) {
-        DebugLogger debugLogger = debugLogger();
+        DebugLoggerAccess debugLogger = debugLogger();
         if (debugLogger == null || !debugLogger.shouldLog("item_state", holder)) {
             return;
         }
@@ -517,7 +517,7 @@ public final class EmakiItemStateService implements ItemState {
     }
 
     private void logMigration(ItemStateConfig.Migration step) {
-        DebugLogger debugLogger = debugLogger();
+        DebugLoggerAccess debugLogger = debugLogger();
         if (debugLogger == null || !debugLogger.shouldLog("item_state", (Player) null)) {
             return;
         }

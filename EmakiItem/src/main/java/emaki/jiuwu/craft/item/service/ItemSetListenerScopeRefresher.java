@@ -22,9 +22,9 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
 
-import emaki.jiuwu.craft.corelib.action.ActionContext;
-import emaki.jiuwu.craft.corelib.assembly.ItemOperationLedger;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
+import emaki.jiuwu.craft.corelib.api.action.ActionContext;
+import emaki.jiuwu.craft.corelib.api.assembly.ItemOperationLedger;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.item.EquipmentSlotMatcher;
 import emaki.jiuwu.craft.corelib.api.item.ItemTextBridge;
@@ -49,7 +49,7 @@ import emaki.jiuwu.craft.item.service.ItemSetPresentationCalculator.SetItemMutat
 import emaki.jiuwu.craft.item.service.ItemSetPresentationCalculator.SetPresentationInspection;
 import emaki.jiuwu.craft.item.service.ItemSetPresentationCalculator.SetPresentationTarget;
 import emaki.jiuwu.craft.item.api.event.ItemSetBonusChangeEvent;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.item.log.ItemLogTag;
 import java.util.logging.Level;
 
@@ -61,7 +61,7 @@ final class ItemSetListenerScopeRefresher {
     final ItemOperationLedger itemOperationLedger;
     private final ItemSetPresentationCalculator calculator;
     final Supplier<AppConfig> configSupplier;
-    final Supplier<DebugLogger> debugLoggerSupplier;
+    final Supplier<DebugLoggerAccess> debugLoggerSupplier;
     private final Logger logger;
     final EmakiScheduling scheduling;
     private final Set<String> warnedMissingSetDefinitions = ConcurrentHashMap.newKeySet();
@@ -76,7 +76,7 @@ final class ItemSetListenerScopeRefresher {
                                   ItemOperationLedger itemOperationLedger,
                                   ItemSetPresentationCalculator calculator,
                                  Supplier<AppConfig> configSupplier,
-                                 Supplier<DebugLogger> debugLoggerSupplier,
+                                 Supplier<DebugLoggerAccess> debugLoggerSupplier,
                                  Logger logger,
                                  EmakiScheduling scheduling) {
         this.itemLoader = itemLoader;
@@ -545,7 +545,7 @@ final class ItemSetListenerScopeRefresher {
             List<String> sample = newlyMissing.stream().limit(10).toList();
             LogTags.send(logger, ItemLogTag.SET, Level.WARNING, "set.missing_definitions_detected", Map.of("count", newlyMissing.size(), "definitions", sample, "additional", (newlyMissing.size() > sample.size() ? ", additional=" + (newlyMissing.size() - sample.size()) : "")));
         }
-        DebugLogger debugLogger = debugLoggerSupplier.get();
+        DebugLoggerAccess debugLogger = debugLoggerSupplier.get();
         if (debugLogger != null && debugLogger.shouldLog("set", player)) {
             debugLogger.log("set", player, "set.missing_definitions", Map.of(
                     "trigger", Texts.toStringSafe(trigger),
@@ -648,7 +648,7 @@ final class ItemSetListenerScopeRefresher {
                               SetPresentationInspection before,
                               String setId,
                               SetPresentationTarget target) {
-        DebugLogger debugLogger = debugLoggerSupplier.get();
+        DebugLoggerAccess debugLogger = debugLoggerSupplier.get();
         if (debugLogger == null || !debugLogger.shouldLog("set", player)) {
             return;
         }
@@ -683,7 +683,7 @@ final class ItemSetListenerScopeRefresher {
                                 PlayerInventory inventory,
                                 boolean commitStep,
                                 boolean committed) {
-        DebugLogger debugLogger = debugLoggerSupplier.get();
+        DebugLoggerAccess debugLogger = debugLoggerSupplier.get();
         if (debugLogger == null || !debugLogger.shouldLog("set", player)) {
             return;
         }

@@ -11,21 +11,20 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
-import org.bukkit.plugin.java.JavaPlugin;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
-import emaki.jiuwu.craft.corelib.async.AsyncFileService;
-import emaki.jiuwu.craft.corelib.debug.DebugCommand;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.plugin.AbstractConfigurableEmakiPlugin;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.text.LogMessagesProvider;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.async.AsyncFileAccess;
+import emaki.jiuwu.craft.corelib.api.debug.DebugCommand;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.plugin.AbstractConfigurableEmakiPlugin;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccessProvider;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.dummy.command.DummyCommandAdapter;
 import emaki.jiuwu.craft.dummy.command.DummyCommandRouter;
 import emaki.jiuwu.craft.dummy.config.AppConfig;
@@ -38,11 +37,10 @@ import emaki.jiuwu.craft.dummy.transport.DummyTransport;
 import emaki.jiuwu.craft.dummy.transport.mcpl.McplTransport;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 
-import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 
-public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements LogMessagesProvider {
+public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig> implements MessageAccessProvider {
 
     private static final String ROOT_COMMAND = "edummy";
     private static final Set<String> DEBUG_MODULES = Set.of("dummy");
@@ -52,20 +50,21 @@ public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
     private final AtomicBoolean shutdownStarted = new AtomicBoolean(false);
 
     private YamlConfigLoader<AppConfig> appConfigLoader;
-    private LanguageLoader languageLoader;
-    private MessageService messageService;
+    private LanguageAccess languageLoader;
+    private MessageAccess messageService;
     private DebugCommand debugCommand;
     private DummyLogger dummyLogger;
     private DummyManager manager;
     private ScenarioEngine engine;
-    private AsyncFileService.FileScope fileScope;
+    private AsyncFileAccess.FileScope fileScope;
     private ServerEventBridge bridge;
     private DummyCommandRouter router;
     private boolean runtimeInitialized;
-    private ScheduledTask movementTask;
-    private ScheduledTask scenarioTask;
-    private ScheduledTask reconcileTask;
-    private ScheduledTask pickupTask;
+    private EmakiScheduling scheduling;
+    private TaskToken movementTask;
+    private TaskToken scenarioTask;
+    private TaskToken reconcileTask;
+    private TaskToken pickupTask;
 
     public EmakiDummyPlugin() {
         super(AppConfig::defaults);
@@ -74,10 +73,10 @@ public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
     @Override
     public void onEnable() {
         shutdownStarted.set(false);
-        languageLoader = new LanguageLoader(this);
+        languageLoader = EmakiCoreLibApi.createModuleLanguageAccess(this);
         languageLoader.load();
-        messageService = new MessageService(this, languageLoader, "EmakiDummy");
-        setDebugLogger(new DebugLogger(this, languageLoader));
+        messageService = EmakiCoreLibApi.createModuleMessageAccess(this, languageLoader, "EmakiDummy");
+        setDebugLogger(EmakiCoreLibApi.createModuleDebugLogger(this, languageLoader));
         debugCommand = new DebugCommand(debugLogger(), DEBUG_MODULES, getName());
         appConfigLoader = new YamlConfigLoader<>(this, "config.yml", "config.yml", AppConfig::defaults,
                 AppConfig::parse, "console.loader_config_load_error", "version");
@@ -97,11 +96,11 @@ public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
             messageService.info(null, "console.log_retention_removed", Map.of("count", removed));
         }
         DummyTransport transport = new McplTransport();
-        ExecutionDispatcher dispatcher = null;
-        AsyncFileService.FileScope scope = null;
+        EmakiScheduling dispatcher = null;
+        AsyncFileAccess.FileScope scope = null;
         try {
-            EmakiCoreLibPlugin coreLib = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
-            dispatcher = coreLib.executionDispatcher();
+            CoreLibHost coreLib = EmakiCoreLibApi.requireService(CoreLibHost.class);
+            dispatcher = EmakiCoreLibApi.scheduling();
             debugLogger().setFallbackLoader(coreLib.languageLoader());
             scope = coreLib.asyncFileScope(this);
         } catch (RuntimeException failure) {
@@ -109,6 +108,7 @@ public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
                     "corelib_services_unavailable reason=" + failure.getMessage());
         }
         fileScope = scope;
+        scheduling = dispatcher;
         manager = new DummyManager(this, this::appConfig, dummyLogger, transport, dispatcher);
         Path dataDirectory = getDataFolder().getAbsoluteFile().toPath();
         Path serverRoot = dataDirectory.getParent().getParent();
@@ -153,10 +153,10 @@ public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         scenarioTask = null;
         reconcileTask = null;
         pickupTask = null;
-        AsyncFileService.FileScope scope = fileScope;
+        AsyncFileAccess.FileScope scope = fileScope;
         fileScope = null;
         if (scope != null) {
-            AsyncFileService.DrainResult result = scope.sealAndDrain(2L, TimeUnit.SECONDS);
+            AsyncFileAccess.DrainResult result = scope.sealAndDrain(2L, TimeUnit.SECONDS);
             if (!result.drained() && dummyLogger != null) {
                 dummyLogger.log(LogLevel.ERROR, "runtime",
                         "async_file_drain_timeout pending=" + result.pendingOperations());
@@ -191,7 +191,7 @@ public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         return appConfigLoader;
     }
 
-    public MessageService messageService() {
+    public MessageAccess messageService() {
         return messageService;
     }
 
@@ -199,7 +199,7 @@ public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         return debugCommand;
     }
 
-    public LanguageLoader languageLoader() {
+    public LanguageAccess languageLoader() {
         return languageLoader;
     }
 
@@ -221,17 +221,30 @@ public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
     }
 
     private void startTimers(AppConfig appConfig) {
+        if (scheduling == null) {
+            dummyLogger.log(LogLevel.ERROR, "runtime", "timers_unscheduled reason=dispatcher_unavailable");
+            return;
+        }
         long movementPeriod = Math.max(1, appConfig.movementIntervalTicks());
         long scenarioPeriod = Math.max(1, appConfig.scenarioPollIntervalTicks());
-        movementTask = Bukkit.getGlobalRegionScheduler().runAtFixedRate(this,
-                task -> manager.tickWalks(), movementPeriod, movementPeriod);
-        pickupTask = Bukkit.getGlobalRegionScheduler().runAtFixedRate(this,
-                task -> manager.tickPickup(), PICKUP_PERIOD_TICKS, PICKUP_PERIOD_TICKS);
-        scenarioTask = Bukkit.getGlobalRegionScheduler().runAtFixedRate(this,
-                task -> tickScenario(), scenarioPeriod, scenarioPeriod);
-        reconcileTask = Bukkit.getGlobalRegionScheduler().runAtFixedRate(this,
-                task -> manager.tickReconcile(),
+        TaskToken movement = scheduling.runGlobalTimer(this, manager::tickWalks, movementPeriod, movementPeriod);
+        TaskToken pickup = scheduling.runGlobalTimer(this, manager::tickPickup,
+                PICKUP_PERIOD_TICKS, PICKUP_PERIOD_TICKS);
+        TaskToken scenario = scheduling.runGlobalTimer(this, this::tickScenario, scenarioPeriod, scenarioPeriod);
+        TaskToken reconcile = scheduling.runGlobalTimer(this, manager::tickReconcile,
                 RECONCILE_PERIOD_TICKS, RECONCILE_PERIOD_TICKS);
+        if (movement.cancelled() || pickup.cancelled() || scenario.cancelled() || reconcile.cancelled()) {
+            cancelTask(movement);
+            cancelTask(pickup);
+            cancelTask(scenario);
+            cancelTask(reconcile);
+            dummyLogger.log(LogLevel.ERROR, "runtime", "timers_unscheduled reason=executor_rejected");
+            return;
+        }
+        movementTask = movement;
+        pickupTask = pickup;
+        scenarioTask = scenario;
+        reconcileTask = reconcile;
     }
 
     private void tickScenario() {
@@ -280,7 +293,7 @@ public class EmakiDummyPlugin extends AbstractConfigurableEmakiPlugin<AppConfig>
         }
     }
 
-    private static void cancelTask(ScheduledTask task) {
+    private static void cancelTask(TaskToken task) {
         if (task != null) {
             task.cancel();
         }

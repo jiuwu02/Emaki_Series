@@ -15,16 +15,16 @@ import org.bukkit.inventory.PlayerInventory;
 
 import emaki.jiuwu.craft.corelib.api.action.ActionResult;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
-import emaki.jiuwu.craft.corelib.economy.EconomyManager;
-import emaki.jiuwu.craft.corelib.inventory.InventoryItemUtil;
+import emaki.jiuwu.craft.corelib.api.economy.EconomyManager;
+import emaki.jiuwu.craft.corelib.api.inventory.InventoryItemUtil;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.gem.EmakiGemPlugin;
 import emaki.jiuwu.craft.gem.model.GemDefinition;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class GemEconomyService {
@@ -137,7 +137,7 @@ public final class GemEconomyService {
 
     private final EmakiGemPlugin plugin;
     private final Supplier<EconomyManager> economyManagerSupplier;
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
     private final Set<UUID> refundedReceipts = Collections.synchronizedSet(
             Collections.newSetFromMap(new LinkedHashMap<UUID, Boolean>() {
                 @Override
@@ -148,7 +148,7 @@ public final class GemEconomyService {
 
     public GemEconomyService(EmakiGemPlugin plugin,
             Supplier<EconomyManager> economyManagerSupplier,
-            ItemSourceService itemSourceService) {
+            ItemSourceAccess itemSourceService) {
         this.plugin = plugin;
         this.economyManagerSupplier = economyManagerSupplier;
         this.itemSourceService = itemSourceService;
@@ -660,7 +660,7 @@ public final class GemEconomyService {
         if (player == null || material == null || material.itemSource() == null || material.amount() <= 0 || plugin == null) {
             return false;
         }
-        ItemStack itemStack = plugin.coreItemSourceService().createItem(material.itemSource(), material.amount());
+        ItemStack itemStack = plugin.coreItemSourceAccess().createItem(material.itemSource(), material.amount());
         if (itemStack == null) {
             return false;
         }

@@ -3,7 +3,7 @@ package emaki.jiuwu.craft.forge.model;
 import java.util.List;
 
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.matcher.Matcher;
+import emaki.jiuwu.craft.corelib.api.matcher.Matcher;
 
 public record ForgeMaterialSpec(
         String item,

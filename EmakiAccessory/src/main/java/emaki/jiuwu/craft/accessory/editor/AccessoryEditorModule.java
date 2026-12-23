@@ -1,5 +1,6 @@
 package emaki.jiuwu.craft.accessory.editor;
 
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -19,16 +20,16 @@ import emaki.jiuwu.craft.corelib.api.item.ItemComponentPatch;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.editor.EditorBrowserRoot;
-import emaki.jiuwu.craft.corelib.editor.EditorFieldSpec;
-import emaki.jiuwu.craft.corelib.editor.EditorMenuMeta;
-import emaki.jiuwu.craft.corelib.editor.EditorModule;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.editor.EditorSession;
-import emaki.jiuwu.craft.corelib.editor.EditorValidator;
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.yaml.YamlDirectoryLoader.LoadedYamlEntry;
+import emaki.jiuwu.craft.corelib.api.editor.EditorBrowserRoot;
+import emaki.jiuwu.craft.corelib.api.editor.EditorFieldSpec;
+import emaki.jiuwu.craft.corelib.api.editor.EditorMenuMeta;
+import emaki.jiuwu.craft.corelib.api.editor.EditorModule;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.editor.EditorSession;
+import emaki.jiuwu.craft.corelib.api.editor.EditorValidator;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlDirectoryLoader.LoadedYamlEntry;
 
 public final class AccessoryEditorModule implements EditorModule {
 
@@ -39,7 +40,7 @@ public final class AccessoryEditorModule implements EditorModule {
     private final DirectoryRoot setsRoot;
     private final DirectoryRoot pagesRoot;
     private final List<EditorBrowserRoot> roots;
-    private EditorService service;
+    private EditorHost service;
 
     public AccessoryEditorModule(EmakiAccessoryPlugin plugin) {
         this.plugin = plugin;
@@ -52,7 +53,7 @@ public final class AccessoryEditorModule implements EditorModule {
         this.roots = List.of(partsRoot, setsRoot, pagesRoot);
     }
 
-    public void bind(EditorService service) {
+    public void bind(EditorHost service) {
         this.service = service;
     }
 
@@ -87,7 +88,7 @@ public final class AccessoryEditorModule implements EditorModule {
                 "minecraft:custom_name", ItemComponentPatch.set("<white>" + name + "</white>"),
                 "minecraft:lore", ItemComponentPatch.set(List.of(
                         "<dark_gray>" + session.document().path() + "</dark_gray>"))));
-        return GuiItemBuilder.build(definition, Map.of(), plugin.coreLib().configuredItemService());
+        return GuiItemBuilder.build(definition, Map.of(), EmakiCoreLibApi.configuredItemService());
     }
 
     @Override

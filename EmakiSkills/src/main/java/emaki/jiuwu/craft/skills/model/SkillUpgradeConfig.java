@@ -5,10 +5,10 @@ import java.util.List;
 import java.util.Map;
 
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.matcher.ItemRequirement;
-import emaki.jiuwu.craft.corelib.matcher.Matcher;
-import emaki.jiuwu.craft.corelib.progression.Progression;
-import emaki.jiuwu.craft.corelib.progression.TableProgression;
+import emaki.jiuwu.craft.corelib.api.matcher.ItemRequirement;
+import emaki.jiuwu.craft.corelib.api.matcher.Matcher;
+import emaki.jiuwu.craft.corelib.api.progression.Progression;
+import emaki.jiuwu.craft.corelib.api.progression.TableProgression;
 
 public record SkillUpgradeConfig(
         boolean enabled,

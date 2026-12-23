@@ -5,7 +5,6 @@ import org.bukkit.event.Event;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
 
 public final class EventFire {
 
@@ -17,7 +16,7 @@ public final class EventFire {
             Bukkit.getPluginManager().callEvent(event);
             return;
         }
-        EmakiCoreLibApi.requireService(ExecutionDispatcher.class)
+        EmakiCoreLibApi.scheduling()
                 .runGlobal(JavaPlugin.getProvidingPlugin(EventFire.class),
                         () -> Bukkit.getPluginManager().callEvent(event));
     }

@@ -7,8 +7,8 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.team.service.TeamChatService;
 import emaki.jiuwu.craft.team.service.TeamService;
 import emaki.jiuwu.craft.team.service.TeleportService;
@@ -20,10 +20,10 @@ public final class ConnectionListener implements Listener {
     private final TeleportService teleports;
     private final TeamChatService chat;
     private final WriteLeaseGate gate;
-    private final MessageService messages;
+    private final MessageAccess messages;
 
     public ConnectionListener(TeamService teams, TeleportService teleports, TeamChatService chat,
-            WriteLeaseGate gate, MessageService messages) {
+            WriteLeaseGate gate, MessageAccess messages) {
         this.teams = teams;
         this.teleports = teleports;
         this.chat = chat;

@@ -14,8 +14,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.instance.EventIngress;
 import emaki.jiuwu.craft.dungeon.instance.InstanceState;
@@ -28,7 +28,7 @@ public final class RegionTracker {
     private static final double POINT_RADIUS = 2.0D;
 
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final InstanceRegistry registry;
 
     private final Map<String, Boolean> presence = new HashMap<>();
@@ -38,15 +38,15 @@ public final class RegionTracker {
 
     private TaskToken task = TaskToken.UNAVAILABLE;
 
-    private volatile DebugLogger debug;
+    private volatile DebugLoggerAccess debug;
 
-    public RegionTracker(Plugin plugin, ExecutionDispatcher dispatcher, InstanceRegistry registry) {
+    public RegionTracker(Plugin plugin, EmakiScheduling dispatcher, InstanceRegistry registry) {
         this.plugin = plugin;
         this.dispatcher = dispatcher;
         this.registry = registry;
     }
 
-    public void bindDebug(DebugLogger debug) {
+    public void bindDebug(DebugLoggerAccess debug) {
         this.debug = debug;
     }
 
@@ -281,7 +281,7 @@ public final class RegionTracker {
         } else {
             payload.put(Facts.REGION_LEFT, true);
         }
-        DebugLogger logger = debug;
+        DebugLoggerAccess logger = debug;
         if (logger != null) {
             logger.logRaw("dungeon", (UUID) null,
                     "zone transition | instance=" + runtime.instance().instanceId()

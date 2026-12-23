@@ -9,9 +9,9 @@ import emaki.jiuwu.craft.corelib.api.animation.AnimationListener;
 import emaki.jiuwu.craft.corelib.api.animation.AnimationPlaybackHandle;
 import emaki.jiuwu.craft.corelib.api.animation.AnimationPriority;
 import emaki.jiuwu.craft.corelib.api.animation.AnimationRegistration;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.mobs.config.AppConfig;
 import emaki.jiuwu.craft.mobs.config.ModelSettings;
 import emaki.jiuwu.craft.mobs.loader.MobModelConfig;
@@ -34,17 +34,17 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class MobModelManager implements Listener {
 
     private static final int DEFAULT_ONE_SHOT_TICKS = 20;
 
     private final Plugin plugin;
-    private final ExecutionDispatcher executionDispatcher;
+    private final EmakiScheduling scheduling;
     private final Supplier<Map<String, MobSpec>> registry;
     private final Supplier<AppConfig> configSupplier;
-    private final MessageService messageService;
+    private final MessageAccess messageService;
     private final ModelBridgeFactory bridgeFactory;
     private final Map<String, MobModelBridge> bridges = new ConcurrentHashMap<>();
     private final MobModelBridge defaultBridge;
@@ -58,12 +58,12 @@ public final class MobModelManager implements Listener {
     private final AnimationRegistration listenerRegistration;
 
     public MobModelManager(Plugin plugin,
-            ExecutionDispatcher executionDispatcher,
+            EmakiScheduling scheduling,
             Supplier<Map<String, MobSpec>> registry,
             Supplier<AppConfig> configSupplier,
-            MessageService messageService) {
+            MessageAccess messageService) {
         this.plugin = plugin;
-        this.executionDispatcher = executionDispatcher;
+        this.scheduling = scheduling;
         this.registry = registry;
         this.configSupplier = configSupplier;
         this.messageService = messageService;
@@ -178,7 +178,7 @@ public final class MobModelManager implements Listener {
         }
         playStandard(entity, mobId, StandardAnimation.DEATH);
         int delay = Math.max(0, modelSettings().deathDetachDelayTicks());
-        executionDispatcher.runEntityLater(plugin, entity, () -> detach(entity), delay);
+        scheduling.runEntityLater(plugin, entity, () -> detach(entity), null, delay);
     }
 
     public void detach(Entity entity) {
@@ -283,14 +283,14 @@ public final class MobModelManager implements Listener {
     }
 
     private synchronized void ensureTicking() {
-        if (tickTask == null) {
+        if (tickTask == null || tickTask.cancelled()) {
             tickTask = scheduleTick();
         }
     }
 
     private @Nullable TaskToken scheduleTick() {
         int interval = Math.max(1, modelSettings().movementCheckIntervalTicks());
-        return executionDispatcher.runGlobalTimer(plugin, this::tickAll, interval, interval);
+        return scheduling.runGlobalTimer(plugin, this::tickAll, interval, interval);
     }
 
     private void tickAll() {
@@ -303,7 +303,7 @@ public final class MobModelManager implements Listener {
             if (!(raw instanceof LivingEntity entity) || !entity.isValid() || entity.isDead()) {
                 continue;
             }
-            executionDispatcher.runEntity(plugin, entity, () -> tickEntity(entity, entry.getValue(), settings));
+            scheduling.runForEntity(plugin, entity, () -> tickEntity(entity, entry.getValue(), settings), null);
         }
     }
 

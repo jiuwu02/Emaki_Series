@@ -27,11 +27,12 @@ import emaki.jiuwu.craft.corelib.api.action.CoreStageParameter;
 import emaki.jiuwu.craft.corelib.api.action.CoreStageParameterType;
 import emaki.jiuwu.craft.corelib.api.action.CoreStagePlanningContext;
 import emaki.jiuwu.craft.corelib.api.action.CoreTargetRequirement;
+import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public final class ShowAchievementToastStage implements CoreActionStage {
 
@@ -48,9 +49,9 @@ public final class ShowAchievementToastStage implements CoreActionStage {
     private static final AtomicReference<Boolean> packetEventsPresent = new AtomicReference<>();
 
     private final EmakiCodexPlugin plugin;
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
 
-    public ShowAchievementToastStage(@NotNull EmakiCodexPlugin plugin, ItemSourceService itemSourceService) {
+    public ShowAchievementToastStage(@NotNull EmakiCodexPlugin plugin, ItemSourceAccess itemSourceService) {
         this.plugin = plugin;
         this.itemSourceService = itemSourceService;
     }
@@ -239,11 +240,11 @@ public final class ShowAchievementToastStage implements CoreActionStage {
             return;
         }
         try {
-            Object scheduled = plugin.executionDispatcher().runEntityLater(plugin, target,
+            TaskToken scheduled = plugin.scheduling().runEntityLater(plugin, target,
                     () -> removeToast(target, key, tokenKey, token),
                     () -> { },
                     removeDelayTicks);
-            if (scheduled == null) {
+            if (scheduled == null || scheduled.cancelled()) {
                 REMOVAL_TOKENS.remove(tokenKey, token);
             }
         } catch (Throwable ignored) {

@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.mobs.loader;
 
-import emaki.jiuwu.craft.corelib.yaml.YamlDirectoryLoader;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlDirectoryLoader;
 import emaki.jiuwu.craft.corelib.api.animation.AnimationKeyframe;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.mobs.config.ModelSettings;

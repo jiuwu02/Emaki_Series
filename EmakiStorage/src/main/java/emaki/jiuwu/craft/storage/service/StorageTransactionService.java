@@ -17,15 +17,15 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.inventory.InventoryItemUtil;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.inventory.InventoryItemUtil;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemComponentSnapshotScope;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
-import emaki.jiuwu.craft.corelib.matcher.MatchContext;
-import emaki.jiuwu.craft.corelib.matcher.Matcher;
-import emaki.jiuwu.craft.corelib.log.EmakiLog;
+import emaki.jiuwu.craft.corelib.api.item.ItemComponentSnapshotScope;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.matcher.MatchContext;
+import emaki.jiuwu.craft.corelib.api.matcher.Matcher;
+import emaki.jiuwu.craft.corelib.api.log.EmakiLog;
 import emaki.jiuwu.craft.storage.api.event.StorageBatchEvent;
 import emaki.jiuwu.craft.storage.api.event.StorageDepositEvent;
 import emaki.jiuwu.craft.storage.api.event.StorageWithdrawEvent;
@@ -41,30 +41,30 @@ import emaki.jiuwu.craft.storage.model.PlayerStorage;
 import emaki.jiuwu.craft.storage.model.StorageEntry;
 import emaki.jiuwu.craft.storage.model.StorageKey;
 import emaki.jiuwu.craft.storage.model.StorageReservation;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class StorageTransactionService {
 
     private static final Logger LOGGER = EmakiLog.of("EmakiStorage");
 
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
     private final StorageCapacityService capacityService;
     private final StorageTextIndexer textIndexer;
     private final StorageOperationLog operationLog;
     private final StorageOverflowService overflowService;
-    private final Supplier<DebugLogger> debugLoggerSupplier;
+    private final Supplier<DebugLoggerAccess> debugLoggerSupplier;
 
     private volatile AppConfig config;
 
-    public StorageTransactionService(ItemSourceService itemSourceService,
+    public StorageTransactionService(ItemSourceAccess itemSourceService,
             StorageCapacityService capacityService,
             StorageTextIndexer textIndexer,
             StorageOperationLog operationLog,
             StorageOverflowService overflowService,
             AppConfig config,
-            Supplier<DebugLogger> debugLoggerSupplier) {
+            Supplier<DebugLoggerAccess> debugLoggerSupplier) {
         this.itemSourceService = itemSourceService;
         this.capacityService = capacityService;
         this.textIndexer = textIndexer;
@@ -588,7 +588,7 @@ public final class StorageTransactionService {
         operationLog.record(StorageLogEntry.of(storage.playerId(), StorageOperationType.WITHDRAW,
                 textIndexer.identifierOf(key), -applied,
                 entry == null ? 0L : entry.amount(), source, uniqueNote(key)));
-        DebugLogger dl = debugLoggerSupplier == null ? null : debugLoggerSupplier.get();
+        DebugLoggerAccess dl = debugLoggerSupplier == null ? null : debugLoggerSupplier.get();
         if (dl != null) {
             dl.log("storage", storage.playerId(), "storage.withdraw", Map.of(
                     "player", storage.playerId().toString(),
@@ -743,7 +743,7 @@ public final class StorageTransactionService {
         operationLog.record(StorageLogEntry.of(storage.playerId(), StorageOperationType.DEPOSIT,
                 textIndexer.identifierOf(key), applied,
                 entry == null ? 0L : entry.amount(), source, uniqueNote(key)));
-        DebugLogger dl = debugLoggerSupplier == null ? null : debugLoggerSupplier.get();
+        DebugLoggerAccess dl = debugLoggerSupplier == null ? null : debugLoggerSupplier.get();
         if (dl != null) {
             dl.log("storage", storage.playerId(), "storage.deposit", Map.of(
                     "player", storage.playerId().toString(),

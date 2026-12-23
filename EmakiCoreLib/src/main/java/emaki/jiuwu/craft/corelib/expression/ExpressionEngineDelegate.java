@@ -1,4 +1,7 @@
 package emaki.jiuwu.craft.corelib.expression;
+import emaki.jiuwu.craft.corelib.expression.RandomExpressionEvaluator;
+import emaki.jiuwu.craft.corelib.api.expression.BooleanExpressionEvaluator;
+import emaki.jiuwu.craft.corelib.api.expression.ExpressionRules;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -8,7 +11,7 @@ import java.util.regex.Matcher;
 import org.bukkit.entity.Player;
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
-import emaki.jiuwu.craft.corelib.math.Randoms;
+import emaki.jiuwu.craft.corelib.api.math.Randoms;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import net.objecthunter.exp4j.function.Function;
 

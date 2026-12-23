@@ -1,5 +1,6 @@
 package emaki.jiuwu.craft.forge.editor;
 
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -19,20 +20,20 @@ import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.editor.EditorBrowser;
-import emaki.jiuwu.craft.corelib.editor.EditorBrowserRoot;
-import emaki.jiuwu.craft.corelib.editor.EditorFieldSpec;
-import emaki.jiuwu.craft.corelib.editor.EditorMenuMeta;
-import emaki.jiuwu.craft.corelib.editor.EditorModule;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.editor.EditorSession;
-import emaki.jiuwu.craft.corelib.editor.EditorValidator;
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.editor.EditorBrowser;
+import emaki.jiuwu.craft.corelib.api.editor.EditorBrowserRoot;
+import emaki.jiuwu.craft.corelib.api.editor.EditorFieldSpec;
+import emaki.jiuwu.craft.corelib.api.editor.EditorMenuMeta;
+import emaki.jiuwu.craft.corelib.api.editor.EditorModule;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.editor.EditorSession;
+import emaki.jiuwu.craft.corelib.api.editor.EditorValidator;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
 import emaki.jiuwu.craft.forge.EmakiForgePlugin;
 import emaki.jiuwu.craft.forge.loader.RecipeLoader;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public final class ForgeEditorModule implements EditorModule {
 
@@ -41,18 +42,18 @@ public final class ForgeEditorModule implements EditorModule {
 
     private final EmakiForgePlugin plugin;
     private final GuiTemplateLoader templateLoader;
-    private EditorService service;
+    private EditorHost service;
 
     public ForgeEditorModule(EmakiForgePlugin plugin, GuiTemplateLoader templateLoader) {
         this.plugin = plugin;
         this.templateLoader = templateLoader;
     }
 
-    public void bind(EditorService service) {
+    public void bind(EditorHost service) {
         this.service = service;
     }
 
-    public EditorService service() {
+    public EditorHost service() {
         return service;
     }
 
@@ -128,8 +129,8 @@ public final class ForgeEditorModule implements EditorModule {
     @Override
     public String templateId(String menuId) {
         return EditorBrowser.MENU_ROOT_SELECT.equals(menuId)
-                ? EditorService.TEMPLATE_BROWSER
-                : EditorService.TEMPLATE_PAGE;
+                ? EditorHost.TEMPLATE_BROWSER
+                : EditorHost.TEMPLATE_PAGE;
     }
 
     @Override
@@ -248,7 +249,7 @@ public final class ForgeEditorModule implements EditorModule {
                 ConfiguredItemDefinition definition =
                         new ConfiguredItemDefinition(source, Math.max(1, amount), Map.of());
                 ItemBuildResult result = GuiItemBuilder.buildResult(definition, Map.of(),
-                        plugin.coreLib().configuredItemService());
+                        EmakiCoreLibApi.configuredItemService());
                 if (!result.hasErrors() && result.itemStack() != null) {
                     return result.itemStack();
                 }
@@ -265,7 +266,7 @@ public final class ForgeEditorModule implements EditorModule {
         ConfiguredItemDefinition definition = new ConfiguredItemDefinition("minecraft-paper", 1, Map.of(
                 "minecraft:custom_name", ItemComponentPatch.set(fileName),
                 "minecraft:lore", ItemComponentPatch.set(List.of(String.valueOf(path)))));
-        return GuiItemBuilder.build(definition, Map.of(), plugin.coreLib().configuredItemService());
+        return GuiItemBuilder.build(definition, Map.of(), EmakiCoreLibApi.configuredItemService());
     }
 
     private void ensureTemplates() {

@@ -9,13 +9,13 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.collection.UuidLongMap;
+import emaki.jiuwu.craft.corelib.api.collection.UuidLongMap;
 import emaki.jiuwu.craft.storage.EmakiStoragePlugin;
 import emaki.jiuwu.craft.storage.model.StorageResult;
 import emaki.jiuwu.craft.storage.config.AutoPickupConfig;
 import emaki.jiuwu.craft.storage.log.StorageOperationSource;
 import emaki.jiuwu.craft.storage.model.PlayerStorage;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public final class StorageAutoPickupService {
 
@@ -38,7 +38,10 @@ public final class StorageAutoPickupService {
             return;
         }
         int interval = config.scanIntervalTicks();
-        scanTask = plugin.executionDispatcher().runGlobalTimer(plugin, this::scanAll, interval, interval);
+        scanTask = plugin.scheduling().runGlobalTimer(plugin, this::scanAll, interval, interval);
+        if (scanTask.cancelled()) {
+            scanTask = null;
+        }
     }
 
     public void stop() {
@@ -116,7 +119,7 @@ public final class StorageAutoPickupService {
             if (!(entity instanceof Item item)) {
                 continue;
             }
-            plugin.executionDispatcher().runEntity(plugin, item, () -> claimAndDeposit(player, item), () -> {
+            plugin.scheduling().runForEntity(plugin, item, () -> claimAndDeposit(player, item), () -> {
             });
         }
     }
@@ -136,18 +139,21 @@ public final class StorageAutoPickupService {
         }
         Location dropLocation = item.getLocation().clone();
         item.remove();
-        plugin.executionDispatcher().runEntity(plugin, player, () -> {
+        TaskToken scheduled = plugin.scheduling().runForEntity(plugin, player, () -> {
             if (!tryDepositAll(player, stack)) {
                 restore(dropLocation, stack);
             }
         }, () -> restore(dropLocation, stack));
+        if (scheduled.cancelled()) {
+            restore(dropLocation, stack);
+        }
     }
 
     private void restore(Location location, ItemStack stack) {
         if (location == null || location.getWorld() == null) {
             return;
         }
-        plugin.executionDispatcher().runAtLocation(plugin, location,
+        plugin.scheduling().runAtLocation(plugin, location,
                 () -> location.getWorld().dropItem(location, stack));
     }
 

@@ -3,7 +3,7 @@ package emaki.jiuwu.craft.dungeon.editor;
 import java.util.Map;
 
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
 
 final class GuiTemplateTitle {
 

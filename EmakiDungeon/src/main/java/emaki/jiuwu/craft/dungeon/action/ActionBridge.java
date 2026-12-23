@@ -11,7 +11,7 @@ import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
-import emaki.jiuwu.craft.corelib.action.builtin.BaseSource;
+import emaki.jiuwu.craft.corelib.api.action.builtin.BaseSource;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionExecutionDomain;
 import emaki.jiuwu.craft.corelib.api.action.CoreActionSubject;
@@ -25,10 +25,10 @@ import emaki.jiuwu.craft.corelib.api.action.CoreTriggerRegistration;
 import emaki.jiuwu.craft.corelib.api.action.execution.CoreActionExecutionContext;
 import emaki.jiuwu.craft.corelib.api.action.pipeline.compile.TriggerContract;
 import emaki.jiuwu.craft.corelib.api.diagnostics.CoreDiagnosticRegistration;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.config.AppConfig;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public final class ActionBridge {
 
@@ -51,7 +51,7 @@ public final class ActionBridge {
     private final Plugin plugin;
     private final Supplier<AppConfig> appConfig;
     private final InstanceRegistry registry;
-    private final MessageService messages;
+    private final MessageAccess messages;
 
     private final List<CoreStageRegistration> registrations = new ArrayList<>();
     private final List<CoreTriggerRegistration> triggerRegistrations =
@@ -61,7 +61,7 @@ public final class ActionBridge {
     public ActionBridge(Plugin plugin,
             Supplier<AppConfig> appConfig,
             InstanceRegistry registry,
-            MessageService messages) {
+            MessageAccess messages) {
         this.plugin = plugin;
         this.appConfig = appConfig;
         this.registry = registry;

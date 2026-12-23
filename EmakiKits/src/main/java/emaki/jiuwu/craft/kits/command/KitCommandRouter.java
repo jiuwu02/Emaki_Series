@@ -4,8 +4,8 @@ import emaki.jiuwu.craft.kits.EmakiKitsPlugin;
 import emaki.jiuwu.craft.kits.config.AppConfig;
 import emaki.jiuwu.craft.kits.config.KitIds;
 import emaki.jiuwu.craft.corelib.api.command.CommandTabHelper;
-import emaki.jiuwu.craft.corelib.debug.DebugCommand;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.debug.DebugCommand;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.kits.limit.TimeWindow;
 import emaki.jiuwu.craft.kits.model.ChoiceOption;
 import emaki.jiuwu.craft.kits.model.ClaimResult;
@@ -20,7 +20,6 @@ import emaki.jiuwu.craft.kits.store.KitStore;
 import emaki.jiuwu.craft.kits.api.event.KitClaimedEvent;
 import emaki.jiuwu.craft.kits.api.model.KitClaimView;
 import org.bukkit.Bukkit;
-import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
@@ -33,8 +32,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 import java.util.logging.Level;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.kits.log.KitsLogTag;
 
 public final class KitCommandRouter {
@@ -49,13 +48,13 @@ public final class KitCommandRouter {
     private final EmakiKitsPlugin plugin;
     private final KitService service;
     private final KitStore store;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final Supplier<AppConfig> config;
     private final ChoiceGuiService choiceGui;
     private final InviteCodeService inviteCodes;
 
     public KitCommandRouter(EmakiKitsPlugin plugin, KitService service, KitStore store,
-                            MessageService messages, Supplier<AppConfig> config,
+                            MessageAccess messages, Supplier<AppConfig> config,
                             ChoiceGuiService choiceGui, InviteCodeService inviteCodes) {
         this.plugin = plugin;
         this.service = service;

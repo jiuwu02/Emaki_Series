@@ -37,13 +37,13 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSp
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.display.DisplayKey;
-import emaki.jiuwu.craft.corelib.display.DisplayLifetimeTracker;
-import emaki.jiuwu.craft.corelib.display.DisplayRuntimeSettings;
-import emaki.jiuwu.craft.corelib.display.ItemDisplayService;
-import emaki.jiuwu.craft.corelib.display.ItemDisplaySpec;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.packet.VirtualEntityIds;
+import emaki.jiuwu.craft.corelib.api.display.DisplayKey;
+import emaki.jiuwu.craft.corelib.api.display.DisplayLifetimeTracker;
+import emaki.jiuwu.craft.corelib.api.display.DisplayRuntimeSettings;
+import emaki.jiuwu.craft.corelib.api.display.ItemDisplayService;
+import emaki.jiuwu.craft.corelib.api.display.ItemDisplaySpec;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.packet.VirtualEntityIds;
 
 public final class PacketItemDisplayService implements ItemDisplayService, Listener {
 
@@ -51,7 +51,7 @@ public final class PacketItemDisplayService implements ItemDisplayService, Liste
 
     private final Plugin plugin;
     private final DisplayRuntimeSettings settings;
-    private final ExecutionDispatcher executionDispatcher;
+    private final EmakiScheduling scheduling;
     private final Map<String, VirtualDisplay> displays = new ConcurrentHashMap<>();
     private final Set<String> animatingGroups = ConcurrentHashMap.newKeySet();
     private final DisplayLifetimeTracker lifetime;
@@ -59,14 +59,14 @@ public final class PacketItemDisplayService implements ItemDisplayService, Liste
 
     public PacketItemDisplayService(Plugin plugin,
             DisplayRuntimeSettings settings,
-            ExecutionDispatcher executionDispatcher) {
+            EmakiScheduling scheduling) {
         this.plugin = plugin;
         this.settings = settings;
-        this.executionDispatcher = executionDispatcher;
-        this.lifetime = new DisplayLifetimeTracker(plugin, executionDispatcher, this::removeKey);
+        this.scheduling = scheduling;
+        this.lifetime = new DisplayLifetimeTracker(plugin, scheduling, this::removeKey);
         Bukkit.getPluginManager().registerEvents(this, plugin);
         int interval = Math.max(1, settings.refreshIntervalTicks());
-        this.refreshTask = executionDispatcher.runGlobalTimer(plugin, this::refreshAll, interval, interval);
+        this.refreshTask = scheduling.runGlobalTimer(plugin, this::refreshAll, interval, interval);
     }
 
     @Override
@@ -203,7 +203,7 @@ public final class PacketItemDisplayService implements ItemDisplayService, Liste
             if (delay == 0) {
                 task.run();
             } else {
-                executionDispatcher.runGlobalLater(plugin, task, delay);
+                scheduling.runGlobalLater(plugin, task, delay);
             }
         }
 
@@ -214,11 +214,11 @@ public final class PacketItemDisplayService implements ItemDisplayService, Liste
             double remaining = 1.0D - ((double) segmentIndex / segments);
             Runnable task = () -> animateSegment(groupKey, ticksPerSegment,
                     heightOffset * remaining, rotationAxis, rotationDegrees * remaining);
-            executionDispatcher.runGlobalLater(plugin, task, delay);
+            scheduling.runGlobalLater(plugin, task, delay);
         }
 
         int totalTicks = riseEndTick + segments * ticksPerSegment;
-        executionDispatcher.runGlobalLater(plugin, () -> animatingGroups.remove(groupKey), totalTicks);
+        scheduling.runGlobalLater(plugin, () -> animatingGroups.remove(groupKey), totalTicks);
     }
 
     private void animateSegment(String groupKey,
@@ -298,7 +298,7 @@ public final class PacketItemDisplayService implements ItemDisplayService, Liste
         Set<UUID> onlinePlayers = new HashSet<>();
         for (Player player : Bukkit.getOnlinePlayers()) {
             onlinePlayers.add(player.getUniqueId());
-            executionDispatcher.runEntity(plugin, player, () -> {
+            scheduling.runForEntity(plugin, player, () -> {
                 for (VirtualDisplay display : snapshot) {
                     refreshVisibilityForPlayer(display, player);
                 }
@@ -320,7 +320,7 @@ public final class PacketItemDisplayService implements ItemDisplayService, Liste
         Set<UUID> onlinePlayers = new HashSet<>();
         for (Player player : Bukkit.getOnlinePlayers()) {
             onlinePlayers.add(player.getUniqueId());
-            executionDispatcher.runEntity(plugin, player, () -> refreshVisibilityForPlayer(display, player), () ->
+            scheduling.runForEntity(plugin, player, () -> refreshVisibilityForPlayer(display, player), () ->
                     display.visiblePlayers.remove(player.getUniqueId()));
         }
         display.visiblePlayers.removeIf(playerId -> !onlinePlayers.contains(playerId));
@@ -403,7 +403,7 @@ public final class PacketItemDisplayService implements ItemDisplayService, Liste
     }
 
     private void scheduleRefresh() {
-        executionDispatcher.runGlobal(plugin, this::refreshAll);
+        scheduling.runGlobal(plugin, this::refreshAll);
     }
 
     private void spawnFor(Player player, VirtualDisplay display) {
@@ -488,7 +488,7 @@ public final class PacketItemDisplayService implements ItemDisplayService, Liste
         if (player == null || sender == null) {
             return;
         }
-        executionDispatcher.runEntity(plugin, player, () -> {
+        scheduling.runForEntity(plugin, player, () -> {
             if (player.isOnline()) {
                 sender.run();
             }

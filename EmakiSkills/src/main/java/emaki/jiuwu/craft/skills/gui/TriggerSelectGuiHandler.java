@@ -6,13 +6,13 @@ import java.util.Map;
 
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.gui.GuiClickContext;
-import emaki.jiuwu.craft.corelib.gui.GuiCloseContext;
-import emaki.jiuwu.craft.corelib.gui.GuiDragContext;
-import emaki.jiuwu.craft.corelib.gui.GuiSession;
-import emaki.jiuwu.craft.corelib.gui.GuiSessionHandler;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiCloseContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiDragContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSession;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSessionHandler;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
 import emaki.jiuwu.craft.skills.EmakiSkillsPlugin;
 import emaki.jiuwu.craft.skills.trigger.SkillTriggerView;
@@ -26,14 +26,14 @@ public final class TriggerSelectGuiHandler implements GuiSessionHandler {
     private final int targetSlot;
     private final PlayerSkillStateService stateService;
     private final SkillTriggerView triggerView;
-    private final MessageService messageService;
+    private final MessageAccess messageService;
     private final Runnable onBack;
 
     public TriggerSelectGuiHandler(EmakiSkillsPlugin plugin,
             int targetSlot,
             PlayerSkillStateService stateService,
             SkillTriggerView triggerView,
-            MessageService messageService,
+            MessageAccess messageService,
             Runnable onBack) {
         this.plugin = plugin;
         this.targetSlot = targetSlot;

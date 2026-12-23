@@ -8,7 +8,7 @@ import java.util.UUID;
 
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.pdc.SnapshotCodec;
+import emaki.jiuwu.craft.corelib.api.pdc.SnapshotCodec;
 
 public record GemItemInstance(String gemId,
         int level,

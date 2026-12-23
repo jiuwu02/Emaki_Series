@@ -31,8 +31,8 @@ import emaki.jiuwu.craft.corelib.api.data.PlayerDataLease;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public final class DungeonRecordStore {
 
@@ -51,7 +51,7 @@ public final class DungeonRecordStore {
     private static final int DATABASE_SCHEMA_VERSION = 1;
 
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final File root;
     private final Map<UUID, Map<String, DungeonRecord>> cache = new ConcurrentHashMap<>();
     private final Map<UUID, Long> databaseRevisions = new ConcurrentHashMap<>();
@@ -59,7 +59,7 @@ public final class DungeonRecordStore {
     private volatile PlayerDomainRepository databaseRepository;
     private volatile PlayerDataLease databaseLease;
 
-    public DungeonRecordStore(Plugin plugin, ExecutionDispatcher dispatcher, File dataFolder) {
+    public DungeonRecordStore(Plugin plugin, EmakiScheduling dispatcher, File dataFolder) {
         this.plugin = plugin;
         this.dispatcher = dispatcher;
         this.root = new File(dataFolder, "records");

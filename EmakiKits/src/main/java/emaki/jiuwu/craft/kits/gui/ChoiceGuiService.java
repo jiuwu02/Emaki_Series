@@ -1,15 +1,15 @@
 package emaki.jiuwu.craft.kits.gui;
 
-import emaki.jiuwu.craft.corelib.gui.GuiClickContext;
-import emaki.jiuwu.craft.corelib.gui.GuiOpenRequest;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiSession;
-import emaki.jiuwu.craft.corelib.gui.GuiSessionHandler;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.gui.GuiCloseContext;
-import emaki.jiuwu.craft.corelib.gui.GuiDragContext;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiOpenRequest;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSession;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSessionHandler;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.gui.GuiCloseContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiDragContext;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.kits.config.KitIds;
 import emaki.jiuwu.craft.kits.model.ChoiceOption;
 import emaki.jiuwu.craft.kits.model.ClaimResult;
@@ -33,12 +33,12 @@ public final class ChoiceGuiService {
     private final Plugin plugin;
     private final GuiService guiService;
     private final GuiTemplateLoader templates;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final KitService kits;
     private final Map<UUID, SelectionState> selections = new ConcurrentHashMap<>();
 
     public ChoiceGuiService(Plugin plugin, GuiService guiService, GuiTemplateLoader templates,
-                            MessageService messages, KitService kits) {
+                            MessageAccess messages, KitService kits) {
         this.plugin = plugin;
         this.guiService = guiService;
         this.templates = templates;

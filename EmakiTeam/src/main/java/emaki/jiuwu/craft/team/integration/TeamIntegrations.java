@@ -7,16 +7,16 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.Plugin;
 
-import emaki.jiuwu.craft.corelib.plugin.AbstractConfigurableEmakiPlugin;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.plugin.AbstractConfigurableEmakiPlugin;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.team.bonus.BonusService;
 import emaki.jiuwu.craft.team.config.AppConfig;
 
 public final class TeamIntegrations {
 
     private final Plugin owner;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final BonusService bonuses;
     private final TeamCoreLibRegistrar coreLibRegistrar;
     private Listener targeterLoadListener;
@@ -26,7 +26,7 @@ public final class TeamIntegrations {
     private boolean mythicMissingLogged;
     private boolean closed;
 
-    public TeamIntegrations(Plugin owner, MessageService messages, BonusService bonuses) {
+    public TeamIntegrations(Plugin owner, MessageAccess messages, BonusService bonuses) {
         this.owner = owner;
         this.messages = messages;
         this.bonuses = bonuses;

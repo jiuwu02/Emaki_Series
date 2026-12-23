@@ -6,21 +6,21 @@ import me.clip.placeholderapi.PlaceholderAPI;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDataLease;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.runtime.AbstractLifecycleCoordinator;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.AsyncYamlFiles;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.runtime.AbstractLifecycleCoordinator;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.AsyncYamlAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.station.config.AppConfig;
 import emaki.jiuwu.craft.station.config.AppConfigParser;
 import emaki.jiuwu.craft.station.definition.StationLoader;
@@ -74,16 +74,16 @@ final class StationLifecycleCoordinator
 
     @Override
     public StationRuntimeComponents initialize(EmakiStationPlugin plugin) {
-        EmakiCoreLibPlugin coreLibPlugin = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
+        CoreLibHost coreLibPlugin = EmakiCoreLibApi.requireService(CoreLibHost.class);
         YamlConfigLoader<AppConfig> appConfigLoader = new YamlConfigLoader<>(plugin,
                 "config.yml", "config.yml", AppConfig::defaults, AppConfigParser::parse,
                 "console.loader_config_load_error", "version");
         appConfigLoader.load();
         AppConfig config = appConfigLoader.current();
-        LanguageLoader languageLoader = moduleLanguageLoader(plugin);
-        MessageService messageService = new MessageService(plugin, languageLoader, DEFAULT_PREFIX, true);
+        LanguageAccess languageLoader = moduleLanguageLoader(plugin);
+        MessageAccess messageService = EmakiCoreLibApi.createModuleMessageAccess(plugin, languageLoader, DEFAULT_PREFIX, true);
         languageLoader.load();
-        BootstrapService bootstrapService = new BootstrapService(plugin,
+        BootstrapAccess bootstrapService = EmakiCoreLibApi.createBootstrapService(plugin,
                 messageService,
                 VERSIONED_FILES,
                 STATIC_FILES,
@@ -93,9 +93,9 @@ final class StationLifecycleCoordinator
                         null,
                         null));
 
-        ExecutionDispatcher executionDispatcher = EmakiCoreLibApi.requireService(ExecutionDispatcher.class);
+        EmakiScheduling scheduling = EmakiCoreLibApi.scheduling();
         ThreadOwnership threadOwnership = EmakiCoreLibApi.requireService(ThreadOwnership.class);
-        GuiService guiService = new GuiService(plugin, executionDispatcher,
+        GuiService guiService = new GuiService(plugin, scheduling,
                 coreLibPlugin.asyncTaskScheduler(), coreLibPlugin.performanceMonitor(),
                 coreLibPlugin.guiBackend());
         GuiTemplateLoader layoutLoader = new GuiTemplateLoader(plugin);
@@ -103,22 +103,22 @@ final class StationLifecycleCoordinator
         RecipeLoader recipeLoader = new RecipeLoader(plugin, config.limitSettings().warnMaterialTypes());
         DismantleStationLoader dismantleStationLoader = new DismantleStationLoader(plugin);
         DismantleRecipeLoader dismantleRecipeLoader = new DismantleRecipeLoader(plugin);
-        DismantleService dismantleService = new DismantleService(coreLibPlugin.itemSourceService());
+        DismantleService dismantleService = new DismantleService(EmakiCoreLibApi.itemSourceService());
 
         StationCapabilities capabilities = StationCapabilities.probe();
-        BackpackChannel backpackChannel = new BackpackChannel(coreLibPlugin.itemSourceService());
-        StorageChannel storageChannel = new StorageChannel(coreLibPlugin.itemSourceService(),
+        BackpackChannel backpackChannel = new BackpackChannel(EmakiCoreLibApi.itemSourceService());
+        StorageChannel storageChannel = new StorageChannel(EmakiCoreLibApi.itemSourceService(),
                 capabilities, config.storageSettings());
         OutputDelivery outputDelivery =
-                new OutputDelivery(coreLibPlugin.itemSourceService(), storageChannel);
+                new OutputDelivery(EmakiCoreLibApi.itemSourceService(), storageChannel);
 
         MergedMaterialChannel materialChannel = new MergedMaterialChannel(plugin,
-                executionDispatcher,
+                scheduling,
                 backpackChannel,
                 storageChannel,
                 () -> plugin.appConfig().storageSettings().enabled());
 
-        AsyncYamlFiles queueFiles = coreLibPlugin.asyncYamlFiles(plugin);
+        AsyncYamlAccess queueFiles = coreLibPlugin.asyncYamlFiles(plugin);
         QueueStore queueStore = new QueueStore(plugin, () -> queueFiles);
         QueueService queueService = new QueueService(queueStore);
         QueueUnlockStore unlockStore = new QueueUnlockStore(plugin, () -> queueFiles);
@@ -135,12 +135,12 @@ final class StationLifecycleCoordinator
 
         StationQueueUnlockService purchaseService = new StationQueueUnlockService(
                 coreLibPlugin.economyManager(),
-                coreLibPlugin.itemSourceService(),
+                EmakiCoreLibApi.itemSourceService(),
                 () -> plugin.appConfig().purchaseSettings(),
                 plugin::queueCosts);
         QueueUnlockService unlockService = new QueueUnlockService(unlockStore, purchaseService);
         StationCraftService craftService = new StationCraftService(plugin,
-                executionDispatcher,
+                scheduling,
                 queueService,
                 backpackChannel,
                 storageChannel,
@@ -159,7 +159,7 @@ final class StationLifecycleCoordinator
                 () -> layoutLoader,
                 plugin::registry,
                 () -> plugin.appConfig().guiSettings(),
-                coreLibPlugin.itemSourceService(),
+                EmakiCoreLibApi.itemSourceService(),
                 materialChannel,
                 storageChannel,
                 queueService,
@@ -173,14 +173,14 @@ final class StationLifecycleCoordinator
                 dismantleService,
                 plugin::dismantleRegistry);
         QueueTicker queueTicker = new QueueTicker(plugin,
-                executionDispatcher,
+                scheduling,
                 queueService,
                 craftService,
                 plugin::registry,
                 stationGuiService::refreshOpenSessions);
-        ChatInputService chatInputService = new ChatInputService(plugin, executionDispatcher);
+        ChatInputService chatInputService = new ChatInputService(plugin, scheduling);
         StationEditorModule editorModule = new StationEditorModule(plugin);
-        EditorService editorService = new EditorService(plugin, guiService, layoutLoader,
+        EditorHost editorService = EmakiCoreLibApi.createEditorService(plugin, guiService, layoutLoader,
                 messageService, chatInputService, editorModule);
         editorModule.bind(editorService);
 
@@ -188,7 +188,7 @@ final class StationLifecycleCoordinator
                 languageLoader,
                 messageService,
                 bootstrapService,
-                executionDispatcher,
+                scheduling,
                 threadOwnership,
                 guiService,
                 layoutLoader,

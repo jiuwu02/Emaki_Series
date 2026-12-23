@@ -16,14 +16,14 @@ import org.bukkit.plugin.Plugin;
 import emaki.jiuwu.craft.corelib.api.chat.ChatInputRequest;
 import emaki.jiuwu.craft.corelib.api.chat.ChatInputResult;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.drop.RewardChestService;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.instance.WorldCommand;
 import emaki.jiuwu.craft.dungeon.instance.WorldCommandTarget;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -39,9 +39,9 @@ public final class GameplayControllers implements FlowControllers {
 
     private final Plugin plugin;
     private final DungeonInstance instance;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final ChatInputService chatInput;
-    private final DebugLogger debug;
+    private final DebugLoggerAccess debug;
     private final GateController gateController;
     private final WaveController waveController;
 
@@ -54,9 +54,9 @@ public final class GameplayControllers implements FlowControllers {
 
     public GameplayControllers(Plugin plugin,
             DungeonInstance instance,
-            MessageService messages,
+            MessageAccess messages,
             ChatInputService chatInput,
-            DebugLogger debug,
+            DebugLoggerAccess debug,
             GateController gateController,
             WaveController waveController) {
         this.plugin = plugin;

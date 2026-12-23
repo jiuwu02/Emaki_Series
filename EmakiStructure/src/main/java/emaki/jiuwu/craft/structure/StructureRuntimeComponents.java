@@ -1,11 +1,11 @@
 package emaki.jiuwu.craft.structure;
 
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.runtime.RuntimeComponents;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.runtime.RuntimeComponents;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.structure.command.StructureCommandRouter;
 import emaki.jiuwu.craft.structure.config.AppConfig;
 import emaki.jiuwu.craft.structure.furniture.FurnitureSidecarRepository;
@@ -29,11 +29,11 @@ import emaki.jiuwu.craft.structure.template.TemplateRepository;
 import java.util.Map;
 
 record StructureRuntimeComponents(
-        MessageService messageService,
-        LanguageLoader languageLoader,
-        ExecutionDispatcher executionDispatcher,
+        MessageAccess messageService,
+        LanguageAccess languageLoader,
+        EmakiScheduling scheduling,
         YamlConfigLoader<AppConfig> appConfigLoader,
-        BootstrapService bootstrapService,
+        BootstrapAccess bootstrapService,
         TemplateRepository templateRepository,
         StructureTemplateCache templateCache,
         SpawnSidecarRepository spawnSidecars,
@@ -57,10 +57,10 @@ record StructureRuntimeComponents(
     @Override
     public Map<Class<?>, Object> services() {
         return RuntimeComponents.services(
-                RuntimeComponents.component(MessageService.class, messageService),
-                RuntimeComponents.component(LanguageLoader.class, languageLoader),
-                RuntimeComponents.component(ExecutionDispatcher.class, executionDispatcher),
-                RuntimeComponents.component(BootstrapService.class, bootstrapService),
+                RuntimeComponents.component(MessageAccess.class, messageService),
+                RuntimeComponents.component(LanguageAccess.class, languageLoader),
+                RuntimeComponents.component(EmakiScheduling.class, scheduling),
+                RuntimeComponents.component(BootstrapAccess.class, bootstrapService),
                 RuntimeComponents.component(TemplateRepository.class, templateRepository),
                 RuntimeComponents.component(GenerationService.class, generationService),
                 RuntimeComponents.component(MultiblockService.class, multiblockService),

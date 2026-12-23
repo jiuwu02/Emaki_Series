@@ -10,11 +10,11 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import emaki.jiuwu.craft.corelib.text.LogMessages;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.skills.integration.SkillsAttributeBridge;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class EaBridge {
 
@@ -23,11 +23,11 @@ public final class EaBridge {
             "emaki.jiuwu.craft.skills.integration.attribute.EmakiAttributeSkillsBridge";
 
     private final JavaPlugin plugin;
-    private final LogMessages messages;
+    private final MessageAccess messages;
     private volatile SkillsAttributeBridge bridge = SkillsAttributeBridge.UNAVAILABLE;
     private volatile String providerMode = "";
 
-    public EaBridge(JavaPlugin plugin, LogMessages messages) {
+    public EaBridge(JavaPlugin plugin, MessageAccess messages) {
         this.plugin = plugin;
         this.messages = messages;
     }

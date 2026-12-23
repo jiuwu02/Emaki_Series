@@ -3,7 +3,7 @@ package emaki.jiuwu.craft.forge.service;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
-import emaki.jiuwu.craft.corelib.async.AsyncTaskScheduler;
+import emaki.jiuwu.craft.corelib.api.async.AsyncTaskScheduler;
 
 final class ForgeAsyncExecutor {
 

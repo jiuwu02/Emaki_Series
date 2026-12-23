@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.strengthen.log;
 
-import emaki.jiuwu.craft.corelib.log.LogTagType;
+import emaki.jiuwu.craft.corelib.api.log.LogTagType;
 
 public enum StrengthenLogTag implements LogTagType {
 

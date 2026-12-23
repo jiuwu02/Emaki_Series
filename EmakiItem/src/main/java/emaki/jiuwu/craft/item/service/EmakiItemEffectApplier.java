@@ -13,7 +13,7 @@ import emaki.jiuwu.craft.item.api.effect.ItemEffect;
 import emaki.jiuwu.craft.item.api.effect.ItemEffectApplyContext;
 import emaki.jiuwu.craft.item.api.effect.ItemEffectType;
 import emaki.jiuwu.craft.item.model.EmakiItemDefinition;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.item.log.ItemLogTag;
 import java.util.logging.Level;
 

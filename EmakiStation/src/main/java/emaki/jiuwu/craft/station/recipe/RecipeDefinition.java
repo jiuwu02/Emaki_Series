@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import emaki.jiuwu.craft.corelib.condition.ConditionBlock;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionBlock;
 import emaki.jiuwu.craft.station.api.model.MaterialRequirementView;
 import emaki.jiuwu.craft.station.api.model.PendingOutput;
 import emaki.jiuwu.craft.station.api.model.RecipeView;

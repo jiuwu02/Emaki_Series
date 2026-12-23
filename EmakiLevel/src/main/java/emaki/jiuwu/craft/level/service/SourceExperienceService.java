@@ -8,18 +8,18 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import emaki.jiuwu.craft.corelib.expression.ExpressionEngine;
+import emaki.jiuwu.craft.corelib.api.expression.ExpressionEngine;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemComponentSnapshotScope;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
-import emaki.jiuwu.craft.corelib.matcher.ItemRequirement;
+import emaki.jiuwu.craft.corelib.api.item.ItemComponentSnapshotScope;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.matcher.ItemRequirement;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.level.EmakiLevelPlugin;
 import emaki.jiuwu.craft.level.api.ExpSourceContext;
 import emaki.jiuwu.craft.level.api.LevelOperationResult;
 import emaki.jiuwu.craft.level.config.SourceRuleConfig;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class SourceExperienceService {
 
@@ -120,7 +120,7 @@ public final class SourceExperienceService {
     }
 
     public SourceRuleConfig.Rule matchItem(SourceRuleConfig source, ItemStack itemStack, Player player) {
-        ItemSourceService itemSourceService = plugin.coreLib().itemSourceService();
+        ItemSourceAccess itemSourceService = plugin.coreLib().itemSourceService();
         ItemSourceRef actual = itemSourceService.identifyItem(itemStack);
         for (SourceRuleConfig.Rule rule : source.rules()) {
             if (rule.requirement() == null || rule.requirement().empty()) {

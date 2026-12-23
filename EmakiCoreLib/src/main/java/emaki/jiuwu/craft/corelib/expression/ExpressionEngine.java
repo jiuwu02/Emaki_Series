@@ -1,4 +1,6 @@
 package emaki.jiuwu.craft.corelib.expression;
+import emaki.jiuwu.craft.corelib.api.placeholder.PlaceholderRenderer;
+import emaki.jiuwu.craft.corelib.api.expression.ExpressionRules;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -11,9 +13,8 @@ import org.bukkit.entity.Player;
 
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
-import emaki.jiuwu.craft.corelib.math.Randoms;
+import emaki.jiuwu.craft.corelib.api.math.Randoms;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.placeholder.PlaceholderRenderer;
 import net.objecthunter.exp4j.Expression;
 import net.objecthunter.exp4j.ExpressionBuilder;
 import net.objecthunter.exp4j.function.Function;
@@ -676,7 +677,7 @@ public final class ExpressionEngine {
 
     static boolean isNumericConfigType(String type) { return ExpressionEngineDelegate2.isNumericConfigType(type); }
 
-    public record NumericEvaluationResult(boolean success, double value, List<String> issues) {
+    public record NumericEvaluationResult(boolean success, double value, List<String> issues) implements emaki.jiuwu.craft.corelib.api.expression.NumericEvaluationResult {
 
         public NumericEvaluationResult {
             issues = issues == null || issues.isEmpty() ? List.of() : List.copyOf(issues);

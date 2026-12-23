@@ -8,10 +8,10 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.strengthen.EmakiStrengthenPlugin;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class PityPersistenceRetryScheduler {
@@ -37,12 +37,12 @@ public final class PityPersistenceRetryScheduler {
         if (interval <= 0L || maxAttempts <= 0) {
             return;
         }
-        ExecutionDispatcher dispatcher = plugin.executionDispatcher();
-        if (dispatcher == null) {
+        EmakiScheduling scheduling = plugin.scheduling();
+        if (scheduling == null) {
             return;
         }
         attempts.set(0);
-        token = dispatcher.runGlobalTimer(plugin, this::retryPendingFlush, interval, interval);
+        token = scheduling.runGlobalTimer(plugin, this::retryPendingFlush, interval, interval);
     }
 
     public synchronized void stop() {

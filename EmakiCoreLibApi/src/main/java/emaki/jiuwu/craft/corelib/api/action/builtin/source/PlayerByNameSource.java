@@ -1,0 +1,55 @@
+package emaki.jiuwu.craft.corelib.api.action.builtin.source;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
+
+import emaki.jiuwu.craft.corelib.api.action.builtin.BaseSource;
+import emaki.jiuwu.craft.corelib.api.action.CoreActionExecutionDomain;
+import emaki.jiuwu.craft.corelib.api.action.CoreActionSubject;
+import emaki.jiuwu.craft.corelib.api.action.CoreResolvedArguments;
+import emaki.jiuwu.craft.corelib.api.action.CoreSourceResult;
+import emaki.jiuwu.craft.corelib.api.action.CoreStageContext;
+import emaki.jiuwu.craft.corelib.api.action.CoreStageParameter;
+import emaki.jiuwu.craft.corelib.api.action.CoreStageParameterType;
+import emaki.jiuwu.craft.corelib.api.text.Texts;
+
+public final class PlayerByNameSource extends BaseSource {
+
+    public PlayerByNameSource() {
+        super("player_by_name", "按名称或 UUID 指定的在线玩家.",
+                CoreActionExecutionDomain.SERVER_GLOBAL,
+                CoreStageParameter.positional("name", CoreStageParameterType.STRING, "玩家名称或 UUID"));
+    }
+
+    @Override
+    public @NotNull CoreSourceResult select(@NotNull CoreStageContext context,
+            @NotNull CoreResolvedArguments arguments) {
+        String raw = Texts.trim(arguments.getString("name"));
+        if (raw.isEmpty()) {
+            return CoreSourceResult.invalid("action.source.player_by_name.name_required");
+        }
+        Player player = byUuid(raw);
+        if (player == null) {
+            player = Bukkit.getPlayerExact(raw);
+        }
+        if (player == null || !player.isOnline()) {
+            return CoreSourceResult.empty("action.source.player_by_name.not_online");
+        }
+        return CoreSourceResult.selected(List.of(CoreActionSubject.of(player)));
+    }
+
+    private static Player byUuid(String raw) {
+        if (raw.length() != 36 || raw.indexOf('-') < 0) {
+            return null;
+        }
+        try {
+            return Bukkit.getPlayer(UUID.fromString(raw));
+        } catch (IllegalArgumentException exception) {
+            return null;
+        }
+    }
+}

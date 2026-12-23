@@ -13,8 +13,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.debug.DebugCommand;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.debug.DebugCommand;
 import emaki.jiuwu.craft.team.api.Result;
 import emaki.jiuwu.craft.team.api.TeamJoinMode;
 import emaki.jiuwu.craft.team.api.TeamSnapshot;
@@ -40,7 +40,7 @@ public final class TeamCommandRouter {
     private final TeamService teams;
     private final TeleportService teleports;
     private final TeamChatService chat;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final Supplier<AppConfig> config;
     private final Runnable reloadAction;
     private final BiFunction<String, String, StoreConverter.Report> convertAction;
@@ -49,7 +49,7 @@ public final class TeamCommandRouter {
     private emaki.jiuwu.craft.team.gui.TeamGuiService gui;
 
     public TeamCommandRouter(TeamService teams, TeleportService teleports, TeamChatService chat,
-            MessageService messages, Supplier<AppConfig> config, Runnable reloadAction,
+            MessageAccess messages, Supplier<AppConfig> config, Runnable reloadAction,
             BiFunction<String, String, StoreConverter.Report> convertAction,
             RenameInputService renameInputs, DebugCommand debugCommand) {
         this.teams = teams;

@@ -5,13 +5,13 @@ import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
 
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
 
 final class EquipmentScorer {
 
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
 
-    EquipmentScorer(ItemSourceService itemSourceService) {
+    EquipmentScorer(ItemSourceAccess itemSourceService) {
         this.itemSourceService = itemSourceService;
     }
 

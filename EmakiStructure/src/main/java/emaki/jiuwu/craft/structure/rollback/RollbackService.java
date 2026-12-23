@@ -1,15 +1,15 @@
 package emaki.jiuwu.craft.structure.rollback;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.runtime.CapabilityProbe;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.runtime.CapabilityProbe;
 import emaki.jiuwu.craft.structure.EmakiStructurePlugin;
 import emaki.jiuwu.craft.structure.config.AppConfig;
 import emaki.jiuwu.craft.structure.generate.BlockEntityWriter;
 import emaki.jiuwu.craft.structure.generate.ChunkBatch;
 import emaki.jiuwu.craft.structure.generate.GenerationJob;
 import emaki.jiuwu.craft.structure.integration.furniture.FurniturePlacer;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -31,7 +31,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import java.util.logging.Level;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.structure.log.StructureLogTag;
 
 public final class RollbackService implements Runnable {
@@ -63,7 +63,7 @@ public final class RollbackService implements Runnable {
     }
 
     private final EmakiStructurePlugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final Supplier<AppConfig> config;
     private final BlockEntityWriter blockEntityWriter;
     private final FurniturePlacer furniturePlacer;
@@ -77,7 +77,7 @@ public final class RollbackService implements Runnable {
     private TaskToken pumpToken;
 
     public RollbackService(EmakiStructurePlugin plugin,
-            ExecutionDispatcher dispatcher,
+            EmakiScheduling dispatcher,
             Supplier<AppConfig> config,
             BlockEntityWriter blockEntityWriter,
             FurniturePlacer furniturePlacer,
@@ -91,10 +91,11 @@ public final class RollbackService implements Runnable {
     }
 
     public void start() {
-        if (pumpToken != null) {
+        if (pumpToken != null && !pumpToken.cancelled()) {
             return;
         }
-        pumpToken = dispatcher.runGlobalTimer(plugin, this, PUMP_PERIOD_TICKS, PUMP_PERIOD_TICKS);
+        TaskToken scheduled = dispatcher.runGlobalTimer(plugin, this, PUMP_PERIOD_TICKS, PUMP_PERIOD_TICKS);
+        pumpToken = scheduled.cancelled() ? null : scheduled;
     }
 
     public void stop() {
@@ -331,7 +332,7 @@ public final class RollbackService implements Runnable {
         try {
             TaskToken token = dispatcher.runAtLocation(plugin, entry.batch().location(),
                     () -> executeBatch(task, entry));
-            return token != null && token != TaskToken.UNAVAILABLE;
+            return token != null && !token.cancelled();
         } catch (RuntimeException exception) {
             return false;
         }

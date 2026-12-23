@@ -12,23 +12,23 @@ import org.bukkit.inventory.ItemStack;
 import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemDefinition;
 import emaki.jiuwu.craft.corelib.api.item.ItemComponentPatch;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiPagination;
-import emaki.jiuwu.craft.corelib.gui.GuiSlot;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.item.ConfiguredItemService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiPagination;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSlot;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
 import emaki.jiuwu.craft.station.recipe.MaterialRequirement;
 import emaki.jiuwu.craft.station.recipe.RecipeDefinition;
 
 public final class StationCatalogRenderer {
 
-    private final ItemSourceService itemSourceService;
-    private final Supplier<ConfiguredItemService> itemServiceSupplier;
+    private final ItemSourceAccess itemSourceService;
+    private final Supplier<ConfiguredItemAccess> itemServiceSupplier;
     private final ConfiguredGuiSupport guiSupport;
 
-    public StationCatalogRenderer(ItemSourceService itemSourceService,
-            Supplier<ConfiguredItemService> itemServiceSupplier,
+    public StationCatalogRenderer(ItemSourceAccess itemSourceService,
+            Supplier<ConfiguredItemAccess> itemServiceSupplier,
             ConfiguredGuiSupport guiSupport) {
         this.itemSourceService = itemSourceService;
         this.itemServiceSupplier = itemServiceSupplier;

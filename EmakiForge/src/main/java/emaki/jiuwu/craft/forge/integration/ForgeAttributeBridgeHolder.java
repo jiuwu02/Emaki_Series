@@ -5,7 +5,7 @@ import java.util.logging.Logger;
 
 import org.bukkit.inventory.ItemStack;
 
-import emaki.jiuwu.craft.corelib.integration.AbstractPluginBridgeHolder;
+import emaki.jiuwu.craft.corelib.api.integration.AbstractPluginBridgeHolder;
 
 public final class ForgeAttributeBridgeHolder extends AbstractPluginBridgeHolder<ForgeAttributeBridge>
         implements ForgeAttributeBridge {

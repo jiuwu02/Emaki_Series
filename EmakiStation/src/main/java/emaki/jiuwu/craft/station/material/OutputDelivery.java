@@ -10,17 +10,17 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.inventory.InventoryItemUtil;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
+import emaki.jiuwu.craft.corelib.api.inventory.InventoryItemUtil;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
 import emaki.jiuwu.craft.station.api.model.OutputRouting;
 import emaki.jiuwu.craft.station.api.model.PendingOutput;
 
 public final class OutputDelivery {
 
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
     private final StorageChannel storageChannel;
 
-    public OutputDelivery(ItemSourceService itemSourceService, StorageChannel storageChannel) {
+    public OutputDelivery(ItemSourceAccess itemSourceService, StorageChannel storageChannel) {
         this.itemSourceService = itemSourceService;
         this.storageChannel = storageChannel;
     }

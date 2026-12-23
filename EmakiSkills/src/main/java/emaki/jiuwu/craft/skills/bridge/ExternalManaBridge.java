@@ -12,12 +12,12 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import emaki.jiuwu.craft.corelib.text.LogMessages;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.skills.model.ResourceCostType;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 
 public final class ExternalManaBridge {
 
@@ -26,11 +26,11 @@ public final class ExternalManaBridge {
     private static final String MMOCORE_PLUGIN_NAME = "MMOCore";
 
     private final JavaPlugin plugin;
-    private final LogMessages messages;
+    private final MessageAccess messages;
     private AuraSkillsAccess auraSkills;
     private MythicManaAccess mythicMana;
 
-    public ExternalManaBridge(JavaPlugin plugin, LogMessages messages) {
+    public ExternalManaBridge(JavaPlugin plugin, MessageAccess messages) {
         this.plugin = plugin;
         this.messages = messages;
     }

@@ -7,7 +7,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import emaki.jiuwu.craft.corelib.cache.CacheManager;
+import emaki.jiuwu.craft.corelib.api.cache.CacheManager;
 import emaki.jiuwu.craft.gem.loader.GemResonanceLoader;
 import emaki.jiuwu.craft.gem.model.GemDefinition;
 import emaki.jiuwu.craft.gem.model.GemResonanceDefinition;
@@ -29,7 +29,7 @@ public final class GemResonanceService {
     private GemResonanceLoader resonanceLoader;
     private volatile List<GemResonanceDefinition> sortedResonances;
     private final CacheManager<List<String>, List<GemResonanceDefinition>> resultCache =
-            new CacheManager<>(1024, 0L);
+            CacheManager.create(1024, 0L);
 
     public GemResonanceService(GemResonanceLoader resonanceLoader) {
         this.resonanceLoader = resonanceLoader;

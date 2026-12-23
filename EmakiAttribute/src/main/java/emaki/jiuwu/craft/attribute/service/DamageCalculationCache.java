@@ -8,7 +8,7 @@ import emaki.jiuwu.craft.attribute.api.model.DamageContextVariables;
 import emaki.jiuwu.craft.attribute.api.model.DamageResult;
 import emaki.jiuwu.craft.attribute.model.DamageRequest;
 import emaki.jiuwu.craft.attribute.model.DamageTypeDefinition;
-import emaki.jiuwu.craft.corelib.cache.CacheManager;
+import emaki.jiuwu.craft.corelib.api.cache.CacheManager;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.api.pdc.SignatureUtil;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
@@ -26,8 +26,8 @@ final class DamageCalculationCache {
     }
 
     DamageCalculationCache(int resultLimit, int sumLimit) {
-        this.resultCache = new CacheManager<>(resultLimit, 0L);
-        this.sumCache = new CacheManager<>(sumLimit, 0L);
+        this.resultCache = CacheManager.create(resultLimit, 0L);
+        this.sumCache = CacheManager.create(sumLimit, 0L);
     }
 
     DamageResult getResult(DamageRequest request, DamageTypeDefinition definition, double seededRoll) {

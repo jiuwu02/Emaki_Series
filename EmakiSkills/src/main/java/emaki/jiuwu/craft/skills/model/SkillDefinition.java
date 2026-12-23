@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import emaki.jiuwu.craft.corelib.condition.ConditionGroup;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionGroup;
 import emaki.jiuwu.craft.skills.script.SkillScriptDefinition;
 
 public record SkillDefinition(String id,

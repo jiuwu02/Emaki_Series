@@ -1,5 +1,6 @@
 package emaki.jiuwu.craft.strengthen.enhancement.affix;
 
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -10,9 +11,9 @@ import org.bukkit.inventory.ItemStack;
 import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemDefinition;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiSlot;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSlot;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
 import emaki.jiuwu.craft.strengthen.EmakiStrengthenPlugin;
 import emaki.jiuwu.craft.strengthen.api.model.AttemptCost;
 import emaki.jiuwu.craft.strengthen.enhancement.EnhancementAttemptPreview;
@@ -47,7 +48,7 @@ final class AffixGuiRenderer {
         if (dynamic != null) {
             return dynamic;
         }
-        return GuiItemBuilder.build(slot.itemDefinition(), Map.of(), plugin.coreLib().configuredItemService());
+        return GuiItemBuilder.build(slot.itemDefinition(), Map.of(), EmakiCoreLibApi.configuredItemService());
     }
 
     private ItemStack buildAffixSelectItem(AffixGuiSession state, GuiSlot slot) {
@@ -171,7 +172,7 @@ final class AffixGuiRenderer {
         if (Texts.isNotBlank(overrideSource)) {
             definition = definition.withSource(overrideSource);
         }
-        return GuiItemBuilder.build(definition, replacements, plugin.coreLib().configuredItemService());
+        return GuiItemBuilder.build(definition, replacements, EmakiCoreLibApi.configuredItemService());
     }
 
     private static int parseMaterialIndex(String type) {

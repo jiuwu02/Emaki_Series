@@ -26,14 +26,14 @@ import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
-import emaki.jiuwu.craft.corelib.yaml.AsyncYamlFiles;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.yaml.AsyncYamlAccess;
 import emaki.jiuwu.craft.station.api.model.ConsumedMaterial;
 import emaki.jiuwu.craft.station.api.model.MaterialChannel;
 import emaki.jiuwu.craft.station.api.model.PendingOutput;
 import emaki.jiuwu.craft.station.api.model.QueueEntryState;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class QueueStore {
@@ -43,12 +43,12 @@ public final class QueueStore {
     private static final int DATABASE_SCHEMA_VERSION = 1;
 
     private final JavaPlugin plugin;
-    private final Supplier<AsyncYamlFiles> files;
+    private final Supplier<AsyncYamlAccess> files;
     private final Map<UUID, Long> databaseRevisions = new ConcurrentHashMap<>();
     private volatile PlayerDomainRepository databaseRepository;
     private volatile PlayerDataLease databaseLease;
 
-    public QueueStore(JavaPlugin plugin, Supplier<AsyncYamlFiles> files) {
+    public QueueStore(JavaPlugin plugin, Supplier<AsyncYamlAccess> files) {
         this.plugin = plugin;
         this.files = files;
     }
@@ -73,7 +73,7 @@ public final class QueueStore {
                         return parse(playerId, DomainPayloads.decodeYaml(snapshot));
                     });
         }
-        AsyncYamlFiles yaml = files.get();
+        AsyncYamlAccess yaml = files.get();
         if (yaml == null) {
             return CompletableFuture.completedFuture(new PlayerQueues(playerId));
         }
@@ -93,7 +93,7 @@ public final class QueueStore {
             queues.pruneEmpty();
             return writeDatabaseSnapshot(queues, repository);
         }
-        AsyncYamlFiles yaml = files.get();
+        AsyncYamlAccess yaml = files.get();
         if (yaml == null) {
             return CompletableFuture.completedFuture(null);
         }

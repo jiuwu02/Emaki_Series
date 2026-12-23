@@ -15,26 +15,26 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import emaki.jiuwu.craft.corelib.api.condition.ConditionContext;
-import emaki.jiuwu.craft.corelib.condition.ConditionBlock;
-import emaki.jiuwu.craft.corelib.condition.ConditionResolution;
-import emaki.jiuwu.craft.corelib.action.pipeline.ActionLineRunner;
-import emaki.jiuwu.craft.corelib.cost.CostReceipt;
-import emaki.jiuwu.craft.corelib.cost.CostTransaction;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionBlock;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionResolution;
+import emaki.jiuwu.craft.corelib.api.action.pipeline.ActionLineRunner;
+import emaki.jiuwu.craft.corelib.api.cost.CostReceipt;
+import emaki.jiuwu.craft.corelib.api.cost.CostTransaction;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
-import emaki.jiuwu.craft.corelib.economy.EconomyManager;
-import emaki.jiuwu.craft.corelib.expression.ExpressionEngine;
-import emaki.jiuwu.craft.corelib.inventory.InventoryItemUtil;
+import emaki.jiuwu.craft.corelib.api.economy.EconomyManager;
+import emaki.jiuwu.craft.corelib.api.expression.ExpressionEngine;
+import emaki.jiuwu.craft.corelib.api.inventory.InventoryItemUtil;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
-import emaki.jiuwu.craft.corelib.matcher.ItemRequirement;
-import emaki.jiuwu.craft.corelib.matcher.MatchContext;
-import emaki.jiuwu.craft.corelib.matcher.Matcher;
-import emaki.jiuwu.craft.corelib.matcher.MaterialAllocation;
-import emaki.jiuwu.craft.corelib.matcher.MaterialAllocator;
-import emaki.jiuwu.craft.corelib.matcher.MaterialRequest;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.matcher.ItemRequirement;
+import emaki.jiuwu.craft.corelib.api.matcher.MatchContext;
+import emaki.jiuwu.craft.corelib.api.matcher.Matcher;
+import emaki.jiuwu.craft.corelib.api.matcher.MaterialAllocation;
+import emaki.jiuwu.craft.corelib.api.matcher.MaterialAllocator;
+import emaki.jiuwu.craft.corelib.api.matcher.MaterialRequest;
 import emaki.jiuwu.craft.corelib.api.math.Numbers;
-import emaki.jiuwu.craft.corelib.placeholder.PlaceholderRenderer;
+import emaki.jiuwu.craft.corelib.api.placeholder.PlaceholderRenderer;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.skills.api.event.SkillPreUpgradeEvent;
 import emaki.jiuwu.craft.skills.api.event.SkillUpgradeEvent;
@@ -42,7 +42,7 @@ import emaki.jiuwu.craft.skills.api.event.SkillUpgradeEvent;
 import emaki.jiuwu.craft.skills.model.SkillDefinition;
 import emaki.jiuwu.craft.skills.model.SkillUpgradeConfig;
 import emaki.jiuwu.craft.skills.model.UnlockedSkillEntry;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.skills.log.SkillsLogTag;
 
 public final class SkillUpgradeService {
@@ -125,7 +125,7 @@ public final class SkillUpgradeService {
     private final SkillLevelService levelService;
     private final SkillParameterResolver parameterResolver;
     private final Supplier<EconomyManager> economyManagerSupplier;
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
     private final ActionLineRunner actionLines;
 
     public SkillUpgradeService(JavaPlugin plugin,
@@ -134,7 +134,7 @@ public final class SkillUpgradeService {
             SkillLevelService levelService,
             SkillParameterResolver parameterResolver,
             Supplier<EconomyManager> economyManagerSupplier,
-            ItemSourceService itemSourceService,
+            ItemSourceAccess itemSourceService,
             ActionLineRunner actionLines) {
         this.plugin = plugin;
         this.stateService = stateService;

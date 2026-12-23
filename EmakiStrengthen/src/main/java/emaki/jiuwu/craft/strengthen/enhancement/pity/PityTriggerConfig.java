@@ -3,7 +3,7 @@ package emaki.jiuwu.craft.strengthen.enhancement.pity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import emaki.jiuwu.craft.corelib.quantity.Quantity;
+import emaki.jiuwu.craft.corelib.api.quantity.Quantity;
 
 public record PityTriggerConfig(
     @Nullable Integer threshold,

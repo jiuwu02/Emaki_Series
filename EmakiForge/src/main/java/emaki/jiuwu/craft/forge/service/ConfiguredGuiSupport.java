@@ -1,5 +1,6 @@
 package emaki.jiuwu.craft.forge.service;
 
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import java.util.List;
 import java.util.Map;
 
@@ -7,13 +8,13 @@ import org.bukkit.inventory.ItemStack;
 
 import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemDefinition;
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
-import emaki.jiuwu.craft.corelib.expression.ExpressionEngine;
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.expression.ExpressionEngine;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
 import emaki.jiuwu.craft.corelib.api.gui.SlotParser;
-import emaki.jiuwu.craft.corelib.item.ConfiguredItemParser;
+import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemParser;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceUtil;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceUtil;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.forge.EmakiForgePlugin;
@@ -60,7 +61,7 @@ final class ConfiguredGuiSupport {
             ConfiguredItemDefinition fallbackDefinition) {
         Object raw = raw(guiId, path);
         ConfiguredItemDefinition definition = configuredDefinition(raw, fallbackItem, fallbackDefinition);
-        return GuiItemBuilder.build(definition, replacements, plugin.coreLib().configuredItemService());
+        return GuiItemBuilder.build(definition, replacements, EmakiCoreLibApi.configuredItemService());
     }
 
     ItemStack build(ForgeRuntimeSnapshot runtime,
@@ -71,7 +72,7 @@ final class ConfiguredGuiSupport {
             ConfiguredItemDefinition fallbackDefinition) {
         Object raw = raw(runtime, guiId, path);
         ConfiguredItemDefinition definition = configuredDefinition(raw, fallbackItem, fallbackDefinition);
-        return GuiItemBuilder.build(definition, replacements, plugin.coreLib().configuredItemService());
+        return GuiItemBuilder.build(definition, replacements, EmakiCoreLibApi.configuredItemService());
     }
 
     ItemStack apply(String guiId,
@@ -81,7 +82,7 @@ final class ConfiguredGuiSupport {
             ConfiguredItemDefinition fallbackDefinition) {
         Object raw = raw(guiId, path);
         ConfiguredItemDefinition definition = configuredDefinition(raw, null, fallbackDefinition);
-        return GuiItemBuilder.apply(baseItem, definition, replacements, plugin.coreLib().configuredItemService());
+        return GuiItemBuilder.apply(baseItem, definition, replacements, EmakiCoreLibApi.configuredItemService());
     }
 
     ItemStack apply(ForgeRuntimeSnapshot runtime,
@@ -92,7 +93,7 @@ final class ConfiguredGuiSupport {
             ConfiguredItemDefinition fallbackDefinition) {
         Object raw = raw(runtime, guiId, path);
         ConfiguredItemDefinition definition = configuredDefinition(raw, null, fallbackDefinition);
-        return GuiItemBuilder.apply(baseItem, definition, replacements, plugin.coreLib().configuredItemService());
+        return GuiItemBuilder.apply(baseItem, definition, replacements, EmakiCoreLibApi.configuredItemService());
     }
 
     String text(String guiId, String path, String fallback, Map<String, ?> replacements) {

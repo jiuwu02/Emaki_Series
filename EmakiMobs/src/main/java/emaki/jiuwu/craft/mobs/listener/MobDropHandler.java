@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.mobs.listener;
 
-import emaki.jiuwu.craft.corelib.random.WeightedPool;
+import emaki.jiuwu.craft.corelib.api.random.WeightedPool;
 import emaki.jiuwu.craft.item.api.EmakiItemApi;
 import emaki.jiuwu.craft.mobs.api.event.EmakiMobDeathEvent;
 import emaki.jiuwu.craft.mobs.api.event.EmakiMobLootExtractEvent;
@@ -11,7 +11,7 @@ import emaki.jiuwu.craft.mobs.loot.LootFunctionDefinition;
 import emaki.jiuwu.craft.mobs.loot.LootPoolDefinition;
 import emaki.jiuwu.craft.mobs.loot.LootTableDefinition;
 import emaki.jiuwu.craft.mobs.service.MobIdentifier;
-import emaki.jiuwu.craft.corelib.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.mobs.log.MobsLogTag;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;

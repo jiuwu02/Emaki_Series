@@ -1,4 +1,5 @@
 package emaki.jiuwu.craft.dungeon.editor;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -23,10 +24,10 @@ import org.bukkit.inventory.meta.ItemMeta;
 import emaki.jiuwu.craft.corelib.api.chat.ChatInputRequest;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.editor.EditorDocument;
-import emaki.jiuwu.craft.corelib.editor.YamlTextDocument;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorDocument;
+import emaki.jiuwu.craft.corelib.api.editor.YamlTextDocument;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.flow.FlowPoint;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
@@ -102,11 +103,11 @@ public final class EditorGui implements Listener {
 
     private final Plugin plugin;
     final EditorService service;
-    final MessageService messages;
+    final MessageAccess messages;
     private final ChatInputService chatInput;
-    private volatile java.util.function.Supplier<emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader> templates;
+    private volatile java.util.function.Supplier<emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader> templates;
 
-    public void bindTemplates(java.util.function.Supplier<emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader> templates) {
+    public void bindTemplates(java.util.function.Supplier<emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader> templates) {
         this.templates = templates;
     }
 
@@ -125,15 +126,15 @@ public final class EditorGui implements Listener {
         };
     }
 
-    emaki.jiuwu.craft.corelib.gui.GuiTemplate templateOf(Panel panel) {
-        java.util.function.Supplier<emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader> supplier = templates;
-        emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader loader = supplier == null ? null : supplier.get();
+    emaki.jiuwu.craft.corelib.api.gui.GuiTemplate templateOf(Panel panel) {
+        java.util.function.Supplier<emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader> supplier = templates;
+        emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader loader = supplier == null ? null : supplier.get();
         return loader == null ? null : loader.get(templateIdOf(panel));
     }
 
     int slotOf(Panel panel, String key, int fallback) {
-        emaki.jiuwu.craft.corelib.gui.GuiTemplate template = templateOf(panel);
-        emaki.jiuwu.craft.corelib.gui.GuiSlot slot = template == null ? null : template.slot(key);
+        emaki.jiuwu.craft.corelib.api.gui.GuiTemplate template = templateOf(panel);
+        emaki.jiuwu.craft.corelib.api.gui.GuiSlot slot = template == null ? null : template.slot(key);
         if (slot == null || slot.slots().isEmpty()) {
             return fallback;
         }
@@ -142,7 +143,7 @@ public final class EditorGui implements Listener {
 
     public EditorGui(Plugin plugin,
             EditorService service,
-            MessageService messages,
+            MessageAccess messages,
             ChatInputService chatInput) {
         this.plugin = plugin;
         this.service = service;

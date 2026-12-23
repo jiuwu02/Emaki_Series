@@ -13,7 +13,7 @@ import java.util.function.Supplier;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.team.log.TeamLogTag;
 import emaki.jiuwu.craft.team.config.AppConfig;
 import emaki.jiuwu.craft.team.domain.TeamRecord;
@@ -24,12 +24,12 @@ public final class BonusService {
     private final Supplier<AppConfig> config;
     private final TeamRegistry registry;
     private final CombatTracker combat;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final Map<UUID, CachedBonus> cache = new ConcurrentHashMap<>();
     private final Set<String> unknownRegionWarned = ConcurrentHashMap.newKeySet();
 
     public BonusService(Supplier<AppConfig> config, TeamRegistry registry, CombatTracker combat,
-            MessageService messages) {
+            MessageAccess messages) {
         this.config = config;
         this.registry = registry;
         this.combat = combat;

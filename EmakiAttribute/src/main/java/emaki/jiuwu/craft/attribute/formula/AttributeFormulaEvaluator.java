@@ -2,7 +2,7 @@ package emaki.jiuwu.craft.attribute.formula;
 
 import java.util.Map;
 
-import emaki.jiuwu.craft.corelib.expression.ExpressionEngine;
+import emaki.jiuwu.craft.corelib.api.expression.ExpressionEngine;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 
 public final class AttributeFormulaEvaluator {

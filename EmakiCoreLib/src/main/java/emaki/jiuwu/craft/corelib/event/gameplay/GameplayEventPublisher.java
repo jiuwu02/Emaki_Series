@@ -1,5 +1,16 @@
 package emaki.jiuwu.craft.corelib.event.gameplay;
 
+import emaki.jiuwu.craft.corelib.api.event.gameplay.BlockBreakGameplayEvent;
+import emaki.jiuwu.craft.corelib.api.event.gameplay.BlockPlaceGameplayEvent;
+import emaki.jiuwu.craft.corelib.api.event.gameplay.BrewGameplayEvent;
+import emaki.jiuwu.craft.corelib.api.event.gameplay.CraftGameplayEvent;
+import emaki.jiuwu.craft.corelib.api.event.gameplay.EntityKillEvent;
+import emaki.jiuwu.craft.corelib.api.event.gameplay.FishGameplayEvent;
+import emaki.jiuwu.craft.corelib.api.event.gameplay.FurnaceExtractGameplayEvent;
+import emaki.jiuwu.craft.corelib.api.event.gameplay.MythicKillEvent;
+import emaki.jiuwu.craft.corelib.api.event.gameplay.TameGameplayEvent;
+import emaki.jiuwu.craft.corelib.api.event.gameplay.GameplayEvent;
+
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -37,15 +48,16 @@ import org.bukkit.plugin.Plugin;
 
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
 
-import emaki.jiuwu.craft.corelib.CoreLibConfig;
+import emaki.jiuwu.craft.corelib.api.CoreLibConfig;
 import emaki.jiuwu.craft.corelib.api.integration.MythicMobBridge;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.event.EmakiEventBus;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.event.EmakiEventBus;
 
+@Deprecated(forRemoval = false)
 public final class GameplayEventPublisher implements Listener {
 
     private final Plugin plugin;
-    private final ExecutionDispatcher executionDispatcher;
+    private final EmakiScheduling scheduling;
     private final EmakiEventBus eventBus;
     private final Supplier<CoreLibConfig.GameplayEventConfig> configSupplier;
     private final MythicMobBridge mythicMobBridge;
@@ -54,12 +66,12 @@ public final class GameplayEventPublisher implements Listener {
     private final Map<String, BrewerUser> brewers = new ConcurrentHashMap<>();
 
     public GameplayEventPublisher(Plugin plugin,
-            ExecutionDispatcher executionDispatcher,
+            EmakiScheduling scheduling,
             EmakiEventBus eventBus,
             Supplier<CoreLibConfig.GameplayEventConfig> configSupplier,
             MythicMobBridge mythicMobBridge) {
         this.plugin = plugin;
-        this.executionDispatcher = Objects.requireNonNull(executionDispatcher, "executionDispatcher");
+        this.scheduling = Objects.requireNonNull(scheduling, "scheduling");
         this.eventBus = eventBus;
         this.configSupplier = configSupplier;
         this.mythicMobBridge = Objects.requireNonNull(mythicMobBridge, "mythicMobBridge");
@@ -211,7 +223,7 @@ public final class GameplayEventPublisher implements Listener {
             return;
         }
         Location brewLocation = location.clone();
-        executionDispatcher.runAtLocationLater(plugin, brewLocation, () -> publishBrew(inventory, brewLocation), 1L);
+        scheduling.runAtLocationLater(plugin, brewLocation, () -> publishBrew(inventory, brewLocation), 1L);
     }
 
     private void publishBrew(BrewerInventory inventory, Location location) {

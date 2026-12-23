@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.station.config;
 
-import emaki.jiuwu.craft.corelib.config.BaseAppConfig;
+import emaki.jiuwu.craft.corelib.api.config.BaseAppConfig;
 
 public final class AppConfig extends BaseAppConfig {
 

@@ -1,4 +1,5 @@
 package emaki.jiuwu.craft.corelib.trigger;
+import emaki.jiuwu.craft.corelib.api.trigger.LookTargetResolver;
 
 import java.util.LinkedHashMap;
 import java.util.Locale;

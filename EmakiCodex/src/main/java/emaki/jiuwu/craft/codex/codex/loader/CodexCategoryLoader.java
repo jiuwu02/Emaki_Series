@@ -14,8 +14,8 @@ import emaki.jiuwu.craft.codex.codex.model.CodexEntry;
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.condition.ConditionGroup;
-import emaki.jiuwu.craft.corelib.yaml.YamlDirectoryLoader;
+import emaki.jiuwu.craft.corelib.api.condition.ConditionGroup;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlDirectoryLoader;
 
 public final class CodexCategoryLoader extends YamlDirectoryLoader<CodexCategory> {
 

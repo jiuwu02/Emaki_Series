@@ -30,12 +30,12 @@ import emaki.jiuwu.craft.corelib.api.data.DomainSnapshot;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDataLease;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.yaml.AsyncYamlFiles;
+import emaki.jiuwu.craft.corelib.api.yaml.AsyncYamlAccess;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class ParentAttributeDataStore {
@@ -91,7 +91,7 @@ public final class ParentAttributeDataStore {
     private final Map<UUID, Long> databaseRevisions = new ConcurrentHashMap<>();
     private final AtomicBoolean sealed = new AtomicBoolean();
     private final Object lifecycleLock = new Object();
-    private volatile AsyncYamlFiles asyncYamlFiles;
+    private volatile AsyncYamlAccess asyncYamlFiles;
     private volatile PlayerDomainRepository databaseRepository;
     private volatile PlayerDataLease databaseLease;
 
@@ -351,7 +351,7 @@ public final class ParentAttributeDataStore {
                         return installLoaded(uuid, name, entry, DomainPayloads.decodeYaml(snapshot));
                     });
         }
-        AsyncYamlFiles files = asyncYamlFiles();
+        AsyncYamlAccess files = asyncYamlFiles();
         if (files == null) {
             LogTags.send(plugin, LogTag.PERSISTENCE, Level.WARNING, "persistence.parent_attribute_load_unavailable", Map.of("player", uuid));
             synchronized (entry) {
@@ -485,7 +485,7 @@ public final class ParentAttributeDataStore {
         if (repository != null) {
             return writeDatabaseSnapshot(ticket, repository);
         }
-        AsyncYamlFiles files = asyncYamlFiles();
+        AsyncYamlAccess files = asyncYamlFiles();
         if (files == null) {
             LogTags.send(plugin, LogTag.PERSISTENCE, Level.WARNING, "persistence.parent_attribute_save_unavailable", Map.of("player", ticket.uuid()));
             return CompletableFuture.completedFuture(false);
@@ -637,8 +637,8 @@ public final class ParentAttributeDataStore {
         }
     }
 
-    private AsyncYamlFiles asyncYamlFiles() {
-        AsyncYamlFiles resolved = asyncYamlFiles;
+    private AsyncYamlAccess asyncYamlFiles() {
+        AsyncYamlAccess resolved = asyncYamlFiles;
         if (resolved != null) {
             return resolved;
         }

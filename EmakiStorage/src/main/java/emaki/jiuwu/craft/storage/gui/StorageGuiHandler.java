@@ -7,14 +7,14 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 
-import emaki.jiuwu.craft.corelib.gui.GuiClickContext;
-import emaki.jiuwu.craft.corelib.gui.GuiClickType;
-import emaki.jiuwu.craft.corelib.gui.GuiCloseContext;
-import emaki.jiuwu.craft.corelib.gui.GuiPagination;
-import emaki.jiuwu.craft.corelib.gui.GuiSession;
-import emaki.jiuwu.craft.corelib.gui.GuiSessionHandler;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickType;
+import emaki.jiuwu.craft.corelib.api.gui.GuiCloseContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiPagination;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSession;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSessionHandler;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.storage.api.model.StorageCapacity;
 import emaki.jiuwu.craft.storage.model.StorageResult;
 import emaki.jiuwu.craft.storage.config.AppConfig;
@@ -47,7 +47,7 @@ public final class StorageGuiHandler implements GuiSessionHandler {
     private final StorageGuiService guiService;
     private final StorageTransactionService transactionService;
     private final StorageCapacityService capacityService;
-    private final MessageService messageService;
+    private final MessageAccess messageService;
     private final Callbacks callbacks;
 
     private volatile AppConfig config;
@@ -57,7 +57,7 @@ public final class StorageGuiHandler implements GuiSessionHandler {
             StorageGuiService guiService,
             StorageTransactionService transactionService,
             StorageCapacityService capacityService,
-            MessageService messageService,
+            MessageAccess messageService,
             Callbacks callbacks,
             AppConfig config) {
         this.plugin = plugin;

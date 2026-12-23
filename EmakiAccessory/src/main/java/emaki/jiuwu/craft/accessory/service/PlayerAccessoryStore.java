@@ -28,10 +28,10 @@ import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.async.AsyncFileService;
-import emaki.jiuwu.craft.corelib.yaml.AsyncYamlFiles;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.async.AsyncFileAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.AsyncYamlAccess;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class PlayerAccessoryStore {
@@ -39,7 +39,7 @@ public final class PlayerAccessoryStore {
     public record FlushResult(int savedEntries,
             int failedEntries,
             int remainingDirtyEntries,
-            AsyncFileService.DrainResult drainResult) {
+            AsyncFileAccess.DrainResult drainResult) {
 
         public boolean clean() {
             return failedEntries == 0
@@ -55,7 +55,7 @@ public final class PlayerAccessoryStore {
     private static final int DATABASE_SCHEMA_VERSION = 1;
 
     private final Logger logger;
-    private final AsyncYamlFiles asyncYamlFiles;
+    private final AsyncYamlAccess asyncYamlFiles;
     private final AccessoryDataFile dataFile;
     private final PlayerAccessoryCache cache = new PlayerAccessoryCache();
     private final Map<UUID, PendingLoad> pendingLoads = new ConcurrentHashMap<>();
@@ -65,7 +65,7 @@ public final class PlayerAccessoryStore {
     private volatile PlayerDataLease databaseLease;
     private FlushResult flushResult;
 
-    public PlayerAccessoryStore(Logger logger, AsyncYamlFiles asyncYamlFiles, AccessoryDataFile dataFile) {
+    public PlayerAccessoryStore(Logger logger, AsyncYamlAccess asyncYamlFiles, AccessoryDataFile dataFile) {
         this.logger = logger;
         this.asyncYamlFiles = asyncYamlFiles;
         this.dataFile = dataFile;
@@ -316,10 +316,10 @@ public final class PlayerAccessoryStore {
                 savedEntries++;
             }
         }
-        AsyncFileService.DrainResult drainResult;
+        AsyncFileAccess.DrainResult drainResult;
         if (asyncYamlFiles == null) {
             int pending = (int) futures.stream().filter(future -> !future.isDone()).count();
-            drainResult = new AsyncFileService.DrainResult(pending == 0, pending, List.of());
+            drainResult = AsyncFileAccess.DrainResult.of(pending == 0, pending, List.of());
         } else {
             long remainingNanos = Math.max(0L, deadline - System.nanoTime());
             drainResult = asyncYamlFiles.sealAndDrain(remainingNanos, TimeUnit.NANOSECONDS);

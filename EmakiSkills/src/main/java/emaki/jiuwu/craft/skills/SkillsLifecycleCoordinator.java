@@ -14,20 +14,20 @@ import java.util.function.Consumer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDataLease;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigCommitGate;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigCommitGate;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.runtime.AbstractLifecycleCoordinator;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.AsyncYamlFiles;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.runtime.AbstractLifecycleCoordinator;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.AsyncYamlAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.skills.bridge.EaBridge;
@@ -52,20 +52,18 @@ import emaki.jiuwu.craft.skills.service.SkillLevelService;
 import emaki.jiuwu.craft.skills.service.SkillParameterResolver;
 import emaki.jiuwu.craft.skills.service.SkillRegistryService;
 import emaki.jiuwu.craft.skills.service.SkillUpgradeService;
-import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
 import emaki.jiuwu.craft.skills.trigger.SkillTriggerView;
 import emaki.jiuwu.craft.skills.script.SkillPipelineRuntime;
 import emaki.jiuwu.craft.skills.script.SkillScriptCastService;
 import emaki.jiuwu.craft.skills.script.SkillVariableResolver;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.async.AsyncTaskScheduler;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
+import emaki.jiuwu.craft.corelib.api.async.AsyncTaskScheduler;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
 import emaki.jiuwu.craft.skills.editor.SkillsEditorModule;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiSkillsPlugin, SkillsRuntimeComponents> {
@@ -76,8 +74,7 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
 
     @Override
     public SkillsRuntimeComponents initialize(EmakiSkillsPlugin plugin) {
-        EmakiCoreLibPlugin coreLibPlugin = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
-        var executionDispatcher = EmakiCoreLibApi.requireService(ExecutionDispatcher.class);
+        CoreLibHost coreLibPlugin = EmakiCoreLibApi.requireService(CoreLibHost.class);
         var scheduling = EmakiCoreLibApi.scheduling();
 
         YamlConfigLoader<AppConfig> appConfigLoader = new YamlConfigLoader<>(
@@ -87,13 +84,13 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
                 configuration -> parseAppConfig(plugin, configuration),
                 "console.loader_config_load_error", "version");
         appConfigLoader.load();
-        new TriggerConfigMigrator(plugin, coreLibPlugin).migrate();
-        LanguageLoader languageLoader = moduleLanguageLoader(plugin);
+        new TriggerConfigMigrator(plugin, (org.bukkit.plugin.java.JavaPlugin) EmakiCoreLibApi.ownerPlugin()).migrate();
+        LanguageAccess languageLoader = moduleLanguageLoader(plugin);
         SkillDefinitionLoader skillDefinitionLoader = new SkillDefinitionLoader(plugin);
         LocalResourceDefinitionLoader localResourceDefinitionLoader = new LocalResourceDefinitionLoader(plugin);
         GuiTemplateLoader guiTemplateLoader = new GuiTemplateLoader(plugin);
-        MessageService messageService = new MessageService(plugin, languageLoader, DEFAULT_PREFIX, true);
-        BootstrapService bootstrapService = new BootstrapService(
+        MessageAccess messageService = EmakiCoreLibApi.createModuleMessageAccess(plugin, languageLoader, DEFAULT_PREFIX, true);
+        BootstrapAccess bootstrapService = EmakiCoreLibApi.createBootstrapService(
                 plugin,
                 messageService,
                 VERSIONED_FILES,
@@ -103,7 +100,7 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
                 bootstrapHooks(releaseDefaultData(appConfigLoader, AppConfig::releaseDefaultData), null,
                         null)
         );
-        GuiService guiService = new GuiService(plugin, executionDispatcher, coreLibPlugin.asyncTaskScheduler(), coreLibPlugin.performanceMonitor(), coreLibPlugin.guiBackend());
+        GuiService guiService = new GuiService(plugin, EmakiCoreLibApi.scheduling(), coreLibPlugin.asyncTaskScheduler(), coreLibPlugin.performanceMonitor(), coreLibPlugin.guiBackend());
         ExternalSkillDefinitionRegistry externalSkillDefinitionRegistry = new ExternalSkillDefinitionRegistry(() -> {
             SkillPipelineRuntime runtime = plugin.skillPipelineRuntime();
             if (runtime != null) {
@@ -127,7 +124,7 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
         SkillSourceRegistry skillSourceRegistry = new SkillSourceRegistry();
         SkillTriggerView triggerView = new SkillTriggerView(
                 key -> coreLibPlugin.languageLoader().getMessage(key));
-        AsyncYamlFiles asyncYamlFiles = coreLibPlugin.asyncYamlFiles(plugin);
+        AsyncYamlAccess asyncYamlFiles = coreLibPlugin.asyncYamlFiles(plugin);
         PlayerSkillDataStore playerSkillDataStore = new PlayerSkillDataStore(
                 plugin,
                 appConfigLoader.current().defaultSlotCount(),
@@ -186,7 +183,7 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
                 skillLevelService,
                 skillParameterResolver,
                 coreLibPlugin::economyManager,
-                coreLibPlugin.itemSourceService(),
+                EmakiCoreLibApi.itemSourceService(),
                 plugin.actionLines()
         );
         ActionBarService actionBarService = new ActionBarService(
@@ -206,11 +203,11 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
                 castModeService, skillLevelService,
                 skillUpgradeService, messageService);
         ChatInputService chatInputService =
-                new emaki.jiuwu.craft.corelib.chat.ChatInputService(plugin, executionDispatcher);
+                new emaki.jiuwu.craft.corelib.api.chat.ChatInputService(plugin, EmakiCoreLibApi.scheduling());
         SkillsEditorModule editorModule =
                 new emaki.jiuwu.craft.skills.editor.SkillsEditorModule(plugin);
-        EditorService editorService =
-                new emaki.jiuwu.craft.corelib.editor.EditorService(plugin, guiService, guiTemplateLoader,
+        EditorHost editorService =
+                EmakiCoreLibApi.createEditorService(plugin, guiService, guiTemplateLoader,
                         messageService, chatInputService, editorModule);
         editorModule.bind(editorService);
         return new SkillsRuntimeComponents(
@@ -287,7 +284,7 @@ final class SkillsLifecycleCoordinator extends AbstractLifecycleCoordinator<Emak
     }
 
     public CompletableFuture<Void> reloadAsync(EmakiSkillsPlugin plugin, boolean closeInventories, Consumer<String> progressListener) {
-        AsyncTaskScheduler scheduler = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).asyncTaskScheduler();
+        AsyncTaskScheduler scheduler = EmakiCoreLibApi.requireService(CoreLibHost.class).asyncTaskScheduler();
         if (scheduler == null) {
             reload(plugin, closeInventories);
             return CompletableFuture.completedFuture(null);

@@ -6,7 +6,7 @@ import java.util.concurrent.CompletableFuture;
 import emaki.jiuwu.craft.attribute.model.DamageRequest;
 import emaki.jiuwu.craft.attribute.api.model.DamageResult;
 import emaki.jiuwu.craft.attribute.model.DamageTypeDefinition;
-import emaki.jiuwu.craft.corelib.async.AsyncTaskScheduler;
+import emaki.jiuwu.craft.corelib.api.async.AsyncTaskScheduler;
 
 final class AsyncDamageEngine {
 

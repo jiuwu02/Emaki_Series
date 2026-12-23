@@ -21,7 +21,7 @@ import emaki.jiuwu.craft.corelib.api.data.DomainSnapshot;
 import emaki.jiuwu.craft.corelib.api.data.PlayerDomainRepository;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.team.log.TeamLogTag;
 
 public final class AuditStore {
@@ -30,12 +30,12 @@ public final class AuditStore {
     private static final String DOMAIN = "emakiteam.audit";
     private static final int SCHEMA_VERSION = 1;
 
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final File file;
     private final PlayerDomainRepository repository;
     private final Map<UUID, Long> revisions = new ConcurrentHashMap<>();
 
-    public AuditStore(MessageService messages, File dataFolder, PlayerDomainRepository repository) {
+    public AuditStore(MessageAccess messages, File dataFolder, PlayerDomainRepository repository) {
         this.messages = messages;
         this.file = new File(dataFolder, "audit.yml");
         this.repository = repository;

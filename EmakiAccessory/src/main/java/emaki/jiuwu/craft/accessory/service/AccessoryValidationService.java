@@ -8,7 +8,7 @@ import org.bukkit.inventory.ItemStack;
 
 import emaki.jiuwu.craft.accessory.config.AccessorySlotSourceConfig;
 import emaki.jiuwu.craft.accessory.model.PlayerAccessories;
-import emaki.jiuwu.craft.corelib.inventory.InventoryItemUtil;
+import emaki.jiuwu.craft.corelib.api.inventory.InventoryItemUtil;
 
 public final class AccessoryValidationService {
 

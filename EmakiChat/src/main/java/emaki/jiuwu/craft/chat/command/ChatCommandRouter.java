@@ -23,9 +23,9 @@ import emaki.jiuwu.craft.chat.filter.FilterService;
 import emaki.jiuwu.craft.chat.msg.MsgService;
 import emaki.jiuwu.craft.chat.mute.MuteRecord;
 import emaki.jiuwu.craft.chat.mute.MuteService;
-import emaki.jiuwu.craft.corelib.log.LogTag;
-import emaki.jiuwu.craft.corelib.debug.DebugCommand;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.debug.DebugCommand;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 
 public final class ChatCommandRouter {
 
@@ -39,7 +39,7 @@ public final class ChatCommandRouter {
     private final MsgService msgService;
     private final AuditService audit;
     private final AuditQueryService auditQueryService;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final Runnable reload;
     private final String version;
     private final org.bukkit.plugin.Plugin owner;
@@ -49,7 +49,7 @@ public final class ChatCommandRouter {
     public ChatCommandRouter(ChatService chatService, ChannelRegistry registry,
             MuteService muteService, FilterService filterService, MsgService msgService,
             AuditService audit, AuditQueryService auditQueryService,
-            MessageService messages, Runnable reload, String version, org.bukkit.plugin.Plugin owner,
+            MessageAccess messages, Runnable reload, String version, org.bukkit.plugin.Plugin owner,
             DebugCommand debugCommand) {
         this.chatService = chatService;
         this.registry = registry;

@@ -13,7 +13,7 @@ import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerHandler;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerKind;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerSubscription;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.skills.model.BoundSkillTrigger;
 import emaki.jiuwu.craft.skills.model.CastAttemptResult;
 import emaki.jiuwu.craft.skills.model.PlayerSkillProfile;
@@ -33,7 +33,7 @@ public final class DefaultTriggerDispatcher {
     private final PlayerSkillStateService stateService;
     private final EquipmentSkillCollector equipmentCollector;
     private final CastAttemptService castAttemptService;
-    private final MessageService messageService;
+    private final MessageAccess messageService;
     private final EmakiScheduling scheduling;
 
     public DefaultTriggerDispatcher(Plugin plugin,
@@ -42,7 +42,7 @@ public final class DefaultTriggerDispatcher {
             PlayerSkillStateService stateService,
             EquipmentSkillCollector equipmentCollector,
             CastAttemptService castAttemptService,
-            MessageService messageService,
+            MessageAccess messageService,
             EmakiScheduling scheduling) {
         this.plugin = plugin;
         this.castModeService = castModeService;

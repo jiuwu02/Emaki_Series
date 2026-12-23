@@ -40,8 +40,8 @@ import emaki.jiuwu.craft.attribute.loader.AttributePresetRegistry;
 import emaki.jiuwu.craft.attribute.loader.AttributeRegistry;
 import emaki.jiuwu.craft.attribute.loader.DamageTypeRegistry;
 import emaki.jiuwu.craft.attribute.loader.DefaultProfileRegistry;
-import emaki.jiuwu.craft.corelib.command.PaperCommandAdapter;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
+import emaki.jiuwu.craft.corelib.api.command.PaperCommandAdapter;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
 import emaki.jiuwu.craft.attribute.loader.LoreFormatRegistry;
 import emaki.jiuwu.craft.attribute.loader.PdcReadRuleLoader;
 import emaki.jiuwu.craft.attribute.service.AttributePointsGuiService;
@@ -49,39 +49,37 @@ import emaki.jiuwu.craft.attribute.service.AttributeService;
 import emaki.jiuwu.craft.attribute.service.ContributionProviderRegistrationRegistry;
 import emaki.jiuwu.craft.attribute.service.AttributeSlotRegistry;
 import emaki.jiuwu.craft.attribute.service.ItemContributionGateRegistry;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.attribute.service.ParentAttributeDataStore;
 import emaki.jiuwu.craft.attribute.service.ParentAttributeService;
 import emaki.jiuwu.craft.attribute.service.PdcAttributeService;
 import emaki.jiuwu.craft.attribute.script.AttributeScriptBridge;
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
-import emaki.jiuwu.craft.corelib.async.AsyncTaskScheduler;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
+import emaki.jiuwu.craft.corelib.api.async.AsyncTaskScheduler;
 import emaki.jiuwu.craft.corelib.api.config.ConfigNodes;
-import emaki.jiuwu.craft.corelib.config.precheck.ConfigCommitGate;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
+import emaki.jiuwu.craft.corelib.api.config.precheck.ConfigCommitGate;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
 import emaki.jiuwu.craft.attribute.api.EmakiAttributeApi;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.runtime.AbstractLifecycleCoordinator;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.runtime.AbstractLifecycleCoordinator;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.VersionedYamlFile;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 final class AttributeLifecycleCoordinator extends AbstractLifecycleCoordinator<EmakiAttributePlugin, AttributeRuntimeComponents> {
 
     @Override
     public AttributeRuntimeComponents initialize(EmakiAttributePlugin plugin) {
-        EmakiCoreLibPlugin coreLibPlugin = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
+        CoreLibHost coreLibPlugin = EmakiCoreLibApi.requireService(CoreLibHost.class);
         EmakiScheduling scheduling = EmakiCoreLibApi.scheduling();
-        var executionDispatcher = EmakiCoreLibApi.requireService(ExecutionDispatcher.class);
-        LanguageLoader languageLoader = new LanguageLoader(plugin);
-        MessageService messageService = new MessageService(plugin, languageLoader,
+        LanguageAccess languageLoader = EmakiCoreLibApi.createModuleLanguageAccess(plugin);
+        MessageAccess messageService = EmakiCoreLibApi.createModuleMessageAccess(plugin, languageLoader,
                 "<gray>[ <gradient:#F43F5E:#FB923C>EmakiAttribute</gradient> ]</gray>", true);
         AttributeRegistry attributeRegistry = new AttributeRegistry(plugin);
         AttributeBalanceRegistry attributeBalanceRegistry = new AttributeBalanceRegistry(plugin, attributeRegistry);
@@ -96,11 +94,11 @@ final class AttributeLifecycleCoordinator extends AbstractLifecycleCoordinator<E
         ParentAttributeDataStore parentAttributeDataStore = new ParentAttributeDataStore(plugin);
         ParentAttributeService parentAttributeService = new ParentAttributeService(plugin, parentAttributeDataStore);
         GuiTemplateLoader guiTemplateLoader = new GuiTemplateLoader(plugin);
-        GuiService guiService = new GuiService(plugin, executionDispatcher, coreLibPlugin.asyncTaskScheduler(), coreLibPlugin.performanceMonitor(), coreLibPlugin.guiBackend());
+        GuiService guiService = new GuiService(plugin, EmakiCoreLibApi.scheduling(), coreLibPlugin.asyncTaskScheduler(), coreLibPlugin.performanceMonitor(), coreLibPlugin.guiBackend());
         AttributePointsGuiService attributePointsGuiService = new AttributePointsGuiService(plugin, guiService, guiTemplateLoader);
-        ChatInputService chatInputService = new ChatInputService(plugin, executionDispatcher);
+        ChatInputService chatInputService = new ChatInputService(plugin, EmakiCoreLibApi.scheduling());
         AttributeEditorModule editorModule = new AttributeEditorModule(plugin);
-        EditorService editorService = new EditorService(plugin, guiService, guiTemplateLoader,
+        EditorHost editorService = EmakiCoreLibApi.createEditorService(plugin, guiService, guiTemplateLoader,
                 messageService, chatInputService, editorModule);
         editorModule.bind(editorService);
         AttributeService attributeService = new AttributeService(
@@ -253,12 +251,12 @@ final class AttributeLifecycleCoordinator extends AbstractLifecycleCoordinator<E
             TaskToken currentTask,
             boolean resyncPlayers,
             Consumer<String> progressListener) {
-        EmakiCoreLibPlugin coreLibPlugin = EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class);
+        CoreLibHost coreLibPlugin = EmakiCoreLibApi.requireService(CoreLibHost.class);
         AsyncTaskScheduler scheduler = coreLibPlugin.asyncTaskScheduler();
-        var executionDispatcher = EmakiCoreLibApi.requireService(ExecutionDispatcher.class);
+        EmakiScheduling scheduling = EmakiCoreLibApi.scheduling();
 
         AttributeConfig previousConfig = plugin.configModel();
-        return runReloadPipelineAsync(scheduler, executionDispatcher, plugin, new ReloadPipelineConfig<>(
+        return runReloadPipelineAsync(scheduler, scheduling, plugin, new ReloadPipelineConfig<>(
                 "attribute",
                 "bootstrap",
                 "正在读取语言与配置...",
@@ -473,7 +471,7 @@ final class AttributeLifecycleCoordinator extends AbstractLifecycleCoordinator<E
         if (!config.databaseBackend()) {
             return;
         }
-        EmakiCoreLibPlugin coreLib = plugin.coreLib();
+        CoreLibHost coreLib = plugin.coreLib();
         PlayerDomainRepository repository = coreLib.getService(PlayerDomainRepository.class);
         PlayerDataLease lease = coreLib.getService(PlayerDataLease.class);
         if (repository == null || lease == null) {

@@ -17,11 +17,11 @@ import emaki.jiuwu.craft.cooking.service.display.CookingTextDisplayService;
 import emaki.jiuwu.craft.cooking.service.display.CookingTextDisplaySpec;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
-import emaki.jiuwu.craft.corelib.inventory.InventoryItemUtil;
+import emaki.jiuwu.craft.corelib.api.inventory.InventoryItemUtil;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
 
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import org.bukkit.Bukkit;
@@ -41,22 +41,22 @@ import emaki.jiuwu.craft.corelib.api.command.CommandKeys;
 
 public final class SteamerRuntimeService extends TickingStationRuntimeService<SteamerState> implements Listener {
 
-    private final MessageService messageService;
+    private final MessageAccess messageService;
     private final CookingSettingsService settingsService;
     private final CookingRecipeService recipeService;
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
     private final SteamerStateCodec codec;
     private final SteamerTickProcessor tickProcessor;
     private final SteamerGuiController guiController;
 
     public SteamerRuntimeService(EmakiCookingPlugin plugin,
-            MessageService messageService,
+            MessageAccess messageService,
             CookingSettingsService settingsService,
             CookingBlockMatcher blockMatcher,
             StationStateStore stateStore,
             CookingRecipeService recipeService,
             CookingRewardService rewardService,
-            ItemSourceService itemSourceService,
+            ItemSourceAccess itemSourceService,
             CookingTextDisplayService textDisplayService,
             EmakiScheduling taskScheduler) {
         super(plugin, blockMatcher, stateStore, textDisplayService, taskScheduler);

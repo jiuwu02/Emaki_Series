@@ -2,22 +2,25 @@ package emaki.jiuwu.craft.level.service;
 
 import java.io.File;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import net.kyori.adventure.text.Component;
+
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
-import emaki.jiuwu.craft.corelib.log.EmakiLog;
-import emaki.jiuwu.craft.corelib.log.LogTagType;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.text.LogMessages;
+import emaki.jiuwu.craft.corelib.api.log.EmakiLog;
+import emaki.jiuwu.craft.corelib.api.log.LogTagType;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 
-public final class LevelMessageService implements LogMessages {
+public final class LevelMessageService implements MessageAccess {
 
     private final JavaPlugin plugin;
     private String language = "zh_CN";
@@ -35,6 +38,56 @@ public final class LevelMessageService implements LogMessages {
         fallbackMessages = YamlFiles.loadResource(plugin, "lang/" + this.language + ".yml");
         File file = plugin.getDataFolder().toPath().resolve("lang").resolve(this.language + ".yml").toFile();
         messages = YamlFiles.load(file);
+    }
+
+    @Override
+    public String messageOrFallback(String key, String fallback) {
+        String value = message(key);
+        return Texts.isBlank(value) || key.equals(value) ? fallback : value;
+    }
+
+    @Override
+    public String messageOrFallback(String key, Map<String, ?> replacements, String fallback) {
+        String value = message(key, replacements);
+        return Texts.isBlank(value) || key.equals(value) ? fallback : value;
+    }
+
+    @Override
+    public Component render(String text) {
+        return MiniMessages.parse(text);
+    }
+
+    @Override
+    public String renderDiagnostic(Object diagnostic) {
+        return String.valueOf(diagnostic);
+    }
+
+    @Override
+    public String renderDiagnostic(String reasonKey, Map<String, ?> args) {
+        return message(reasonKey, args);
+    }
+
+    @Override
+    public String renderFirstDiagnosticText(List<?> diagnostics) {
+        return diagnostics == null || diagnostics.isEmpty() ? "" : renderDiagnostic(diagnostics.get(0));
+    }
+
+    @Override
+    public void send(CommandSender sender, Object tag, String key) {
+        send(sender, tag, key, Map.of());
+    }
+
+    @Override
+    public void send(CommandSender sender, Object tag, String key, Map<String, ?> replacements) {
+        LogTagType typed = tag instanceof LogTagType value ? value : null;
+        sendRaw(sender, withTag(typed, message(key, replacements)));
+    }
+
+    @Override
+    public void sendComponent(CommandSender sender, Component component) {
+        if (sender != null && component != null) {
+            sender.sendMessage(component);
+        }
     }
 
     @Override
@@ -124,31 +177,55 @@ public final class LevelMessageService implements LogMessages {
     }
 
     @Override
+    public void info(Object tag, String key) {
+        info(tag instanceof LogTagType value ? value : null, key, Map.of());
+    }
+
+    @Override
+    public void info(Object tag, String key, Map<String, ?> replacements) {
+        info(tag instanceof LogTagType value ? value : null, key, replacements);
+    }
+
     public void info(LogTagType tag, String key) {
         info(tag, key, Map.of());
     }
 
-    @Override
     public void info(LogTagType tag, String key, Map<String, ?> replacements) {
         sendConsole(Level.INFO, withTag(tag, message(key, replacements)));
     }
 
     @Override
+    public void warning(Object tag, String key) {
+        warning(tag instanceof LogTagType value ? value : null, key, Map.of());
+    }
+
+    @Override
+    public void warning(Object tag, String key, Map<String, ?> replacements) {
+        warning(tag instanceof LogTagType value ? value : null, key, replacements);
+    }
+
     public void warning(LogTagType tag, String key) {
         warning(tag, key, Map.of());
     }
 
-    @Override
     public void warning(LogTagType tag, String key, Map<String, ?> replacements) {
         sendConsole(Level.WARNING, withTag(tag, message(key, replacements)));
     }
 
     @Override
+    public void severe(Object tag, String key) {
+        severe(tag instanceof LogTagType value ? value : null, key, Map.of());
+    }
+
+    @Override
+    public void severe(Object tag, String key, Map<String, ?> replacements) {
+        severe(tag instanceof LogTagType value ? value : null, key, replacements);
+    }
+
     public void severe(LogTagType tag, String key) {
         severe(tag, key, Map.of());
     }
 
-    @Override
     public void severe(LogTagType tag, String key, Map<String, ?> replacements) {
         sendConsole(Level.SEVERE, withTag(tag, message(key, replacements)));
     }

@@ -29,10 +29,10 @@ import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.gui.SoundParser;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.gui.SoundParser;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.flow.ConditionEvaluator.EvalContext;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.instance.EventIngress.IngressEvent;
@@ -42,7 +42,7 @@ import emaki.jiuwu.craft.dungeon.score.ScoreStats;
 import emaki.jiuwu.craft.dungeon.score.ScoreTracker;
 import emaki.jiuwu.craft.dungeon.script.TriggerSink;
 import emaki.jiuwu.craft.dungeon.trigger.TriggerType;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import net.kyori.adventure.bossbar.BossBar;
@@ -58,15 +58,15 @@ public final class FlowRuntime {
     final DungeonInstance instance;
     final FlowDefinition definition;
     final Adjudicator adjudicator;
-    private final MessageService messages;
+    private final MessageAccess messages;
     private final Consumer<UUID> teleportPermit;
     final Plugin plugin;
-    final ExecutionDispatcher dispatcher;
+    final EmakiScheduling dispatcher;
     volatile FlowControllers controllers;
     volatile PlayerStateHook stateHook;
     volatile TriggerSink scriptSink;
     volatile boolean scriptTakeover;
-    volatile DebugLogger debug;
+    volatile DebugLoggerAccess debug;
     volatile ScoreTracker score;
 
     final AtomicLong generation = new AtomicLong();
@@ -101,10 +101,10 @@ public final class FlowRuntime {
     public FlowRuntime(DungeonInstance instance,
             FlowDefinition definition,
             Adjudicator adjudicator,
-            MessageService messages,
+            MessageAccess messages,
             Consumer<UUID> teleportPermit,
             Plugin plugin,
-            ExecutionDispatcher dispatcher) {
+            EmakiScheduling dispatcher) {
         this.instance = instance;
         this.definition = definition;
         this.adjudicator = adjudicator;
@@ -128,7 +128,7 @@ public final class FlowRuntime {
 
     public void setScriptTakeover(boolean scriptTakeover) { new FlowRuntimeDelegate(this).setScriptTakeover(scriptTakeover); }
 
-    public void bindDebug(DebugLogger debug) { new FlowRuntimeDelegate(this).bindDebug(debug); }
+    public void bindDebug(DebugLoggerAccess debug) { new FlowRuntimeDelegate(this).bindDebug(debug); }
 
     public void bindScore(ScoreTracker score) { new FlowRuntimeDelegate(this).bindScore(score); }
 

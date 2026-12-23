@@ -2,19 +2,19 @@ package emaki.jiuwu.craft.forge;
 
 import java.util.Map;
 
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.execution.ThreadOwnership;
-import emaki.jiuwu.craft.corelib.chat.ChatInputService;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.gui.GuiService;
-import emaki.jiuwu.craft.corelib.loader.LanguageLoader;
-import emaki.jiuwu.craft.corelib.runtime.RuntimeComponents;
-import emaki.jiuwu.craft.corelib.service.MessageService;
-import emaki.jiuwu.craft.corelib.yaml.YamlConfigLoader;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.execution.ThreadOwnership;
+import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.gui.GuiService;
+import emaki.jiuwu.craft.corelib.api.language.LanguageAccess;
+import emaki.jiuwu.craft.corelib.api.runtime.RuntimeComponents;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlConfigLoader;
 import emaki.jiuwu.craft.forge.loader.PlayerDataStore;
 import emaki.jiuwu.craft.forge.loader.RecipeLoader;
-import emaki.jiuwu.craft.corelib.bootstrap.BootstrapService;
+import emaki.jiuwu.craft.corelib.api.bootstrap.BootstrapAccess;
 import emaki.jiuwu.craft.forge.service.ForgeGuiService;
 import emaki.jiuwu.craft.forge.service.ForgeItemRefreshService;
 import emaki.jiuwu.craft.forge.service.ForgeService;
@@ -25,14 +25,14 @@ import emaki.jiuwu.craft.forge.editor.ForgeEditorModule;
 import emaki.jiuwu.craft.forge.integration.ForgeAttributeBridge;
 
 record ForgeRuntimeComponents(YamlConfigLoader<AppConfig> appConfigLoader,
-        ExecutionDispatcher executionDispatcher,
+        EmakiScheduling scheduling,
         ThreadOwnership threadOwnership,
-        LanguageLoader languageLoader,
+        LanguageAccess languageLoader,
         RecipeLoader recipeLoader,
         GuiTemplateLoader guiTemplateLoader,
         PlayerDataStore playerDataStore,
-        MessageService messageService,
-        BootstrapService bootstrapService,
+        MessageAccess messageService,
+        BootstrapAccess bootstrapService,
         GuiService guiService,
         ItemIdentifierService itemIdentifierService,
         ForgeAttributeBridge pdcAttributeGateway,
@@ -42,20 +42,20 @@ record ForgeRuntimeComponents(YamlConfigLoader<AppConfig> appConfigLoader,
         RecipeBookGuiService recipeBookGuiService,
         ChatInputService chatInputService,
         ForgeEditorModule editorModule,
-        EditorService editorService) implements RuntimeComponents {
+        EditorHost editorService) implements RuntimeComponents {
 
     @Override
     public Map<Class<?>, Object> services() {
         return RuntimeComponents.services(
                 RuntimeComponents.component(YamlConfigLoader.class, appConfigLoader),
-                RuntimeComponents.component(ExecutionDispatcher.class, executionDispatcher),
+                RuntimeComponents.component(EmakiScheduling.class, scheduling),
                 RuntimeComponents.component(ThreadOwnership.class, threadOwnership),
-                RuntimeComponents.component(LanguageLoader.class, languageLoader),
+                RuntimeComponents.component(LanguageAccess.class, languageLoader),
                 RuntimeComponents.component(RecipeLoader.class, recipeLoader),
                 RuntimeComponents.component(GuiTemplateLoader.class, guiTemplateLoader),
                 RuntimeComponents.component(PlayerDataStore.class, playerDataStore),
-                RuntimeComponents.component(MessageService.class, messageService),
-                RuntimeComponents.component(BootstrapService.class, bootstrapService),
+                RuntimeComponents.component(MessageAccess.class, messageService),
+                RuntimeComponents.component(BootstrapAccess.class, bootstrapService),
                 RuntimeComponents.component(GuiService.class, guiService),
                 RuntimeComponents.component(ItemIdentifierService.class, itemIdentifierService),
                 RuntimeComponents.component(ForgeAttributeBridge.class, pdcAttributeGateway),

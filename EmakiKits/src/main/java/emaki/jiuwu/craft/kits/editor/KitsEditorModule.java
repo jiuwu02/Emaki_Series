@@ -11,24 +11,24 @@ import java.util.function.BiFunction;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 
-import emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin;
+import emaki.jiuwu.craft.corelib.api.CoreLibHost;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemDefinition;
 import emaki.jiuwu.craft.corelib.api.item.ItemComponentPatch;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.editor.EditorBrowserRoot;
-import emaki.jiuwu.craft.corelib.editor.EditorDocument;
-import emaki.jiuwu.craft.corelib.editor.EditorField;
-import emaki.jiuwu.craft.corelib.editor.EditorFieldSpec;
-import emaki.jiuwu.craft.corelib.editor.EditorFeedback;
-import emaki.jiuwu.craft.corelib.editor.EditorMenuMeta;
-import emaki.jiuwu.craft.corelib.editor.EditorModule;
-import emaki.jiuwu.craft.corelib.editor.EditorService;
-import emaki.jiuwu.craft.corelib.editor.EditorSession;
-import emaki.jiuwu.craft.corelib.editor.EditorValidator;
-import emaki.jiuwu.craft.corelib.gui.GuiClickContext;
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.editor.EditorBrowserRoot;
+import emaki.jiuwu.craft.corelib.api.editor.EditorDocument;
+import emaki.jiuwu.craft.corelib.api.editor.EditorField;
+import emaki.jiuwu.craft.corelib.api.editor.EditorFieldSpec;
+import emaki.jiuwu.craft.corelib.api.editor.EditorFeedback;
+import emaki.jiuwu.craft.corelib.api.editor.EditorMenuMeta;
+import emaki.jiuwu.craft.corelib.api.editor.EditorModule;
+import emaki.jiuwu.craft.corelib.api.editor.EditorHost;
+import emaki.jiuwu.craft.corelib.api.editor.EditorSession;
+import emaki.jiuwu.craft.corelib.api.editor.EditorValidator;
+import emaki.jiuwu.craft.corelib.api.gui.GuiClickContext;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
 import emaki.jiuwu.craft.kits.EmakiKitsPlugin;
 import emaki.jiuwu.craft.kits.config.KitIds;
 
@@ -50,7 +50,7 @@ public final class KitsEditorModule implements EditorModule {
     private static final String MENU_LIMIT = "limit";
     private static final String MENU_REWARDS = "rewards";
     private static final String MENU_REWARD_ENTRY = "reward_entry";
-    private static final String MENU_LIST_ENTRIES = EditorService.MENU_LIST_ENTRIES;
+    private static final String MENU_LIST_ENTRIES = EditorHost.MENU_LIST_ENTRIES;
 
     private static final String LP_OPTIONS = "choice.options";
     private static final String LP_MILESTONES = "open.milestones";
@@ -78,18 +78,18 @@ public final class KitsEditorModule implements EditorModule {
 
     private final EmakiKitsPlugin plugin;
     private final KitYamlValidator validator;
-    private EditorService service;
+    private EditorHost service;
 
     public KitsEditorModule(EmakiKitsPlugin plugin) {
         this.plugin = plugin;
         this.validator = new KitYamlValidator(plugin);
     }
 
-    public void bind(EditorService service) {
+    public void bind(EditorHost service) {
         this.service = service;
     }
 
-    public EditorService service() {
+    public EditorHost service() {
         return service;
     }
 
@@ -451,17 +451,17 @@ public final class KitsEditorModule implements EditorModule {
                         plugin.messageService().message("editor.kits.preview_id", Map.of("value", id)),
                         plugin.messageService().message("editor.kits.preview_type", Map.of("value", type))))));
         return GuiItemBuilder.build(definition, Map.of(),
-                EmakiCoreLibApi.requireService(EmakiCoreLibPlugin.class).configuredItemService());
+                EmakiCoreLibApi.configuredItemService());
     }
 
     @Override
     public boolean handleCustomSlot(EditorSession session, String menuId, GuiTemplate.ResolvedSlot slot,
             GuiClickContext click) {
         String type = Texts.lower(slot.definition().type());
-        if (!EditorService.TYPE_CONFIRM.equals(type) || !MENU_LIST_ENTRIES.equals(menuId)) {
+        if (!EditorHost.TYPE_CONFIRM.equals(type) || !MENU_LIST_ENTRIES.equals(menuId)) {
             return false;
         }
-        String listPath = session.context(EditorService.CONTEXT_LIST_PATH);
+        String listPath = session.context(EditorHost.CONTEXT_LIST_PATH);
         if (listPath == null) {
             return false;
         }
@@ -501,7 +501,7 @@ public final class KitsEditorModule implements EditorModule {
         if (click == null || click.isShiftClick()) {
             return false;
         }
-        String listPath = session.context(EditorService.CONTEXT_LIST_PATH);
+        String listPath = session.context(EditorHost.CONTEXT_LIST_PATH);
         if (listPath == null) {
             return false;
         }

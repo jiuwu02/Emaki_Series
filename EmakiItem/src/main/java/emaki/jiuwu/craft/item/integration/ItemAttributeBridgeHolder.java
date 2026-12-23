@@ -7,7 +7,7 @@ import java.util.logging.Logger;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import emaki.jiuwu.craft.corelib.integration.AbstractPluginBridgeHolder;
+import emaki.jiuwu.craft.corelib.api.integration.AbstractPluginBridgeHolder;
 
 public final class ItemAttributeBridgeHolder extends AbstractPluginBridgeHolder<ItemAttributeBridge>
         implements ItemAttributeBridge {

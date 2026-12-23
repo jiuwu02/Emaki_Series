@@ -12,9 +12,9 @@ import org.bukkit.World;
 import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.execution.ExecutionDispatcher;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.action.ActionBridge;
 import emaki.jiuwu.craft.dungeon.audit.AuditService;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
@@ -28,7 +28,7 @@ import emaki.jiuwu.craft.dungeon.world.WorldFolders;
 import emaki.jiuwu.craft.dungeon.world.WorldMounts;
 import emaki.jiuwu.craft.dungeon.world.WorldNames;
 import emaki.jiuwu.craft.dungeon.world.WorldPool;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
@@ -38,15 +38,15 @@ public final class InstanceCoordinator {
     private static final long INSPECT_PERIOD_TICKS = 600L;
 
     private final Plugin plugin;
-    private final ExecutionDispatcher dispatcher;
+    private final EmakiScheduling dispatcher;
     private final WorldPool pool;
     private final WorldDisposer disposer;
     private final InstanceSlotAllocator allocator;
     private final InstanceRegistry registry;
     private final DestroyArbiter arbiter;
     private final InstancesStore store;
-    private final MessageService messages;
-    private final DebugLogger debug;
+    private final MessageAccess messages;
+    private final DebugLoggerAccess debug;
     private final Consumer<DungeonInstance> evacuator;
     private volatile ActionBridge actionBridge;
     private volatile ScriptRuntimeManager scriptManager;
@@ -61,15 +61,15 @@ public final class InstanceCoordinator {
     private TaskToken inspectionTask = TaskToken.UNAVAILABLE;
 
     public InstanceCoordinator(Plugin plugin,
-            ExecutionDispatcher dispatcher,
+            EmakiScheduling dispatcher,
             WorldPool pool,
             WorldDisposer disposer,
             InstanceSlotAllocator allocator,
             InstanceRegistry registry,
             DestroyArbiter arbiter,
             InstancesStore store,
-            MessageService messages,
-            DebugLogger debug,
+            MessageAccess messages,
+            DebugLoggerAccess debug,
             Consumer<DungeonInstance> evacuator) {
         this.plugin = plugin;
         this.dispatcher = dispatcher;

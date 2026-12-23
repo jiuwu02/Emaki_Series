@@ -24,8 +24,8 @@ import org.graalvm.polyglot.Value;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerHandler;
 import emaki.jiuwu.craft.corelib.api.trigger.CoreTriggerSubscription;
-import emaki.jiuwu.craft.corelib.debug.DebugLogger;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.audit.AuditService;
 import emaki.jiuwu.craft.dungeon.flow.EventIngressKeys;
 import emaki.jiuwu.craft.dungeon.flow.FlowControllers;
@@ -35,7 +35,7 @@ import emaki.jiuwu.craft.dungeon.instance.EventIngress.IngressEvent;
 import emaki.jiuwu.craft.dungeon.instance.WorldCommand;
 import emaki.jiuwu.craft.dungeon.instance.WorldCommandTarget;
 import emaki.jiuwu.craft.dungeon.trigger.TriggerType;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import org.bukkit.Bukkit;
@@ -96,8 +96,8 @@ public final class DungeonScriptSession implements AutoCloseable {
     private final DungeonInstance instance;
     private final FlowRuntime runtime;
     private final FlowControllers controllers;
-    private final MessageService messages;
-    private final DebugLogger debug;
+    private final MessageAccess messages;
+    private final DebugLoggerAccess debug;
     private final ScheduledExecutorService watchdog;
     private final Engine engine;
     private final long timeoutMs;
@@ -120,8 +120,8 @@ public final class DungeonScriptSession implements AutoCloseable {
             FlowRuntime runtime,
             FlowControllers controllers,
             Engine engine,
-            MessageService messages,
-            DebugLogger debug,
+            MessageAccess messages,
+            DebugLoggerAccess debug,
             ScheduledExecutorService watchdog,
             long timeoutMs,
             boolean failOnError,

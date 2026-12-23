@@ -4,16 +4,16 @@ import java.util.UUID;
 
 import org.bukkit.entity.Player;
 
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import java.util.Map;
 
 public final class SnapshotManager {
 
     private final SnapshotsStore snapshots;
     private final PlayersDataStore playersData;
-    private final MessageService messages;
+    private final MessageAccess messages;
 
-    public SnapshotManager(SnapshotsStore snapshots, PlayersDataStore playersData, MessageService messages) {
+    public SnapshotManager(SnapshotsStore snapshots, PlayersDataStore playersData, MessageAccess messages) {
         this.snapshots = snapshots;
         this.playersData = playersData;
         this.messages = messages;

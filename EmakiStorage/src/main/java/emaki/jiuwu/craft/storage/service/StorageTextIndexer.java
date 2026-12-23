@@ -9,19 +9,19 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRef;
-import emaki.jiuwu.craft.corelib.item.ItemSourceService;
+import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceAccess;
 import emaki.jiuwu.craft.corelib.api.text.MiniMessages;
-import emaki.jiuwu.craft.corelib.text.VanillaTranslationService;
+import emaki.jiuwu.craft.corelib.api.text.VanillaTranslationService;
 import emaki.jiuwu.craft.storage.model.StorageEntry;
 import emaki.jiuwu.craft.storage.model.StorageKey;
-import emaki.jiuwu.craft.corelib.debug.FailureRecorder;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 
 public final class StorageTextIndexer {
 
-    private final ItemSourceService itemSourceService;
+    private final ItemSourceAccess itemSourceService;
     private final VanillaTranslationService translationService;
 
-    public StorageTextIndexer(ItemSourceService itemSourceService,
+    public StorageTextIndexer(ItemSourceAccess itemSourceService,
             VanillaTranslationService translationService) {
         this.itemSourceService = itemSourceService;
         this.translationService = translationService;

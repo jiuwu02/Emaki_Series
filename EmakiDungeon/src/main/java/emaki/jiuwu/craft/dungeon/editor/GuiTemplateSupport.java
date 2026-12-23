@@ -7,19 +7,19 @@ import java.util.Map;
 
 import org.bukkit.inventory.ItemStack;
 
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiSlot;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplateLoader;
-import emaki.jiuwu.craft.corelib.item.ConfiguredItemService;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSlot;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplateLoader;
+import emaki.jiuwu.craft.corelib.api.item.ConfiguredItemAccess;
 
 public final class GuiTemplateSupport {
 
     private final java.util.function.Supplier<GuiTemplateLoader> loader;
-    private final ConfiguredItemService items;
+    private final ConfiguredItemAccess items;
 
     public GuiTemplateSupport(java.util.function.Supplier<GuiTemplateLoader> loader,
-            ConfiguredItemService items) {
+            ConfiguredItemAccess items) {
         this.loader = loader;
         this.items = items;
     }

@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.forge.service;
 
-import emaki.jiuwu.craft.corelib.monitor.PerformanceMonitor;
+import emaki.jiuwu.craft.corelib.api.monitor.PerformanceMonitor;
 
 final class ForgePerformanceRecorder {
 

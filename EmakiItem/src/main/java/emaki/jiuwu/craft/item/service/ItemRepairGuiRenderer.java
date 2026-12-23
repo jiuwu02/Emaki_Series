@@ -1,5 +1,6 @@
 package emaki.jiuwu.craft.item.service;
 
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -7,9 +8,9 @@ import java.util.Map;
 
 import org.bukkit.inventory.ItemStack;
 
-import emaki.jiuwu.craft.corelib.gui.GuiItemBuilder;
-import emaki.jiuwu.craft.corelib.gui.GuiSlot;
-import emaki.jiuwu.craft.corelib.gui.GuiTemplate;
+import emaki.jiuwu.craft.corelib.api.gui.GuiItemBuilder;
+import emaki.jiuwu.craft.corelib.api.gui.GuiSlot;
+import emaki.jiuwu.craft.corelib.api.gui.GuiTemplate;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.item.EmakiItemPlugin;
 import emaki.jiuwu.craft.item.model.EmakiItemDefinition;
@@ -177,7 +178,7 @@ final class ItemRepairGuiRenderer {
     }
 
     private ItemStack buildStatic(GuiSlot slot) {
-        return GuiItemBuilder.build(slot.itemDefinition(), Map.of(), plugin.coreLib().configuredItemService());
+        return GuiItemBuilder.build(slot.itemDefinition(), Map.of(), EmakiCoreLibApi.configuredItemService());
     }
 
     private ItemStack buildItem(GuiSlot slot, String item, String name, List<String> lore) {
@@ -187,7 +188,7 @@ final class ItemRepairGuiRenderer {
                 name,
                 lore,
                 Map.of(),
-                plugin.coreLib().configuredItemService()
+                EmakiCoreLibApi.configuredItemService()
         );
     }
 

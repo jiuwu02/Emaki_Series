@@ -1,4 +1,7 @@
 package emaki.jiuwu.craft.corelib.item;
+import emaki.jiuwu.craft.corelib.api.item.ManagedItemSourceProvider;
+
+import emaki.jiuwu.craft.corelib.api.item.ItemSourceService;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,16 +26,16 @@ import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceProvider;
 import emaki.jiuwu.craft.corelib.api.itemsource.ItemSourceRegistration;
 import emaki.jiuwu.craft.corelib.api.itemsource.LifecycleState;
 import emaki.jiuwu.craft.corelib.api.itemsource.LifecycleStatus;
-import emaki.jiuwu.craft.corelib.service.MessageService;
+import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
-import emaki.jiuwu.craft.corelib.log.LogTags;
-import emaki.jiuwu.craft.corelib.log.LogTag;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
+import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import java.util.logging.Level;
 
 public final class ItemSourceIntegrationCoordinator implements Listener, AutoCloseable {
 
     private final JavaPlugin plugin;
-    private final MessageService messageService;
+    private final MessageAccess messageService;
     private final ItemSourceService itemSourceService;
     private final List<ManagedItemSourceProvider> managedProviders;
     private final Map<String, LifecycleStatus> lastStatuses = new HashMap<>();
@@ -42,7 +45,7 @@ public final class ItemSourceIntegrationCoordinator implements Listener, AutoClo
 
     public ItemSourceIntegrationCoordinator(
             JavaPlugin plugin,
-            MessageService messageService,
+            MessageAccess messageService,
             ItemSourceService itemSourceService) {
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         this.messageService = Objects.requireNonNull(messageService, "messageService");

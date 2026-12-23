@@ -1,6 +1,6 @@
 package emaki.jiuwu.craft.item.integration;
 
-import emaki.jiuwu.craft.corelib.integration.AbstractPluginIntegrationLifecycle;
+import emaki.jiuwu.craft.corelib.api.integration.AbstractPluginIntegrationLifecycle;
 import emaki.jiuwu.craft.item.EmakiItemPlugin;
 
 public final class ItemContributionGateLifecycle extends AbstractPluginIntegrationLifecycle<EmakiItemPlugin> {
