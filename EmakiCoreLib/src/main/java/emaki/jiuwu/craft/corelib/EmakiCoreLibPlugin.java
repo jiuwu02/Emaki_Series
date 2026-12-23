@@ -191,6 +191,12 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements MessageAccessProvi
     private static final int STARTUP_ASCII_END_COLOR = 0x00FFFF;
     private static final int BSTATS_PLUGIN_ID = 31763;
 
+    DefaultEmakiCoreLibApi coreLibApiBridge = new DefaultEmakiCoreLibApi(this);
+
+    {
+        EmakiCoreLibApi.install(coreLibApiBridge);
+    }
+
     private BStatsRegistration metrics;
     BStatsService bStatsService;
 
@@ -267,7 +273,7 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements MessageAccessProvi
     final Map<Class<?>, Object> serviceRegistry = new ConcurrentHashMap<>();
     DebugLoggerAccess debugLogger;
     CoreLibCommandRouter commandRouter;
-    DefaultEmakiCoreLibApi coreLibApiBridge;
+
     CoreLibScriptsCoordinator scriptsCoordinator;
     DialogService dialogService;
     CoreLibDialogs dialogApiBridge;
@@ -301,7 +307,6 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements MessageAccessProvi
         builtinTriggerCenter = new BuiltinTriggerCenter(this, builtinTriggerSources);
         builtinTriggerSources.bindCenter(builtinTriggerCenter);
         builtinTriggerCenter.bindTriggersConfig(() -> configModel.triggersConfig());
-        coreLibApiBridge = new DefaultEmakiCoreLibApi(this);
         furnitureEventRelay = new FurnitureEventRelay(this);
         getServer().getPluginManager().registerEvents(furnitureEventRelay, this);
         ensureBundledFile("config.yml");

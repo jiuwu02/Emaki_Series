@@ -30,7 +30,7 @@ final class ActionExecutionApiService {
 
     private final EmakiCoreLibPlugin plugin;
     private final CacheManager<CompileKey, ActionEngine.Result> compileCache =
-            CacheManager.create(COMPILE_CACHE_SIZE, 0);
+            new emaki.jiuwu.craft.corelib.cache.CacheManager<>(COMPILE_CACHE_SIZE, 0);
 
     ActionExecutionApiService(EmakiCoreLibPlugin plugin) {
         this.plugin = plugin;

@@ -1,6 +1,6 @@
 name: EmakiCoreLib
 main: emaki.jiuwu.craft.corelib.EmakiCoreLibPlugin
-loader: emaki.jiuwu.craft.corelib.loader.EmakiCoreLibPluginLoader
+loader: emaki.jiuwu.craft.corelib.api.loader.EmakiCoreLibPluginLoader
 version: ${project.version}
 api-version: "26.1"
 folia-supported: true
