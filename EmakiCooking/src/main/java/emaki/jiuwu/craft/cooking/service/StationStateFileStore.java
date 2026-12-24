@@ -15,7 +15,6 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.stream.Stream;
 
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -426,7 +425,6 @@ final class StationStateFileStore {
                     return CompletableFuture.completedFuture(false);
                 }
                 Files.deleteIfExists(path);
-                cleanupParents(path.getParent());
                 return CompletableFuture.completedFuture(true);
             } catch (IOException exception) {
                 CompletableFuture<Boolean> failed = new CompletableFuture<>();
@@ -442,7 +440,6 @@ final class StationStateFileStore {
             }
             try {
                 Files.deleteIfExists(path);
-                cleanupParents(path.getParent());
                 deleted.set(true);
             } catch (IOException exception) {
                 throw new CompletionException(exception);
@@ -483,7 +480,6 @@ final class StationStateFileStore {
                 }
                 YamlFiles.ensureDirectory(target.getParent());
                 Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
-                cleanupParents(source.getParent());
             } catch (IOException exception) {
                 throw new CompletionException(exception);
             }
@@ -722,20 +718,6 @@ final class StationStateFileStore {
         }
         String lower = path.getFileName().toString().toLowerCase(Locale.ROOT);
         return lower.endsWith(".yml") || lower.endsWith(".yaml");
-    }
-
-    void cleanupParents(Path directory) throws IOException {
-        Path current = directory;
-        Path stationsRoot = stationsRoot();
-        while (current != null && !current.equals(stationsRoot) && Files.exists(current)) {
-            try (Stream<Path> entries = Files.list(current)) {
-                if (entries.findAny().isPresent()) {
-                    break;
-                }
-            }
-            Files.deleteIfExists(current);
-            current = current.getParent();
-        }
     }
 
     void requireLocationOwnership(Location location) {

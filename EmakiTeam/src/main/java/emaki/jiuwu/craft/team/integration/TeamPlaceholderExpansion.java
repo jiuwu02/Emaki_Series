@@ -63,7 +63,7 @@ public final class TeamPlaceholderExpansion extends PlaceholderExpansion {
             return String.valueOf(teams.registry().teams().size());
         }
         if (player == null) {
-            return "";
+            return "in_team".equals(key) || "is_leader".equals(key) ? "false" : "";
         }
         UUID playerId = player.getUniqueId();
         TeamSnapshot snapshot = teams.snapshotOf(playerId);
@@ -78,6 +78,12 @@ public final class TeamPlaceholderExpansion extends PlaceholderExpansion {
 
     private String resolveTeam(UUID playerId, TeamSnapshot snapshot, String key) {
         switch (key) {
+            case "in_team" -> {
+                return Boolean.toString(!snapshot.isEmpty());
+            }
+            case "is_leader" -> {
+                return Boolean.toString(!snapshot.isEmpty() && playerId.equals(snapshot.leaderId()));
+            }
             case "team_name" -> {
                 return snapshot.isEmpty() ? "" : snapshot.name();
             }

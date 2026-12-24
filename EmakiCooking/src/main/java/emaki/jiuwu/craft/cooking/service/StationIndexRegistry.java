@@ -300,7 +300,6 @@ final class StationIndexRegistry {
             try {
                 if (lines.isEmpty()) {
                     Files.deleteIfExists(file);
-                    fileStore.cleanupParents(file.getParent());
                     return;
                 }
                 YamlFiles.ensureDirectory(file.getParent());

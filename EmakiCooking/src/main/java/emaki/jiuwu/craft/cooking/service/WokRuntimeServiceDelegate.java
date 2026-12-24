@@ -326,7 +326,7 @@ final class WokRuntimeServiceDelegate {
                         block.getLocation().add(0.5D, 1.0D, 0.5D),
                         dropResult,
                         List.of(),
-                        List.of(Map.of("item_sources", List.of(source), "amount", 1)),
+                        List.of(Map.of("item_source", source, "amount", 1)),
                         List.of(),
                         phase,
                         Map.of("station_type", StationType.WOK.folderName()),

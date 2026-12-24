@@ -1,5 +1,5 @@
 // EmakiCooking (原 EmakiCooking/pom.xml)
-version = '5.0.12'
+version = '5.0.13'
 
 dependencies {
     // 原 shade artifactSet 白名单
