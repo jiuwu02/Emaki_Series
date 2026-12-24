@@ -66,7 +66,11 @@ final class ExpressionEngineSupport {
         if (ConfigNodes.get(config, "min") != null && ConfigNodes.get(config, "max") != null) {
             return true;
         }
+        if (ConfigNodes.get(config, "output_type") != null
+                || ConfigNodes.get(config, "decimal_places") != null) {
+            return true;
+        }
         Object value = ConfigNodes.get(config, "value");
         return value instanceof Number;
-}
+    }
 }

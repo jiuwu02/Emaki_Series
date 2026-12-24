@@ -320,7 +320,7 @@ public final class ExpressionEngine {
                         NumericEvaluationScope.of(scoped.variables()),
                         depth + 1);
                 return result.success()
-                        ? TextEvaluationResult.success(formatTextNumber(result.value()))
+                        ? TextEvaluationResult.success(formatNumericResult(result))
                         : TextEvaluationResult.failure(result.issues());
             }
             Object value = ConfigNodes.get(config, "value");
@@ -367,7 +367,7 @@ public final class ExpressionEngine {
                     NumericEvaluationScope.of(scoped.variables()),
                     depth + 1);
             return result.success()
-                    ? TextEvaluationResult.success(formatTextNumber(result.value()))
+                    ? TextEvaluationResult.success(formatNumericResult(result))
                     : TextEvaluationResult.failure(result.issues());
         }
         return TextEvaluationResult.failure("不支持的文本配置类型 '" + type
@@ -560,7 +560,7 @@ public final class ExpressionEngine {
                     NumericEvaluationScope.of(scope.variables()),
                     depth + 1);
             if (result.success()) {
-                return TextEvaluationResult.success(formatTextNumber(result.value()));
+                return TextEvaluationResult.success(formatNumericResult(result));
             }
             List<String> issues = new ArrayList<>();
             issues.add("文本表达式变量 '{" + name + "}' 的数值配置无效.");
@@ -659,6 +659,12 @@ public final class ExpressionEngine {
 
     private static String formatTextNumber(double value) { return ExpressionEngineDelegate2.formatTextNumber(value); }
 
+    private static String formatNumericResult(NumericEvaluationResult result) {
+        return Texts.isBlank(result.formattedValue())
+                ? formatTextNumber(result.value())
+                : result.formattedValue();
+    }
+
     static NumericEvaluationResult evaluateRandomConfigDetailed(Object config,
             NumericEvaluationScope scope,
             int depth) { return ExpressionEngineDelegate2.evaluateRandomConfigDetailed(config, scope, depth); }
@@ -677,13 +683,19 @@ public final class ExpressionEngine {
 
     static boolean isNumericConfigType(String type) { return ExpressionEngineDelegate2.isNumericConfigType(type); }
 
-    public record NumericEvaluationResult(boolean success, double value, List<String> issues) implements emaki.jiuwu.craft.corelib.api.expression.NumericEvaluationResult {
+    public record NumericEvaluationResult(boolean success, double value, List<String> issues,
+            String formattedValue) implements emaki.jiuwu.craft.corelib.api.expression.NumericEvaluationResult {
+
+        public NumericEvaluationResult(boolean success, double value, List<String> issues) {
+            this(success, value, issues, null);
+        }
 
         public NumericEvaluationResult {
             issues = issues == null || issues.isEmpty() ? List.of() : List.copyOf(issues);
             if (!success && issues.isEmpty()) {
                 issues = List.of("数值求值失败.");
             }
+            formattedValue = Texts.isBlank(formattedValue) ? null : formattedValue;
         }
 
         public boolean hasIssues() {
@@ -691,7 +703,11 @@ public final class ExpressionEngine {
         }
 
         public static NumericEvaluationResult success(double value) {
-            return new NumericEvaluationResult(true, value, List.of());
+            return new NumericEvaluationResult(true, value, List.of(), null);
+        }
+
+        public static NumericEvaluationResult success(double value, String formattedValue) {
+            return new NumericEvaluationResult(true, value, List.of(), formattedValue);
         }
 
         public static NumericEvaluationResult failure(String issue) {

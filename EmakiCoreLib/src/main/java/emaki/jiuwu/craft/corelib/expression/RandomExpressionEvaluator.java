@@ -1,5 +1,7 @@
 package emaki.jiuwu.craft.corelib.expression;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -15,6 +17,7 @@ final class RandomExpressionEvaluator {
 
     static final Pattern RANGE_PATTERN = Pattern.compile("^\\s*(.+)\\s*~\\s*(.+)\\s*$");
     private static final int DEFAULT_RANDOM_MAX_ATTEMPTS = 128;
+    private static final int MAX_DECIMAL_PLACES = 10;
 
     private RandomExpressionEvaluator() {
     }
@@ -42,38 +45,94 @@ final class RandomExpressionEvaluator {
 
         ExpressionEngine.NumericEvaluationScope scoped = ExpressionEngine.scopeWithConfigVariables(config, scope);
         String type = ExpressionEngine.normalizedConfigType(config);
+        NumericEvaluationResult result;
         if (Texts.isBlank(type)) {
             Object value = ConfigNodes.get(config, "value");
             if (value != null) {
-                return evaluateRandomConfigDetailed(value, scoped, depth + 1, maxNestedDepth);
+                result = evaluateRandomConfigDetailed(value, scoped, depth + 1, maxNestedDepth);
+            } else if (ConfigNodes.get(config, "min") != null && ConfigNodes.get(config, "max") != null) {
+                result = evaluateUniformDetailed(config, scoped, depth + 1, maxNestedDepth);
+            } else {
+                return NumericEvaluationResult.failure("数值配置未声明受支持的类型或数值字段.");
             }
-            if (ConfigNodes.get(config, "min") != null && ConfigNodes.get(config, "max") != null) {
-                return evaluateUniformDetailed(config, scoped, depth + 1, maxNestedDepth);
-            }
-            return NumericEvaluationResult.failure("数值配置未声明受支持的类型或数值字段.");
+        } else {
+            result = switch (type) {
+                case "constant" ->
+                    evaluateRequiredChildConfig(config, "value", scoped, depth + 1, "constant", maxNestedDepth);
+                case "range" ->
+                    evaluateRangeDetailed(config, scoped, depth + 1, maxNestedDepth);
+                case "uniform" ->
+                    evaluateUniformDetailed(config, scoped, depth + 1, maxNestedDepth);
+                case "gaussian" ->
+                    evaluateGaussianDetailed(config, scoped, depth + 1, maxNestedDepth);
+                case "skew_normal" ->
+                    evaluateSkewNormalDetailed(config, scoped, depth + 1, maxNestedDepth);
+                case "triangle" ->
+                    evaluateTriangleDetailed(config, scoped, depth + 1, maxNestedDepth);
+                case "expression" ->
+                    evaluateRequiredChildConfig(config, "value", scoped, depth + 1, "expression", maxNestedDepth);
+                case "string", "boolean", "papi" ->
+                    NumericEvaluationResult.failure("配置类型 '" + type
+                            + "' 不能用于需要数值配置之处.");
+                default ->
+                    NumericEvaluationResult.failure("不支持的数值配置类型 '" + type
+                            + "'.支持的类型: constant, range, uniform, gaussian, skew_normal, triangle, expression.");
+            };
         }
-        return switch (type) {
-            case "constant" ->
-                evaluateRequiredChildConfig(config, "value", scoped, depth + 1, "constant", maxNestedDepth);
-            case "range" ->
-                evaluateRangeDetailed(config, scoped, depth + 1, maxNestedDepth);
-            case "uniform" ->
-                evaluateUniformDetailed(config, scoped, depth + 1, maxNestedDepth);
-            case "gaussian" ->
-                evaluateGaussianDetailed(config, scoped, depth + 1, maxNestedDepth);
-            case "skew_normal" ->
-                evaluateSkewNormalDetailed(config, scoped, depth + 1, maxNestedDepth);
-            case "triangle" ->
-                evaluateTriangleDetailed(config, scoped, depth + 1, maxNestedDepth);
-            case "expression" ->
-                evaluateRequiredChildConfig(config, "value", scoped, depth + 1, "expression", maxNestedDepth);
-            case "string", "boolean", "papi" ->
-                NumericEvaluationResult.failure("配置类型 '" + type
-                        + "' 不能用于需要数值配置之处.");
-            default ->
-                NumericEvaluationResult.failure("不支持的数值配置类型 '" + type
-                        + "'.支持的类型: constant, range, uniform, gaussian, skew_normal, triangle, expression.");
-        };
+        if (!result.success()) {
+            return result;
+        }
+        return applyOutputType(config, result, scoped, depth, maxNestedDepth);
+    }
+
+    private static NumericEvaluationResult applyOutputType(Object config,
+            NumericEvaluationResult result,
+            ExpressionEngine.NumericEvaluationScope scope,
+            int depth,
+            int maxNestedDepth) {
+        Object rawOutputType = ConfigNodes.get(config, "output_type");
+        Object rawDecimalPlaces = ConfigNodes.get(config, "decimal_places");
+        if (rawOutputType == null && rawDecimalPlaces == null) {
+            return result;
+        }
+        String outputType = rawOutputType == null
+                ? "double"
+                : Texts.lower(Texts.toStringSafe(rawOutputType)).trim();
+        if (!"int".equals(outputType) && !"double".equals(outputType)) {
+            return NumericEvaluationResult.failure("不支持的随机数输出类型 '" + outputType
+                    + "'.支持的类型: int, double.");
+        }
+        if (!Double.isFinite(result.value())) {
+            return NumericEvaluationResult.failure("随机数结果不是有限值, 无法转换输出类型.");
+        }
+        if (rawDecimalPlaces == null) {
+            if ("int".equals(outputType)) {
+                BigDecimal rounded = BigDecimal.valueOf(result.value()).setScale(0, RoundingMode.HALF_UP);
+                return NumericEvaluationResult.success(rounded.doubleValue(), rounded.toPlainString());
+            }
+            return NumericEvaluationResult.success(result.value());
+        }
+        if ("int".equals(outputType)) {
+            return NumericEvaluationResult.failure("随机数输出类型为 'int' 时不能设置 'decimal_places'.");
+        }
+        NumericEvaluationResult decimalPlacesResult = evaluateRandomConfigDetailed(
+                rawDecimalPlaces, scope, depth + 1, maxNestedDepth);
+        if (!decimalPlacesResult.success()) {
+            List<String> issues = new ArrayList<>();
+            issues.add("随机数配置的 'decimal_places' 无效.");
+            issues.addAll(decimalPlacesResult.issues());
+            return NumericEvaluationResult.failure(issues);
+        }
+        double decimalPlacesValue = decimalPlacesResult.value();
+        if (decimalPlacesValue != Math.rint(decimalPlacesValue)
+                || decimalPlacesValue < 0D
+                || decimalPlacesValue > MAX_DECIMAL_PLACES) {
+            return NumericEvaluationResult.failure("随机数配置的 'decimal_places' 必须是 0 到 "
+                    + MAX_DECIMAL_PLACES + " 之间的整数.");
+        }
+        int decimalPlaces = (int) decimalPlacesValue;
+        BigDecimal rounded = BigDecimal.valueOf(result.value()).setScale(decimalPlaces, RoundingMode.HALF_UP);
+        return NumericEvaluationResult.success(rounded.doubleValue(), rounded.toPlainString());
     }
 
     static NumericEvaluationResult evaluateNumericTextDetailed(String text,
