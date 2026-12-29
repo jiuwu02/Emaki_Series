@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -57,6 +58,7 @@ import emaki.jiuwu.craft.dungeon.random.model.TemplateModel;
 import emaki.jiuwu.craft.dungeon.random.nbt.StructureNbt;
 import emaki.jiuwu.craft.dungeon.random.template.CaptureService;
 import emaki.jiuwu.craft.dungeon.random.template.TemplateStore;
+import emaki.jiuwu.craft.dungeon.world.PlayerTeleports;
 import emaki.jiuwu.craft.dungeon.world.WorldDisposer;
 import emaki.jiuwu.craft.dungeon.world.WorldFolders;
 import emaki.jiuwu.craft.dungeon.world.WorldNames;
@@ -611,10 +613,15 @@ public final class RandomDungeonService {
             return;
         }
         Location target = new Location(world, x + 0.5D, y + 1.0D, z + 0.5D);
-        dispatcher.runForEntity(plugin, player, () -> {
-            player.teleport(target);
-            messages.send(player, "random.preview_entered", Map.of("world", worldName));
-        }, () -> {
+        PlayerTeleports.teleport(plugin, dispatcher, player, target).whenComplete((moved, error) -> {
+            if (Boolean.TRUE.equals(moved)) {
+                dispatcher.runForEntity(plugin, player, () -> {
+                    if (player.isOnline()) {
+                        messages.send(player, "random.preview_entered", Map.of("world", worldName));
+                    }
+                }, () -> {
+                });
+            }
         });
     }
 
@@ -636,22 +643,37 @@ public final class RandomDungeonService {
         final boolean wasEditing = domains != null && domains.previewingIn(playerId, worldName);
         final Location target = back;
         dispatcher.runForEntity(plugin, player, () -> {
-            if (target != null) {
-                player.teleport(target);
+            if (target == null) {
+                finishPreviewLeave(worldName, playerId, wasEditing, done);
+                return;
             }
-            disposer.dispose(worldName);
-            if (wasEditing) {
-                domains.fromPreview(playerId);
-            }
-            if (done != null) {
-                done.accept(true);
-            }
+            PlayerTeleports.teleport(plugin, dispatcher, player, target).whenComplete((moved, error) -> {
+                if (Boolean.TRUE.equals(moved)) {
+                    dispatcher.runGlobal(plugin, () -> finishPreviewLeave(worldName, playerId, wasEditing, done));
+                    return;
+                }
+                previewEntries.put(worldName, playerId);
+                previewReturn.put(worldName, target);
+                if (done != null) {
+                    done.accept(false);
+                }
+            });
         }, () -> {
             if (done != null) {
                 done.accept(false);
             }
         });
         return Result.ok("random.preview_left", Map.of("world", worldName));
+    }
+
+    private void finishPreviewLeave(String worldName, UUID playerId, boolean wasEditing, Consumer<Boolean> done) {
+        disposer.dispose(worldName);
+        if (wasEditing) {
+            domains.fromPreview(playerId);
+        }
+        if (done != null) {
+            done.accept(true);
+        }
     }
 
     private List<Assigner.TemplateOption> templateOptions(Map<String, TemplateMeta> metas, RandomConfig config) {
@@ -855,10 +877,11 @@ public final class RandomDungeonService {
         if (dungeonInstance != null) {
             dungeonInstance.transition(InstanceState.IDLE, InstanceState.RUNNING);
         }
-        dispatcher.runForEntity(plugin, player, () -> {
-            player.teleport(entry);
-            giveMap(player, instance);
-        }, () -> {
+        PlayerTeleports.teleport(plugin, dispatcher, player, entry).whenComplete((moved, error) -> {
+            if (Boolean.TRUE.equals(moved)) {
+                dispatcher.runForEntity(plugin, player, () -> giveMap(player, instance), () -> {
+                });
+            }
         });
         instance.record("enter " + player.getUniqueId());
         instanceStore.save(instance);
@@ -947,7 +970,7 @@ public final class RandomDungeonService {
                 && found.dungeonInstance().flowRuntime() != null) {
             found.dungeonInstance().flowRuntime().clearHintBossBar(player.getUniqueId());
         }
-        player.teleport(Bukkit.getWorlds().get(0).getSpawnLocation());
+        PlayerTeleports.teleport(plugin, dispatcher, player, Bukkit.getWorlds().get(0).getSpawnLocation());
         mapService.explore(instanceId, -1);
         return Result.ok("random.left", Map.of("instance", instanceId));
     }
@@ -960,9 +983,13 @@ public final class RandomDungeonService {
         instance.forceState(RandomInstanceState.REWARDING);
         instance.forceState(RandomInstanceState.RESETTING);
         World world = Bukkit.getWorld(instanceId);
-        if (world != null) {
-            for (Player player : List.copyOf(world.getPlayers())) {
-                player.teleport(Bukkit.getWorlds().get(0).getSpawnLocation());
+        List<CompletableFuture<Boolean>> restorations = new ArrayList<>();
+        if (world != null && !Bukkit.getWorlds().isEmpty()) {
+            Location mainSpawn = Bukkit.getWorlds().get(0).getSpawnLocation();
+            for (Player player : List.copyOf(Bukkit.getOnlinePlayers())) {
+                if (world.equals(player.getWorld())) {
+                    restorations.add(PlayerTeleports.teleport(plugin, dispatcher, player, mainSpawn));
+                }
             }
         }
         DungeonInstance dungeonInstance = instance.dungeonInstance();
@@ -975,7 +1002,9 @@ public final class RandomDungeonService {
         instance.forceState(RandomInstanceState.DESTROYED);
         instance.record("destroyed");
         instanceStore.save(instance);
-        dispatcher.runAsync(plugin, () -> disposer.dispose(instanceId));
+        CompletableFuture.allOf(restorations.toArray(new CompletableFuture[0]))
+                .exceptionally(error -> null)
+                .whenComplete((ignored, error) -> dispatcher.runAsync(plugin, () -> disposer.dispose(instanceId)));
         return Result.ok("random.stopped", Map.of("instance", instanceId));
     }
 

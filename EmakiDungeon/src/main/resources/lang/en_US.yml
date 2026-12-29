@@ -2,7 +2,7 @@
 # Messages use MiniMessage; keep the placeholders noted next to each group
 # version is maintained by the resource sync flow for merging new default keys
 
-version: "1.0.90"
+version: "1.0.91"
 
 tags:
   challenge: "[ challenge ]"
@@ -224,9 +224,12 @@ challenge:
   member_ready: "<gray><player> is ready (<ready>/<total>)</gray>"
   cancelled: "<yellow>Challenge cancelled (reason: <reason>)</yellow>"
   wait:
-    bossbar: "Preparing dungeon world: <dungeon> (any member may cancel with /edungeon cancel)"
-    chat: "<yellow>Preparing dungeon world: <dungeon>, any member may cancel with /edungeon cancel, wait timeout auto-cancels</yellow>"
-    sidebar: "Entering wait: <dungeon>"
+    bossbar: "Waiting in queue to enter: <dungeon> (any member may cancel with /edungeon cancel)"
+    chat: "<yellow>Waiting in queue to enter: <dungeon>, any member may cancel with /edungeon cancel, wait timeout auto-cancels</yellow>"
+    sidebar: "Waiting to enter: <dungeon>"
+  queue:
+    joined_priority: "<yellow>Dungeon <dungeon> has no free world right now; joined the priority queue (position <position>) and will be admitted first when a slot frees</yellow>"
+    joined_normal: "<yellow>Dungeon <dungeon> has no free world right now; joined the normal queue (position <position>) and will be admitted in order when a slot frees</yellow>"
   enter:
     dungeon_missing: "<red>Dungeon does not exist or config is invalid: <dungeon></red>"
     no_dungeon_permission: "<red>You lack permission to enter dungeon <dungeon></red>"

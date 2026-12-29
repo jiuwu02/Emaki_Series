@@ -1,7 +1,10 @@
 package emaki.jiuwu.craft.dungeon.recovery;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
@@ -9,8 +12,10 @@ import java.util.function.Supplier;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
 
 import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.action.ActionBridge;
 import emaki.jiuwu.craft.dungeon.audit.AuditService;
@@ -30,6 +35,8 @@ public final class RecoveryService {
     private final MessageAccess messages;
     private final DebugLoggerAccess debug;
     private final Consumer<UUID> teleportPermit;
+    private final Plugin plugin;
+    private final EmakiScheduling dispatcher;
     private volatile ActionBridge actionBridge;
     private volatile TempItemManager tempItems;
     private volatile BiFunction<String, UUID, Boolean> stagingClear;
@@ -70,13 +77,17 @@ public final class RecoveryService {
             MessageAccess messages,
             DebugLoggerAccess debug,
             Consumer<UUID> teleportPermit,
-            Supplier<AppConfig> appConfigSupplier) {
+            Supplier<AppConfig> appConfigSupplier,
+            Plugin plugin,
+            EmakiScheduling dispatcher) {
         this.snapshots = snapshots;
         this.registry = registry;
         this.messages = messages;
         this.debug = debug;
         this.teleportPermit = teleportPermit;
         this.appConfigSupplier = appConfigSupplier;
+        this.plugin = plugin;
+        this.dispatcher = dispatcher;
     }
 
     public void bindActionBridge(ActionBridge actionBridge) {
@@ -113,31 +124,53 @@ public final class RecoveryService {
         DungeonInstance instance = registry.get(pointer);
         if (!graceExpired && instance != null && belongsTo(playerId, instance)) {
             teleportPermit.accept(playerId);
-            snapshots.restoreState(player, pointer, true);
-            messages.send(player, "recovery.reconnected", Map.of("instance", pointer));
-            debug.log("dungeon", player, "reconnected_instance", Map.of("instance", pointer));
-            fireTrigger(TriggerType.onReconnect, instance,
-                    Map.of("player", String.valueOf(playerId)));
+            snapshots.restoreState(player, pointer, true).whenComplete((moved, error) -> {
+                if (error != null || !Boolean.TRUE.equals(moved)) {
+                    debug.logRaw("dungeon", playerId, "reconnect_restore_failed | instance=" + pointer);
+                    return;
+                }
+                dispatcher.runForEntity(plugin, player, () -> {
+                    if (!player.isOnline()) {
+                        return;
+                    }
+                    messages.send(player, "recovery.reconnected", Map.of("instance", pointer));
+                    debug.log("dungeon", player, "reconnected_instance", Map.of("instance", pointer));
+                    fireTrigger(TriggerType.onReconnect, instance,
+                            Map.of("player", String.valueOf(playerId)));
+                }, () -> {
+                });
+            });
             return;
         }
         teleportPermit.accept(playerId);
         if (tempItems != null) {
             tempItems.removeAll(pointer, player);
         }
-        snapshots.restoreOrigin(player, pointer, true);
-        snapshots.clearPointerAndSnapshot(playerId, pointer);
-        messages.send(player, graceExpired ? "recovery.grace_expired" : "recovery.orphan_restored",
-                Map.of("instance", pointer));
-        debug.log("dungeon", player, graceExpired ? "grace_expired" : "orphan_restored",
-                Map.of("instance", pointer));
+        snapshots.restoreOrigin(player, pointer, true).whenComplete((moved, error) -> {
+            if (error != null || !Boolean.TRUE.equals(moved)) {
+                debug.logRaw("dungeon", playerId, "orphan_restore_failed | instance=" + pointer);
+                return;
+            }
+            snapshots.clearPointerAndSnapshot(playerId, pointer);
+            dispatcher.runForEntity(plugin, player, () -> {
+                if (!player.isOnline()) {
+                    return;
+                }
+                messages.send(player, graceExpired ? "recovery.grace_expired" : "recovery.orphan_restored",
+                        Map.of("instance", pointer));
+                debug.log("dungeon", player, graceExpired ? "grace_expired" : "orphan_restored",
+                        Map.of("instance", pointer));
+            }, () -> {
+            });
+        });
     }
 
-    public void onExit(Player player, String reason) {
+    public CompletableFuture<Boolean> onExit(Player player, String reason) {
         UUID playerId = player.getUniqueId();
         disconnectedAt.remove(playerId);
         String pointer = snapshots.pointerOf(playerId);
         if (pointer == null) {
-            return;
+            return CompletableFuture.completedFuture(false);
         }
         boolean rollbackInventory = true;
         BiFunction<String, UUID, Boolean> clear = stagingClear;
@@ -148,47 +181,62 @@ public final class RecoveryService {
             tempItems.removeAll(pointer, player);
         }
         teleportPermit.accept(playerId);
-        snapshots.restoreOrigin(player, pointer, rollbackInventory);
-        snapshots.clearPointerAndSnapshot(playerId, pointer);
-        messages.send(player, "recovery.exited", Map.of(
-                "instance", pointer,
-                "reason", reason
-        ));
-        debug.log("dungeon", player, "exit_restored", Map.of(
-                "instance", pointer,
-                "reason", reason
-        ));
-        if (audit != null) {
-            audit.write("player", Map.of(
-                    "event", "exit",
-                    "player", String.valueOf(playerId),
+        CompletableFuture<Boolean> done = new CompletableFuture<>();
+        snapshots.restoreOrigin(player, pointer, rollbackInventory).whenComplete((moved, error) -> {
+            if (error != null || !Boolean.TRUE.equals(moved)) {
+                debug.logRaw("dungeon", playerId, "exit_restore_failed | instance=" + pointer + " | reason=" + reason);
+                done.complete(false);
+                return;
+            }
+            snapshots.clearPointerAndSnapshot(playerId, pointer);
+            done.complete(true);
+            dispatcher.runForEntity(plugin, player, () -> {
+                if (player.isOnline()) {
+                    messages.send(player, "recovery.exited", Map.of(
+                            "instance", pointer,
+                            "reason", reason
+                    ));
+                }
+            }, () -> {
+            });
+            debug.log("dungeon", player, "exit_restored", Map.of(
                     "instance", pointer,
-                    "reason", reason));
-        }
-        if (actionBridge != null) {
-            actionBridge.dispatch("dungeon_exit", playerId, Map.of(
-                    "instanceId", pointer,
-                    "player", player.getName(),
                     "reason", reason
             ));
-        }
-        emaki.jiuwu.craft.dungeon.instance.EventFire.fire(
-                new emaki.jiuwu.craft.dungeon.api.event.DungeonExitEvent(
-                        pointer,
-                        registry.get(pointer) == null ? "" : registry.get(pointer).dungeonId(),
-                        player.getName(), reason));
+            if (audit != null) {
+                audit.write("player", Map.of(
+                        "event", "exit",
+                        "player", String.valueOf(playerId),
+                        "instance", pointer,
+                        "reason", reason));
+            }
+            if (actionBridge != null) {
+                actionBridge.dispatch("dungeon_exit", playerId, Map.of(
+                        "instanceId", pointer,
+                        "player", player.getName(),
+                        "reason", reason
+                ));
+            }
+            emaki.jiuwu.craft.dungeon.instance.EventFire.fire(
+                    new emaki.jiuwu.craft.dungeon.api.event.DungeonExitEvent(
+                            pointer,
+                            registry.get(pointer) == null ? "" : registry.get(pointer).dungeonId(),
+                            player.getName(), reason));
+        });
+        return done;
     }
 
-    public void evacuate(DungeonInstance instance) {
+    public CompletableFuture<Void> evacuate(DungeonInstance instance) {
         String instanceId = instance.instanceId();
         UUID partyId = instance.partyId();
         if (partyId == null) {
-            return;
+            return CompletableFuture.completedFuture(null);
         }
         var team = TeamAccess.byId(partyId);
         if (team.isEmpty()) {
-            return;
+            return CompletableFuture.completedFuture(null);
         }
+        List<CompletableFuture<?>> pending = new ArrayList<>();
         for (UUID memberId : TeamAccess.memberIds(team)) {
             disconnectedAt.remove(memberId);
             Player member = Bukkit.getPlayer(memberId);
@@ -208,17 +256,29 @@ public final class RecoveryService {
                 tempItems.removeAll(instanceId, member);
             }
             teleportPermit.accept(memberId);
-            snapshots.restoreOrigin(member, instanceId, rollbackInventory);
-            snapshots.clearPointerAndSnapshot(memberId, instanceId);
-            messages.send(member, "recovery.evacuated", Map.of("instance", instanceId));
-            if (actionBridge != null) {
-                actionBridge.dispatch("dungeon_exit", memberId, Map.of(
-                        "instanceId", instanceId,
-                        "player", member.getName(),
-                        "reason", "dispose"
-                ));
-            }
+            pending.add(snapshots.restoreOrigin(member, instanceId, rollbackInventory).whenComplete((moved, error) -> {
+                if (error != null || !Boolean.TRUE.equals(moved)) {
+                    debug.logRaw("dungeon", memberId, "evacuate_restore_failed | instance=" + instanceId);
+                    return;
+                }
+                snapshots.clearPointerAndSnapshot(memberId, instanceId);
+                dispatcher.runForEntity(plugin, member, () -> {
+                    if (!member.isOnline()) {
+                        return;
+                    }
+                    messages.send(member, "recovery.evacuated", Map.of("instance", instanceId));
+                    if (actionBridge != null) {
+                        actionBridge.dispatch("dungeon_exit", memberId, Map.of(
+                                "instanceId", instanceId,
+                                "player", member.getName(),
+                                "reason", "dispose"
+                        ));
+                    }
+                }, () -> {
+                });
+            }));
         }
+        return CompletableFuture.allOf(pending.toArray(new CompletableFuture[0]));
     }
 
     private boolean belongsTo(UUID playerId, DungeonInstance instance) {

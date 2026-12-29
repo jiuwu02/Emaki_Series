@@ -31,7 +31,9 @@ import emaki.jiuwu.craft.dungeon.world.WorldPool;
 import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 public final class InstanceCoordinator {
 
@@ -47,7 +49,7 @@ public final class InstanceCoordinator {
     private final InstancesStore store;
     private final MessageAccess messages;
     private final DebugLoggerAccess debug;
-    private final Consumer<DungeonInstance> evacuator;
+    private final Function<DungeonInstance, CompletableFuture<Void>> evacuator;
     private volatile ActionBridge actionBridge;
     private volatile ScriptRuntimeManager scriptManager;
     private volatile AuditService audit;
@@ -70,7 +72,7 @@ public final class InstanceCoordinator {
             InstancesStore store,
             MessageAccess messages,
             DebugLoggerAccess debug,
-            Consumer<DungeonInstance> evacuator) {
+            Function<DungeonInstance, CompletableFuture<Void>> evacuator) {
         this.plugin = plugin;
         this.dispatcher = dispatcher;
         this.pool = pool;
@@ -247,9 +249,13 @@ public final class InstanceCoordinator {
                     "outcome", trigger));
         }
         pool.dropFromReserves(instance.dungeonId(), instanceId);
+        CompletableFuture<Void> evacuation = CompletableFuture.completedFuture(null);
         if (evacuator != null) {
             try {
-                evacuator.accept(instance);
+                CompletableFuture<Void> pending = evacuator.apply(instance);
+                if (pending != null) {
+                    evacuation = pending;
+                }
             } catch (RuntimeException ignored) {
                 FailureRecorder.recordIgnoredFailure("EmakiDungeon", "InstanceCoordinator.java#2", ignored);
             }
@@ -283,6 +289,12 @@ public final class InstanceCoordinator {
             }
         }
         String dungeonId = instance.dungeonId();
+        final CompletableFuture<Void> evacuated = evacuation;
+        evacuated.whenComplete((ignored, failure) -> disposeWorld(instance, dungeonId));
+    }
+
+    private void disposeWorld(DungeonInstance instance, String dungeonId) {
+        String instanceId = instance.instanceId();
         disposer.dispose(instanceId).whenComplete((result, error) -> {
             boolean held = error != null || result != WorldDisposer.Result.DISPOSED;
             if (held) {

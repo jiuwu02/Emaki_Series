@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -319,14 +320,18 @@ public final class SettlementService {
             }
             messages.send(member, "settle.rewards_hint", Map.of());
         }
+        List<CompletableFuture<?>> restorations = new ArrayList<>();
         for (UUID memberId : members) {
             Player member = Bukkit.getPlayer(memberId);
             if (member == null) {
                 continue;
             }
-            recovery.onExit(member, failReason == null ? "complete" : cause);
+            restorations.add(recovery.onExit(member, failReason == null ? "complete" : cause));
         }
-        coordinator.dispose(instanceId, failReason == null ? "complete:" + cause : cause);
+        String disposeTrigger = failReason == null ? "complete:" + cause : cause;
+        CompletableFuture.allOf(restorations.toArray(new CompletableFuture[0]))
+                .whenComplete((ignored, failure) -> dispatcher.runGlobal(plugin,
+                        () -> coordinator.dispose(instanceId, disposeTrigger)));
     }
 
     private void payoutStaging(DungeonInstance instance, List<UUID> members) {

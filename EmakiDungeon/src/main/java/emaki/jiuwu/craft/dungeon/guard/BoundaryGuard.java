@@ -1,5 +1,6 @@
 package emaki.jiuwu.craft.dungeon.guard;
 
+import java.util.List;
 import java.util.Map;
 
 import org.bukkit.Bukkit;
@@ -14,6 +15,7 @@ import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.instance.InstanceState;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
+import emaki.jiuwu.craft.dungeon.world.PlayerTeleports;
 
 public final class BoundaryGuard {
 
@@ -55,15 +57,34 @@ public final class BoundaryGuard {
             if (world == null) {
                 continue;
             }
-            for (Player player : world.getPlayers()) {
-                Location location = player.getLocation();
-                if (world.getWorldBorder().isInside(location)) {
+            for (Player player : List.copyOf(Bukkit.getOnlinePlayers())) {
+                if (!world.equals(player.getWorld())) {
                     continue;
                 }
-                teleportGuard.permit(player.getUniqueId());
-                player.teleport(world.getSpawnLocation());
-                messages.send(player, "guard.boundary_pullback", Map.of());
+                dispatcher.runForEntity(plugin, player, () -> pullBack(world, player), () -> {
+                });
             }
         }
+    }
+
+    private void pullBack(World world, Player player) {
+        if (!player.isOnline() || !world.equals(player.getWorld())) {
+            return;
+        }
+        Location location = player.getLocation();
+        if (world.getWorldBorder().isInside(location)) {
+            return;
+        }
+        teleportGuard.permit(player.getUniqueId());
+        PlayerTeleports.teleport(plugin, dispatcher, player, world.getSpawnLocation()).whenComplete((moved, error) -> {
+            if (Boolean.TRUE.equals(moved)) {
+                dispatcher.runForEntity(plugin, player, () -> {
+                    if (player.isOnline()) {
+                        messages.send(player, "guard.boundary_pullback", Map.of());
+                    }
+                }, () -> {
+                });
+            }
+        });
     }
 }

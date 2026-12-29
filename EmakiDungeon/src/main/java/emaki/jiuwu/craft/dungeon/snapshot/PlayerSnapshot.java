@@ -13,6 +13,8 @@ import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 
 public final class PlayerSnapshot {
@@ -129,21 +131,18 @@ public final class PlayerSnapshot {
         }
     }
 
-    public void applyStateLocation(Player player) {
-        teleportInternal(player, stateWorld, stateX, stateY, stateZ, stateYaw, statePitch);
+    public Location stateLocation() {
+        return locationIn(stateWorld, stateX, stateY, stateZ, stateYaw, statePitch);
     }
 
-    public void applyOriginLocation(Player player) {
-        teleportInternal(player, originWorld, originX, originY, originZ, originYaw, originPitch);
+    public Location originLocation() {
+        return locationIn(originWorld, originX, originY, originZ, originYaw, originPitch);
     }
 
-    private static void teleportInternal(Player player, String worldName,
+    private static Location locationIn(String worldName,
             double x, double y, double z, float yaw, float pitch) {
-        var world = Bukkit.getWorld(worldName);
-        if (world == null) {
-            return;
-        }
-        player.teleport(new org.bukkit.Location(world, x, y, z, yaw, pitch));
+        World world = worldName == null || worldName.isEmpty() ? null : Bukkit.getWorld(worldName);
+        return world == null ? null : new Location(world, x, y, z, yaw, pitch);
     }
 
     public String instanceId() {

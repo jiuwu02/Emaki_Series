@@ -72,7 +72,7 @@ public final class InstanceHudService {
         }
         bars.clear();
         for (UUID playerId : List.copyOf(boards.keySet())) {
-            restoreScoreboard(playerId);
+            restoreScoreboard(playerId, boards.get(playerId));
         }
         boards.clear();
         scoreboardSnapshots.clear();
@@ -94,7 +94,7 @@ public final class InstanceHudService {
             if (world == null) {
                 continue;
             }
-            List<Player> players = List.copyOf(world.getPlayers());
+            List<Player> players = playersIn(world);
             if (players.isEmpty()) {
                 continue;
             }
@@ -118,11 +118,22 @@ public final class InstanceHudService {
         }
         for (UUID playerId : List.copyOf(boards.keySet())) {
             if (!activeBoards.contains(playerId)) {
-                restoreScoreboard(playerId);
+                Scoreboard board = boards.get(playerId);
+                restoreScoreboard(playerId, board);
                 boards.remove(playerId);
                 scoreboardSnapshots.remove(playerId);
             }
         }
+    }
+
+    private List<Player> playersIn(World world) {
+        List<Player> players = new ArrayList<>();
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (world.equals(player.getWorld())) {
+                players.add(player);
+            }
+        }
+        return players;
     }
 
     private void updateBossBar(DungeonInstance instance, List<Player> players) {
@@ -158,16 +169,15 @@ public final class InstanceHudService {
             lines.add(render(instance, player, template));
         }
         Scoreboard board = boards.get(player.getUniqueId());
+        boolean fresh = false;
         if (board == null) {
             Scoreboard created = Bukkit.getScoreboardManager().getNewScoreboard();
             Objective objective = created.registerNewObjective(
                     OBJECTIVE_NAME, Criteria.DUMMY, MiniMessages.parse(title));
             objective.setDisplaySlot(DisplaySlot.SIDEBAR);
-            player.setScoreboard(created);
             boards.put(player.getUniqueId(), created);
             board = created;
-        } else if (player.getScoreboard() != board) {
-            player.setScoreboard(board);
+            fresh = true;
         }
         Objective objective = board.getObjective(OBJECTIVE_NAME);
         if (objective == null) {
@@ -179,6 +189,9 @@ public final class InstanceHudService {
                 && previous.lines().equals(lines)
                 && objective.displayName().equals(previous.titleComponent())
                 && scoreboardMatches(objective, board, previous.expectedScores())) {
+            if (fresh || player.getScoreboard() != board) {
+                bindScoreboard(player, board);
+            }
             return;
         }
         Component titleComponent = previous != null && previous.board() == board
@@ -192,6 +205,21 @@ public final class InstanceHudService {
         applyScoreboardLines(objective, board, expectedScores);
         scoreboardSnapshots.put(player.getUniqueId(), new ScoreboardSnapshot(
                 board, title, List.copyOf(lines), titleComponent, Map.copyOf(expectedScores)));
+        if (fresh || player.getScoreboard() != board) {
+            bindScoreboard(player, board);
+        }
+    }
+
+    private void bindScoreboard(Player player, Scoreboard board) {
+        dispatcher.runForEntity(plugin, player, () -> {
+            if (!player.isOnline() || boards.get(player.getUniqueId()) != board) {
+                return;
+            }
+            if (player.getScoreboard() != board) {
+                player.setScoreboard(board);
+            }
+        }, () -> {
+        });
     }
 
     private void applyScoreboardLines(Objective objective, Scoreboard board, Map<String, Integer> expectedScores) {
@@ -236,10 +264,16 @@ public final class InstanceHudService {
         return PlaceholderRenderer.renderPapi(viewer, internal, null, "dungeon.hud");
     }
 
-    private void restoreScoreboard(UUID playerId) {
+    private void restoreScoreboard(UUID playerId, Scoreboard board) {
         Player player = Bukkit.getPlayer(playerId);
-        if (player != null) {
-            player.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
+        if (player == null) {
+            return;
         }
+        dispatcher.runForEntity(plugin, player, () -> {
+            if (player.isOnline() && (board == null || player.getScoreboard() == board)) {
+                player.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
+            }
+        }, () -> {
+        });
     }
 }

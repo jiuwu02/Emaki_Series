@@ -37,6 +37,7 @@ import emaki.jiuwu.craft.dungeon.type.DungeonTypeRegistry;
 import emaki.jiuwu.craft.dungeon.flow.FlowPoint;
 import emaki.jiuwu.craft.dungeon.instance.WorldCommand;
 import emaki.jiuwu.craft.dungeon.instance.WorldCommandQueue;
+import emaki.jiuwu.craft.dungeon.world.PlayerTeleports;
 import emaki.jiuwu.craft.dungeon.world.TemplateRepository;
 import emaki.jiuwu.craft.dungeon.world.WorldCloner;
 import emaki.jiuwu.craft.dungeon.world.WorldDisposer;
@@ -424,14 +425,6 @@ final class EditorServiceDelegate {
             }
             Player player = Bukkit.getPlayer(session.playerId());
             Location origin = session.origin();
-            if (player != null && origin != null && player.getWorld() == session.editWorld()) {
-                try {
-                    player.teleport(origin);
-                    ownerRef.states.clearReturn(player.getUniqueId());
-                } catch (Throwable ignored) {
-                    FailureRecorder.recordIgnoredFailure("EmakiDungeon", "EditorService.java#3", ignored);
-                }
-            }
             if (player != null) {
                 try {
                     player.closeInventory();
@@ -439,21 +432,38 @@ final class EditorServiceDelegate {
                     FailureRecorder.recordIgnoredFailure("EmakiDungeon", "EditorService.java#4", ignored);
                 }
             }
-            World world = Bukkit.getWorld(session.editWorldName());
-            if (world != null) {
-                try {
-                    WorldMounts.unload(world, false);
-                } catch (Throwable ignored) {
-                    FailureRecorder.recordIgnoredFailure("EmakiDungeon", "EditorService.java#5", ignored);
-                }
+            if (player != null && origin != null && player.getWorld() == session.editWorld()) {
+                PlayerTeleports.teleport(ownerRef.plugin, ownerRef.dispatcher, player, origin).whenComplete((moved, error) -> {
+                    if (Boolean.TRUE.equals(moved)) {
+                        ownerRef.states.clearReturn(player.getUniqueId());
+                    } else if (error != null) {
+                        FailureRecorder.recordIgnoredFailure("EmakiDungeon", "EditorService.java#3", error);
+                    }
+                    if (Boolean.TRUE.equals(moved) || player.getWorld() != session.editWorld()) {
+                        ownerRef.dispatcher.runGlobal(ownerRef.plugin, () -> closeEditorWorld(session));
+                    }
+                });
+                continue;
             }
-            try {
-                ownerRef.disposer.deleteResidual(session.editWorldName());
-            } catch (Throwable ignored) {
-                FailureRecorder.recordIgnoredFailure("EmakiDungeon", "EditorService.java#6", ignored);
-            }
-            ownerRef.states.release(session.dungeonId());
+            closeEditorWorld(session);
         }
+    }
+
+    private void closeEditorWorld(EditorSession session) {
+        World world = Bukkit.getWorld(session.editWorldName());
+        if (world != null) {
+            try {
+                WorldMounts.unload(world, false);
+            } catch (Throwable ignored) {
+                FailureRecorder.recordIgnoredFailure("EmakiDungeon", "EditorService.java#5", ignored);
+            }
+        }
+        try {
+            ownerRef.disposer.deleteResidual(session.editWorldName());
+        } catch (Throwable ignored) {
+            FailureRecorder.recordIgnoredFailure("EmakiDungeon", "EditorService.java#6", ignored);
+        }
+        ownerRef.states.release(session.dungeonId());
     }
 
     void sweepLeftoverWorlds() {

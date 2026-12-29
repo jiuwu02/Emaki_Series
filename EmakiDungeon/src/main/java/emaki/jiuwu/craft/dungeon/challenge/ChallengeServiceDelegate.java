@@ -109,6 +109,7 @@ final class ChallengeServiceDelegate {
         for (ChallengeSession session : List.copyOf(ownerRef.sessions.values())) {
             ownerRef.cleanup(session, "shutdown");
         }
+        ownerRef.clearQueue();
     }
 
     void onDifficultyPicked(ChallengeSession session, Player leader, String option) {
@@ -239,25 +240,53 @@ final class ChallengeServiceDelegate {
         if (online.isEmpty()) {
             return;
         }
-        Scoreboard board = Bukkit.getScoreboardManager().getNewScoreboard();
-        String name = "emd_wait_" + session.partyId().toString().substring(0, 8);
-        Objective objective = board.registerNewObjective(name, Criteria.DUMMY,
-                MiniMessages.parse(ownerRef.render("challenge.wait.sidebar", Map.of("dungeon", session.dungeonId()))));
-        objective.setDisplaySlot(DisplaySlot.SIDEBAR);
-        objective.getScore("waiting").setScore(1);
-        for (Player member : online) {
-            member.setScoreboard(board);
-            ownerRef.scoreboardObjective.put(member.getUniqueId(), name);
-        }
+        List<Player> viewers = new ArrayList<>(online);
+        ownerRef.dispatcher.runGlobal(ownerRef.plugin, () -> {
+            if (ownerRef.sessions.get(session.partyId()) != session || session.phase() != ChallengePhase.ENTERING_WAIT) {
+                return;
+            }
+            Scoreboard board = Bukkit.getScoreboardManager().getNewScoreboard();
+            String name = "emd_wait_" + session.partyId().toString().substring(0, 8);
+            Objective objective = board.registerNewObjective(name, Criteria.DUMMY,
+                    MiniMessages.parse(ownerRef.render("challenge.wait.sidebar", Map.of("dungeon", session.dungeonId()))));
+            objective.setDisplaySlot(DisplaySlot.SIDEBAR);
+            objective.getScore("waiting").setScore(1);
+            for (Player member : viewers) {
+                if (member == null || !member.isOnline()) {
+                    continue;
+                }
+                ownerRef.scoreboardObjective.put(member.getUniqueId(), name);
+                ownerRef.dispatcher.runForEntity(ownerRef.plugin, member, () -> {
+                    if (!member.isOnline()) {
+                        return;
+                    }
+                    if (ownerRef.sessions.get(session.partyId()) == session
+                            && session.phase() == ChallengePhase.ENTERING_WAIT) {
+                        member.setScoreboard(board);
+                    }
+                }, () -> {
+                });
+            }
+        });
     }
 
     void clearScoreboard(ChallengeSession session) {
         for (UUID memberId : ownerRef.sessionMembers(session)) {
-            ownerRef.scoreboardObjective.remove(memberId);
+            String name = ownerRef.scoreboardObjective.remove(memberId);
             Player member = Bukkit.getPlayer(memberId);
-            if (member != null) {
-                member.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
+            if (member == null || name == null) {
+                continue;
             }
+            ownerRef.dispatcher.runForEntity(ownerRef.plugin, member, () -> {
+                if (!member.isOnline()) {
+                    return;
+                }
+                Scoreboard current = member.getScoreboard();
+                if (current != null && current.getObjective(name) != null) {
+                    member.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
+                }
+            }, () -> {
+            });
         }
     }
 
@@ -384,10 +413,11 @@ final class ChallengeServiceDelegate {
     }
 
     void cleanup(ChallengeSession session, String reason) {
+        ownerRef.removeFromQueue(session);
         PartyView team = TeamAccess.byId(session.partyId());
-        if (!team.isEmpty() && (session.phase() == ChallengePhase.ENTERING_WAIT
-                || session.phase() == ChallengePhase.PREPARING)) {
-            ownerRef.allocator.releaseParty(team.teamId());
+        if (session.phase() == ChallengePhase.ENTERING_WAIT
+                || session.phase() == ChallengePhase.PREPARING) {
+            ownerRef.allocator.releaseParty(session.partyId());
         }
         ownerRef.closeSessionUi(session);
         ownerRef.debug.logRaw("dungeon", (UUID) null, "challenge cancelled | party=" + session.partyId()

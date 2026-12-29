@@ -507,16 +507,24 @@ public final class DungeonCommandRouter {
             return;
         }
         UUID playerId = player.getUniqueId();
-        var team = TeamAccess.of(playerId);
-        boolean soleMember = !team.isEmpty() && team.members().size() == 1;
-        recovery.onExit(player, "voluntary");
-        DungeonInstance instance = registry.get(instanceId);
-        if (instance != null && instance.flowRuntime() != null) {
-            instance.flowRuntime().clearHintBossBar(playerId);
-        }
-        if (instance != null && (soleMember || noOnlineMemberInside(instance))) {
-            coordinator.dispose(instanceId, "all_left");
-        }
+        recovery.onExit(player, "voluntary").whenComplete((restored, error) -> {
+            DungeonInstance instance = registry.get(instanceId);
+            if (instance == null) {
+                return;
+            }
+            if (instance.flowRuntime() != null) {
+                instance.flowRuntime().clearHintBossBar(playerId);
+            }
+            if (!Boolean.TRUE.equals(restored)) {
+                return;
+            }
+            var team = TeamAccess.of(playerId);
+            boolean soleMember = !team.isEmpty() && team.members().size() == 1;
+            if (soleMember || noOnlineMemberInside(instance)) {
+                emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi.scheduling().runGlobal(plugin,
+                        () -> coordinator.dispose(instanceId, "all_left"));
+            }
+        });
     }
 
     private boolean noOnlineMemberInside(DungeonInstance instance) { return new DungeonCommandRouterDelegate(this).noOnlineMemberInside(instance); }

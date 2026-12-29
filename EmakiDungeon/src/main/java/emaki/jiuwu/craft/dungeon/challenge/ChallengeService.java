@@ -38,6 +38,7 @@ import emaki.jiuwu.craft.dungeon.api.ErrorCodes;
 import emaki.jiuwu.craft.dungeon.api.Result;
 import emaki.jiuwu.craft.dungeon.api.event.DungeonEnterEvent;
 import emaki.jiuwu.craft.dungeon.audit.AuditService;
+import emaki.jiuwu.craft.dungeon.config.AppConfig;
 import emaki.jiuwu.craft.dungeon.config.DungeonConfig;
 import emaki.jiuwu.craft.dungeon.flow.FlowModules;
 import emaki.jiuwu.craft.dungeon.flow.FlowRuntime;
@@ -46,6 +47,7 @@ import emaki.jiuwu.craft.dungeon.instance.EventIngress.IngressEvent;
 import emaki.jiuwu.craft.dungeon.limit.LimitService;
 import emaki.jiuwu.craft.dungeon.monitor.PerformanceMonitor;
 import emaki.jiuwu.craft.dungeon.orchestration.DenyReason;
+import emaki.jiuwu.craft.dungeon.orchestration.EnterQueue;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceRegistry;
 import emaki.jiuwu.craft.dungeon.orchestration.InstanceSlotAllocator;
 import emaki.jiuwu.craft.dungeon.party.PartyView;
@@ -56,6 +58,7 @@ import emaki.jiuwu.craft.dungeon.state.PlayerStateService;
 import emaki.jiuwu.craft.dungeon.tempitem.TempItemManager;
 import emaki.jiuwu.craft.dungeon.ticket.TicketService;
 import emaki.jiuwu.craft.dungeon.trigger.TriggerType;
+import emaki.jiuwu.craft.dungeon.world.PlayerTeleports;
 import emaki.jiuwu.craft.dungeon.world.WorldPool;
 import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 import emaki.jiuwu.craft.dungeon.log.DungeonLogTag;
@@ -88,6 +91,9 @@ public final class ChallengeService {
     final Map<UUID, ChallengeSession> sessions = new ConcurrentHashMap<>();
     final Map<UUID, String> scoreboardObjective = new ConcurrentHashMap<>();
     TaskToken tickTask = TaskToken.UNAVAILABLE;
+    private final EnterQueue enterQueue = new EnterQueue();
+    private final Object queueLock = new Object();
+    private volatile java.util.function.Supplier<AppConfig> appConfigSupplier;
     volatile ActionBridge actionBridge;
     volatile Function<DungeonInstance,
             FlowRuntime> runtimeFactory;
@@ -146,6 +152,8 @@ public final class ChallengeService {
     public void bindMonitor(PerformanceMonitor monitor) { new ChallengeServiceDelegate(this).bindMonitor(monitor); }
 
     public void bindTicketService(TicketService tickets) { new ChallengeServiceDelegate(this).bindTicketService(tickets); }
+
+    public void bindAppConfig(java.util.function.Supplier<AppConfig> appConfigSupplier) { this.appConfigSupplier = appConfigSupplier; }
 
     void fireTrigger(TriggerType type,
             String dungeonId, Map<String, String> context) { new ChallengeServiceDelegate(this).fireTrigger(type, dungeonId, context); }
@@ -278,16 +286,6 @@ public final class ChallengeService {
         if (config == null) {
             messages.send(leader, "challenge.enter.dungeon_missing", Map.of("dungeon", session.dungeonId()));
             return false;
-        }
-        if (pool.reserveCount(session.dungeonId()) <= 0) {
-            int worlds = allocator.worldsOf(session.dungeonId());
-            if (worlds >= config.poolMaxWorlds()) {
-                messages.send(leader, "challenge.enter.dungeon_full", Map.of("dungeon", session.dungeonId()));
-                debug.log("dungeon", leader, "instance_full", Map.of("dungeon", session.dungeonId()));
-                fireTrigger(TriggerType.onInstanceFull,
-                        session.dungeonId(), Map.of("dungeon", session.dungeonId()));
-                return false;
-            }
         }
         return true;
     }
@@ -487,38 +485,141 @@ public final class ChallengeService {
                 session.dungeonId(),
                 Map.of("dungeon", session.dungeonId(),
                         "party", String.valueOf(team.teamId())));
-        DenyReason deny = allocator.tryAcquireParty(session.dungeonId(), team.teamId(),
-                pool.reserveCount(session.dungeonId()) > 0);
-        if (deny != null) {
-            handleDeny(leader, session.dungeonId(), deny);
-            String reason = "deny_" + deny.name();
-            abort(session, reason);
-            return reason;
-        }
         if (monitor != null) {
             monitor.markEnterPhase();
         }
-        String worldName = pool.takeReserve(session.dungeonId());
-        if (worldName != null) {
-            beginEnter(session, team, worldName);
-            return null;
+        boolean priority = priorityQueueEligible(leader);
+        synchronized (queueLock) {
+            if (sessions.get(team.teamId()) != session) {
+                return "party_missing";
+            }
+            if (!allocator.claimParty(team.teamId())) {
+                handleDeny(leader, session.dungeonId(), DenyReason.DENY_PARTY_BUSY);
+                abort(session, "deny_DENY_PARTY_BUSY");
+                return "deny_DENY_PARTY_BUSY";
+            }
+            boolean full = allocator.capacityFor(session.dungeonId(), pool.reserveCount(session.dungeonId()) > 0) != null;
+            if (full) {
+                debug.log("dungeon", leader, "instance_full_queued", Map.of(
+                        "dungeon", session.dungeonId(),
+                        "priority", String.valueOf(priority)));
+                fireTrigger(TriggerType.onInstanceFull,
+                        session.dungeonId(), Map.of("dungeon", session.dungeonId()));
+            }
+            if (!enterQueue.hasEntries(session.dungeonId())
+                    && allocator.capacityFor(session.dungeonId(), pool.reserveCount(session.dungeonId()) > 0) == null) {
+                String worldName = pool.takeReserve(session.dungeonId());
+                if (worldName != null) {
+                    beginEnter(session, team, worldName);
+                    return null;
+                }
+            }
+            if (!enterQueue.enqueue(session.dungeonId(), team.teamId(), priority)) {
+                allocator.releaseParty(team.teamId());
+                abort(session, "party_busy");
+                return "party_busy";
+            }
+            enterWait(session, team, priority, full);
+            pumpDungeon(session.dungeonId());
         }
-        if (allocator.worldsOf(session.dungeonId()) >= config.poolMaxWorlds()) {
-            allocator.releaseParty(team.teamId());
-            messages.send(leader, "challenge.enter.dungeon_full", Map.of("dungeon", session.dungeonId()));
-            debug.log("dungeon", leader, "instance_full", Map.of("dungeon", session.dungeonId()));
-            fireTrigger(TriggerType.onInstanceFull,
-                    session.dungeonId(), Map.of("dungeon", session.dungeonId()));
-            abort(session, "deny_DUNGEON_FULL");
-            return "deny_DENY_DUNGEON_FULL";
-        }
-        enterWait(session, team);
         return null;
+    }
+
+    private boolean priorityQueueEligible(Player leader) {
+        if (leader == null) {
+            return false;
+        }
+        AppConfig config = appConfigSupplier == null ? null : appConfigSupplier.get();
+        if (config == null) {
+            return false;
+        }
+        for (String node : config.queuePriorityPermissions()) {
+            if (node != null && !node.isBlank() && leader.hasPermission(node)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void pumpQueues() {
+        synchronized (queueLock) {
+            for (String dungeonId : enterQueue.dungeonIds()) {
+                pumpDungeon(dungeonId);
+            }
+        }
+    }
+
+    private void pumpDungeon(String dungeonId) {
+        while (true) {
+            UUID partyId = enterQueue.peek(dungeonId);
+            if (partyId == null) {
+                return;
+            }
+            ChallengeSession session = sessions.get(partyId);
+            if (session == null || session.phase() != ChallengePhase.ENTERING_WAIT) {
+                enterQueue.remove(dungeonId, partyId);
+                continue;
+            }
+            if (System.currentTimeMillis() > session.waitDeadline()) {
+                enterQueue.remove(dungeonId, partyId);
+                abort(session, "wait_timeout");
+                continue;
+            }
+            PartyView team = TeamAccess.byId(partyId);
+            if (team.isEmpty()) {
+                enterQueue.remove(dungeonId, partyId);
+                abort(session, "party_missing");
+                continue;
+            }
+            boolean membersOnline = Bukkit.getPlayer(session.leaderId()) != null;
+            if (membersOnline) {
+                for (UUID memberId : TeamAccess.memberIds(team)) {
+                    if (Bukkit.getPlayer(memberId) == null) {
+                        membersOnline = false;
+                        break;
+                    }
+                }
+            }
+            if (!membersOnline) {
+                enterQueue.remove(dungeonId, partyId);
+                abort(session, "member_offline");
+                continue;
+            }
+            DenyReason capacity = allocator.capacityFor(dungeonId, pool.reserveCount(dungeonId) > 0);
+            if (capacity != null || pool.reserveCount(dungeonId) <= 0) {
+                if (capacity == null && session.waitDeadline() == Long.MAX_VALUE) {
+                    DungeonConfig config = configOf.apply(dungeonId);
+                    if (config == null) {
+                        enterQueue.remove(dungeonId, partyId);
+                        abort(session, "config_missing");
+                        continue;
+                    }
+                    session.setWaitDeadline(System.currentTimeMillis() + config.waitTimeoutSeconds() * 1000L);
+                }
+                pool.ensureReserve(dungeonId);
+                return;
+            }
+            String worldName = pool.takeReserve(dungeonId);
+            if (worldName == null) {
+                pool.ensureReserve(dungeonId);
+                return;
+            }
+            enterQueue.remove(dungeonId, partyId);
+            beginEnter(session, team, worldName);
+        }
+    }
+
+    void removeFromQueue(ChallengeSession session) {
+        enterQueue.remove(session.dungeonId(), session.partyId());
+    }
+
+    void clearQueue() {
+        enterQueue.clear();
     }
 
     private void handleDeny(Player leader, String dungeonId, DenyReason deny) { new ChallengeServiceDelegate(this).handleDeny(leader, dungeonId, deny); }
 
-    private void enterWait(ChallengeSession session, PartyView team) {
+    private void enterWait(ChallengeSession session, PartyView team, boolean priority, boolean full) {
         DungeonConfig config = configOf.apply(session.dungeonId());
         if (config == null) {
             allocator.releaseParty(team.teamId());
@@ -526,11 +627,21 @@ public final class ChallengeService {
             return;
         }
         session.setPhase(ChallengePhase.ENTERING_WAIT);
-        session.setWaitDeadline(System.currentTimeMillis() + config.waitTimeoutSeconds() * 1000L);
+        session.setWaitDeadline(full ? Long.MAX_VALUE
+                : System.currentTimeMillis() + config.waitTimeoutSeconds() * 1000L);
         if (monitor != null) {
             monitor.markEnterPhase();
         }
         List<Player> online = onlineMembers(team);
+        int position = enterQueue.position(session.dungeonId(), team.teamId());
+        Map<String, String> queueFields = Map.of(
+                "dungeon", session.dungeonId(),
+                "position", String.valueOf(Math.max(1, position))
+        );
+        String joinedKey = priority ? "challenge.queue.joined_priority" : "challenge.queue.joined_normal";
+        for (Player member : online) {
+            messages.send(member, joinedKey, queueFields);
+        }
         String channel = config.waitChannel();
         if ("bossbar".equals(channel)) {
             BossBar bar = Bukkit.createBossBar(
@@ -665,14 +776,52 @@ public final class ChallengeService {
         try {
             if (!member.isOnline()) {
                 warnEnter(instanceId, memberId, "offline");
+                finishIfSettled(session, instanceId, remaining, settled);
+                return;
+            }
+            teleportPermit.accept(memberId);
+            snapshots.captureInitial(member, instanceId, dungeonId, partyKey);
+            PlayerTeleports.teleport(plugin, dispatcher, member, entryLocation).whenComplete((moved, error) -> {
+                if (error != null || !Boolean.TRUE.equals(moved)) {
+                    warnEnter(instanceId, memberId, error == null ? "teleport_rejected" : "teleport_failed");
+                    finishIfSettled(session, instanceId, remaining, settled);
+                    return;
+                }
+                TaskToken next;
+                try {
+                    next = dispatcher.runForEntity(plugin, member,
+                            () -> completeEnter(session, instanceId, dungeonId, partyKey, test,
+                                    entryItems, memberId, member, remaining, settled),
+                            () -> finishIfSettled(session, instanceId, remaining, settled));
+                } catch (RuntimeException exception) {
+                    warnEnter(instanceId, memberId, "schedule_rejected");
+                    finishIfSettled(session, instanceId, remaining, settled);
+                    return;
+                }
+                if (next == null || next == TaskToken.UNAVAILABLE) {
+                    finishIfSettled(session, instanceId, remaining, settled);
+                }
+            });
+        } catch (RuntimeException exception) {
+            messages.warning(DungeonLogTag.CHALLENGE, "console.challenge_enter_failed", Map.of(
+                    "instance", String.valueOf(instanceId),
+                    "player", String.valueOf(memberId),
+                    "error", String.valueOf(exception.getMessage())));
+            finishIfSettled(session, instanceId, remaining, settled);
+        }
+    }
+
+    private void completeEnter(ChallengeSession session, String instanceId, String dungeonId,
+            String partyKey, boolean test, List<FlowModules.TempItemDef> entryItems,
+            UUID memberId, Player member, AtomicInteger remaining, AtomicBoolean settled) {
+        try {
+            if (!member.isOnline()) {
+                warnEnter(instanceId, memberId, "offline");
                 return;
             }
             if (!test && limitService != null && !member.hasPermission("emakidungeon.bypass.limit")) {
                 limitService.record(memberId, dungeonId);
             }
-            teleportPermit.accept(memberId);
-            snapshots.captureInitial(member, instanceId, dungeonId, partyKey);
-            member.teleport(entryLocation);
             emaki.jiuwu.craft.dungeon.instance.EventFire.fire(
                     new DungeonEnterEvent(instanceId, dungeonId, memberId, partyKey));
             messages.send(member, "challenge.entered", Map.of(
@@ -749,36 +898,11 @@ public final class ChallengeService {
                 abort(session, "window_timeout");
                 continue;
             }
-            if (phase == ChallengePhase.ENTERING_WAIT) {
-                if (now > session.waitDeadline()) {
-                    abort(session, "wait_timeout");
-                    continue;
-                }
-                if (pool.reserveCount(session.dungeonId()) > 0) {
-                    PartyView team = TeamAccess.byId(session.partyId());
-                    if (team.isEmpty()) {
-                        abort(session, "party_missing");
-                        continue;
-                    }
-                    Player leader = Bukkit.getPlayer(session.leaderId());
-                    if (leader == null) {
-                        continue;
-                    }
-                    if (!TeamAccess.memberIds(team).stream()
-                            .allMatch(memberId -> Bukkit.getPlayer(memberId) != null)) {
-                        abort(session, "member_offline");
-                        continue;
-                    }
-                    if (monitor != null) {
-                        monitor.markEnterPhase();
-                    }
-                    String worldName = pool.takeReserve(session.dungeonId());
-                    if (worldName != null) {
-                        beginEnter(session, team, worldName);
-                    }
-                }
+            if (phase == ChallengePhase.ENTERING_WAIT && now > session.waitDeadline()) {
+                abort(session, "wait_timeout");
             }
         }
+        pumpQueues();
     }
 
     UUID partyIdOf(Player player) { return new ChallengeServiceDelegate(this).partyIdOf(player); }

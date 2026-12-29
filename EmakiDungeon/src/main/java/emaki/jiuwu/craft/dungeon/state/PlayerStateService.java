@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
@@ -449,6 +450,7 @@ public final class PlayerStateService {
             if (settlement != null && settlement.beginFail(instance, reason)) {
                 return;
             }
+            List<CompletableFuture<?>> restorations = new ArrayList<>();
             if (team != null && !team.isEmpty()) {
                 for (UUID memberId : TeamAccess.memberIds(team)) {
                     Player member = Bukkit.getPlayer(memberId);
@@ -456,11 +458,13 @@ public final class PlayerStateService {
                         continue;
                     }
                     if (instance.instanceId().equals(recovery.pointerOf(memberId))) {
-                        recovery.onExit(member, "fail:" + reason);
+                        restorations.add(recovery.onExit(member, "fail:" + reason));
                     }
                 }
             }
-            coordinator.dispose(instance.instanceId(), "fail:" + reason);
+            CompletableFuture.allOf(restorations.toArray(new CompletableFuture[0]))
+                    .whenComplete((ignored, failure) -> dispatcher.runGlobal(plugin,
+                            () -> coordinator.dispose(instance.instanceId(), "fail:" + reason)));
         });
     }
 

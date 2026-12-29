@@ -90,16 +90,23 @@ public final class InstanceExitService {
 
     private void awaitConfirmThenLeave(Player player, String instanceId, String reason) {
         UUID playerId = player.getUniqueId();
-        var team = TeamAccess.of(playerId);
-        boolean soleMember = !team.isEmpty() && team.members().size() == 1;
-        recovery.onExit(player, reason);
-        DungeonInstance instance = registry.get(instanceId);
-        if (instance != null && instance.flowRuntime() != null) {
-            instance.flowRuntime().clearHintBossBar(playerId);
-        }
-        if (instance != null && (soleMember || noOnlineMemberInside(instance))) {
-            coordinator.dispose(instanceId, "all_left");
-        }
+        recovery.onExit(player, reason).whenComplete((restored, error) -> {
+            DungeonInstance instance = registry.get(instanceId);
+            if (instance == null) {
+                return;
+            }
+            if (instance.flowRuntime() != null) {
+                instance.flowRuntime().clearHintBossBar(playerId);
+            }
+            if (!Boolean.TRUE.equals(restored)) {
+                return;
+            }
+            var team = TeamAccess.of(playerId);
+            boolean soleMember = !team.isEmpty() && team.members().size() == 1;
+            if (soleMember || noOnlineMemberInside(instance)) {
+                dispatcher.runGlobal(plugin, () -> coordinator.dispose(instanceId, "all_left"));
+            }
+        });
     }
 
     private boolean accepts(String raw) {

@@ -4,7 +4,7 @@
 # 重载不会中断运行中实例, 仅对新创建的副本生效
 # 文件位置: plugins/EmakiDungeon/config.yml
 
-version: "1.0.90"
+version: "1.0.91"
 language: "zh_CN"
 
 # 组队插件适配: default(内置组队) / emakiteam / parties / betterteams / mcmmo
@@ -33,6 +33,14 @@ debug:
 # 全局并发实例世界上限 (含补位态世界)
 limit:
   max-instances: 20
+
+# 世界池满载时的双列排队: 拥有任一权限节点的玩家发起挑战时进入优先列, 未拥有则进入普通列
+# 队伍按队长的权限判定; 优先列总是先于普通列出队, 同列内按排队先后
+# 例如把 emakidungeon.queue.priority 授予 LuckPerms 的某个组, 该组成员即获得优先排队资格
+# 满池排队在空出名额前不设超时; 空出后进入世界准备, 超时取各副本的 enter.wait-timeout-seconds
+queue:
+  priority-permissions:
+    - "emakidungeon.queue.priority"
 
 # 副本内命令管控: 白名单/黑名单模式与参数级规则列表
 # 规则 = 命令根 + 参数模式, 玩家名统一写 player 占位
@@ -112,7 +120,7 @@ limits:
   preview-max-copies: 9
   editor-backup-keep: 5
 
-# Folia 挂起世界全局上限, 达限按满载拒绝新挑战并告警, 重启回收
+# Folia 挂起世界全局上限, 到达上限时新挑战进入排队队列等待, 重启回收
 folia:
   held-worlds-max: 10
 

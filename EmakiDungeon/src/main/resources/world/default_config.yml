@@ -45,7 +45,7 @@ ticket:
   item: ""
   amount: 1
 
-# 该副本实例世界占用上限 (含补位态世界), 达上限提示等待重试
+# 该副本实例世界占用上限 (含补位态世界), 达上限时进入排队队列等待空位
 pool:
   max-worlds: 5
   warm-reserves: 2

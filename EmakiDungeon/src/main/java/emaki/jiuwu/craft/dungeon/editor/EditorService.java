@@ -41,6 +41,7 @@ import emaki.jiuwu.craft.dungeon.type.DungeonTypeRegistry;
 import emaki.jiuwu.craft.dungeon.flow.FlowPoint;
 import emaki.jiuwu.craft.dungeon.instance.WorldCommandQueue;
 import emaki.jiuwu.craft.dungeon.random.template.CaptureService;
+import emaki.jiuwu.craft.dungeon.world.PlayerTeleports;
 import emaki.jiuwu.craft.dungeon.world.TemplateRepository;
 import emaki.jiuwu.craft.dungeon.world.WorldCloner;
 import emaki.jiuwu.craft.dungeon.world.WorldDisposer;
@@ -303,16 +304,26 @@ public final class EditorService implements Listener {
                 return;
             }
             session.ready(true);
-            player.teleport(world.getSpawnLocation());
-            messages.send(player, "editor.opened", Map.of(
-                    "dungeon", session.dungeonId(),
-                    "world", session.editWorldName()
-            ));
-            startCaptureIfRandom(session, player);
-            refreshMarkers(session);
-            if (gui != null) {
-                gui.openMain(player);
-            }
+            PlayerTeleports.teleport(plugin, dispatcher, player, world.getSpawnLocation()).whenComplete((moved, error) -> {
+                if (!Boolean.TRUE.equals(moved)) {
+                    return;
+                }
+                dispatcher.runForEntity(plugin, player, () -> {
+                    if (sessions.get(session.playerId()) != session || !player.isOnline()) {
+                        return;
+                    }
+                    messages.send(player, "editor.opened", Map.of(
+                            "dungeon", session.dungeonId(),
+                            "world", session.editWorldName()
+                    ));
+                    startCaptureIfRandom(session, player);
+                    refreshMarkers(session);
+                    if (gui != null) {
+                        gui.openMain(player);
+                    }
+                }, () -> {
+                });
+            });
         }, () -> discardSession(session));
     }
 
@@ -1049,12 +1060,15 @@ public final class EditorService implements Listener {
             }
             messages.send(player, messageKey, Map.of());
             if (origin != null && player.isOnline()) {
-                try {
-                    player.teleport(origin);
-                    states.clearReturn(player.getUniqueId());
-                } catch (Throwable ignored) {
-                    FailureRecorder.recordIgnoredFailure("EmakiDungeon", "EditorService.java#2", ignored);
-                }
+                PlayerTeleports.teleport(plugin, dispatcher, player, origin).whenComplete((moved, error) -> {
+                    if (Boolean.TRUE.equals(moved)) {
+                        states.clearReturn(player.getUniqueId());
+                    } else if (error != null) {
+                        FailureRecorder.recordIgnoredFailure("EmakiDungeon", "EditorService.java#2", error);
+                    }
+                    unload.run();
+                });
+                return;
             }
             unload.run();
         }, unload);
@@ -1133,17 +1147,13 @@ public final class EditorService implements Listener {
             states.clearReturn(player.getUniqueId());
             return;
         }
-        try {
-            player.teleport(target);
-        } catch (Throwable ignored) {
-            FailureRecorder.recordIgnoredFailure("EmakiDungeon", "EditorService.java#8", ignored);
-            return;
-        }
-        Location now = player.getLocation();
-        if (now.getWorld() != null && now.getWorld().equals(target.getWorld())
-                && now.distanceSquared(target) < 4.0D) {
-            states.clearReturn(player.getUniqueId());
-        }
+        PlayerTeleports.teleport(plugin, dispatcher, player, target).whenComplete((moved, error) -> {
+            if (Boolean.TRUE.equals(moved)) {
+                states.clearReturn(player.getUniqueId());
+            } else if (error != null) {
+                FailureRecorder.recordIgnoredFailure("EmakiDungeon", "EditorService.java#8", error);
+            }
+        });
     }
 
     void rememberReturn(Player player, Location location) {

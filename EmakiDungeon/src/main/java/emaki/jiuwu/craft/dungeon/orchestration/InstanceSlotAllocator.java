@@ -69,16 +69,25 @@ public final class InstanceSlotAllocator {
         if (!busyParties.add(partyId)) {
             return DenyReason.DENY_PARTY_BUSY;
         }
+        DenyReason capacity = capacityFor(dungeonId, reserveAvailable);
+        if (capacity == null) {
+            return null;
+        }
+        busyParties.remove(partyId);
+        return capacity;
+    }
+
+    public synchronized boolean claimParty(UUID partyId) {
+        return partyId != null && busyParties.add(partyId);
+    }
+
+    public synchronized DenyReason capacityFor(String dungeonId, boolean reserveAvailable) {
         boolean globalOk = globalAvailable();
         boolean poolOk = reserveAvailable || worldCounter(dungeonId).get() < poolMax(dungeonId);
         if (globalOk && poolOk) {
             return null;
         }
-        busyParties.remove(partyId);
-        if (!globalOk) {
-            return DenyReason.DENY_GLOBAL_FULL;
-        }
-        return DenyReason.DENY_DUNGEON_FULL;
+        return globalOk ? DenyReason.DENY_DUNGEON_FULL : DenyReason.DENY_GLOBAL_FULL;
     }
 
     public synchronized void releaseParty(UUID partyId) {

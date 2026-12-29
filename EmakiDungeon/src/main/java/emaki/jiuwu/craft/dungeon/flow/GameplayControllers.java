@@ -13,7 +13,9 @@ import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
+import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.chat.ChatInputRequest;
+import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.chat.ChatInputResult;
 import emaki.jiuwu.craft.corelib.api.text.Texts;
 import emaki.jiuwu.craft.corelib.api.chat.ChatInputService;
@@ -23,6 +25,7 @@ import emaki.jiuwu.craft.dungeon.drop.RewardChestService;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.instance.WorldCommand;
 import emaki.jiuwu.craft.dungeon.instance.WorldCommandTarget;
+import emaki.jiuwu.craft.dungeon.world.PlayerTeleports;
 import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 import java.util.Arrays;
 import java.util.Collection;
@@ -417,27 +420,38 @@ public final class GameplayControllers implements FlowControllers {
         }
         Location target = new org.bukkit.Location(world,
                 safe.x(), safe.y(), safe.z(), safe.yaw(), safe.pitch());
-        for (Player member : List.copyOf(world.getPlayers())) {
-            Location location = member.getLocation();
-            boolean inside = false;
-            for (FlowModules.OptionCase optionCase : sealed) {
-                for (FlowRegion region : optionCase.sealRegions()) {
-                    if (region.contains(location.getX(), location.getY(), location.getZ())) {
-                        inside = true;
+        EmakiScheduling dispatcher = EmakiCoreLibApi.scheduling();
+        for (Player member : List.copyOf(Bukkit.getOnlinePlayers())) {
+            if (!world.equals(member.getWorld())) {
+                continue;
+            }
+            dispatcher.runForEntity(plugin, member, () -> {
+                if (!member.isOnline() || !world.equals(member.getWorld())) {
+                    return;
+                }
+                Location location = member.getLocation();
+                boolean inside = false;
+                for (FlowModules.OptionCase optionCase : sealed) {
+                    for (FlowRegion region : optionCase.sealRegions()) {
+                        if (region.contains(location.getX(), location.getY(), location.getZ())) {
+                            inside = true;
+                            break;
+                        }
+                    }
+                    if (inside) {
                         break;
                     }
                 }
-                if (inside) {
-                    break;
+                if (!inside) {
+                    return;
                 }
-            }
-            if (inside) {
                 try {
-                    member.teleport(target);
+                    PlayerTeleports.teleport(plugin, dispatcher, member, target);
                 } catch (Throwable ignored) {
                     FailureRecorder.recordIgnoredFailure("EmakiDungeon", "GameplayControllers.java#1", ignored);
                 }
-            }
+            }, () -> {
+            });
         }
     }
 

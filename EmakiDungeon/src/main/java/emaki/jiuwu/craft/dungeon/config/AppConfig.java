@@ -45,7 +45,8 @@ public record AppConfig(
         long buildMaxTemplateBlocks,
         int buildConcurrentInstances,
         int buildPreviewMaxCopies,
-        int editorBackupKeep
+        int editorBackupKeep,
+        List<String> queuePriorityPermissions
 ) {
 
     public RandomConfig.Limits generationLimits() {
@@ -92,7 +93,8 @@ public record AppConfig(
                 2_000_000L,
                 4,
                 9,
-                5
+                5,
+                List.of("emakidungeon.queue.priority")
         );
     }
 
@@ -148,8 +150,22 @@ public record AppConfig(
                 section.getDouble("limits.max-template-blocks", (double) defaults.buildMaxTemplateBlocks()).longValue(),
                 section.getInt("limits.concurrent-instances", defaults.buildConcurrentInstances()),
                 section.getInt("limits.preview-max-copies", defaults.buildPreviewMaxCopies()),
-                section.getInt("limits.editor-backup-keep", defaults.editorBackupKeep())
+                section.getInt("limits.editor-backup-keep", defaults.editorBackupKeep()),
+                queuePriorityPermissions(section, defaults)
         );
+    }
+
+    private static List<String> queuePriorityPermissions(YamlSection section, AppConfig defaults) {
+        if (!section.contains("queue.priority-permissions")) {
+            return defaults.queuePriorityPermissions();
+        }
+        List<String> configured = new ArrayList<>();
+        for (String node : section.getStringList("queue.priority-permissions")) {
+            if (node != null && !node.isBlank()) {
+                configured.add(node.trim());
+            }
+        }
+        return List.copyOf(configured);
     }
 
     public boolean databaseBackend() {

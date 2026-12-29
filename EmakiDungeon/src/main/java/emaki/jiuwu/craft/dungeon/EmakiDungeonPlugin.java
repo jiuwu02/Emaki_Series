@@ -575,7 +575,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         SnapshotsStore snapshotsStore = new SnapshotsStore(this, dispatcher, getDataFolder());
         PlayersDataStore playersDataStore = new PlayersDataStore(this, messageService, dispatcher,
                 getDataFolder(), appConfig.globalChatDefault());
-        snapshots = new SnapshotManager(snapshotsStore, playersDataStore, messageService);
+        snapshots = new SnapshotManager(snapshotsStore, playersDataStore, messageService, this, dispatcher);
 
         LimitService limitService =
                 new emaki.jiuwu.craft.dungeon.limit.LimitService(playersDataStore, configOf,
@@ -659,7 +659,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         ensurePlaceholderExpansion();
 
         recovery = new RecoveryService(snapshots, registry, messageService, debugLogger(),
-                teleportGuard::permit, appConfigSupplier);
+                teleportGuard::permit, appConfigSupplier, this, dispatcher);
         recovery.bindScriptManager(scriptManager);
         recovery.bindAudit(auditService);
 
@@ -707,6 +707,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
         challenge.bindAudit(auditService);
         challenge.bindMonitor(performanceMonitor);
         challenge.bindTicketService(ticketService);
+        challenge.bindAppConfig(appConfigSupplier);
         challenge.start();
         editorService.bindChallenge(challenge);
         exitService = new emaki.jiuwu.craft.dungeon.exit.InstanceExitService(this, dispatcher,

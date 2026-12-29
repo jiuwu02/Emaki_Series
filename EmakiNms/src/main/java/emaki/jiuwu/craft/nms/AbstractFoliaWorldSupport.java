@@ -27,7 +27,6 @@ import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.generator.BiomeProvider;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.plugin.java.JavaPlugin;
 
 public abstract class AbstractFoliaWorldSupport implements WorldMountSupport {
 
@@ -64,7 +63,7 @@ public abstract class AbstractFoliaWorldSupport implements WorldMountSupport {
     private final Method chunkCacheClose;
 
     protected AbstractFoliaWorldSupport() {
-        this.ownerPlugin = JavaPlugin.getProvidingPlugin(getClass());
+        this.ownerPlugin = resolveOwnerPlugin();
         this.server = Bukkit.getServer();
         this.console = NmsAccess.call(server, NmsAccess.requireMethod(CRAFT_SERVER, "getServer"));
         Method worldByName = NmsAccess.requireMethod(CRAFT_SERVER, "getWorld", "java.lang.String");
@@ -337,6 +336,14 @@ public abstract class AbstractFoliaWorldSupport implements WorldMountSupport {
 
     private boolean isServerTickThread() {
         return Boolean.TRUE.equals(NmsAccess.call(console, isServerThread));
+    }
+
+    private static Plugin resolveOwnerPlugin() {
+        Plugin plugin = Bukkit.getPluginManager().getPlugin("EmakiCoreLib");
+        if (plugin == null) {
+            throw new IllegalStateException("EmakiCoreLib 未启用, 无法调度 Folia 世界任务");
+        }
+        return plugin;
     }
 
     protected Logger logger() {

@@ -2,7 +2,7 @@
 # 消息使用 MiniMessage; 保留消息分组旁标明的占位符
 # version 由资源同步流程维护, 用于合并新增默认键
 
-version: "1.0.90"
+version: "1.0.91"
 
 tags:
   challenge: "[ 挑战 ]"
@@ -224,9 +224,12 @@ challenge:
   member_ready: "<gray><player> 已准备 (<ready>/<total>)</gray>"
   cancelled: "<yellow>挑战已作废 (原因: <reason>)</yellow>"
   wait:
-    bossbar: "正在准备副本世界: <dungeon> (任一队员均可使用 /edungeon cancel 取消)"
-    chat: "<yellow>正在准备副本世界: <dungeon>, 任一队员均可使用 /edungeon cancel 取消, 超时将自动作废</yellow>"
+    bossbar: "正在排队等待进入副本: <dungeon> (任一队员均可使用 /edungeon cancel 取消)"
+    chat: "<yellow>正在排队等待进入副本: <dungeon>, 任一队员均可使用 /edungeon cancel 取消, 超时将自动作废</yellow>"
     sidebar: "等待进入: <dungeon>"
+  queue:
+    joined_priority: "<yellow>副本 <dungeon> 暂无空闲世界, 已进入优先队列 (第 <position> 位), 空出后优先安排进入</yellow>"
+    joined_normal: "<yellow>副本 <dungeon> 暂无空闲世界, 已进入普通队列 (第 <position> 位), 空出后依次安排进入</yellow>"
   enter:
     dungeon_missing: "<red>副本不存在或配置无效: <dungeon></red>"
     no_dungeon_permission: "<red>你没有进入副本 <dungeon> 的权限</red>"
