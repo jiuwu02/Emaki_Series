@@ -523,12 +523,9 @@ public final class EditorService implements Listener {
             return;
         }
         long seed = java.util.concurrent.ThreadLocalRandom.current().nextLong();
-        var result = service.createForTest(session.dungeonId(), player, seed);
-        if (!result.ok()) {
-            messages.send(player, result.messageKey(), result.params());
-            return;
-        }
-        messages.send(player, "editor.test_random_started", result.params());
+        var submitted = service.createAsync(player, session.dungeonId(), 1, seed, true, result ->
+                messages.send(player, result.ok() ? "editor.test_random_started" : result.messageKey(), result.params()));
+        messages.send(player, submitted.messageKey(), submitted.params());
     }
 
     public void save(Player player) {
@@ -1123,6 +1120,10 @@ public final class EditorService implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
+        var service = randomService();
+        if (service != null) {
+            service.onQuit(player);
+        }
         EditorSession session = sessions.get(player.getUniqueId());
         if (session == null) {
             return;

@@ -130,32 +130,41 @@ public final class BuildPipeline {
 
     public TaskToken start(Plugin plugin, EmakiScheduling dispatcher, World world,
             Plan plan, int blocksPerTick, Runnable onComplete, Consumer<String> onFailed) {
+        return start(plugin, dispatcher, world, plan, blocksPerTick, onComplete, onFailed, exception -> {
+            throw exception;
+        });
+    }
+
+    public TaskToken start(Plugin plugin, EmakiScheduling dispatcher, World world,
+            Plan plan, int blocksPerTick, Runnable onComplete, Consumer<String> onWarning,
+            Consumer<RuntimeException> onFailure) {
         ArrayDeque<PlannedBlock> pending = new ArrayDeque<>();
         pending.addAll(plan.rooms());
         pending.addAll(plan.connections());
         pending.addAll(plan.seals());
         TaskToken[] holder = new TaskToken[1];
-        long[] startedAt = {System.currentTimeMillis()};
+        long startedAt = System.currentTimeMillis();
         holder[0] = dispatcher.runGlobalTimer(plugin, () -> {
-            long tickStart = System.nanoTime();
-            int blocks = 0;
-            while (!pending.isEmpty() && blocks < blocksPerTick) {
-                PlannedBlock block = pending.poll();
-                if (block == null) {
-                    break;
+            try {
+                long tickStart = System.nanoTime();
+                for (int blocks = 0; blocks < blocksPerTick && !pending.isEmpty(); blocks++) {
+                    PlannedBlock block = pending.remove();
+                    world.getBlockAt(block.x(), block.y(), block.z()).setBlockData(block.data(), false);
+                    if (System.nanoTime() - tickStart > YIELD_NANOS) {
+                        break;
+                    }
                 }
-                world.getBlockAt(block.x(), block.y(), block.z()).setBlockData(block.data(), false);
-                blocks++;
-                if (System.nanoTime() - tickStart > YIELD_NANOS) {
-                    break;
+                if (!pending.isEmpty()) {
+                    return;
                 }
-            }
-            if (pending.isEmpty()) {
                 holder[0].cancel();
-                if (System.currentTimeMillis() - startedAt[0] > 10_000L) {
-                    onFailed.accept("build-window-extended");
+                if (System.currentTimeMillis() - startedAt > 10_000L) {
+                    onWarning.accept("build-window-extended");
                 }
                 onComplete.run();
+            } catch (RuntimeException exception) {
+                holder[0].cancel();
+                onFailure.accept(exception);
             }
         }, 1L, 1L);
         return holder[0];

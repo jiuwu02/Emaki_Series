@@ -26,6 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -57,7 +58,7 @@ public final class DatabaseService {
     private final DatabaseMaintenance maintenance;
     private final SingleWriterGate writeGate;
     private final Set<UUID> heldLeases;
-    private final MessageAccess messages;
+    private final MessageAccessProvider messageProvider;
     private final SchemaDialect schemaDialect;
     private final ReadonlyQuery readonlyQuery;
     private final SchemaMigrations schemaMigrations;
@@ -66,7 +67,7 @@ public final class DatabaseService {
     private DatabaseService(DatabaseConfig config, HikariDataSource dataSource, ExecutorService executor,
             ScheduledExecutorService leaseScheduler, JdbcPlayerDomainRepository repository,
             JdbcPlayerDataLease lease, JdbcSharedStateRepository sharedState, DatabaseMaintenance maintenance,
-            SingleWriterGate writeGate, Set<UUID> heldLeases, MessageAccess messages, DatabaseDialect dialect) {
+            SingleWriterGate writeGate, Set<UUID> heldLeases, MessageAccessProvider messageProvider, DatabaseDialect dialect) {
         this.config = config;
         this.dataSource = dataSource;
         this.executor = executor;
@@ -77,7 +78,7 @@ public final class DatabaseService {
         this.maintenance = maintenance;
         this.writeGate = writeGate;
         this.heldLeases = heldLeases;
-        this.messages = messages;
+        this.messageProvider = messageProvider;
         this.schemaDialect = new SchemaDialectBridge(dialect);
         this.readonlyQuery = new JdbcReadonlyQuery(() -> dataSource);
         this.schemaMigrations = new ModuleSchemaMigrator(() -> dataSource, this.schemaDialect, writeGate);
@@ -104,7 +105,8 @@ public final class DatabaseService {
             dataSource.close();
             throw exception;
         }
-        MessageAccess messages = plugin instanceof MessageAccessProvider provider ? provider.messageService() : null;
+        MessageAccessProvider messageProvider = plugin instanceof MessageAccessProvider provider ? provider : null;
+        MessageAccess messages = messageProvider == null ? null : messageProvider.messageService();
         AtomicInteger threadIndex = new AtomicInteger();
         ExecutorService executor = Executors.newFixedThreadPool(Math.max(2, config.poolSize() / 4), task -> {
             Thread thread = new Thread(task, "emaki-db-" + threadIndex.incrementAndGet());
@@ -126,7 +128,7 @@ public final class DatabaseService {
             return thread;
         });
         DatabaseService service = new DatabaseService(config, dataSource, executor, leaseScheduler,
-                repository, lease, sharedState, maintenance, writeGate, heldLeases, messages, dialect);
+                repository, lease, sharedState, maintenance, writeGate, heldLeases, messageProvider, dialect);
         leaseScheduler.scheduleAtFixedRate(service::renewHeldLeases,
                 config.leaseHeartbeatMillis(), config.leaseHeartbeatMillis(), TimeUnit.MILLISECONDS);
         return service;
@@ -169,18 +171,50 @@ public final class DatabaseService {
     }
 
     public void close() {
-        leaseScheduler.shutdownNow();
-        for (UUID player : heldLeases) {
-            lease.release(player);
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5L);
+        boolean interrupted = false;
+        try (dataSource) {
+            leaseScheduler.shutdownNow();
+            int rejectedReleases = 0;
+            RuntimeException firstRejection = null;
+            for (UUID player : heldLeases.toArray(UUID[]::new)) {
+                try {
+                    lease.release(player);
+                } catch (RuntimeException exception) {
+                    rejectedReleases++;
+                    if (firstRejection == null) {
+                        firstRejection = exception;
+                    }
+                }
+            }
+            executor.shutdown();
+            boolean drained;
+            try {
+                drained = awaitTermination(executor, deadline) && awaitTermination(leaseScheduler, deadline);
+            } catch (InterruptedException exception) {
+                interrupted = true;
+                drained = false;
+            }
+            int queuedTasks = executor instanceof ThreadPoolExecutor pool ? pool.getQueue().size() : -1;
+            if (!drained && queuedTasks == 0) {
+                executor.shutdownNow();
+            }
+            int unreleased = heldLeases.size();
+            if (!drained || rejectedReleases > 0 || unreleased > 0) {
+                throw new IllegalStateException("drained=" + drained + ", interrupted=" + interrupted
+                        + ", executorTerminated=" + executor.isTerminated() + ", heartbeatTerminated=" + leaseScheduler.isTerminated()
+                        + ", queuedTasks=" + queuedTasks + ", rejectedReleases=" + rejectedReleases
+                        + ", unreleasedLeases=" + unreleased, firstRejection);
+            }
+        } finally {
+            if (interrupted) {
+                Thread.currentThread().interrupt();
+            }
         }
-        heldLeases.clear();
-        executor.shutdown();
-        try {
-            executor.awaitTermination(5L, TimeUnit.SECONDS);
-        } catch (InterruptedException exception) {
-            Thread.currentThread().interrupt();
-        }
-        dataSource.close();
+    }
+
+    private static boolean awaitTermination(ExecutorService service, long deadline) throws InterruptedException {
+        return service.awaitTermination(Math.max(0L, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
     }
 
     private void renewHeldLeases() {
@@ -188,7 +222,13 @@ public final class DatabaseService {
             return;
         }
         long until = System.currentTimeMillis() + config.leaseTtlMillis();
+        int failed = 0;
+        SQLException firstFailure = null;
         for (UUID player : heldLeases) {
+            if (leaseScheduler.isShutdown()) {
+                break;
+            }
+            boolean lost;
             try (SingleWriterGate.Scope ignored = writeGate.enter();
                     Connection connection = dataSource.getConnection();
                     PreparedStatement statement = connection.prepareStatement(
@@ -196,17 +236,27 @@ public final class DatabaseService {
                 statement.setLong(1, until);
                 statement.setBytes(2, UuidBytes.toBytes(player));
                 statement.setString(3, config.serverId());
-                if (statement.executeUpdate() == 0) {
-                    heldLeases.remove(player);
-                    warn("console.database_lease_lost", Map.of("player", String.valueOf(player)));
-                }
+                lost = statement.executeUpdate() == 0 && heldLeases.remove(player);
             } catch (SQLException exception) {
-                return;
+                failed++;
+                if (firstFailure == null) {
+                    firstFailure = exception;
+                }
+                continue;
             }
+            if (lost) {
+                warn("console.database_lease_lost", Map.of("player", String.valueOf(player)));
+            }
+        }
+        if (firstFailure != null) {
+            String state = firstFailure.getSQLState();
+            warn("console.database_lease_renew_failed", Map.of("count", failed,
+                    "state", state == null ? "-" : state, "code", firstFailure.getErrorCode()));
         }
     }
 
     private void warn(String key, Map<String, ?> replacements) {
+        MessageAccess messages = messageProvider == null ? null : messageProvider.messageService();
         if (messages != null) {
             messages.warning(LogTag.PERSISTENCE, key, replacements);
         }

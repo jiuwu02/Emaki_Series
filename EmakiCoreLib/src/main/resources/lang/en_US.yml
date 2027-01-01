@@ -64,6 +64,7 @@ console:
   database_lease_takeover: "<yellow>Player data lease taken over: <aqua>%player%</aqua> -> <aqua>%server_id%</aqua></yellow>"
   # Console: player data lease lost, renewal stopped; placeholders: %player%
   database_lease_lost: "<yellow>Player data lease lost, renewal stopped: <aqua>%player%</aqua></yellow>"
+  database_lease_renew_failed: "<yellow>Failed to renew %count% player data leases this cycle | first error SQLState=%state%, code=%code%</yellow>"
   plugin_starting: "<gray>Starting...</gray>"
   plugin_started: "<green>Started</green>"
   plugin_stopped: "<yellow>Stopped</yellow>"
@@ -913,6 +914,7 @@ journal:
   quarantine_failed: "Quarantine failed for %file%: %error%"
   corrupt_log_file: "Corrupt log file %file%: %error%"
   list_active_log_directory_failed: "Failed to list active log directory: %error%"
+  load_active_failed: "Failed to read active logs. Recovery stopped for this batch: %error%"
 animation:
   keyframe_line_execution_failed: "Animation keyframe line failed to execute: %line%"
   keyframe_line_compile_failed: "Animation keyframe line failed to compile: %line%"

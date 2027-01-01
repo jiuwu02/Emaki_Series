@@ -1,8 +1,5 @@
 package emaki.jiuwu.craft.corelib.api.craft;
 
-import emaki.jiuwu.craft.corelib.api.async.AsyncFileAccess;
-import emaki.jiuwu.craft.corelib.api.async.AsyncFileService;
-
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -15,17 +12,20 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
 
 import org.bukkit.plugin.java.JavaPlugin;
 
 import emaki.jiuwu.craft.corelib.api.async.AsyncFileAccess.FileScope;
 import emaki.jiuwu.craft.corelib.api.async.AsyncTaskScheduler;
 import emaki.jiuwu.craft.corelib.api.yaml.AsyncYamlFiles;
+import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.corelib.api.EmakiCoreLibApi;
 import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
@@ -237,26 +237,43 @@ public final class CraftOperationJournal<R> {
         if (activeDirectory == null || codec == null) {
             return CompletableFuture.completedFuture(List.of());
         }
-        Supplier<List<Entry<R>>> load = () -> {
-            List<Path> files = listActiveFiles();
-            List<Entry<R>> result = new ArrayList<>(files.size());
-            for (Path file : files) {
-                Entry<R> entry = loadOne(file);
+        AsyncTaskScheduler scheduler = resolveAsyncTaskScheduler();
+        CompletableFuture<List<Path>> listing = scheduler == null
+                ? CompletableFuture.supplyAsync(this::listActiveFiles)
+                : scheduler.supplyAsync("craft-journal-load-active", 0L, this::listActiveFiles);
+        return listing.thenCompose(this::loadInOrder).whenComplete((_, failure) -> {
+            if (failure != null) {
+                String key = listing.isCompletedExceptionally()
+                        ? "journal.list_active_log_directory_failed" : "journal.load_active_failed";
+                LogTags.send(ownerPlugin, LogTag.JOURNAL, Level.WARNING, key, Map.of("error", rootCauseMessage(failure)));
+            }
+        });
+    }
+
+    private CompletableFuture<List<Entry<R>>> loadInOrder(List<Path> files) {
+        if (files.isEmpty()) {
+            return CompletableFuture.completedFuture(List.of());
+        }
+        FileScope scope = resolveFileScope();
+        if (scope == null) {
+            return CompletableFuture.failedFuture(new RejectedExecutionException("异步文件服务不可用"));
+        }
+        List<Entry<R>> result = new ArrayList<>(files.size());
+        CompletableFuture<Void> previous = CompletableFuture.completedFuture(null);
+        for (Path file : files) {
+            previous = previous.thenCompose(_ -> scope.read(file, "yaml-load:" + file.getFileName(),
+                    () -> loadOne(file))).thenAccept(entry -> {
                 if (entry != null) {
                     result.add(entry);
                 }
-            }
-            return List.copyOf(result);
-        };
-        AsyncTaskScheduler scheduler = resolveAsyncTaskScheduler();
-        return scheduler == null
-                ? CompletableFuture.supplyAsync(load)
-                : scheduler.supplyAsync("craft-journal-load-active", 0L, load);
+            });
+        }
+        return previous.thenApply(_ -> List.copyOf(result));
     }
 
     private List<Path> listActiveFiles() {
         try {
-            if (!Files.isDirectory(activeDirectory)) {
+            if (Files.notExists(activeDirectory)) {
                 return List.of();
             }
             List<Path> files = new ArrayList<>();
@@ -267,21 +284,16 @@ public final class CraftOperationJournal<R> {
             }
             return files;
         } catch (IOException exception) {
-            LogTags.send(ownerPlugin, LogTag.JOURNAL, Level.WARNING, "journal.list_active_log_directory_failed", Map.of("error", rootCauseMessage(exception)));
-            return List.of();
+            throw new CompletionException(exception);
         }
     }
 
     private Entry<R> loadOne(Path file) {
         try {
-            AsyncYamlFiles files = resolveAsyncFiles();
-            if (files == null) {
+            if (Files.notExists(file)) {
                 return null;
             }
-            YamlSection section = files.load(file.toFile()).join();
-            if (section == null) {
-                return null;
-            }
+            YamlSection section = YamlFiles.load(file.toFile());
             String operationId = section.getString("operation_id", "");
             String kind = section.getString("kind", "");
             String playerIdStr = section.getString("player_id", "");
@@ -295,10 +307,24 @@ public final class CraftOperationJournal<R> {
                 }
             }
             return new Entry<>(operationId, kind, playerId, phase, codec.decode(section));
-        } catch (Exception exception) {
+        } catch (RuntimeException exception) {
+            if (Thread.currentThread().isInterrupted() || isReadFailure(exception)) {
+                throw exception;
+            }
             quarantineCorruptFile(file, exception);
             return null;
         }
+    }
+
+    private static boolean isReadFailure(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof IOException || cause instanceof SecurityException
+                    || cause instanceof CancellationException || cause instanceof RejectedExecutionException
+                    || cause instanceof InterruptedException || cause instanceof TimeoutException) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void quarantineCorruptFile(Path file, Exception cause) {
@@ -337,9 +363,6 @@ public final class CraftOperationJournal<R> {
 
     private CompletableFuture<Void> archiveFile(Entry<R> entry) {
         Path source = activePath(entry.operationId());
-        if (!Files.isRegularFile(source)) {
-            return CompletableFuture.completedFuture(null);
-        }
         FileScope scope = resolveFileScope();
         if (scope == null) {
             LogTags.send(ownerPlugin, LogTag.JOURNAL, Level.WARNING, "journal.archive_failed_async_files_unavailable", Map.of("operation", entry.operationId()));
@@ -347,6 +370,9 @@ public final class CraftOperationJournal<R> {
         }
         Path target = completedDirectory.resolve(entry.operationId() + ".yml");
         return scope.write(source, "craft-journal-archive:" + entry.operationId(), () -> {
+            if (!Files.isRegularFile(source)) {
+                return;
+            }
             try {
                 Files.createDirectories(completedDirectory);
                 moveReplacing(source, target);

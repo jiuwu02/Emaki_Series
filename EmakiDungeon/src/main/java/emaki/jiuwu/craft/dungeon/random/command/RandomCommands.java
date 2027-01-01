@@ -47,7 +47,8 @@ public final class RandomCommands {
                 String dungeonId = args[2];
                 int players = args.length >= 4 ? parseInt(args[3], 1) : 1;
                 Long seed = args.length >= 5 ? parseLong(args[4]) : null;
-                report(player, service.create(dungeonId, Math.max(1, players), seed));
+                report(player, service.createAsync(player, dungeonId, Math.max(1, players), seed,
+                        false, result -> report(player, result)));
             }
             case "enter" -> {
                 if (!player.hasPermission("emakidungeon.play")) {
@@ -92,7 +93,7 @@ public final class RandomCommands {
                     messages.send(player, "random.usage", Map.of());
                     return;
                 }
-                report(player, service.stop(args[2]));
+                service.stopFor(player, args[2], result -> report(player, result));
             }
             case "replay" -> {
                 if (!admin) {
@@ -103,7 +104,7 @@ public final class RandomCommands {
                     messages.send(player, "random.usage", Map.of());
                     return;
                 }
-                report(player, service.replay(args[2]));
+                report(player, service.replayAsync(player, args[2], result -> report(player, result)));
             }
             case "preview" -> {
                 if (!admin) {
@@ -118,7 +119,8 @@ public final class RandomCommands {
                         ? Math.max(1, Math.min(service.previewMaxCopies(), parseInt(args[3], 1)))
                         : 1;
                 Long seed = args.length >= 5 ? parseLong(args[4]) : null;
-                report(player, service.preview(player, args[2], count, seed, PREVIEW_SPACING));
+                report(player, service.previewAsync(player, args[2], count, seed, PREVIEW_SPACING,
+                        result -> report(player, result)));
             }
             case "reload" -> {
                 if (!admin) {

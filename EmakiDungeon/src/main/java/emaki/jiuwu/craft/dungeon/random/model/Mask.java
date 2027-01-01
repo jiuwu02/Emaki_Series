@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.BitSet;
 import java.util.List;
+import java.util.function.LongPredicate;
 
 public final class Mask {
 
@@ -52,6 +53,10 @@ public final class Mask {
         return cells.cardinality();
     }
 
+    public boolean isEmpty() {
+        return cells.isEmpty();
+    }
+
     public boolean intersects(Mask other, int offsetX, int offsetY, int offsetZ) {
         for (int cell = cells.nextSetBit(0); cell >= 0; cell = cells.nextSetBit(cell + 1)) {
             int x = cell % sizeX;
@@ -69,16 +74,23 @@ public final class Mask {
 
     public List<long[]> cellsList() {
         List<long[]> list = new ArrayList<>(cells.cardinality());
+        allCellsMatch(packed -> list.add(new long[] {packed}));
+        return list;
+    }
+
+    public boolean allCellsMatch(LongPredicate test) {
         for (int cell = cells.nextSetBit(0); cell >= 0; cell = cells.nextSetBit(cell + 1)) {
             int x = cell % sizeX;
             int z = (cell / sizeX) % sizeZ;
             int y = cell / (sizeX * sizeZ);
-            list.add(new long[] {TemplateModel.packCell(x, y, z)});
+            if (!test.test(TemplateModel.packCell(x, y, z))) {
+                return false;
+            }
             if (cell == Integer.MAX_VALUE) {
                 break;
             }
         }
-        return list;
+        return true;
     }
 
     public String serialize() {

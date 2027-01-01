@@ -1,25 +1,29 @@
 package emaki.jiuwu.craft.corelib.api.text;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
 import java.net.URI;
-import java.net.URL;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import emaki.jiuwu.craft.corelib.api.log.LogTags;
 import emaki.jiuwu.craft.corelib.api.log.LogTag;
-import java.util.logging.Level;
+import emaki.jiuwu.craft.corelib.api.log.LogTags;
 
 public final class VanillaLanguageDownloader {
 
@@ -28,8 +32,8 @@ public final class VanillaLanguageDownloader {
     private static final String RESOURCE_BASE_URL =
             "https://resources.download.minecraft.net/";
     private static final String USER_AGENT = "EmakiCoreLib-LanguageDownloader";
-    private static final int CONNECT_TIMEOUT_MS = 10_000;
-    private static final int READ_TIMEOUT_MS = 30_000;
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
+    private static final long DOWNLOAD_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(25);
     private static final int MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
 
     private final Logger logger;
@@ -50,7 +54,10 @@ public final class VanillaLanguageDownloader {
         if (!cached.isEmpty()) {
             return cached;
         }
-        String body = downloadLanguageFile(minecraftVersion, safeLocale);
+        String body;
+        try (Download download = new Download()) {
+            body = downloadLanguageFile(download, minecraftVersion, safeLocale);
+        }
         if (body == null) {
             return Map.of();
         }
@@ -88,26 +95,26 @@ public final class VanillaLanguageDownloader {
         }
     }
 
-    private String downloadLanguageFile(String minecraftVersion, String locale) {
-        String versionUrl = resolveVersionUrl(minecraftVersion);
+    private String downloadLanguageFile(Download download, String minecraftVersion, String locale) {
+        String versionUrl = resolveVersionUrl(download, minecraftVersion);
         if (versionUrl == null) {
             return null;
         }
-        String assetIndexUrl = readStringPath(versionUrl, "assetIndex", "url");
+        String assetIndexUrl = readStringPath(download, versionUrl, "assetIndex", "url");
         if (assetIndexUrl == null) {
             LogTags.send(logger, LogTag.TEXT, Level.FINE, "text.missing_asset_index_url");
             return null;
         }
-        String hash = resolveObjectHash(assetIndexUrl, "minecraft/lang/" + locale + ".json");
+        String hash = resolveObjectHash(download, assetIndexUrl, "minecraft/lang/" + locale + ".json");
         if (hash == null) {
             LogTags.send(logger, LogTag.TEXT, Level.FINE, "text.language_not_in_index", Map.of("lang", locale));
             return null;
         }
-        return fetch(RESOURCE_BASE_URL + hash.substring(0, 2) + "/" + hash);
+        return download.fetch(RESOURCE_BASE_URL + hash.substring(0, 2) + "/" + hash);
     }
 
-    private String resolveVersionUrl(String minecraftVersion) {
-        String manifest = fetch(VERSION_MANIFEST_URL);
+    private String resolveVersionUrl(Download download, String minecraftVersion) {
+        String manifest = download.fetch(VERSION_MANIFEST_URL);
         if (manifest == null) {
             return null;
         }
@@ -157,8 +164,8 @@ public final class VanillaLanguageDownloader {
         }
     }
 
-    private String resolveObjectHash(String assetIndexUrl, String objectPath) {
-        String index = fetch(assetIndexUrl);
+    private String resolveObjectHash(Download download, String assetIndexUrl, String objectPath) {
+        String index = download.fetch(assetIndexUrl);
         if (index == null) {
             return null;
         }
@@ -176,8 +183,8 @@ public final class VanillaLanguageDownloader {
         }
     }
 
-    private String readStringPath(String url, String objectName, String field) {
-        String body = fetch(url);
+    private String readStringPath(Download download, String url, String objectName, String field) {
+        String body = download.fetch(url);
         if (body == null) {
             return null;
         }
@@ -207,31 +214,62 @@ public final class VanillaLanguageDownloader {
         }
     }
 
-    private String fetch(String url) {
-        HttpURLConnection connection = null;
-        try {
-            URL target = URI.create(url).toURL();
-            connection = (HttpURLConnection) target.openConnection();
-            connection.setRequestMethod("GET");
-            connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
-            connection.setReadTimeout(READ_TIMEOUT_MS);
-            connection.setInstanceFollowRedirects(true);
-            connection.setRequestProperty("User-Agent", USER_AGENT);
-            int responseCode = connection.getResponseCode();
-            if (responseCode != HttpURLConnection.HTTP_OK) {
-                LogTags.send(logger, LogTag.TEXT, Level.FINE, "text.download_http_error", Map.of("code", responseCode, "url", url));
+    private final class Download implements AutoCloseable {
+        private final long deadline = System.nanoTime() + DOWNLOAD_TIMEOUT_NANOS;
+        private HttpClient client;
+
+        private String fetch(String url) {
+            if (Thread.currentThread().isInterrupted()) {
                 return null;
             }
-            try (InputStream inputStream = connection.getInputStream()) {
-                byte[] bytes = inputStream.readNBytes(MAX_RESPONSE_BYTES);
-                return new String(bytes, StandardCharsets.UTF_8);
+            try {
+                if (client == null) {
+                    client = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT)
+                            .followRedirects(HttpClient.Redirect.NORMAL).build();
+                }
+                HttpRequest request = HttpRequest.newBuilder(URI.create(url))
+                        .header("User-Agent", USER_AGENT)
+                        .timeout(Duration.ofNanos(remaining())).build();
+                var pending = client.sendAsync(request,
+                        BodyHandlers.limiting(BodyHandlers.ofString(StandardCharsets.UTF_8), MAX_RESPONSE_BYTES));
+                try {
+                    HttpResponse<String> response = pending.get(remaining(), TimeUnit.NANOSECONDS);
+                    if (response.statusCode() != 200) {
+                        LogTags.send(logger, LogTag.TEXT, Level.FINE, "text.download_http_error",
+                                Map.of("code", response.statusCode(), "url", url));
+                        return null;
+                    }
+                    return response.body();
+                } finally {
+                    if (!pending.isDone()) {
+                        pending.cancel(true);
+                    }
+                }
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+                return null;
+            } catch (ExecutionException | TimeoutException | RuntimeException exception) {
+                LogTags.send(logger, LogTag.TEXT, Level.FINE, "text.download_failed",
+                        Map.of("url", url, "error", exception.toString()));
+                return null;
             }
-        } catch (IOException | RuntimeException exception) {
-            LogTags.send(logger, LogTag.TEXT, Level.FINE, "text.download_failed", Map.of("url", url, "error", exception.getMessage()));
-            return null;
-        } finally {
-            if (connection != null) {
-                connection.disconnect();
+        }
+
+        private long remaining() throws InterruptedException, TimeoutException {
+            if (Thread.currentThread().isInterrupted()) {
+                throw new InterruptedException();
+            }
+            long nanos = deadline - System.nanoTime();
+            if (nanos <= 0) {
+                throw new TimeoutException();
+            }
+            return nanos;
+        }
+
+        @Override
+        public void close() {
+            if (client != null) {
+                client.shutdownNow();
             }
         }
     }

@@ -695,9 +695,6 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
                 this, dispatcher, messageService,
                 EmakiCoreLibApi.requireService(CoreLibHost.class).textDisplayService());
         editorService.bindMarkers(moduleMarkers);
-        if (randomService != null) {
-            randomService.bindDomains(editorService.domains());
-        }
         TicketService ticketService = new TicketService(this, dispatcher, getDataFolder());
         ChallengeGuiService challengeGui = new ChallengeGuiService(this, guiService, languageLoader);
         challenge = new ChallengeService(this, dispatcher, messageService, languageLoader, debugLogger(),
@@ -791,6 +788,7 @@ public class EmakiDungeonPlugin extends AbstractConfigurableEmakiPlugin<AppConfi
                 instance -> buildFlowRuntime(instance, stateService, actionBridge, tempItemManager),
                 stateService::register);
         randomService.bindConfigOf(configCache::get);
+        randomService.bindDomains(editorService.domains());
         randomService.bindGlobalLimits(appConfigLoader.current().generationLimits());
         randomService.bindPreviewMaxCopies(appConfigLoader.current().buildPreviewMaxCopies());
         randomService.bindDebug(debugLogger(), () -> debugLogger().shouldLog("dungeon", (UUID) null));

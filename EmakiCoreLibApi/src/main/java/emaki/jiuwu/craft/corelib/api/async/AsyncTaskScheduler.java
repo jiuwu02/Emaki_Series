@@ -2,26 +2,25 @@ package emaki.jiuwu.craft.corelib.api.async;
 
 import emaki.jiuwu.craft.corelib.api.async.AsyncTaskSnapshot;
 
+import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.PriorityBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
-import emaki.jiuwu.craft.corelib.api.expression.ExpressionEngine;
 import emaki.jiuwu.craft.corelib.api.monitor.PerformanceMonitor;
 
 public final class AsyncTaskScheduler implements AutoCloseable {
@@ -51,14 +50,17 @@ public final class AsyncTaskScheduler implements AutoCloseable {
     private final long defaultTimeoutMillis;
     private final int maxQueuedTasks;
     private final PerformanceMonitor performanceMonitor;
-    private final AtomicBoolean acceptingTasks = new AtomicBoolean(true);
+    private final Object admissionLock = new Object();
+    private final Set<PrioritizedTask<?>> tasks = new HashSet<>();
+    private final Set<PrioritizedTask<?>> delayedTasks = new HashSet<>();
+    private boolean acceptingTasks = true;
+    private volatile boolean forcedShutdown;
+    private long sequence;
     private final AtomicLong submitted = new AtomicLong();
     private final AtomicLong completed = new AtomicLong();
     private final AtomicLong failed = new AtomicLong();
     private final AtomicLong timedOut = new AtomicLong();
     private final AtomicInteger activeTasks = new AtomicInteger();
-    private final AtomicLong sequence = new AtomicLong();
-    private final ConcurrentMap<CompletableFuture<?>, ScheduledFuture<?>> delayedTasks = new ConcurrentHashMap<>();
 
     public AsyncTaskScheduler(int threadCount,
             long defaultTimeoutMillis,
@@ -87,7 +89,7 @@ public final class AsyncTaskScheduler implements AutoCloseable {
                         new PriorityBlockingQueue<>(),
                         new NamedThreadFactory(threadPrefix, useVirtualThreads)
                 ),
-                Executors.newSingleThreadScheduledExecutor(new NamedThreadFactory(threadPrefix + "-timeout")),
+                new ScheduledThreadPoolExecutor(1, new NamedThreadFactory(threadPrefix + "-timeout")),
                 defaultTimeoutMillis,
                 performanceMonitor
         );
@@ -139,59 +141,49 @@ public final class AsyncTaskScheduler implements AutoCloseable {
             long timeoutMillis,
             Supplier<T> supplier) {
         Objects.requireNonNull(supplier, "supplier");
-        if (!acceptingTasks.get()) {
-            return CompletableFuture.failedFuture(new RejectedExecutionException("异步调度器正在关闭"));
+        PrioritizedTask<T> task = new PrioritizedTask<>(taskName, priority, supplier);
+        submit(task, timeoutMillis);
+        return task.future;
+    }
+
+    private void submit(PrioritizedTask<?> task, long timeoutMillis) {
+        RejectedExecutionException rejection = null;
+        synchronized (admissionLock) {
+            if (task.future.isDone()) {
+                return;
+            }
+            if (!acceptingTasks) {
+                rejection = new RejectedExecutionException("异步调度器正在关闭");
+            } else if (asyncQueueFull()) {
+                failed.incrementAndGet();
+                rejection = new RejectedExecutionException("异步任务队列已满, 任务: " + task.taskName);
+            } else {
+                delayedTasks.remove(task);
+                task.sequence = ++sequence;
+                tasks.add(task);
+                submitted.incrementAndGet();
+                activeTasks.incrementAndGet();
+            }
         }
-        if (asyncQueueFull()) {
-            failed.incrementAndGet();
-            return CompletableFuture.failedFuture(new RejectedExecutionException(
-                    "异步任务队列已满, 任务: " + safeTaskName(taskName)));
+        if (rejection != null) {
+            task.future.completeExceptionally(rejection);
+            return;
         }
-        submitted.incrementAndGet();
-        activeTasks.incrementAndGet();
-        CompletableFuture<T> future = new CompletableFuture<>();
-        PrioritizedTask<T> task = new PrioritizedTask<>(
-                taskName,
-                priority == null ? TaskPriority.NORMAL : priority,
-                sequence.incrementAndGet(),
-                supplier,
-                future
-        );
-        future.whenComplete((_, throwable) -> activeTasks.decrementAndGet());
         try {
-            executor.execute(task);
-        } catch (Throwable throwable) {
-            failed.incrementAndGet();
-            future.completeExceptionally(throwable);
-            return future;
-        }
-        if (timeoutMillis <= 0L) {
-            return future;
-        }
-        ScheduledFuture<?> timeout;
-        try {
-            timeout = timeoutExecutor.schedule(() -> {
-                TimeoutException exception = new TimeoutException("异步任务超时: " + taskName);
-                if (future.isDone()) {
-                    return;
+            if (task.future.isDone()) {
+                return;
+            }
+            task.enqueue();
+            if (task.future.isDone()) {
+                if (!task.started) {
+                    executor.remove(task);
                 }
-                timedOut.incrementAndGet();
-                if (!future.completeExceptionally(exception)) {
-                    timedOut.decrementAndGet();
-                    return;
-                }
-                executor.remove(task);
-                task.cancel();
-            }, timeoutMillis, TimeUnit.MILLISECONDS);
+            } else if (timeoutMillis > 0L) {
+                scheduleTimer(task, task::timeOut, timeoutMillis);
+            }
         } catch (Throwable throwable) {
-            executor.remove(task);
-            task.cancel();
-            failed.incrementAndGet();
-            future.completeExceptionally(throwable);
-            return future;
+            task.fail(throwable);
         }
-        future.whenComplete((_, throwable) -> timeout.cancel(false));
-        return future;
     }
 
     public CompletableFuture<Void> runAsync(String taskName, Runnable task) {
@@ -212,48 +204,40 @@ public final class AsyncTaskScheduler implements AutoCloseable {
             TaskPriority priority,
             Supplier<T> supplier) {
         Objects.requireNonNull(supplier, "supplier");
-        if (!acceptingTasks.get()) {
-            return CompletableFuture.failedFuture(new RejectedExecutionException("异步调度器正在关闭"));
-        }
-        if (delayedQueueFull()) {
-            failed.incrementAndGet();
-            return CompletableFuture.failedFuture(new RejectedExecutionException(
-                    "异步延迟任务队列已满, 任务: " + safeTaskName(taskName)));
-        }
-        CompletableFuture<T> result = new CompletableFuture<>();
-        try {
-            ScheduledFuture<?> scheduled = timeoutExecutor.schedule(() -> {
-                delayedTasks.remove(result);
-                if (!acceptingTasks.get()) {
-                    result.completeExceptionally(new RejectedExecutionException("异步调度器正在关闭"));
-                    return;
-                }
-                supplyAsync(taskName, priority, timeoutMillis, supplier)
-                        .whenComplete((value, throwable) -> {
-                            if (throwable == null) {
-                                result.complete(value);
-                            } else {
-                                result.completeExceptionally(throwable);
-                            }
-                        });
-            }, Math.max(0L, delayMillis), TimeUnit.MILLISECONDS);
-            delayedTasks.put(result, scheduled);
-            if (result.isDone()) {
-                delayedTasks.remove(result, scheduled);
+        PrioritizedTask<T> task = new PrioritizedTask<>(taskName, priority, supplier);
+        synchronized (admissionLock) {
+            if (!acceptingTasks) {
+                return CompletableFuture.failedFuture(new RejectedExecutionException("异步调度器正在关闭"));
             }
-        } catch (Throwable throwable) {
-            result.completeExceptionally(throwable);
+            if (delayedTasks.size() >= maxQueuedTasks) {
+                failed.incrementAndGet();
+                return CompletableFuture.failedFuture(new RejectedExecutionException(
+                        "异步延迟任务队列已满, 任务: " + task.taskName));
+            }
+            delayedTasks.add(task);
         }
-        return result;
+        try {
+            scheduleTimer(task, () -> submit(task, timeoutMillis), Math.max(0L, delayMillis));
+        } catch (Throwable throwable) {
+            task.future.completeExceptionally(throwable);
+        }
+        return task.future;
+    }
+
+    private void scheduleTimer(PrioritizedTask<?> task, Runnable action, long delayMillis) {
+        ScheduledFuture<?> timer = timeoutExecutor.schedule(action, delayMillis, TimeUnit.MILLISECONDS);
+        task.future.whenComplete((_, _) -> {
+            if (timer.cancel(false) && timeoutExecutor instanceof ScheduledThreadPoolExecutor pool
+                    && !pool.getRemoveOnCancelPolicy() && timer instanceof Runnable runnable) {
+                pool.remove(runnable);
+            }
+        });
     }
 
     private boolean asyncQueueFull() {
-        return executor.getActiveCount() >= executor.getMaximumPoolSize()
-                && executor.getQueue().size() >= maxQueuedTasks;
-    }
-
-    private boolean delayedQueueFull() {
-        return delayedTasks.size() >= maxQueuedTasks;
+        int workers = executor.getMaximumPoolSize();
+        return tasks.size() >= (long) workers + maxQueuedTasks
+                || executor.getQueue().size() >= maxQueuedTasks && executor.getActiveCount() >= workers;
     }
 
     public AsyncTaskSnapshot snapshot() {
@@ -273,40 +257,44 @@ public final class AsyncTaskScheduler implements AutoCloseable {
 
     public boolean shutdownGracefully(long timeout, TimeUnit unit) {
         Objects.requireNonNull(unit, "unit");
-        acceptingTasks.set(false);
-        RejectedExecutionException shutdownFailure = new RejectedExecutionException("异步调度器正在关闭");
-        delayedTasks.forEach((future, scheduled) -> {
-            scheduled.cancel(false);
-            future.completeExceptionally(shutdownFailure);
-        });
-        delayedTasks.clear();
-        if (!executor.isShutdown()) {
-            int poolSize = executor.getCorePoolSize();
-            for (int i = 0; i < poolSize; i++) {
-                try {
-                    executor.execute(new ComparableRunnable(ExpressionEngine::clearThreadLocalCache));
-                } catch (RejectedExecutionException | ClassCastException _) {
-                    break;
-                }
-            }
-        }
         long timeoutNanos = Math.max(1L, unit.toNanos(timeout));
         long deadline = System.nanoTime() + timeoutNanos;
+        List<PrioritizedTask<?>> delayed;
+        synchronized (admissionLock) {
+            acceptingTasks = false;
+            delayed = List.copyOf(delayedTasks);
+        }
         executor.shutdown();
+        RejectedExecutionException shutdownFailure = new RejectedExecutionException("异步调度器正在关闭");
+        delayed.forEach(task -> task.future.completeExceptionally(shutdownFailure));
         try {
-            boolean executorTerminated = executor.awaitTermination(timeoutNanos, TimeUnit.NANOSECONDS);
-            if (!executorTerminated) {
-                executor.shutdownNow();
-            }
-            timeoutExecutor.shutdownNow();
+            boolean executorTerminated = executor.awaitTermination(
+                    Math.max(1L, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
+            finishShutdown(!executorTerminated, shutdownFailure);
             long remainingNanos = Math.max(1L, deadline - System.nanoTime());
             boolean timeoutExecutorTerminated = timeoutExecutor.awaitTermination(remainingNanos, TimeUnit.NANOSECONDS);
             return executorTerminated && timeoutExecutorTerminated;
         } catch (InterruptedException exception) {
+            finishShutdown(true, shutdownFailure);
             Thread.currentThread().interrupt();
-            executor.shutdownNow();
-            timeoutExecutor.shutdownNow();
             return false;
+        }
+    }
+
+    private void finishShutdown(boolean force, RejectedExecutionException failure) {
+        if (force) {
+            forcedShutdown = true;
+            executor.shutdownNow();
+        }
+        timeoutExecutor.shutdownNow();
+        List<PrioritizedTask<?>> unfinished;
+        synchronized (admissionLock) {
+            unfinished = List.copyOf(tasks);
+        }
+        unfinished.forEach(task -> task.fail(failure));
+        synchronized (admissionLock) {
+            tasks.clear();
+            delayedTasks.clear();
         }
     }
 
@@ -329,37 +317,57 @@ public final class AsyncTaskScheduler implements AutoCloseable {
 
         private final String taskName;
         private final TaskPriority priority;
-        private final long sequence;
-        private final Supplier<T> supplier;
-        private final CompletableFuture<T> future;
-        private final AtomicReference<Thread> runner = new AtomicReference<>();
-        private volatile boolean cancelled;
+        private final CompletableFuture<T> future = new CompletableFuture<>();
+        private final FutureTask<Void> worker;
+        private long sequence;
+        private volatile Thread submittingThread;
+        private volatile boolean started;
 
-        private PrioritizedTask(String taskName,
-                TaskPriority priority,
-                long sequence,
-                Supplier<T> supplier,
-                CompletableFuture<T> future) {
+        private PrioritizedTask(String taskName, TaskPriority priority, Supplier<T> supplier) {
             this.taskName = safeTaskName(taskName);
-            this.priority = priority;
-            this.sequence = sequence;
-            this.supplier = supplier;
-            this.future = future;
+            this.priority = priority == null ? TaskPriority.NORMAL : priority;
+            this.worker = new FutureTask<>(() -> execute(supplier), null);
+            future.whenComplete((_, _) -> release());
+        }
+
+        private void enqueue() {
+            submittingThread = Thread.currentThread();
+            try {
+                executor.execute(this);
+            } finally {
+                submittingThread = null;
+            }
         }
 
         @Override
         public void run() {
-            if (cancelled || future.isDone()) {
-                return;
+            if (Thread.currentThread() == submittingThread) {
+                throw new RejectedExecutionException("异步任务不可在提交线程执行: " + taskName);
             }
-            runner.set(Thread.currentThread());
+            started = true;
+            try {
+                worker.run();
+            } finally {
+                synchronized (admissionLock) {
+                    tasks.remove(this);
+                }
+            }
+        }
+
+        private void execute(Supplier<T> supplier) {
             long startedAt = System.nanoTime();
             try {
-                if (cancelled || future.isDone()) {
+                if (future.isDone()) {
+                    return;
+                }
+                if (forcedShutdown) {
+                    fail(new RejectedExecutionException("异步调度器正在关闭"));
                     return;
                 }
                 T value = supplier.get();
-                if (future.complete(value)) {
+                if (forcedShutdown) {
+                    fail(new RejectedExecutionException("异步调度器正在关闭"));
+                } else if (future.complete(value)) {
                     completed.incrementAndGet();
                     recordPerformance("async-task:" + taskName, System.nanoTime() - startedAt, true);
                 }
@@ -368,16 +376,39 @@ public final class AsyncTaskScheduler implements AutoCloseable {
                     failed.incrementAndGet();
                     recordPerformance("async-task:" + taskName, System.nanoTime() - startedAt, false);
                 }
-            } finally {
-                runner.set(null);
             }
         }
 
-        private void cancel() {
-            cancelled = true;
-            Thread thread = runner.getAndSet(null);
-            if (thread != null) {
-                thread.interrupt();
+        private void release() {
+            if (!started) {
+                synchronized (admissionLock) {
+                    if (sequence == 0L) {
+                        delayedTasks.remove(this);
+                        return;
+                    }
+                    tasks.remove(this);
+                }
+                executor.remove(this);
+            }
+            activeTasks.decrementAndGet();
+        }
+
+        private void fail(Throwable throwable) {
+            if (future.completeExceptionally(throwable)) {
+                failed.incrementAndGet();
+                worker.cancel(true);
+            }
+        }
+
+        private void timeOut() {
+            if (future.isDone()) {
+                return;
+            }
+            timedOut.incrementAndGet();
+            if (future.completeExceptionally(new TimeoutException("异步任务超时: " + taskName))) {
+                worker.cancel(true);
+            } else {
+                timedOut.decrementAndGet();
             }
         }
 
@@ -419,29 +450,6 @@ public final class AsyncTaskScheduler implements AutoCloseable {
             Thread thread = new Thread(runnable, prefix + "-" + counter.incrementAndGet());
             thread.setDaemon(true);
             return thread;
-        }
-    }
-
-    @SuppressWarnings({"rawtypes", "unchecked"})
-    private static final class ComparableRunnable implements Runnable, Comparable {
-
-        private final Runnable delegate;
-
-        private ComparableRunnable(Runnable delegate) {
-            this.delegate = delegate;
-        }
-
-        @Override
-        public void run() {
-            delegate.run();
-        }
-
-        @Override
-        public int compareTo(Object other) {
-            if (other instanceof ComparableRunnable) {
-                return 0;
-            }
-            return 1;
         }
     }
 }

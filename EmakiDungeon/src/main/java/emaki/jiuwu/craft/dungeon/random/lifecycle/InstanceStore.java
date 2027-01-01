@@ -2,11 +2,16 @@ package emaki.jiuwu.craft.dungeon.random.lifecycle;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.dungeon.random.gen.Seeds;
@@ -45,9 +50,32 @@ public final class InstanceStore {
         map.put("template-pool-hash", instance.templatePoolHash());
         map.put("created-at", instance.createdAt());
         map.put("events", new ArrayList<>(instance.events()));
+        Path target = fileOf(instance.instanceId()).toPath();
+        Path temp = null;
         try {
-            YamlFiles.save(fileOf(instance.instanceId()), map);
-        } catch (IOException ignored) {
+            String content = YamlFiles.dump(map);
+            if (content.isBlank()) {
+                throw new IOException("无法序列化随机地牢实例: " + instance.instanceId());
+            }
+            Files.createDirectories(target.getParent());
+            temp = Files.createTempFile(target.getParent(), "instance-", ".tmp");
+            YamlFiles.saveText(temp.toFile(), content);
+            try {
+                Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException exception) {
+                Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+            temp = null;
+        } catch (IOException exception) {
+            FailureRecorder.recordIgnoredFailure("EmakiDungeon", "random.instance.save:" + instance.instanceId(), exception);
+        } finally {
+            if (temp != null) {
+                try {
+                    Files.deleteIfExists(temp);
+                } catch (IOException exception) {
+                    FailureRecorder.recordIgnoredFailure("EmakiDungeon", "random.instance.cleanup", exception);
+                }
+            }
         }
     }
 

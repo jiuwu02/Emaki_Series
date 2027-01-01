@@ -64,6 +64,7 @@ console:
   database_lease_takeover: "<yellow>已接管玩家数据租约: <aqua>%player%</aqua> -> <aqua>%server_id%</aqua></yellow>"
   # 控制台: 玩家数据租约丢失并停止续租; 占位符: %player%
   database_lease_lost: "<yellow>玩家数据租约已丢失, 已停止续租: <aqua>%player%</aqua></yellow>"
+  database_lease_renew_failed: "<yellow>本轮有 %count% 个玩家数据租约续租失败 | 首个错误 SQLState=%state%, 错误码=%code%</yellow>"
   plugin_starting: "<gray>正在启动...</gray>"
   plugin_started: "<green>启动完成</green>"
   plugin_stopped: "<yellow>已关闭</yellow>"
@@ -860,6 +861,7 @@ journal:
   quarantine_failed: "隔离失败 %file%: %error%"
   corrupt_log_file: "日志文件损坏 %file%: %error%"
   list_active_log_directory_failed: "列出活动日志目录失败: %error%"
+  load_active_failed: "读取活动日志失败, 本批恢复已中止: %error%"
 animation:
   keyframe_line_execution_failed: "动画关键帧行执行失败: %line%"
   keyframe_line_compile_failed: "动画关键帧行未通过编译: %line%"

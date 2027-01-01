@@ -1,7 +1,5 @@
 package emaki.jiuwu.craft.dungeon.random;
 
-import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
-
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -12,8 +10,12 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -24,12 +26,15 @@ import org.bukkit.inventory.meta.MapMeta;
 import org.bukkit.map.MapView;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess;
+import emaki.jiuwu.craft.corelib.api.debug.FailureRecorder;
 import emaki.jiuwu.craft.corelib.api.scheduling.TaskToken;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlFiles;
 import emaki.jiuwu.craft.corelib.api.yaml.YamlSection;
 import emaki.jiuwu.craft.corelib.api.scheduling.EmakiScheduling;
 import emaki.jiuwu.craft.corelib.api.log.LogTag;
 import emaki.jiuwu.craft.corelib.api.text.MessageAccess;
+import emaki.jiuwu.craft.dungeon.editor.PlayerDomain;
 import emaki.jiuwu.craft.dungeon.instance.DungeonInstance;
 import emaki.jiuwu.craft.dungeon.instance.InstanceState;
 import emaki.jiuwu.craft.dungeon.instance.WorldCommandQueue;
@@ -58,6 +63,7 @@ import emaki.jiuwu.craft.dungeon.random.model.TemplateModel;
 import emaki.jiuwu.craft.dungeon.random.nbt.StructureNbt;
 import emaki.jiuwu.craft.dungeon.random.template.CaptureService;
 import emaki.jiuwu.craft.dungeon.random.template.TemplateStore;
+import emaki.jiuwu.craft.dungeon.type.DungeonTypeRegistry;
 import emaki.jiuwu.craft.dungeon.world.PlayerTeleports;
 import emaki.jiuwu.craft.dungeon.world.WorldDisposer;
 import emaki.jiuwu.craft.dungeon.world.WorldFolders;
@@ -85,6 +91,48 @@ public final class RandomDungeonService {
     }
 
     private static final int PREVIEW_SEED_RETRIES = 64;
+    private static final ConstraintLayoutEngine.Trace LEGACY_REPLAY_TRACE = new ConstraintLayoutEngine.Trace() {
+    };
+
+    private record TemplatePool(Map<String, TemplateMeta> metas, Map<String, StructureNbt.StructureData> templates) {
+        private static final TemplatePool EMPTY = new TemplatePool(Map.of(), Map.of());
+    }
+
+    private record SearchInput(RandomConfig config, TemplatePool pool, int roomCount, RandomConfig.Limits limits,
+            List<Assigner.TemplateOption> options, List<Assigner.MandatoryRule> rules) {
+        private SearchInput(RandomConfig config, TemplatePool pool, int roomCount) {
+            this(config, pool, roomCount, config.limits(), templateOptions(pool.metas(), config), mandatoryRules(config));
+        }
+
+        private ConstraintLayoutEngine.Result search(long seed, boolean legacy, BooleanSupplier cancelled,
+                Consumer<String> trace) {
+            ConstraintLayoutEngine.Trace observer = legacy && trace == null ? LEGACY_REPLAY_TRACE : traceFor(seed, trace);
+            return new ConstraintLayoutEngine().generate(Seeds.derive(seed).layout(), roomCount,
+                    pool.metas(), options, rules, config, limits, 64, observer, legacy, cancelled);
+        }
+    }
+
+    private static final class Preview {
+        private final Player player;
+        private final String worldName;
+        private final Location origin;
+        private final PlayerDomain.State domain;
+        private volatile TaskToken build = TaskToken.UNAVAILABLE;
+        private CompletableFuture<Boolean> arrival;
+        private volatile boolean leaving;
+
+        private Preview(Player player, String worldName, Location origin, PlayerDomain.State domain) {
+            this.player = player;
+            this.worldName = worldName;
+            this.origin = origin;
+            this.domain = domain;
+        }
+
+        private boolean containsPlayer() {
+            World world = player.getWorld();
+            return world != null && worldName.equals(world.getName());
+        }
+    }
 
     private final JavaPlugin plugin;
     private final EmakiScheduling dispatcher;
@@ -101,12 +149,13 @@ public final class RandomDungeonService {
     private final InstanceStore instanceStore;
     private final TreasureMapService mapService = new TreasureMapService();
     private final Map<String, RandomInstance> instances = new ConcurrentHashMap<>();
-    private final Map<String, UUID> previewEntries = new ConcurrentHashMap<>();
-    private final Map<String, Location> previewReturn = new ConcurrentHashMap<>();
-    private volatile emaki.jiuwu.craft.dungeon.editor.PlayerDomain domains;
+    private final Map<UUID, Preview> previews = new ConcurrentHashMap<>();
+    private final Map<RandomInstance, TaskToken> builds = new ConcurrentHashMap<>();
+    private volatile PlayerDomain domains;
     private final Map<String, TemplateStore> stores = new ConcurrentHashMap<>();
-    private final Map<String, Map<String, TemplateMeta>> metasByDungeon = new ConcurrentHashMap<>();
-    private final Map<String, Map<String, StructureNbt.StructureData>> templatesByDungeon = new ConcurrentHashMap<>();
+    private final Map<String, TemplatePool> poolsByDungeon = new ConcurrentHashMap<>();
+    private final LayoutJobs jobs = new LayoutJobs();
+    private TaskToken resultsTask = TaskToken.UNAVAILABLE;
 
     private final Map<String, RandomConfig> configs = new ConcurrentHashMap<>();
     private final Map<String, CachedRoomBounds> roomBoundsByInstance = new ConcurrentHashMap<>();
@@ -140,16 +189,15 @@ public final class RandomDungeonService {
         return previewMaxCopies;
     }
 
-    private volatile emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess debugLogger;
-    private volatile java.util.function.Supplier<Boolean> debugEnabled;
+    private volatile DebugLoggerAccess debugLogger;
+    private volatile Supplier<Boolean> debugEnabled;
 
-    public void bindDebug(emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess logger,
-            java.util.function.Supplier<Boolean> enabled) {
+    public void bindDebug(DebugLoggerAccess logger, Supplier<Boolean> enabled) {
         this.debugLogger = logger;
         this.debugEnabled = enabled;
     }
 
-    public void bindDomains(emaki.jiuwu.craft.dungeon.editor.PlayerDomain domains) {
+    public void bindDomains(PlayerDomain domains) {
         this.domains = domains;
     }
 
@@ -175,15 +223,30 @@ public final class RandomDungeonService {
     public void loadAll() {
         reloadConfig();
         reloadTemplates();
+        resultsTask = dispatcher.runGlobalTimer(plugin, jobs::drain, 1L, 1L);
         sweepTask = dispatcher.runGlobalTimer(plugin, this::sweep, 10L, 10L);
     }
 
     public void shutdown() {
+        jobs.close();
+        resultsTask.cancel();
         sweepTask.cancel();
+        for (Preview preview : List.copyOf(previews.values())) {
+            discardPreview(preview);
+        }
         for (String instanceId : List.copyOf(instances.keySet())) {
             stop(instanceId);
         }
         roomBoundsByInstance.clear();
+    }
+
+    public void onQuit(Player player) {
+        UUID owner = player.getUniqueId();
+        jobs.cancel(owner);
+        Preview preview = previews.get(owner);
+        if (preview != null && preview.player == player) {
+            discardPreview(preview);
+        }
     }
 
     public void reloadConfig() {
@@ -241,32 +304,17 @@ public final class RandomDungeonService {
     }
 
     public void reloadTemplates() {
-        metasByDungeon.clear();
-        templatesByDungeon.clear();
-        for (String dungeonId : dungeonIds()) {
-            TemplateStore store = storeOf(dungeonId);
-            Map<String, TemplateMeta> dungeonMetas = new ConcurrentHashMap<>();
-            Map<String, StructureNbt.StructureData> dungeonTemplates = new ConcurrentHashMap<>();
-            for (String id : store.ids()) {
-                TemplateMeta meta = store.loadMeta(id);
-                if (meta == null) {
-                    continue;
-                }
-                dungeonMetas.put(id, meta);
-                StructureNbt.StructureData data = store.loadTemplate(id);
-                if (data != null) {
-                    dungeonTemplates.put(id, data);
-                }
-            }
-            metasByDungeon.put(dungeonId, dungeonMetas);
-            templatesByDungeon.put(dungeonId, dungeonTemplates);
+        List<String> ids = dungeonIds();
+        poolsByDungeon.keySet().retainAll(ids);
+        for (String dungeonId : ids) {
+            reloadTemplates(dungeonId);
         }
     }
 
     public void reloadTemplates(String dungeonId) {
         TemplateStore store = storeOf(dungeonId);
-        Map<String, TemplateMeta> dungeonMetas = new ConcurrentHashMap<>();
-        Map<String, StructureNbt.StructureData> dungeonTemplates = new ConcurrentHashMap<>();
+        Map<String, TemplateMeta> dungeonMetas = new LinkedHashMap<>();
+        Map<String, StructureNbt.StructureData> dungeonTemplates = new LinkedHashMap<>();
         for (String id : store.ids()) {
             TemplateMeta meta = store.loadMeta(id);
             if (meta == null) {
@@ -278,8 +326,7 @@ public final class RandomDungeonService {
                 dungeonTemplates.put(id, data);
             }
         }
-        metasByDungeon.put(dungeonId, dungeonMetas);
-        templatesByDungeon.put(dungeonId, dungeonTemplates);
+        poolsByDungeon.put(dungeonId, new TemplatePool(Map.copyOf(dungeonMetas), Map.copyOf(dungeonTemplates)));
     }
 
     public List<String> configErrors() {
@@ -311,15 +358,11 @@ public final class RandomDungeonService {
     }
 
     public Map<String, TemplateMeta> templateMetas(String dungeonId) {
-        return metasByDungeon.getOrDefault(dungeonId, Map.of());
+        return poolOf(dungeonId).metas();
     }
 
-    private Map<String, TemplateMeta> metasOf(String dungeonId) {
-        return metasByDungeon.getOrDefault(dungeonId, Map.of());
-    }
-
-    private Map<String, StructureNbt.StructureData> templatesOf(String dungeonId) {
-        return templatesByDungeon.getOrDefault(dungeonId, Map.of());
+    private TemplatePool poolOf(String dungeonId) {
+        return poolsByDungeon.getOrDefault(dungeonId, TemplatePool.EMPTY);
     }
 
     public List<RandomInstance> instances() {
@@ -330,19 +373,103 @@ public final class RandomDungeonService {
         return instances.get(instanceId);
     }
 
-    public Result createForTest(String dungeonId, Player player, long seedOverride) {
-        Result result = create(dungeonId, 1, seedOverride, player.getUniqueId());
-        if (!result.ok()) {
-            return result;
+    private interface Search {
+        Supplier<Result> run(BooleanSupplier cancelled, Consumer<String> trace);
+    }
+
+    private Result submit(Player player, boolean create, Search search, Consumer<Result> reply) {
+        if (resultsTask.cancelled()) {
+            return LayoutJobs.busy();
         }
-        return result;
+        UUID owner = player.getUniqueId();
+        PlayerDomain.State domain = domainOf(owner);
+        DebugLoggerAccess logger = traceLogger();
+        int limit = Math.min(globalLimits.concurrentInstances(), 20);
+        return jobs.submit(owner, limit, create ? this::activeInstances : null, cancelled -> {
+            List<String> traces = new ArrayList<>();
+            Supplier<Result> finish = search.run(cancelled, logger == null ? null : line -> {
+                if (traces.size() < 8) {
+                    traces.add(line);
+                }
+            });
+            return () -> {
+                if (jobs.closed() || !plugin.isEnabled() || Bukkit.getPlayer(owner) != player
+                        || domainOf(owner) != domain) {
+                    return cancelledResult();
+                }
+                for (String line : traces) {
+                    logger.logRaw("dungeon", (UUID) null, line);
+                }
+                return finish.get();
+            };
+        }, result -> forPlayer(player, () -> reply.accept(result)));
     }
 
-    public Result create(String dungeonId, int players, Long seedOverride) {
-        return create(dungeonId, players, seedOverride, null);
+    private void forPlayer(Player player, Runnable action) {
+        forPlayer(player, action, () -> {});
     }
 
-    private Result create(String dungeonId, int players, Long seedOverride, UUID testPlayer) {
+    private void forPlayer(Player player, Runnable action, Runnable unavailable) {
+        if (jobs.closed() || !plugin.isEnabled()) {
+            unavailable.run();
+            return;
+        }
+        Runnable checked = () -> {
+            if (!jobs.closed() && player.isOnline() && Bukkit.getPlayer(player.getUniqueId()) == player) {
+                try {
+                    action.run();
+                } catch (RuntimeException exception) {
+                    unavailable.run();
+                    FailureRecorder.recordIgnoredFailure("EmakiDungeon", "random.player", exception);
+                }
+            } else {
+                unavailable.run();
+            }
+        };
+        if (dispatcher.ownsEntity(player)) {
+            checked.run();
+            return;
+        }
+        try {
+            TaskToken token = dispatcher.runForEntity(plugin, player, checked, unavailable);
+            if (token != null && token != TaskToken.UNAVAILABLE) {
+                return;
+            }
+        } catch (RuntimeException exception) {
+            FailureRecorder.recordIgnoredFailure("EmakiDungeon", "random.dispatch", exception);
+        }
+        try {
+            TaskToken retry = dispatcher.runEntityLater(plugin, player, checked, unavailable, 1L);
+            if (retry == null || retry == TaskToken.UNAVAILABLE) {
+                throw new RejectedExecutionException("玩家任务调度不可用");
+            }
+        } catch (RuntimeException exception) {
+            unavailable.run();
+            FailureRecorder.recordIgnoredFailure("EmakiDungeon", "random.dispatch.retry", exception);
+        }
+    }
+
+    private PlayerDomain.State domainOf(UUID owner) {
+        return domains == null ? PlayerDomain.State.MAIN : domains.of(owner);
+    }
+
+    private static Result cancelledResult() {
+        return Result.fail("random.search_cancelled", Map.of());
+    }
+
+    private int activeInstances() {
+        int active = 0;
+        for (RandomInstance instance : instances.values()) {
+            if (instance.state() != RandomInstanceState.DESTROYED
+                    && instance.state() != RandomInstanceState.FAILED) {
+                active++;
+            }
+        }
+        return active;
+    }
+
+    public Result createAsync(Player player, String dungeonId, int players, Long seedOverride,
+            boolean test, Consumer<Result> reply) {
         if (dungeonId == null || dungeonId.isBlank()) {
             return Result.fail("random.create_no_dungeon", Map.of());
         }
@@ -352,60 +479,81 @@ public final class RandomDungeonService {
                     dungeonId + ": " + RandomConfig.SECTION + " 段缺失或非法"));
         }
         var dungeonConfig = configOf == null ? null : configOf.apply(dungeonId);
-        if (dungeonConfig == null || !emaki.jiuwu.craft.dungeon.type.DungeonTypeRegistry.RANDOM
-                .equals(dungeonConfig.type())) {
+        if (dungeonConfig == null || !DungeonTypeRegistry.RANDOM.equals(dungeonConfig.type())) {
             return Result.fail("random.not_random_type", Map.of("dungeon", dungeonId));
         }
-        Map<String, TemplateMeta> metas = metasOf(dungeonId);
-        Map<String, StructureNbt.StructureData> templates = templatesOf(dungeonId);
-        int active = 0;
-        for (RandomInstance instance : instances.values()) {
-            if (instance.state() != RandomInstanceState.DESTROYED
-                    && instance.state() != RandomInstanceState.FAILED) {
-                active++;
-            }
+        UUID owner = player.getUniqueId();
+        PlayerDomain.State domain = domainOf(owner);
+        if (test && (!domain.is(PlayerDomain.Kind.EDITING) || !dungeonId.equals(domain.dungeonId()))) {
+            return cancelledResult();
         }
-        int cap = Math.min(config.limits().concurrentInstances(), 20);
-        if (active >= cap) {
-            return Result.fail("random.create_busy", Map.of("active", String.valueOf(active)));
-        }
-        if (metas.isEmpty()) {
+        TemplatePool pool = poolOf(dungeonId);
+        if (pool.metas().isEmpty()) {
             return Result.fail("random.no_templates", Map.of());
         }
-        if (requiresCorridorButMissing(config, metas)) {
+        if (requiresCorridorButMissing(config, pool.metas())) {
             return Result.fail("random.no_corridor_template", Map.of());
         }
         int roomCount = config.roomCountFor(players);
         long seed = seedOverride != null ? seedOverride
                 : ("fixed".equals(config.seed.source()) ? config.seed.fixedValue()
-                        : java.util.concurrent.ThreadLocalRandom.current().nextLong());
-        String templateHash = GenerationFingerprint.templatePool(metas, templates);
-        RandomInstance instance = null;
-        String lastDiagnostic = "";
+                        : ThreadLocalRandom.current().nextLong());
+        return submit(player, true, (cancelled, trace) -> allocate(dungeonId, seed,
+                new SearchInput(config, pool, roomCount), test ? owner : null, domain, cancelled, trace), reply);
+    }
+
+    private Supplier<Result> allocate(String dungeonId, long seed, SearchInput input, UUID testPlayer,
+            PlayerDomain.State domain, BooleanSupplier cancelled, Consumer<String> trace) {
+        String diagnostic = "constraint-search";
         for (int allocation = 0; allocation < ALLOCATION_LIMIT; allocation++) {
-            Generated generated = generateSpatial(seed + allocation, roomCount, metas, templates, config);
-            if (generated == null) {
-                lastDiagnostic = lastLayoutFailure.isBlank() ? "constraint-search" : lastLayoutFailure;
+            long effectiveSeed = seed + allocation;
+            var attempt = input.search(effectiveSeed, false, cancelled, trace);
+            if (cancelled.getAsBoolean() || "budget".equals(attempt.failure())) {
+                return LayoutJobs::timeout;
+            }
+            if (attempt.layout() == null) {
+                diagnostic = attempt.failure();
                 continue;
             }
-            Bake.Result baked = Bake.bake(generated.layout(), metas);
-            String id = worldNames.next("rnd");
-            instance = new RandomInstance(id, dungeonId, seed + allocation,
-                    Seeds.derive(seed + allocation), config.configHash, generated.topology().hash(), roomCount,
-                    generated.generatorId(), generated.algorithmVersion(), generated.layoutHash(), templateHash);
-            instance.testPlayer(testPlayer);
-            instance.layout(generated.layout());
-            instance.record("generated constraint states=" + generated.layout().attempts());
-            instance.forceState(RandomInstanceState.GENERATING);
-            instances.put(id, instance);
-            instanceStore.save(instance);
-            buildWorld(instance, baked, metas, templates, config);
-            return Result.ok("random.create_started", Map.of("instance", id,
-                    "seed", String.valueOf(seed + allocation), "rooms", String.valueOf(roomCount)));
+            Generated generated = describe(attempt.layout(), input.pool());
+            if (cancelled.getAsBoolean()) {
+                return LayoutJobs::timeout;
+            }
+            Bake.Result baked = Bake.bake(generated.layout(), input.pool().metas());
+            return () -> startInstance(dungeonId, effectiveSeed, input, testPlayer, domain, generated, baked);
         }
-        return Result.fail("random.allocation_failed", Map.of(
-                "limit", String.valueOf(ALLOCATION_LIMIT),
-                "diagnostic", lastDiagnostic.isBlank() ? "-" : lastDiagnostic));
+        Result failure = Result.fail("random.allocation_failed", Map.of(
+                "limit", String.valueOf(ALLOCATION_LIMIT), "diagnostic", diagnostic));
+        return () -> failure;
+    }
+
+    private Result startInstance(String dungeonId, long seed, SearchInput input, UUID testPlayer,
+            PlayerDomain.State domain, Generated generated, Bake.Result baked) {
+        if (configFor(dungeonId) != input.config() || poolOf(dungeonId) != input.pool()
+                || testPlayer != null && domainOf(testPlayer) != domain) {
+            return cancelledResult();
+        }
+        String id = worldNames.next("rnd");
+        RandomInstance instance = new RandomInstance(id, dungeonId, seed,
+                Seeds.derive(seed), input.config().configHash, generated.topology().hash(), input.roomCount(),
+                generated.generatorId(), generated.algorithmVersion(), generated.layoutHash(), generated.templatePoolHash());
+        instance.testPlayer(testPlayer);
+        instance.layout(generated.layout());
+        instance.record("generated constraint states=" + generated.layout().attempts());
+        instance.forceState(RandomInstanceState.GENERATING);
+        instances.put(id, instance);
+        try {
+            instanceStore.save(instance);
+            buildWorld(instance, baked, input, domain);
+        } catch (RuntimeException exception) {
+            failInstance(instance, "build_start_failed");
+            throw exception;
+        }
+        if (instance.state() != RandomInstanceState.GENERATING) {
+            return Result.fail("random.search_failed", Map.of());
+        }
+        return Result.ok("random.create_started", Map.of("instance", id,
+                "seed", String.valueOf(seed), "rooms", String.valueOf(input.roomCount())));
     }
 
     private volatile String lastLayoutFailure = "";
@@ -414,10 +562,13 @@ public final class RandomDungeonService {
         return lastLayoutFailure;
     }
 
-    private ConstraintLayoutEngine.Trace traceFor(long seed) {
-        emaki.jiuwu.craft.corelib.api.debug.DebugLoggerAccess logger = debugLogger;
-        java.util.function.Supplier<Boolean> enabled = debugEnabled;
-        if (logger == null || enabled == null || !Boolean.TRUE.equals(enabled.get())) {
+    private DebugLoggerAccess traceLogger() {
+        Supplier<Boolean> enabled = debugEnabled;
+        return enabled != null && Boolean.TRUE.equals(enabled.get()) ? debugLogger : null;
+    }
+
+    private static ConstraintLayoutEngine.Trace traceFor(long seed, Consumer<String> trace) {
+        if (trace == null) {
             return null;
         }
         String tag = "[layout " + Long.toHexString(seed) + "]";
@@ -425,8 +576,7 @@ public final class RandomDungeonService {
             private int choosePortCount;
             private int applyCount;
             private int undoCount;
-            private final java.util.Map<String, Integer> pruneReasons =
-                    new java.util.LinkedHashMap<>();
+            private final Map<String, Integer> pruneReasons = new LinkedHashMap<>();
 
             @Override
             public void onChoosePort(int nodeId, String typeId, String anchorId, int candidates) {
@@ -452,13 +602,13 @@ public final class RandomDungeonService {
             @Override
             public void onFinish(boolean success, String failure, int searchStates) {
                 StringBuilder pruned = new StringBuilder();
-                for (java.util.Map.Entry<String, Integer> entry : pruneReasons.entrySet()) {
+                for (Map.Entry<String, Integer> entry : pruneReasons.entrySet()) {
                     if (pruned.length() > 0) {
                         pruned.append(", ");
                     }
                     pruned.append(entry.getKey()).append('×').append(entry.getValue());
                 }
-                logger.logRaw("dungeon", (java.util.UUID) null, tag
+                trace.accept(tag
                         + (success ? " 成功" : " 失败(" + failure + ")")
                         + " 搜索状态=" + searchStates
                         + " 选门=" + choosePortCount
@@ -471,22 +621,24 @@ public final class RandomDungeonService {
 
     public Generated generateSpatial(long seed, int roomCount, Map<String, TemplateMeta> metas,
             Map<String, StructureNbt.StructureData> templates, RandomConfig config) {
-        Seeds seeds = Seeds.derive(seed);
-        List<Assigner.TemplateOption> options = templateOptions(metas, config);
-        ConstraintLayoutEngine.Result result = new ConstraintLayoutEngine().generate(seeds.layout(),
-                roomCount, metas, options, mandatoryRules(config), config, config.limits(), 64,
-                traceFor(seed));
+        TemplatePool pool = new TemplatePool(metas, templates);
+        DebugLoggerAccess logger = traceLogger();
+        var result = new SearchInput(config, pool, roomCount).search(seed, false, () -> false,
+                logger == null ? null : line -> logger.logRaw("dungeon", (UUID) null, line));
         if (result.layout() == null) {
-            lastLayoutFailure = result.failure() == null || result.failure().isBlank()
-                    ? "constraint-search" : result.failure();
+            lastLayoutFailure = result.failure();
             return null;
         }
-        return new Generated(result.layout(), TopologyFactory.fromLayout(result.layout()),
-                GenerationFingerprint.layout(result.layout()), GenerationFingerprint.templatePool(metas, templates),
-                GENERATOR_ID, GENERATOR_VERSION);
+        return describe(result.layout(), pool);
     }
 
-    public Result preview(Player player, String dungeonId, int count, Long seedOverride, int spacingBlocks) {
+    private static Generated describe(Layout layout, TemplatePool pool) {
+        return new Generated(layout, TopologyFactory.fromLayout(layout), GenerationFingerprint.layout(layout),
+                GenerationFingerprint.templatePool(pool.metas(), pool.templates()), GENERATOR_ID, GENERATOR_VERSION);
+    }
+
+    public Result previewAsync(Player player, String dungeonId, int count, Long seedOverride, int spacingBlocks,
+            Consumer<Result> reply) {
         if (dungeonId == null || dungeonId.isBlank()) {
             return Result.fail("random.create_no_dungeon", Map.of());
         }
@@ -496,50 +648,74 @@ public final class RandomDungeonService {
                     ? dungeonId + ": " + RandomConfig.SECTION + " 段缺失"
                     : String.join("; ", configErrors)));
         }
-        Map<String, TemplateMeta> metas = metasOf(dungeonId);
-        Map<String, StructureNbt.StructureData> templates = templatesOf(dungeonId);
-        if (metas.isEmpty()) {
+        UUID owner = player.getUniqueId();
+        PlayerDomain.State domain = domainOf(owner);
+        if (domain.is(PlayerDomain.Kind.PREVIEWING) || previews.containsKey(owner)) {
+            return LayoutJobs.busy();
+        }
+        TemplatePool pool = poolOf(dungeonId);
+        if (pool.metas().isEmpty()) {
             return Result.fail("random.no_templates", Map.of());
         }
-        if (requiresCorridorButMissing(config, metas)) {
+        if (requiresCorridorButMissing(config, pool.metas())) {
             return Result.fail("random.no_corridor_template", Map.of());
         }
+        Location origin = player.getLocation().clone();
         int roomCount = config.roomCountFor(1);
-        long baseSeed = seedOverride != null ? seedOverride
-                : java.util.concurrent.ThreadLocalRandom.current().nextLong();
-        List<Layout> layouts = new ArrayList<>(count);
-        String lastDiagnostic = "";
-        int cursor = 0;
-        int maxAttempts = count * PREVIEW_SEED_RETRIES;
-        while (layouts.size() < count && cursor < maxAttempts) {
-            Generated generated = generateSpatial(baseSeed + cursor++, roomCount, metas, templates, config);
-            if (generated == null) {
-                lastDiagnostic = lastLayoutFailure.isBlank() ? "constraint-search" : lastLayoutFailure;
-                continue;
+        long baseSeed = seedOverride != null ? seedOverride : ThreadLocalRandom.current().nextLong();
+        return submit(player, false, (cancelled, trace) -> {
+            SearchInput input = new SearchInput(config, pool, roomCount);
+            List<Layout> layouts = new ArrayList<>();
+            String diagnostic = "constraint-search";
+            long maxAttempts = (long) count * PREVIEW_SEED_RETRIES;
+            for (long cursor = 0; layouts.size() < count && cursor < maxAttempts; cursor++) {
+                var attempt = input.search(baseSeed + cursor, false, cancelled, trace);
+                if (cancelled.getAsBoolean() || "budget".equals(attempt.failure())) {
+                    return LayoutJobs::timeout;
+                }
+                if (attempt.layout() == null) {
+                    diagnostic = attempt.failure();
+                } else {
+                    layouts.add(attempt.layout());
+                }
             }
-            layouts.add(generated.layout());
+            if (layouts.size() < count) {
+                Result failure = Result.fail("random.preview_layout_failed", Map.of(
+                        "index", String.valueOf(layouts.size() + 1), "diagnostic", diagnostic));
+                return () -> failure;
+            }
+            return () -> startPreview(player, domain, origin, dungeonId, input, layouts, spacingBlocks, baseSeed);
+        }, reply);
+    }
+
+    private Result startPreview(Player player, PlayerDomain.State domain, Location origin, String dungeonId,
+            SearchInput input, List<Layout> layouts, int spacingBlocks, long baseSeed) {
+        UUID owner = player.getUniqueId();
+        if (domainOf(owner) != domain || configFor(dungeonId) != input.config()
+                || poolOf(dungeonId) != input.pool() || !origin.isWorldLoaded() || previews.containsKey(owner)) {
+            return cancelledResult();
         }
-        if (layouts.size() < count) {
-            return Result.fail("random.preview_layout_failed", Map.of(
-                    "index", String.valueOf(layouts.size() + 1),
-                    "diagnostic", lastDiagnostic.isBlank() ? "-" : lastDiagnostic));
-        }
+        RandomConfig config = input.config();
         String worldName = worldNames.next("rndp");
-        dispatcher.runGlobal(plugin, () -> {
-            World world;
-            try {
-                world = WorldBootstrap.createWorld(worldName, config.world.type());
-            } catch (RuntimeException exception) {
-                return;
+        if (domain.hasEditor() && !domains.toPreview(owner, worldName)) {
+            return cancelledResult();
+        }
+        Preview preview = new Preview(player, worldName, origin, domainOf(owner));
+        previews.put(owner, preview);
+        try {
+            if (!current(preview) || domain.hasEditor() && !domains.previewingIn(owner, worldName)) {
+                discardPreview(preview);
+                return cancelledResult();
             }
+            World world = WorldBootstrap.createWorld(worldName, config.world.type());
             List<BuildPipeline.PlannedBlock> merged = new ArrayList<>();
             int cursorX = 0;
             int entryX = Integer.MIN_VALUE;
             int entryY = Integer.MAX_VALUE;
             int entryZ = 0;
             for (Layout layout : layouts) {
-                BuildPipeline.Plan plan = BuildPipeline.plan(layout, List.of(), metas, templates,
-                        "stone_bricks");
+                BuildPipeline.Plan plan = BuildPipeline.plan(layout, List.of(), input.pool().metas(),
+                        input.pool().templates(), "stone_bricks");
                 int minX = Integer.MAX_VALUE;
                 int maxX = Integer.MIN_VALUE;
                 for (RoomPlacement room : layout.rooms()) {
@@ -580,103 +756,170 @@ public final class RandomDungeonService {
                 cursorX += (maxX - minX) + spacingBlocks;
             }
             BuildPipeline.Plan shifted = new BuildPipeline.Plan(merged, List.of(), List.of(), merged.size());
-            previewEntries.put(worldName, player.getUniqueId());
-            previewReturn.put(worldName, player.getLocation().clone());
-            if (domains != null && domains.hasEditor(player.getUniqueId())) {
-                domains.toPreview(player.getUniqueId(), worldName);
-            }
             final int spawnX = entryX == Integer.MIN_VALUE ? 0 : entryX;
             final int spawnY = entryY == Integer.MAX_VALUE ? 64 : entryY;
             final int spawnZ = entryZ;
-            new BuildPipeline().start(plugin, dispatcher, world, shifted,
-                    config.limits().blocksPerTick(),
-                    () -> deliverPreview(worldName, spawnX, spawnY, spawnZ),
+            TaskToken build = new BuildPipeline().start(plugin, dispatcher, world, shifted,
+                    input.limits().blocksPerTick(),
+                    () -> deliverPreview(preview, spawnX, spawnY, spawnZ),
                     warning -> {
+                    }, exception -> {
+                        failPreview(preview);
+                        FailureRecorder.recordIgnoredFailure("EmakiDungeon", "random.preview.build", exception);
                     });
-        });
+            preview.build = build == null ? TaskToken.UNAVAILABLE : build;
+            if (preview.build.cancelled() || !current(preview)) {
+                preview.build.cancel();
+                discardPreview(preview);
+                return cancelledResult();
+            }
+        } catch (RuntimeException exception) {
+            discardPreview(preview);
+            throw exception;
+        }
         return Result.ok("random.preview_started", Map.of(
                 "world", worldName,
-                "count", String.valueOf(count),
-                "rooms", String.valueOf(roomCount),
+                "count", String.valueOf(layouts.size()),
+                "rooms", String.valueOf(input.roomCount()),
                 "seed", String.valueOf(baseSeed)));
     }
 
-    private void deliverPreview(String worldName, int x, int y, int z) {
-        UUID owner = previewEntries.get(worldName);
-        World world = Bukkit.getWorld(worldName);
-        if (owner == null || world == null) {
+    private boolean current(Preview preview) {
+        UUID owner = preview.player.getUniqueId();
+        return !jobs.closed() && previews.get(owner) == preview && Bukkit.getPlayer(owner) == preview.player
+                && preview.player.isOnline() && domainOf(owner) == preview.domain;
+    }
+
+    private boolean discardPreview(Preview preview) {
+        UUID owner = preview.player.getUniqueId();
+        if (!previews.remove(owner, preview)) {
+            return false;
+        }
+        preview.build.cancel();
+        if (preview.domain.is(PlayerDomain.Kind.PREVIEWING) && domainOf(owner) == preview.domain) {
+            domains.fromPreview(owner);
+        }
+        disposer.dispose(preview.worldName);
+        return true;
+    }
+
+    private void failPreview(Preview preview) {
+        if (discardPreview(preview)) {
+            forPlayer(preview.player, () -> messages.send(preview.player, "random.preview_failed",
+                    Map.of("world", preview.worldName)));
+        }
+    }
+
+    private void deliverPreview(Preview preview, int x, int y, int z) {
+        World world = Bukkit.getWorld(preview.worldName);
+        if (!current(preview)) {
+            discardPreview(preview);
+            return;
+        }
+        if (world == null) {
+            failPreview(preview);
             return;
         }
         BuildPipeline.prewarm(world, x, z, 2);
-        Player player = Bukkit.getPlayer(owner);
-        if (player == null || !player.isOnline()) {
-            return;
-        }
         Location target = new Location(world, x + 0.5D, y + 1.0D, z + 0.5D);
-        PlayerTeleports.teleport(plugin, dispatcher, player, target).whenComplete((moved, error) -> {
-            if (Boolean.TRUE.equals(moved)) {
-                dispatcher.runForEntity(plugin, player, () -> {
-                    if (player.isOnline()) {
-                        messages.send(player, "random.preview_entered", Map.of("world", worldName));
-                    }
-                }, () -> {
-                });
+        synchronized (preview) {
+            if (preview.leaving) {
+                return;
             }
-        });
+            if (!current(preview)) {
+                discardPreview(preview);
+                return;
+            }
+            preview.arrival = PlayerTeleports.teleport(plugin, dispatcher, preview.player, target);
+        }
+        preview.arrival.whenComplete((_, error) -> forPlayer(preview.player, () -> {
+            if (preview.leaving || !current(preview)) {
+                return;
+            }
+            if (error != null) {
+                FailureRecorder.recordIgnoredFailure("EmakiDungeon", "random.preview.arrival", error);
+            }
+            if (preview.containsPlayer()) {
+                messages.send(preview.player, "random.preview_entered", Map.of("world", preview.worldName));
+            } else {
+                failPreview(preview);
+            }
+        }));
     }
 
     public Result leavePreview(Player player) {
         return leavePreview(player, null);
     }
 
-    public Result leavePreview(Player player, java.util.function.Consumer<Boolean> done) {
-        String worldName = player.getWorld() == null ? null : player.getWorld().getName();
-        if (worldName == null || previewEntries.remove(worldName) == null) {
+    public Result leavePreview(Player player, Consumer<Boolean> done) {
+        UUID owner = player.getUniqueId();
+        Preview preview = previews.get(owner);
+        if (preview == null || preview.player != player) {
             return Result.fail("random.not_in_instance", Map.of());
         }
-        UUID playerId = player.getUniqueId();
-        Location back = previewReturn.remove(worldName);
-        if (back == null || back.getWorld() == null) {
-            World fallback = Bukkit.getWorlds().isEmpty() ? null : Bukkit.getWorlds().get(0);
-            back = fallback == null ? null : fallback.getSpawnLocation();
+        CompletableFuture<Boolean> arrival;
+        synchronized (preview) {
+            if (preview.leaving || !current(preview)) {
+                return LayoutJobs.busy();
+            }
+            preview.leaving = true;
+            arrival = preview.arrival == null ? CompletableFuture.completedFuture(false) : preview.arrival;
         }
-        final boolean wasEditing = domains != null && domains.previewingIn(playerId, worldName);
-        final Location target = back;
-        dispatcher.runForEntity(plugin, player, () -> {
-            if (target == null) {
-                finishPreviewLeave(worldName, playerId, wasEditing, done);
+        if (arrival.isDone() && !preview.containsPlayer()) {
+            if (!discardPreview(preview)) {
+                return cancelledResult();
+            }
+            if (done != null) {
+                forPlayer(player, () -> done.accept(true));
+            }
+            return Result.ok("random.preview_left", Map.of("world", preview.worldName));
+        }
+        Runnable retryable = () -> preview.leaving = false;
+        arrival.whenComplete((_, _) -> forPlayer(player, () -> {
+            if (!current(preview)) {
                 return;
             }
-            PlayerTeleports.teleport(plugin, dispatcher, player, target).whenComplete((moved, error) -> {
-                if (Boolean.TRUE.equals(moved)) {
-                    dispatcher.runGlobal(plugin, () -> finishPreviewLeave(worldName, playerId, wasEditing, done));
-                    return;
-                }
-                previewEntries.put(worldName, playerId);
-                previewReturn.put(worldName, target);
-                if (done != null) {
-                    done.accept(false);
-                }
-            });
-        }, () -> {
-            if (done != null) {
-                done.accept(false);
+            if (!preview.containsPlayer()) {
+                finishPreviewLeave(preview, true, done);
+                return;
             }
-        });
-        return Result.ok("random.preview_left", Map.of("world", worldName));
+            Location back = preview.origin;
+            if (!back.isWorldLoaded()) {
+                World fallback = Bukkit.getWorlds().isEmpty() ? null : Bukkit.getWorlds().get(0);
+                back = fallback == null ? null : fallback.getSpawnLocation();
+            }
+            PlayerTeleports.teleport(plugin, dispatcher, player, back).whenComplete((moved, error) -> {
+                if (error != null) {
+                    FailureRecorder.recordIgnoredFailure("EmakiDungeon", "random.preview.leave", error);
+                }
+                forPlayer(player, () -> finishPreviewLeave(preview, Boolean.TRUE.equals(moved), done), retryable);
+            });
+        }, retryable));
+        return Result.ok("random.preview_leaving", Map.of("world", preview.worldName));
     }
 
-    private void finishPreviewLeave(String worldName, UUID playerId, boolean wasEditing, Consumer<Boolean> done) {
-        disposer.dispose(worldName);
-        if (wasEditing) {
-            domains.fromPreview(playerId);
+    private void finishPreviewLeave(Preview preview, boolean moved, Consumer<Boolean> done) {
+        if (!current(preview)) {
+            return;
+        }
+        boolean success = moved && !preview.containsPlayer();
+        if (success) {
+            if (!discardPreview(preview)) {
+                return;
+            }
+        } else {
+            preview.leaving = false;
+        }
+        if (!success || done == null) {
+            messages.send(preview.player, success ? "random.preview_left" : "random.preview_leave_failed",
+                    Map.of("world", preview.worldName));
         }
         if (done != null) {
-            done.accept(true);
+            done.accept(success);
         }
     }
 
-    private List<Assigner.TemplateOption> templateOptions(Map<String, TemplateMeta> metas, RandomConfig config) {
+    private static List<Assigner.TemplateOption> templateOptions(Map<String, TemplateMeta> metas, RandomConfig config) {
         List<Assigner.TemplateOption> options = new ArrayList<>();
         for (Map.Entry<String, TemplateMeta> entry : metas.entrySet()) {
             if (TemplateModel.TYPE_CORRIDOR.equals(entry.getValue().structureType())) {
@@ -709,7 +952,7 @@ public final class RandomDungeonService {
         return true;
     }
 
-    private List<Assigner.MandatoryRule> mandatoryRules(RandomConfig config) {
+    private static List<Assigner.MandatoryRule> mandatoryRules(RandomConfig config) {
         List<Assigner.MandatoryRule> rules = new ArrayList<>();
         for (RandomConfig.MandatoryRule rule : config.mandatory.values()) {
             rules.add(new Assigner.MandatoryRule(rule.tag(), rule.minCount(), rule.maxCount(),
@@ -718,37 +961,43 @@ public final class RandomDungeonService {
         return rules;
     }
 
-    private void buildWorld(RandomInstance instance, Bake.Result baked,
-            Map<String, TemplateMeta> metas, Map<String, StructureNbt.StructureData> templates,
-            RandomConfig config) {
-        dispatcher.runGlobal(plugin, () -> {
-            World world;
-            try {
-                world = WorldBootstrap.createWorld(instance.instanceId(), config.world.type());
-            } catch (RuntimeException exception) {
-                failInstance(instance, "world_create_failed");
-                return;
-            }
-            File flowFile = WorldFolders.dataDir(worldContainer, instance.instanceId())
-                    .resolve("flow.yml").toFile();
-            try {
-                Files.createDirectories(flowFile.getParentFile().toPath());
-                YamlFiles.save(flowFile, baked.flowRoot());
-            } catch (IOException exception) {
-                failInstance(instance, "flow_write_failed");
-                return;
-            }
-            BuildPipeline.Plan plan = BuildPipeline.plan(instance.layout(),
-                    List.of(), metas, templates, "stone_bricks");
-            new BuildPipeline().start(plugin, dispatcher, world, plan,
-                    config.limits().blocksPerTick(),
-                    () -> dispatcher.runGlobal(plugin, () -> finishBuild(instance, world, plan)),
-                    warning -> instance.record("warn " + warning));
-        });
+    private void buildWorld(RandomInstance instance, Bake.Result baked, SearchInput input, PlayerDomain.State domain) {
+        World world = WorldBootstrap.createWorld(instance.instanceId(), input.config().world.type());
+        File flowFile = WorldFolders.dataDir(worldContainer, instance.instanceId())
+                .resolve("flow.yml").toFile();
+        try {
+            Files.createDirectories(flowFile.getParentFile().toPath());
+            YamlFiles.save(flowFile, baked.flowRoot());
+        } catch (IOException exception) {
+            failInstance(instance, "flow_write_failed");
+            return;
+        }
+        BuildPipeline.Plan plan = BuildPipeline.plan(instance.layout(),
+                List.of(), input.pool().metas(), input.pool().templates(), "stone_bricks");
+        TaskToken build = new BuildPipeline().start(plugin, dispatcher, world, plan,
+                input.limits().blocksPerTick(), () -> {
+                    builds.remove(instance);
+                    finishBuild(instance, world, plan, input, domain);
+                }, warning -> instance.record("warn " + warning), exception -> {
+                    FailureRecorder.recordIgnoredFailure("EmakiDungeon", "random.instance.build", exception);
+                    failInstance(instance, "build_failed");
+                });
+        if (build == null || build.cancelled()) {
+            failInstance(instance, "build_unavailable");
+        } else if (instance.state() == RandomInstanceState.GENERATING && !jobs.closed()) {
+            builds.put(instance, build);
+        } else {
+            build.cancel();
+        }
     }
 
-    private void finishBuild(RandomInstance instance, World world, BuildPipeline.Plan plan) {
-        BuildValidator.Report report = new BuildValidator(metasOf(instance.dungeonId()))
+    private void finishBuild(RandomInstance instance, World world, BuildPipeline.Plan plan,
+            SearchInput input, PlayerDomain.State domain) {
+        if (jobs.closed() || instance.state() != RandomInstanceState.GENERATING
+                || instances.get(instance.instanceId()) != instance) {
+            return;
+        }
+        BuildValidator.Report report = new BuildValidator(input.pool().metas())
                 .validate(world, instance.layout(), plan);
         if (!report.passed()) {
             instance.record("validate_failed " + report.failures());
@@ -756,9 +1005,7 @@ public final class RandomDungeonService {
             return;
         }
         int[] spawn = spawnOf(instance);
-        RandomConfig config = configFor(instance.dungeonId());
-        BuildPipeline.prewarm(world, spawn[0], spawn[2],
-                config == null ? 2 : config.world.prewarmRadiusChunks());
+        BuildPipeline.prewarm(world, spawn[0], spawn[2], input.config().world.prewarmRadiusChunks());
         spawnCapturedEntities(world, instance);
         DungeonInstance dungeonInstance = new DungeonInstance(instance.instanceId(), "random",
                 new WorldCommandQueue(total -> messages.warning(null, "console.world_command_deferred",
@@ -791,13 +1038,21 @@ public final class RandomDungeonService {
             }, () -> {
             }, throwable -> failInstance(instance, "runtime_crash"));
         }
-        instance.forceState(RandomInstanceState.READY);
+        if (!instance.transition(RandomInstanceState.GENERATING, RandomInstanceState.READY)) {
+            dungeonInstance.closeLoop();
+            registry.unregister(instance.instanceId());
+            return;
+        }
         instance.record("ready");
         instanceStore.save(instance);
-        java.util.UUID waiting = instance.testPlayer();
+        UUID waiting = instance.testPlayer();
         Player online = waiting == null ? null : Bukkit.getPlayer(waiting);
-        if (online != null && online.isOnline()) {
-            enter(online, instance.instanceId());
+        if (online != null && domainOf(waiting) == domain) {
+            forPlayer(online, () -> {
+                if (domainOf(waiting) == domain && instances.get(instance.instanceId()) == instance) {
+                    enter(online, instance.instanceId());
+                }
+            });
         }
     }
 
@@ -842,7 +1097,18 @@ public final class RandomDungeonService {
         }
     }
 
+    private void cancelBuild(RandomInstance instance) {
+        TaskToken build = builds.remove(instance);
+        if (build != null) {
+            build.cancel();
+        }
+    }
+
     private void failInstance(RandomInstance instance, String reason) {
+        cancelBuild(instance);
+        if (instance.state() == RandomInstanceState.DESTROYED || instances.get(instance.instanceId()) != instance) {
+            return;
+        }
         instance.record("failed " + reason);
         instance.forceState(RandomInstanceState.FAILED);
         instanceStore.save(instance);
@@ -852,7 +1118,7 @@ public final class RandomDungeonService {
             registry.unregister(instance.instanceId());
         }
         mapService.remove(instance.instanceId());
-        dispatcher.runAsync(plugin, () -> disposer.dispose(instance.instanceId()));
+        disposer.dispose(instance.instanceId());
         instance.forceState(RandomInstanceState.DESTROYED);
         instanceStore.save(instance);
     }
@@ -948,9 +1214,8 @@ public final class RandomDungeonService {
     }
 
     public Result leave(Player player) {
-        Result previewLeft = leavePreview(player);
-        if (previewLeft.ok()) {
-            return previewLeft;
+        if (previews.containsKey(player.getUniqueId())) {
+            return leavePreview(player);
         }
         String instanceId = null;
         RandomInstance found = null;
@@ -975,11 +1240,29 @@ public final class RandomDungeonService {
         return Result.ok("random.left", Map.of("instance", instanceId));
     }
 
+    public void stopFor(Player player, String instanceId, Consumer<Result> reply) {
+        if (dispatcher.ownsGlobal()) {
+            reply.accept(stop(instanceId));
+            return;
+        }
+        RandomInstance instance = instances.get(instanceId);
+        if (instance == null) {
+            reply.accept(Result.fail("random.unknown_instance", Map.of("instance", instanceId)));
+            return;
+        }
+        dispatcher.submitGlobal(plugin, () -> jobs.closed() || instances.get(instanceId) != instance
+                ? cancelledResult() : stop(instanceId)).whenComplete((result, failure) -> {
+            Result response = failure == null ? result : LayoutJobs.failed(failure);
+            forPlayer(player, () -> reply.accept(response));
+        });
+    }
+
     public Result stop(String instanceId) {
         RandomInstance instance = instances.get(instanceId);
         if (instance == null) {
             return Result.fail("random.unknown_instance", Map.of("instance", String.valueOf(instanceId)));
         }
+        cancelBuild(instance);
         instance.forceState(RandomInstanceState.REWARDING);
         instance.forceState(RandomInstanceState.RESETTING);
         World world = Bukkit.getWorld(instanceId);
@@ -1004,41 +1287,69 @@ public final class RandomDungeonService {
         instanceStore.save(instance);
         CompletableFuture.allOf(restorations.toArray(new CompletableFuture[0]))
                 .exceptionally(error -> null)
-                .whenComplete((ignored, error) -> dispatcher.runAsync(plugin, () -> disposer.dispose(instanceId)));
+                .whenComplete((ignored, error) -> disposer.dispose(instanceId));
         return Result.ok("random.stopped", Map.of("instance", instanceId));
     }
 
-    public Result replay(String recordName) {
+    public Result replayAsync(Player player, String recordName, Consumer<Result> reply) {
+        return submit(player, false, (cancelled, trace) -> replay(recordName, cancelled, trace), reply);
+    }
+
+    private Supplier<Result> replay(String recordName, BooleanSupplier cancelled, Consumer<String> trace) {
         RandomInstance record = instanceStore.load(recordName);
         if (record == null) {
-            return Result.fail("random.record_missing", Map.of("record", String.valueOf(recordName)));
+            return () -> Result.fail("random.record_missing", Map.of("record", String.valueOf(recordName)));
         }
         RandomConfig config = configFor(record.dungeonId());
         if (config == null) {
-            return Result.fail("random.replay_config_missing", Map.of("record", recordName,
+            return () -> Result.fail("random.replay_config_missing", Map.of("record", recordName,
                     "dungeon", String.valueOf(record.dungeonId())));
         }
         if (!GENERATOR_ID.equals(record.generatorId())
                 || record.algorithmVersion() != GENERATOR_VERSION || record.layoutHash().isBlank()
                 || record.templatePoolHash().isBlank()) {
-            return Result.fail("random.replay_unsupported", Map.of("record", recordName));
+            return () -> Result.fail("random.replay_unsupported", Map.of("record", recordName));
         }
         if (!record.configHash().equals(config.configHash)) {
-            return Result.fail("random.replay_config_mismatch", Map.of(
+            return () -> Result.fail("random.replay_config_mismatch", Map.of(
                     "record", recordName,
                     "expected", record.configHash(),
                     "actual", config.configHash));
         }
-        Generated generated = generateSpatial(record.seed(), record.roomCount(), metasOf(record.dungeonId()),
-                templatesOf(record.dungeonId()), config);
-        if (generated == null || !generated.layoutHash().equals(record.layoutHash())
-                || !generated.templatePoolHash().equals(record.templatePoolHash())) {
-            return Result.fail("random.replay_layout_mismatch", Map.of("record", recordName,
-                    "expected", record.layoutHash(),
-                    "actual", generated == null ? "unavailable" : generated.layoutHash()));
+        TemplatePool pool = poolOf(record.dungeonId());
+        SearchInput input = new SearchInput(config, pool, record.roomCount());
+        Result result = compareReplay(recordName, record, input, cancelled, trace);
+        return () -> configFor(record.dungeonId()) == config && poolOf(record.dungeonId()) == pool
+                ? result : cancelledResult();
+    }
+
+    private Result compareReplay(String recordName, RandomInstance record, SearchInput input,
+            BooleanSupplier cancelled, Consumer<String> trace) {
+        TemplatePool pool = input.pool();
+        String actual = "unavailable";
+        for (int mode = 0; mode < 2; mode++) {
+            var attempt = input.search(record.seed(), mode == 1, cancelled, trace);
+            if (cancelled.getAsBoolean() || "budget".equals(attempt.failure())) {
+                return LayoutJobs.timeout();
+            }
+            if (attempt.layout() == null) {
+                continue;
+            }
+            String hash = GenerationFingerprint.layout(attempt.layout());
+            if (mode == 0) {
+                actual = hash;
+            }
+            if (!hash.equals(record.layoutHash())) {
+                continue;
+            }
+            if (!GenerationFingerprint.templatePool(pool.metas(), pool.templates()).equals(record.templatePoolHash())) {
+                break;
+            }
+            return Result.ok("random.replay_ok", Map.of("record", recordName,
+                    "topology-hash", TopologyFactory.fromLayout(attempt.layout()).hash()));
         }
-        return Result.ok("random.replay_ok", Map.of("record", recordName,
-                "topology-hash", generated.topology().hash()));
+        return Result.fail("random.replay_layout_mismatch", Map.of(
+                "record", recordName, "expected", record.layoutHash(), "actual", actual));
     }
 
     public List<String> records() {

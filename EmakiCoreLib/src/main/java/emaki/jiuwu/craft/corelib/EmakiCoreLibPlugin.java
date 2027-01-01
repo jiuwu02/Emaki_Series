@@ -201,7 +201,7 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements MessageAccessProvi
     BStatsService bStatsService;
 
     LanguageLoader languageLoader;
-    MessageService messageService;
+    volatile MessageService messageService;
     CoreLibConfig configModel = CoreLibConfig.defaults();
     PerformanceMonitor performanceMonitor;
     AsyncTaskScheduler asyncTaskScheduler;
@@ -374,16 +374,16 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements MessageAccessProvi
         shutdownBukkitComponents();
         ExpressionEngine.clearThreadLocalCache();
 
-        if (databaseService != null) {
-            databaseService.close();
-            databaseService = null;
-        }
         CorePluginLifecycle lifecycle = corePluginLifecycle;
         if (lifecycle == null) {
             lifecycle = new CorePluginLifecycle(this::finalizeCoreRuntimeAsync);
             corePluginLifecycle = lifecycle;
         }
+        DatabaseService shutdownDatabase = databaseService;
         lifecycle.shutdownAsync(15L, TimeUnit.SECONDS).whenComplete((report, throwable) -> {
+            if (shutdownDatabase != null && databaseService == shutdownDatabase) {
+                closeDatabaseAsync();
+            }
             if (throwable != null) {
                 LogTags.send(getLogger(), LogTag.SHUTDOWN, Level.WARNING, "shutdown.async_shutdown_failed", Map.of("error", AsyncFailures.describe(throwable)));
             } else if (report != null && !report.clean()) {
@@ -635,18 +635,40 @@ public class EmakiCoreLibPlugin extends JavaPlugin implements MessageAccessProvi
 
     private void registerCommandHandler() { new EmakiCoreLibPluginDelegate(this).registerCommandHandler(); }
 
+    private CompletableFuture<Void> closeDatabaseAsync() {
+        DatabaseService service = databaseService;
+        if (service == null) {
+            return CompletableFuture.completedFuture(null);
+        }
+        CompletableFuture<Void> shutdown;
+        try {
+            shutdown = CompletableFuture.runAsync(service::close, Thread.ofVirtual().name("emaki-db-shutdown")::start);
+            databaseService = null;
+        } catch (Throwable throwable) {
+            shutdown = CompletableFuture.failedFuture(throwable);
+        }
+        return shutdown.whenComplete((_, failure) -> {
+            if (failure != null) {
+                LogTags.send(getLogger(), LogTag.SHUTDOWN, Level.WARNING, "shutdown.step_failed",
+                        Map.of("name", "数据库", "error", AsyncFailures.describe(failure)));
+            }
+        });
+    }
+
     CompletionStage<Void> finalizeCoreRuntimeAsync() {
+        CompletableFuture<Void> databaseShutdown = closeDatabaseAsync();
         CompletionStage<Void> guiShutdown = guiShutdownStage;
         guiShutdownStage = null;
         if (guiShutdown == null) {
             guiShutdown = CompletableFuture.completedFuture(null);
         }
-        return guiShutdown.handle((ignored, throwable) -> {
+        CompletionStage<Void> guiCompletion = guiShutdown.handle((ignored, throwable) -> {
             if (throwable != null) {
                 LogTags.send(getLogger(), LogTag.SHUTDOWN, Level.WARNING, "shutdown.gui_shutdown_incomplete", Map.of("error", AsyncFailures.describe(throwable)));
             }
             return null;
-        }).thenRun(() -> {
+        });
+        return CompletableFuture.allOf(databaseShutdown, guiCompletion.toCompletableFuture()).whenComplete((_, _) -> {
             runShutdownStep("事件总线", () -> {
                 if (eventBus != null) {
                     eventBus.clear();

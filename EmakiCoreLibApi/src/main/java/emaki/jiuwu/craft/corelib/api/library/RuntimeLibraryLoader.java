@@ -2,20 +2,31 @@ package emaki.jiuwu.craft.corelib.api.library;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.HttpURLConnection;
+import java.io.InterruptedIOException;
 import java.net.URI;
-import java.net.URL;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.net.http.HttpResponse.BodyHandler;
+import java.net.http.HttpResponse.BodyHandlers;
+import java.net.http.HttpResponse.BodySubscribers;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.jar.JarFile;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -35,9 +46,14 @@ public final class RuntimeLibraryLoader {
     private static final String ADVENTURE_VERSION = "4.26.1";
     private static final String LOG_TAG = "[ 加载 ] ";
 
-    private static final int PROBE_TIMEOUT_MS = 3000;
-    private static final int DOWNLOAD_CONNECT_TIMEOUT_MS = 8000;
-    private static final int DOWNLOAD_READ_TIMEOUT_MS = 30000;
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(8);
+    private static final long PROBE_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(3);
+    private static final long CACHED_RELEASE_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(3);
+    private static final long TEXT_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(15);
+    private static final long SOURCE_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(180);
+    private static final int MAX_METADATA_BYTES = 1024 * 1024;
+    private static final int MAX_CHECKSUM_BYTES = 16 * 1024;
+    private static final long MAX_JAR_BYTES = 256L * 1024 * 1024;
 
     private static final String[] CHECKSUM_SUFFIXES = {".sha256", ".sha1", ".md5"};
     private static final String[] CHECKSUM_ALGORITHMS = {"SHA-256", "SHA-1", "MD5"};
@@ -59,9 +75,15 @@ public final class RuntimeLibraryLoader {
     }
 
     public List<Path> prepare() {
+        try (Downloads downloads = new Downloads()) {
+            return prepare(downloads);
+        }
+    }
+
+    private List<Path> prepare(Downloads downloads) {
         List<RuntimeLibrary> libraries = new ArrayList<>();
         for (RuntimeLibrary library : baseLibraries()) {
-            libraries.add(resolveRelease(library));
+            libraries.add(resolveRelease(downloads, library));
         }
         ensureCacheDirectory();
 
@@ -70,7 +92,7 @@ public final class RuntimeLibraryLoader {
                 .filter(library -> !cachedJarOpens(resolveLocalPath(library.coordinate())))
                 .toList();
         boolean centralMissing = missing.stream().anyMatch(library -> library.repositories().isEmpty());
-        String preferredRepo = centralMissing ? probePreferredRepository() : ALIYUN_REPO;
+        String preferredRepo = centralMissing ? probePreferredRepository(downloads) : ALIYUN_REPO;
         String fallbackRepo = preferredRepo.equals(ALIYUN_REPO) ? CENTRAL_REPO : ALIYUN_REPO;
 
         List<Path> prepared = new ArrayList<>(libraries.size());
@@ -84,7 +106,7 @@ public final class RuntimeLibraryLoader {
                 continue;
             }
             Path localFile = resolveLocalPath(library.coordinate());
-            if (prepareLibrary(library, localFile, preferredRepo, fallbackRepo)) {
+            if (prepareLibrary(downloads, library, localFile, preferredRepo, fallbackRepo)) {
                 ready++;
                 if (library.classpath()) {
                     prepared.add(localFile);
@@ -149,17 +171,25 @@ public final class RuntimeLibraryLoader {
         return RuntimeLibrary.maven(artifactId, new LibraryCoordinate("net.kyori", artifactId, ADVENTURE_VERSION));
     }
 
-    private RuntimeLibrary resolveRelease(RuntimeLibrary library) {
+    private RuntimeLibrary resolveRelease(Downloads downloads, RuntimeLibrary library) {
         if (!library.release()) {
             return library;
         }
+        String cached = newestCachedVersion(library.coordinate());
+        Path cachedFile = cached == null ? null : resolveLocalPath(library.withVersion(cached).coordinate());
+        boolean cacheReady = cachedFile != null && (hasChecksumFile(cachedFile)
+                ? validCached(cachedFile) : cachedJarOpens(cachedFile));
+        long deadline = System.nanoTime() + (cacheReady ? CACHED_RELEASE_TIMEOUT_NANOS
+                : TEXT_TIMEOUT_NANOS * library.repositories().size());
         for (String repository : library.repositories()) {
-            String version = fetchReleaseVersion(repository, library.coordinate());
+            if (Thread.currentThread().isInterrupted() || deadline - System.nanoTime() <= 0) {
+                break;
+            }
+            String version = fetchReleaseVersion(downloads, repository, library.coordinate(), deadline);
             if (version != null) {
                 return library.withVersion(version);
             }
         }
-        String cached = newestCachedVersion(library.coordinate());
         if (cached != null) {
             warn(NamedTextColor.YELLOW, library + " 无法获取最新版本信息, 使用本地缓存版本 " + cached);
             return library.withVersion(cached);
@@ -167,11 +197,12 @@ public final class RuntimeLibraryLoader {
         return library.withVersion("");
     }
 
-    private String fetchReleaseVersion(String repository, LibraryCoordinate coordinate) {
+    private String fetchReleaseVersion(Downloads downloads, String repository, LibraryCoordinate coordinate,
+            long deadline) {
         String metadataUrl = repository + "/" + coordinate.groupId().replace('.', '/')
                 + "/" + coordinate.artifactId()
                 + "/maven-metadata.xml";
-        String body = fetchText(metadataUrl);
+        String body = fetchText(downloads, metadataUrl, MAX_METADATA_BYTES, deadline);
         if (body == null) {
             return null;
         }
@@ -203,7 +234,8 @@ public final class RuntimeLibraryLoader {
         }
     }
 
-    private boolean prepareLibrary(RuntimeLibrary library, Path localFile, String preferredRepo, String fallbackRepo) {
+    private boolean prepareLibrary(Downloads downloads, RuntimeLibrary library, Path localFile, String preferredRepo,
+            String fallbackRepo) {
         if (validCached(localFile)) {
             info(NamedTextColor.GREEN, library + " 已就绪(缓存, " + formatSize(sizeKb(localFile)) + ")");
             return true;
@@ -212,12 +244,18 @@ public final class RuntimeLibraryLoader {
             info(NamedTextColor.GREEN, library + " 已就绪(缓存, 未附带校验值, " + formatSize(sizeKb(localFile)) + ")");
             return true;
         }
+        if (Thread.currentThread().isInterrupted()) {
+            return false;
+        }
         deleteIfExists(localFile);
         deleteChecksumFiles(localFile);
         info(NamedTextColor.YELLOW, "正在下载 " + library + "...");
         boolean success = false;
         for (String repository : library.repositories().isEmpty() ? List.of(preferredRepo, fallbackRepo) : library.repositories()) {
-            if (downloadLibrary(library.coordinate(), localFile, repository)) {
+            if (Thread.currentThread().isInterrupted()) {
+                break;
+            }
+            if (downloadLibrary(downloads, library.coordinate(), localFile, repository)) {
                 success = true;
                 break;
             }
@@ -238,11 +276,11 @@ public final class RuntimeLibraryLoader {
                 + "/" + coordinate.artifactId() + "-" + coordinate.version() + ".jar";
     }
 
-    private String probePreferredRepository() {
+    private String probePreferredRepository(Downloads downloads) {
         info(NamedTextColor.YELLOW, "正在检测 Maven 仓库...");
 
-        ProbeResult aliyun = probeRepository(ALIYUN_REPO, "阿里云镜像");
-        ProbeResult central = probeRepository(CENTRAL_REPO, "Maven Central");
+        ProbeResult aliyun = probeRepository(downloads, ALIYUN_REPO, "阿里云镜像");
+        ProbeResult central = probeRepository(downloads, CENTRAL_REPO, "Maven Central");
         if (aliyun.reachable && central.reachable) {
             ProbeResult chosen = aliyun.latencyMs <= central.latencyMs ? aliyun : central;
             info(NamedTextColor.GRAY, "已选择 Maven 仓库: " + chosen.name + "(延迟 " + chosen.latencyMs + "ms)");
@@ -260,95 +298,115 @@ public final class RuntimeLibraryLoader {
         return ALIYUN_REPO;
     }
 
-    private ProbeResult probeRepository(String repoUrl, String name) {
-        long start = System.currentTimeMillis();
-        HttpURLConnection connection = null;
+    private ProbeResult probeRepository(Downloads downloads, String repoUrl, String name) {
+        long start = System.nanoTime();
         try {
-            URL url = URI.create(repoUrl + "/org/apache/maven/maven-parent/1/maven-parent-1.pom").toURL();
-            connection = (HttpURLConnection) url.openConnection();
-            connection.setRequestMethod("HEAD");
-            connection.setConnectTimeout(PROBE_TIMEOUT_MS);
-            connection.setReadTimeout(PROBE_TIMEOUT_MS);
-            connection.setInstanceFollowRedirects(true);
-            connection.setRequestProperty("User-Agent", "EmakiCoreLib-LibraryLoader");
-            int responseCode = connection.getResponseCode();
-            return new ProbeResult(name, responseCode >= 200 && responseCode < 400, System.currentTimeMillis() - start);
-        } catch (Exception exception) {
-            return new ProbeResult(name, false, System.currentTimeMillis() - start);
-        } finally {
-            if (connection != null) {
-                connection.disconnect();
-            }
+            String url = repoUrl + "/org/apache/maven/maven-parent/1/maven-parent-1.pom";
+            int code = downloads.send(url, "HEAD", BodyHandlers.discarding(), start + PROBE_TIMEOUT_NANOS).statusCode();
+            return new ProbeResult(name, code >= 200 && code < 400, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
+        } catch (IOException | RuntimeException exception) {
+            debug("仓库探测失败: " + repoUrl, exception);
+            return new ProbeResult(name, false, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
         }
     }
 
-    private boolean downloadLibrary(LibraryCoordinate library, Path localFile, String repoUrl) {
+    private boolean downloadLibrary(Downloads downloads, LibraryCoordinate library, Path localFile, String repoUrl) {
         String downloadUrl = artifactUrl(repoUrl, library);
-        Path tempFile = localFile.resolveSibling(localFile.getFileName() + ".tmp");
-        HttpURLConnection connection = null;
+        long deadline = System.nanoTime() + SOURCE_TIMEOUT_NANOS;
+        Path tempFile = null;
         try {
             Files.createDirectories(localFile.getParent());
-            URL url = URI.create(downloadUrl).toURL();
-            connection = (HttpURLConnection) url.openConnection();
-            connection.setRequestMethod("GET");
-            connection.setConnectTimeout(DOWNLOAD_CONNECT_TIMEOUT_MS);
-            connection.setReadTimeout(DOWNLOAD_READ_TIMEOUT_MS);
-            connection.setInstanceFollowRedirects(true);
-            connection.setRequestProperty("User-Agent", "EmakiCoreLib-LibraryLoader");
-            if (connection.getResponseCode() != 200) {
+            tempFile = Files.createTempFile(localFile.getParent(), localFile.getFileName() + ".", ".tmp");
+            BodyHandler<Path> jar = BodyHandlers.limiting(BodyHandlers.ofFile(tempFile, StandardOpenOption.WRITE),
+                    MAX_JAR_BYTES);
+            if (downloads.send(downloadUrl, "GET", jar, deadline).statusCode() != 200) {
                 return false;
             }
-            try (InputStream inputStream = connection.getInputStream()) {
-                Files.copy(inputStream, tempFile, StandardCopyOption.REPLACE_EXISTING);
-            }
-            ChecksumSource source = fetchChecksumSource(downloadUrl);
+            ChecksumSource source = fetchChecksumSource(downloads, downloadUrl, deadline);
             if (source == null) {
                 warn(NamedTextColor.YELLOW, "仓库未提供校验值, 已放弃该来源: " + downloadUrl);
-                deleteIfExists(tempFile);
                 return false;
             }
             String digest = digestHex(tempFile, source.algorithm());
             if (!digest.equalsIgnoreCase(source.expected())) {
                 warn(NamedTextColor.YELLOW, "校验值不匹配, 已放弃该来源: " + downloadUrl);
-                deleteIfExists(tempFile);
                 return false;
             }
+            Downloads.remaining(deadline);
             Files.move(tempFile, localFile, StandardCopyOption.REPLACE_EXISTING);
             Files.writeString(checksumPath(localFile, source.suffix()), digest + "\n");
             return true;
-        } catch (Exception exception) {
+        } catch (IOException | NoSuchAlgorithmException | RuntimeException exception) {
             debug("下载请求失败: " + downloadUrl, exception);
-            deleteIfExists(tempFile);
             return false;
         } finally {
-            if (connection != null) {
-                connection.disconnect();
+            if (tempFile != null) {
+                deleteIfExists(tempFile);
             }
         }
     }
 
-    private String fetchText(String requestUrl) {
-        HttpURLConnection connection = null;
+    private String fetchText(Downloads downloads, String requestUrl, int maxBytes, long deadline) {
         try {
-            URL url = URI.create(requestUrl).toURL();
-            connection = (HttpURLConnection) url.openConnection();
-            connection.setRequestMethod("GET");
-            connection.setConnectTimeout(DOWNLOAD_CONNECT_TIMEOUT_MS);
-            connection.setReadTimeout(DOWNLOAD_READ_TIMEOUT_MS);
-            connection.setInstanceFollowRedirects(true);
-            connection.setRequestProperty("User-Agent", "EmakiCoreLib-LibraryLoader");
-            if (connection.getResponseCode() != 200) {
-                return null;
-            }
-            try (InputStream inputStream = connection.getInputStream()) {
-                return new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
-            }
-        } catch (Exception exception) {
+            long now = System.nanoTime();
+            long requestDeadline = now + Math.min(deadline - now, TEXT_TIMEOUT_NANOS);
+            BodyHandler<String> text = BodyHandlers.limiting(BodyHandlers.ofString(StandardCharsets.UTF_8), maxBytes);
+            HttpResponse<String> response = downloads.send(requestUrl, "GET", text, requestDeadline);
+            return response.statusCode() == 200 ? response.body() : null;
+        } catch (IOException | RuntimeException exception) {
             debug("文本请求失败: " + requestUrl, exception);
             return null;
-        } finally {
-            if (connection != null) {
-                connection.disconnect();
+        }
+    }
+
+    private static final class Downloads implements AutoCloseable {
+        private HttpClient client;
+
+        private <T> HttpResponse<T> send(String url, String method, BodyHandler<T> handler, long deadline)
+                throws IOException {
+            remaining(deadline);
+            if (client == null) {
+                client = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT)
+                        .followRedirects(HttpClient.Redirect.NORMAL).build();
+            }
+            HttpRequest request = HttpRequest.newBuilder(URI.create(url))
+                    .method(method, HttpRequest.BodyPublishers.noBody())
+                    .header("User-Agent", "EmakiCoreLib-LibraryLoader")
+                    .timeout(Duration.ofNanos(remaining(deadline))).build();
+            BodyHandler<T> checked = info -> info.statusCode() == 200 ? handler.apply(info)
+                    : BodySubscribers.limiting(BodySubscribers.replacing(null), MAX_CHECKSUM_BYTES);
+            var pending = client.sendAsync(request, checked);
+            try {
+                return pending.get(remaining(deadline), TimeUnit.NANOSECONDS);
+            } catch (InterruptedException exception) {
+                Thread.currentThread().interrupt();
+                throw new InterruptedIOException("运行库请求被中断");
+            } catch (TimeoutException exception) {
+                throw new HttpTimeoutException("运行库请求超时");
+            } catch (ExecutionException exception) {
+                throw new IOException(exception.getCause());
+            } finally {
+                if (!pending.isDone()) {
+                    pending.cancel(true);
+                }
+            }
+        }
+
+        private static long remaining(long deadline) throws IOException {
+            if (Thread.currentThread().isInterrupted()) {
+                throw new InterruptedIOException("运行库请求被中断");
+            }
+            long nanos = deadline - System.nanoTime();
+            if (nanos <= 0) {
+                throw new HttpTimeoutException("运行库请求超时");
+            }
+            return nanos;
+        }
+
+        @Override
+        public void close() {
+            if (client != null) {
+                client.shutdownNow();
             }
         }
     }
@@ -361,9 +419,12 @@ public final class RuntimeLibraryLoader {
                 .resolve(coordinate.artifactId() + "-" + coordinate.version() + ".jar");
     }
 
-    private ChecksumSource fetchChecksumSource(String downloadUrl) {
+    private ChecksumSource fetchChecksumSource(Downloads downloads, String downloadUrl, long deadline) {
         for (int index = 0; index < CHECKSUM_SUFFIXES.length; index++) {
-            String body = fetchText(downloadUrl + CHECKSUM_SUFFIXES[index]);
+            if (Thread.currentThread().isInterrupted() || deadline - System.nanoTime() <= 0) {
+                break;
+            }
+            String body = fetchText(downloads, downloadUrl + CHECKSUM_SUFFIXES[index], MAX_CHECKSUM_BYTES, deadline);
             if (body == null) {
                 continue;
             }

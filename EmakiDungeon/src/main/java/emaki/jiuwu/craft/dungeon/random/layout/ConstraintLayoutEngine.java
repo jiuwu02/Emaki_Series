@@ -3,14 +3,20 @@ package emaki.jiuwu.craft.dungeon.random.layout;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.function.BooleanSupplier;
+import java.util.function.LongPredicate;
+import java.util.function.Predicate;
 
 import emaki.jiuwu.craft.dungeon.random.build.CorridorAssembler;
 import emaki.jiuwu.craft.dungeon.random.config.RandomConfig;
@@ -67,7 +73,15 @@ public final class ConstraintLayoutEngine {
     public Result generate(long seed, int roomCount, Map<String, TemplateMeta> metas,
             List<Assigner.TemplateOption> options, List<Assigner.MandatoryRule> rules,
             RandomConfig config, RandomConfig.Limits limits, int baseY, Trace trace) {
-        Search search = new Search(seed, Math.max(1, roomCount), metas, options, rules, config, limits, baseY, trace);
+        return generate(seed, roomCount, metas, options, rules, config, limits, baseY, trace, false, () -> false);
+    }
+
+    public Result generate(long seed, int roomCount, Map<String, TemplateMeta> metas,
+            List<Assigner.TemplateOption> options, List<Assigner.MandatoryRule> rules,
+            RandomConfig config, RandomConfig.Limits limits, int baseY, Trace trace,
+            boolean legacyTrace, BooleanSupplier cancelled) {
+        Search search = new Search(seed, Math.max(1, roomCount), metas, options, rules, config, limits,
+                baseY, trace, legacyTrace, cancelled);
         return search.run();
     }
 
@@ -85,11 +99,10 @@ public final class ConstraintLayoutEngine {
     }
 
     private record Port(Placement.Node node, DoorAnchor anchor, List<Expansion> expansions,
-            boolean corridorPort, int edgeIndex) {
+            double[] rolls) {
+    }
 
-        Port(Placement.Node node, DoorAnchor anchor, List<Expansion> expansions) {
-            this(node, anchor, expansions, false, -1);
-        }
+    private record Ranked(Expansion expansion, double score) {
     }
 
     private record Undo(Placement.Node addedNode, LinkRecord link, CorridorRun corridor,
@@ -108,12 +121,14 @@ public final class ConstraintLayoutEngine {
 
     private static final class Search {
         private final Random random;
+        private final long seed;
+        private final boolean legacyTrace;
+        private final BooleanSupplier cancelled;
         private final int targetRooms;
         private final Map<String, TemplateMeta> metas;
         private final List<Assigner.TemplateOption> options;
         private final List<Assigner.MandatoryRule> rules;
         private final RandomConfig config;
-        private final RandomConfig.Limits limits;
         private final int baseY;
         private final List<RoomPlacement> rooms = new ArrayList<>();
         private final Map<Integer, RoomPlacement> byId = new LinkedHashMap<>();
@@ -122,11 +137,14 @@ public final class ConstraintLayoutEngine {
         private final Map<Long, Integer> occupied = new HashMap<>();
         private final Set<Long> corridorCells = new HashSet<>();
         private final Set<String> usedPorts = new HashSet<>();
+        private final Map<Integer, Integer> usedDoorCounts = new HashMap<>();
+        private final Map<TemplateMeta, Map<DoorCompatibility, List<DoorAnchor>>> doorBuckets = new IdentityHashMap<>();
         private final Set<String> linkedPairs = new HashSet<>();
         private final Map<String, Integer> counts = new HashMap<>();
         private final List<Assigner.TemplateOption> corridorOptions = new ArrayList<>();
         private int searchStates;
         private int evaluations;
+        private int workUnits;
         private String failure = "";
         private boolean terminal;
         private final long deadline;
@@ -134,10 +152,13 @@ public final class ConstraintLayoutEngine {
 
         private Search(long seed, int targetRooms, Map<String, TemplateMeta> metas,
                 List<Assigner.TemplateOption> options, List<Assigner.MandatoryRule> rules,
-                RandomConfig config, RandomConfig.Limits limits, int baseY, Trace trace) {
+                RandomConfig config, RandomConfig.Limits limits, int baseY, Trace trace,
+                boolean legacyTrace, BooleanSupplier cancelled) {
             this.trace = trace;
+            this.seed = seed;
+            this.legacyTrace = legacyTrace;
+            this.cancelled = cancelled;
             this.random = new Random(Seeds.mix(seed, 0x4C41594F5554L));
-            this.limits = limits;
             this.targetRooms = targetRooms;
             this.metas = metas;
             this.options = options;
@@ -145,7 +166,25 @@ public final class ConstraintLayoutEngine {
             this.config = config;
             this.baseY = baseY;
             this.deadline = System.nanoTime() + Math.max(1, limits.computeBudgetMs()) * 1_000_000L;
+        }
+
+        private boolean stopped() {
+            if (!terminal && (System.nanoTime() - deadline >= 0 || cancelled.getAsBoolean())) {
+                failure = "budget";
+                terminal = true;
+            }
+            return terminal;
+        }
+
+        private boolean checkWork() {
+            return terminal || (++workUnits & 255) == 0 && stopped();
+        }
+
+        private void prepareOptions() {
             for (Assigner.TemplateOption option : options) {
+                if (checkWork()) {
+                    return;
+                }
                 counts.put(option.typeId(), 0);
             }
             collectCorridorOptions();
@@ -162,6 +201,9 @@ public final class ConstraintLayoutEngine {
                 return;
             }
             for (Map.Entry<String, TemplateMeta> entry : metas.entrySet()) {
+                if (checkWork()) {
+                    return;
+                }
                 TemplateMeta meta = entry.getValue();
                 if (!TemplateModel.TYPE_CORRIDOR.equals(meta.structureType())) {
                     continue;
@@ -203,30 +245,47 @@ public final class ConstraintLayoutEngine {
         }
 
         private Result run() {
+            if (stopped()) {
+                return failed();
+            }
+            prepareOptions();
             List<RoomPlacement> roots = roots();
+            if (stopped()) {
+                return failed();
+            }
             if (roots.isEmpty()) {
-                traceFinish(false, "no-root");
-                return new Result(null, "no-root", 0);
+                failure = "no-root";
+                return failed();
             }
             if (trace != null) {
-                trace.onStart(random.nextLong(), targetRooms, options.size());
+                trace.onStart(legacyTrace ? random.nextLong() : seed, targetRooms, options.size());
             }
             roots = shuffledRoots(roots);
             for (RoomPlacement root : roots) {
+                if (stopped()) {
+                    break;
+                }
                 rooms.add(root);
                 byId.put(root.nodeId(), root);
                 counts.merge(root.typeId(), 1, Integer::sum);
                 occupy(root);
                 if (search()) {
                     Layout layout = finish();
+                    if (stopped()) {
+                        break;
+                    }
                     traceFinish(true, "");
                     return new Result(layout, "", searchStates);
                 }
                 clear();
-                if (terminal || "search-exhausted".equals(failure) || "budget".equals(failure)) {
+                if (stopped()) {
                     break;
                 }
             }
+            return failed();
+        }
+
+        private Result failed() {
             String reason = failure.isBlank() ? "search-exhausted" : failure;
             traceFinish(false, reason);
             return new Result(null, reason, searchStates);
@@ -239,6 +298,9 @@ public final class ConstraintLayoutEngine {
             Set<String> seen = new HashSet<>();
             List<Expansion> result = new ArrayList<>(source.size());
             for (Expansion expansion : source) {
+                if (checkWork()) {
+                    return List.of();
+                }
                 String key = expansion.parent().nodeId() + "/" + expansion.parentAnchor().id()
                         + "->" + expansion.child().nodeId() + "@" + expansion.child().originX()
                         + "," + expansion.child().originY() + "," + expansion.child().originZ()
@@ -258,18 +320,19 @@ public final class ConstraintLayoutEngine {
             occupied.clear();
             corridorCells.clear();
             usedPorts.clear();
+            usedDoorCounts.clear();
             linkedPairs.clear();
             counts.replaceAll((key, value) -> 0);
         }
 
         private boolean search() {
-            if (roomCount() == targetRooms) {
-                return validFinal();
-            }
-            if (roomCount() > targetRooms || nodesExceeded()) {
+            if (stopped()) {
                 return false;
             }
-            if (terminal) {
+            if (roomCount() == targetRooms) {
+                return validFinal() && !stopped();
+            }
+            if (roomCount() > targetRooms || nodesExceeded()) {
                 return false;
             }
             if (remainingRoomNeed() > remainingRoomSlots()) {
@@ -277,28 +340,28 @@ public final class ConstraintLayoutEngine {
                 return false;
             }
             Port port = choosePort();
+            if (stopped()) {
+                return false;
+            }
             if (port == null) {
                 if (trace != null) {
                     trace.onPrune(-1, "", "no-compatible-anchor");
                 }
-                if (!terminal) {
-                    failure = lastLinkRuleReject.isEmpty()
-                            ? "no-compatible-anchor" : "link-rule:" + lastLinkRuleReject;
-                }
+                failure = lastLinkRuleReject.isEmpty()
+                        ? "no-compatible-anchor" : "link-rule:" + lastLinkRuleReject;
                 return false;
             }
-            List<Expansion> candidates = dedupeExpansions(port.expansions());
+            List<Expansion> candidates = dedupeExpansions(ranked(port));
             for (Expansion expansion : candidates) {
+                if (stopped()) {
+                    return false;
+                }
                 if (searchStates >= config.spatial.maxSearchStates()) {
                     failure = "search-exhausted";
                     terminal = true;
                     return false;
                 }
                 searchStates++;
-                if ((searchStates & 127) == 0 && System.nanoTime() > deadline) {
-                    failure = "budget";
-                    return false;
-                }
                 Undo undo = apply(expansion);
                 if (search()) {
                     return true;
@@ -312,12 +375,13 @@ public final class ConstraintLayoutEngine {
         }
 
         private Port choosePort() {
-            if (terminal) {
-                return null;
-            }
             Port best = null;
-            for (Placement.Node node : allNodes()) {
+            Set<String> forced = forcedTypes(remainingRoomSlots());
+            for (RoomPlacement node : rooms) {
                 for (DoorAnchor anchor : node.meta().anchors()) {
+                    if (stopped()) {
+                        return null;
+                    }
                     String key = roomPortKey(node.nodeId(), anchor.id());
                     if (usedPorts.contains(key)) {
                         if (trace != null) {
@@ -325,17 +389,17 @@ public final class ConstraintLayoutEngine {
                         }
                         continue;
                     }
-                    List<Expansion> candidates = constrained(expansions(node, anchor));
+                    List<Expansion> candidates = constrained(expansions(node, anchor), forced);
+                    if (terminal) {
+                        return null;
+                    }
                     if (candidates.isEmpty()) {
                         if (trace != null) {
                             trace.onPrune(node.nodeId(), anchor.id(), "no-candidates");
                         }
                         continue;
                     }
-                    Port candidate = new Port(node, anchor, candidates);
-                    if (best == null || candidates.size() < best.expansions().size()) {
-                        best = candidate;
-                    }
+                    best = consider(best, node, anchor, candidates);
                 }
             }
             for (CorridorRun run : corridors) {
@@ -344,6 +408,9 @@ public final class ConstraintLayoutEngine {
                     continue;
                 }
                 for (String portId : run.ports()) {
+                    if (stopped()) {
+                        return null;
+                    }
                     DoorAnchor anchor = corridorMeta.anchor(portId);
                     if (anchor == null || usedPorts.contains(corridorPortKey(run.edgeIndex(), portId))) {
                         if (trace != null) {
@@ -351,18 +418,17 @@ public final class ConstraintLayoutEngine {
                         }
                         continue;
                     }
-                    List<Expansion> candidates = constrained(portExpansions(run, corridorMeta, anchor));
+                    List<Expansion> candidates = constrained(portExpansions(run, corridorMeta, anchor), forced);
+                    if (terminal) {
+                        return null;
+                    }
                     if (candidates.isEmpty()) {
                         if (trace != null) {
                             trace.onPrune(portNodeKey(run.edgeIndex()), portId, "no-candidates");
                         }
                         continue;
                     }
-                    Port candidate = new Port(portView(run, corridorMeta, anchor), anchor, candidates,
-                            true, run.edgeIndex());
-                    if (best == null || candidates.size() < best.expansions().size()) {
-                        best = candidate;
-                    }
+                    best = consider(best, candidates.getFirst().parent(), anchor, candidates);
                 }
             }
             if (best != null && trace != null) {
@@ -386,23 +452,14 @@ public final class ConstraintLayoutEngine {
             return -edgeIndex - 1;
         }
 
-        private List<Expansion> constrained(List<Expansion> input) {
-            List<Expansion> result = new ArrayList<>();
-            int remaining = targetRooms - roomCount();
-            Set<String> forcedTypes = forcedTypes(remaining);
-            boolean onlyLoops = false;
-            for (Expansion expansion : input) {
-                if (remaining == 0 && mandatoryValid() && expansion.loop()) {
-                    onlyLoops = true;
-                    break;
-                }
+        private List<Expansion> constrained(List<Expansion> input, Set<String> forcedTypes) {
+            if (input.isEmpty() || terminal) {
+                return List.of();
             }
+            List<Expansion> result = new ArrayList<>();
             for (Expansion expansion : input) {
-                if (remaining == 0 && mandatoryValid() && !expansion.loop()) {
-                    continue;
-                }
-                if (remaining <= 0 && !expansion.loop()) {
-                    continue;
+                if (checkWork()) {
+                    return List.of();
                 }
                 if (!expansion.loop() && !forcedTypes.isEmpty()
                         && !forcedTypes.contains(expansion.child().typeId())) {
@@ -413,10 +470,7 @@ public final class ConstraintLayoutEngine {
                 }
                 result.add(expansion);
             }
-            if (onlyLoops) {
-                return weighted(result);
-            }
-            return result.isEmpty() ? List.of() : prioritized(weighted(result));
+            return result;
         }
 
         private String lastLinkRuleReject = "";
@@ -474,22 +528,6 @@ public final class ConstraintLayoutEngine {
             }
         }
 
-        private List<Expansion> prioritized(List<Expansion> source) {
-            if (source.size() < 2) {
-                return source;
-            }
-            Map<Integer, List<Expansion>> groups = new java.util.TreeMap<>();
-            for (Expansion expansion : source) {
-                groups.computeIfAbsent(priorityOf(expansion.child().typeId()),
-                        key -> new ArrayList<>()).add(expansion);
-            }
-            List<Expansion> result = new ArrayList<>(source.size());
-            for (List<Expansion> group : groups.values()) {
-                result.addAll(group);
-            }
-            return result;
-        }
-
         private int priorityOf(String typeId) {
             RandomConfig.RoomType type = config.roomTypes.get(typeId);
             return type == null ? 0 : type.priority();
@@ -543,6 +581,9 @@ public final class ConstraintLayoutEngine {
         private List<RoomPlacement> roots() {
             List<RoomPlacement> result = new ArrayList<>();
             for (Assigner.TemplateOption option : options) {
+                if (checkWork()) {
+                    return List.of();
+                }
                 if (!isRoom(option.typeId()) || option.weight() <= 0 && option.minCount() <= 0) {
                     continue;
                 }
@@ -570,6 +611,21 @@ public final class ConstraintLayoutEngine {
             return true;
         }
 
+        private List<DoorAnchor> compatibleDoors(TemplateMeta meta, DoorCompatibility type) {
+            Map<DoorCompatibility, List<DoorAnchor>> buckets = doorBuckets.get(meta);
+            if (buckets == null) {
+                buckets = new HashMap<>();
+                for (DoorAnchor door : meta.anchors()) {
+                    if (checkWork()) {
+                        return List.of();
+                    }
+                    buckets.computeIfAbsent(DoorCompatibility.from(door), key -> new ArrayList<>()).add(door);
+                }
+                doorBuckets.put(meta, buckets);
+            }
+            return buckets.getOrDefault(type, List.of());
+        }
+
         private List<Expansion> expansions(Placement.Node parent, DoorAnchor parentAnchor) {
             if (++evaluations > config.spatial.maxSearchStates() * 4) {
                 failure = "search-exhausted";
@@ -579,7 +635,12 @@ public final class ConstraintLayoutEngine {
             List<Expansion> result = new ArrayList<>();
             String facing = parent.anchorFacing(parentAnchor);
             int[] from = parent.anchorWorld(parentAnchor);
+            DoorCompatibility type = DoorCompatibility.from(parentAnchor);
+            boolean atLimit = usedDoorsOf(parent.nodeId()) >= maxDoorsFor(parent.meta());
             for (Assigner.TemplateOption option : options) {
+                if (checkWork()) {
+                    return List.of();
+                }
                 if (option.maxCount() > 0 && counts.getOrDefault(option.typeId(), 0) >= option.maxCount()) {
                     if (trace != null) {
                         trace.onPrune(parent.nodeId(), parentAnchor.id(),
@@ -595,19 +656,17 @@ public final class ConstraintLayoutEngine {
                     }
                     continue;
                 }
-                if (targetRooms - roomCount() <= 0) {
+                if (atLimit) {
                     continue;
                 }
-                if (usedDoorsOf(parent.nodeId()) + 1 > maxDoorsFor(parent.meta())) {
-                    continue;
-                }
-                if (usedPorts.contains(roomPortKey(parent.nodeId(), parentAnchor.id()))) {
+                List<DoorAnchor> doors = compatibleDoors(childMeta, type);
+                if (doors.isEmpty()) {
                     continue;
                 }
                 for (Transforms.Variant variant : variants(childMeta)) {
-                    for (DoorAnchor childAnchor : childMeta.anchors()) {
-                        if (!DoorCompatibility.from(parentAnchor).accepts(DoorCompatibility.from(childAnchor))) {
-                            continue;
+                    for (DoorAnchor childAnchor : doors) {
+                        if (checkWork()) {
+                            return List.of();
                         }
                         if (config.spatial.verticalChance() <= 0 && (TemplateModel.isVertical(facing)
                                 || hasVerticalDeclaration(parentAnchor, childAnchor))) {
@@ -623,8 +682,8 @@ public final class ConstraintLayoutEngine {
                     }
                 }
             }
-            if (config.spatial.loopChance() > 0) {
-                addLoops(result, parent, parentAnchor, from, facing);
+            if (!terminal && config.spatial.loopChance() > 0) {
+                addLoops(result, parent, parentAnchor, from, facing, type);
             }
             return result;
         }
@@ -656,6 +715,9 @@ public final class ConstraintLayoutEngine {
                         int y = from[1] - 1;
                         int z = from[2];
                         for (int i = 0; i < rise + length; i++) {
+                            if (checkWork()) {
+                                return;
+                            }
                             x += horizontal[0];
                             z += horizontal[1];
                             if (i < rise) {
@@ -723,6 +785,9 @@ public final class ConstraintLayoutEngine {
                 int y = from[1] - 1;
                 int z = from[2];
                 for (int i = 0; i < length + stairs; i++) {
+                    if (checkWork()) {
+                        return;
+                    }
                     x += dx;
                     z += dz;
                     if (i < stairs) {
@@ -750,6 +815,9 @@ public final class ConstraintLayoutEngine {
             int[] entryWorld = {from[0] + dx, from[1] - 1, from[2] + dz};
             for (DoorAnchor entry : entryAnchorsOf(corridorMeta, corridorVariant, facing)) {
                 for (DoorAnchor exit : exitAnchorsOf(corridorMeta, corridorVariant, facing, entry)) {
+                    if (checkWork()) {
+                        return;
+                    }
                     Expansion expansion = corridorEdgeExpansion(parent, parentAnchor, childMeta, variant,
                             childAnchor, facing, entryWorld, corridorMeta, corridorVariant, entry, exit,
                             templateId, heightDiff, stairs,
@@ -786,6 +854,9 @@ public final class ConstraintLayoutEngine {
                 return null;
             }
             List<CorridorCell> path = cellsAlongDoor(entryWorld, exitWorld, exitFacing);
+            if (terminal) {
+                return null;
+            }
             List<String> ports = new ArrayList<>();
             for (DoorAnchor spare : corridorMeta.anchors()) {
                 if (!spare.id().equals(entry.id()) && !spare.id().equals(exit.id())) {
@@ -901,6 +972,9 @@ public final class ConstraintLayoutEngine {
             int y = entryFloorY;
             path.add(new CorridorCell(x, y, z, true));
             for (int i = 0; i < Math.abs(dx); i++) {
+                if (checkWork()) {
+                    return List.of();
+                }
                 x += stepX;
                 done++;
                 y = total == 0 ? exitFloorY
@@ -908,6 +982,9 @@ public final class ConstraintLayoutEngine {
                 path.add(new CorridorCell(x, y, z, true));
             }
             for (int i = 0; i < Math.abs(dz); i++) {
+                if (checkWork()) {
+                    return List.of();
+                }
                 z += stepZ;
                 done++;
                 y = total == 0 ? exitFloorY
@@ -931,6 +1008,7 @@ public final class ConstraintLayoutEngine {
                 return result;
             }
             int[] from = view.anchorWorld(port);
+            DoorCompatibility type = DoorCompatibility.from(port);
             if (usedDoorsOf(portNodeKey(run.edgeIndex())) + 1 > maxDoorsFor(corridorMeta)) {
                 if (trace != null) { trace.onPrune(view.nodeId(), port.id(), "port-max-doors"); }
                 return result;
@@ -939,6 +1017,9 @@ public final class ConstraintLayoutEngine {
                 int[] target = {from[0] + TemplateModel.facingDx(facing), from[1],
                         from[2] + TemplateModel.facingDz(facing)};
                 for (Assigner.TemplateOption option : options) {
+                    if (checkWork()) {
+                        return List.of();
+                    }
                     if (option.maxCount() > 0 && counts.getOrDefault(option.typeId(), 0) >= option.maxCount()) {
                         continue;
                     }
@@ -946,10 +1027,14 @@ public final class ConstraintLayoutEngine {
                     if (childMeta == null || childMeta.mask() == null) {
                         continue;
                     }
+                    List<DoorAnchor> doors = compatibleDoors(childMeta, type);
+                    if (doors.isEmpty()) {
+                        continue;
+                    }
                     for (Transforms.Variant variant : variants(childMeta)) {
-                        for (DoorAnchor childAnchor : childMeta.anchors()) {
-                            if (!DoorCompatibility.from(port).accepts(DoorCompatibility.from(childAnchor))) {
-                                continue;
+                        for (DoorAnchor childAnchor : doors) {
+                            if (checkWork()) {
+                                return List.of();
                             }
                             if (TemplateModel.isVertical(childAnchor.facing())
                                     || !TemplateModel.oppositeFacing(facing)
@@ -966,24 +1051,29 @@ public final class ConstraintLayoutEngine {
                     }
                 }
             }
-            if (config.spatial.loopChance() > 0) {
-                portLoops(result, run, view, port, from, facing);
+            if (!terminal && config.spatial.loopChance() > 0) {
+                portLoops(result, run, view, port, from, facing, type);
             }
             return result;
         }
 
         private void portLoops(List<Expansion> result, CorridorRun run, Placement.Node view, DoorAnchor port,
-                int[] from, String facing) {
+                int[] from, String facing, DoorCompatibility type) {
             if (!config.corridor.directAllowed()) {
                 return;
             }
-            for (Placement.Node other : allNodes()) {
+            for (RoomPlacement other : rooms) {
+                if (checkWork()) {
+                    return;
+                }
                 if (usedDoorsOf(other.nodeId()) + 1 > maxDoorsFor(other.meta())) {
                     continue;
                 }
-                for (DoorAnchor otherAnchor : other.meta().anchors()) {
-                    if (usedPorts.contains(roomPortKey(other.nodeId(), otherAnchor.id()))
-                            || !DoorCompatibility.from(port).accepts(DoorCompatibility.from(otherAnchor))) {
+                for (DoorAnchor otherAnchor : compatibleDoors(other.meta(), type)) {
+                    if (checkWork()) {
+                        return;
+                    }
+                    if (usedPorts.contains(roomPortKey(other.nodeId(), otherAnchor.id()))) {
                         continue;
                     }
                     int[] to = other.anchorWorld(otherAnchor);
@@ -1010,8 +1100,11 @@ public final class ConstraintLayoutEngine {
         }
 
         private void addLoops(List<Expansion> result, Placement.Node parent, DoorAnchor parentAnchor,
-                int[] from, String facing) {
-            for (Placement.Node other : allNodes()) {
+                int[] from, String facing, DoorCompatibility type) {
+            for (RoomPlacement other : rooms) {
+                if (checkWork()) {
+                    return;
+                }
                 if (other.nodeId() == parent.nodeId() || linkedPairs.contains(pairKey(parent.nodeId(), other.nodeId()))) {
                     continue;
                 }
@@ -1019,9 +1112,11 @@ public final class ConstraintLayoutEngine {
                         || usedDoorsOf(other.nodeId()) + 1 > maxDoorsFor(other.meta())) {
                     continue;
                 }
-                for (DoorAnchor otherAnchor : other.meta().anchors()) {
-                    if (usedPorts.contains(roomPortKey(other.nodeId(), otherAnchor.id()))
-                            || !DoorCompatibility.from(parentAnchor).accepts(DoorCompatibility.from(otherAnchor))) {
+                for (DoorAnchor otherAnchor : compatibleDoors(other.meta(), type)) {
+                    if (checkWork()) {
+                        return;
+                    }
+                    if (usedPorts.contains(roomPortKey(other.nodeId(), otherAnchor.id()))) {
                         continue;
                     }
                     int[] to = other.anchorWorld(otherAnchor);
@@ -1071,6 +1166,9 @@ public final class ConstraintLayoutEngine {
             int[] entryWorld = {from[0] + TemplateModel.facingDx(fromFacing), from[1] - 1,
                     from[2] + TemplateModel.facingDz(fromFacing)};
             for (Assigner.TemplateOption option : corridorOptions) {
+                if (checkWork()) {
+                    return null;
+                }
                 CorridorRun run = straightRun(option.typeId(), metas.get(option.typeId()), variant,
                         fromFacing, entryWorld, to, parentAnchor);
                 if (run != null && validPath(run, parent, other)) {
@@ -1087,6 +1185,9 @@ public final class ConstraintLayoutEngine {
             }
             for (DoorAnchor entry : entryAnchorsOf(meta, variant, entryFacing)) {
                 for (DoorAnchor exit : exitAnchorsOf(meta, variant, entryFacing, entry)) {
+                    if (checkWork()) {
+                        return null;
+                    }
                     CorridorRun run = runForDoors(templateId, meta, variant, entry, exit,
                             entryWorld, parentAnchor);
                     if (run != null) {
@@ -1136,8 +1237,8 @@ public final class ConstraintLayoutEngine {
                     ? corridorPortKey(expansion.portEdgeIndex(), expansion.parentAnchor().id())
                     : roomPortKey(expansion.parent().nodeId(), expansion.parentAnchor().id());
             String secondPort = roomPortKey(expansion.child().nodeId(), expansion.childAnchor().id());
-            boolean addedFirstPort = usedPorts.add(firstPort);
-            boolean addedSecondPort = usedPorts.add(secondPort);
+            boolean addedFirstPort = markPort(firstPort, expansion.parent().nodeId());
+            boolean addedSecondPort = markPort(secondPort, expansion.child().nodeId());
             int oldCount = counts.getOrDefault(expansion.child().typeId(), 0);
             if (!expansion.loop()) {
                 registerNode(expansion.child());
@@ -1236,10 +1337,10 @@ public final class ConstraintLayoutEngine {
             links.remove(change.link());
             linkedPairs.remove(pairKey(change.link().parentNodeId(), change.link().childNodeId()));
             if (change.addedFirstPort()) {
-                usedPorts.remove(change.firstPort());
+                releasePort(change.firstPort(), change.link().parentNodeId());
             }
             if (change.addedSecondPort()) {
-                usedPorts.remove(change.secondPort());
+                releasePort(change.secondPort(), change.link().childNodeId());
             }
             if (change.addedNode() != null) {
                 unregisterNode(change.addedNode());
@@ -1256,45 +1357,67 @@ public final class ConstraintLayoutEngine {
 
         private List<Long> occupy(Placement.Node room) {
             List<Long> added = new ArrayList<>();
-            for (long[] entry : room.meta().mask().cellsList()) {
-                int[] local = Transforms.transform(room.meta(), room.variant(),
-                        TemplateModel.unpackX(entry[0]), TemplateModel.unpackY(entry[0]), TemplateModel.unpackZ(entry[0]));
-                long packed = TemplateModel.packCell(room.originX() + local[0], room.originY() + local[1],
-                        room.originZ() + local[2]);
-                if (!occupied.containsKey(packed)) {
-                    occupied.put(packed, room.nodeId());
+            roomCells(room, packed -> {
+                if (occupied.putIfAbsent(packed, room.nodeId()) == null) {
                     added.add(packed);
                 }
-            }
+                return true;
+            });
             return added;
+        }
+
+        private boolean roomCells(Placement.Node room, LongPredicate test) {
+            return room.meta().mask().allCellsMatch(entry -> {
+                if (checkWork()) {
+                    return false;
+                }
+                int[] local = Transforms.transform(room.meta(), room.variant(),
+                        TemplateModel.unpackX(entry), TemplateModel.unpackY(entry), TemplateModel.unpackZ(entry));
+                return test.test(TemplateModel.packCell(room.originX() + local[0], room.originY() + local[1],
+                        room.originZ() + local[2]));
+            });
         }
 
         private List<Long> occupyPath(CorridorRun run, int sectionHeight) {
             List<Long> added = new ArrayList<>();
-            for (int[] cell : corridorFootprint(run, sectionHeight)) {
+            corridorFootprint(run, sectionHeight, cell -> {
                 long packed = TemplateModel.packCell(cell[0], cell[1], cell[2]);
                 if (corridorCells.add(packed)) {
                     added.add(packed);
                 }
-            }
+                return true;
+            });
             return added;
         }
 
-        private List<int[]> corridorFootprint(CorridorRun run, int sectionHeight) {
+        private boolean corridorFootprint(CorridorRun run, int sectionHeight, Predicate<int[]> test) {
             TemplateMeta meta = run.templateId() == null ? null : metas.get(run.templateId());
-            if (meta != null) {
-                List<int[]> cells = CorridorAssembler.occupiedCells(run, meta);
-                if (!cells.isEmpty()) {
-                    return cells;
+            Mask mask = meta == null ? null : meta.mask();
+            if (mask != null && !mask.isEmpty()) {
+                int[] origin = CorridorAssembler.placementOf(run, meta);
+                if (origin != null) {
+                    Transforms.Variant variant = run.variant() == null ? new Transforms.Variant(0, false) : run.variant();
+                    return mask.allCellsMatch(entry -> {
+                        if (checkWork()) {
+                            return false;
+                        }
+                        int[] cell = Transforms.transform(meta, variant,
+                                TemplateModel.unpackX(entry), TemplateModel.unpackY(entry), TemplateModel.unpackZ(entry));
+                        cell[0] += origin[0];
+                        cell[1] += origin[1];
+                        cell[2] += origin[2];
+                        return test.test(cell);
+                    });
                 }
             }
-            List<int[]> cells = new ArrayList<>();
             for (CorridorCell cell : run.cells()) {
                 for (int y = 0; y <= sectionHeight; y++) {
-                    cells.add(new int[] {cell.x(), cell.y() + y, cell.z()});
+                    if (checkWork() || !test.test(new int[] {cell.x(), cell.y() + y, cell.z()})) {
+                        return false;
+                    }
                 }
             }
-            return cells;
+            return true;
         }
 
         private boolean validRoom(Placement.Node candidate, Placement.Node parent, boolean direct) {
@@ -1302,15 +1425,14 @@ public final class ConstraintLayoutEngine {
                 return false;
             }
             boolean corridor = !candidate.isRoom();
-            for (Placement.Node existing : allNodes()) {
+            for (RoomPlacement existing : rooms) {
+                if (checkWork()) {
+                    return false;
+                }
                 if (direct && parent != null && existing.nodeId() == parent.nodeId()) {
                     continue;
                 }
-                if (maskOverlaps(candidate, existing)) {
-                    return false;
-                }
-                boolean touches = sharesBoundary(candidate, existing);
-                if (direct && touches) {
+                if (direct && sharesBoundary(candidate, existing)) {
                     continue;
                 }
                 if (!corridor && separatedBoxConflict(candidate, existing)) {
@@ -1320,35 +1442,7 @@ public final class ConstraintLayoutEngine {
                     return false;
                 }
             }
-            for (long[] entry : candidate.meta().mask().cellsList()) {
-                int[] local = Transforms.transform(candidate.meta(), candidate.variant(),
-                        TemplateModel.unpackX(entry[0]), TemplateModel.unpackY(entry[0]), TemplateModel.unpackZ(entry[0]));
-                long packed = TemplateModel.packCell(candidate.originX() + local[0], candidate.originY() + local[1],
-                        candidate.originZ() + local[2]);
-                if (occupied.containsKey(packed) || corridorCells.contains(packed)) {
-                    return false;
-                }
-            }
-            return true;
-        }
-
-        private boolean maskOverlaps(Placement.Node a, Placement.Node b) {
-            if (a.meta().mask() == null || b.meta().mask() == null) {
-                return false;
-            }
-            for (long[] entry : a.meta().mask().cellsList()) {
-                int[] world = Transforms.transform(a.meta(), a.variant(),
-                        TemplateModel.unpackX(entry[0]), TemplateModel.unpackY(entry[0]),
-                        TemplateModel.unpackZ(entry[0]));
-                int[] local = Transforms.transformInverse(b.meta(), b.variant(),
-                        a.originX() + world[0] - b.originX(),
-                        a.originY() + world[1] - b.originY(),
-                        a.originZ() + world[2] - b.originZ());
-                if (b.meta().mask().has(local[0], local[1], local[2])) {
-                    return true;
-                }
-            }
-            return false;
+            return roomCells(candidate, packed -> !occupied.containsKey(packed) && !corridorCells.contains(packed));
         }
 
         private boolean sharesBoundary(Placement.Node a, Placement.Node b) {
@@ -1398,7 +1492,7 @@ public final class ConstraintLayoutEngine {
 
         private boolean validPath(CorridorRun run, Placement.Node parent, Placement.Node child) {
             Set<Long> seen = new HashSet<>();
-            for (int[] cell : corridorFootprint(run, run.sectionHeight())) {
+            return corridorFootprint(run, run.sectionHeight(), cell -> {
                 long packed = TemplateModel.packCell(cell[0], cell[1], cell[2]);
                 if (!seen.add(packed) || corridorCells.contains(packed)) {
                     return false;
@@ -1410,11 +1504,8 @@ public final class ConstraintLayoutEngine {
                 if (maskAt(parent, cell[0], cell[1], cell[2])) {
                     return false;
                 }
-                if (child.isRoom() && maskAt(child, cell[0], cell[1], cell[2])) {
-                    return false;
-                }
-            }
-            return true;
+                return !child.isRoom() || !maskAt(child, cell[0], cell[1], cell[2]);
+            });
         }
 
         private boolean maskAt(Placement.Node room, int x, int y, int z) {
@@ -1611,15 +1702,21 @@ public final class ConstraintLayoutEngine {
             return perTemplate != null ? perTemplate : config.corridor.maxDoorsPerStructure();
         }
 
-        private int usedDoorsOf(int nodeId) {
-            String prefix = nodeId < 0 ? "corridor:" + (-nodeId - 1) + ":" : nodeId + ":";
-            int count = 0;
-            for (String port : usedPorts) {
-                if (port.startsWith(prefix)) {
-                    count++;
-                }
+        private boolean markPort(String port, int nodeId) {
+            if (!usedPorts.add(port)) {
+                return false;
             }
-            return count;
+            usedDoorCounts.merge(nodeId, 1, Integer::sum);
+            return true;
+        }
+
+        private void releasePort(String port, int nodeId) {
+            usedPorts.remove(port);
+            usedDoorCounts.computeIfPresent(nodeId, (key, count) -> count == 1 ? null : count - 1);
+        }
+
+        private int usedDoorsOf(int nodeId) {
+            return usedDoorCounts.getOrDefault(nodeId, 0);
         }
 
         private String roomPortKey(int nodeId, String anchorId) {
@@ -1686,14 +1783,53 @@ public final class ConstraintLayoutEngine {
             return base;
         }
 
-        private List<Expansion> weighted(List<Expansion> source) {
-            Map<Expansion, Double> scores = new HashMap<>();
-            for (Expansion expansion : source) {
-                double weight = Math.max(0.0001D, expansion.weight());
-                scores.put(expansion, -Math.log(Math.max(Double.MIN_VALUE, random.nextDouble())) / weight);
+        private Port consider(Port best, Placement.Node node, DoorAnchor anchor, List<Expansion> candidates) {
+            boolean better = best == null || candidates.size() < best.expansions().size();
+            double[] rolls = better ? new double[candidates.size()] : null;
+            for (int i = 0; i < candidates.size(); i++) {
+                if (checkWork()) {
+                    return null;
+                }
+                double roll = random.nextDouble();
+                if (better) {
+                    rolls[i] = roll;
+                }
             }
-            List<Expansion> result = new ArrayList<>(source);
-            result.sort((a, b) -> Double.compare(scores.get(a), scores.get(b)));
+            return better ? new Port(node, anchor, candidates, rolls) : best;
+        }
+
+        private List<Expansion> ranked(Port port) {
+            List<Expansion> source = port.expansions();
+            if (source.size() < 2) {
+                return source;
+            }
+            Map<Expansion, Double> scores = new HashMap<>();
+            for (int i = 0; i < source.size(); i++) {
+                if (checkWork()) {
+                    return List.of();
+                }
+                Expansion expansion = source.get(i);
+                double weight = Math.max(0.0001D, expansion.weight());
+                scores.put(expansion, -Math.log(Math.max(Double.MIN_VALUE, port.rolls()[i])) / weight);
+            }
+            Map<Integer, List<Ranked>> buckets = new TreeMap<>();
+            for (Expansion expansion : source) {
+                if (checkWork()) {
+                    return List.of();
+                }
+                buckets.computeIfAbsent(priorityOf(expansion.child().typeId()), key -> new ArrayList<>())
+                        .add(new Ranked(expansion, scores.get(expansion)));
+            }
+            List<Expansion> result = new ArrayList<>(source.size());
+            for (List<Ranked> bucket : buckets.values()) {
+                if (stopped()) {
+                    return List.of();
+                }
+                bucket.sort(Comparator.comparingDouble(Ranked::score));
+                for (Ranked ranked : bucket) {
+                    result.add(ranked.expansion());
+                }
+            }
             return result;
         }
 
